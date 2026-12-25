@@ -20,7 +20,7 @@ First version. Both editions, FiveM for GTA V Legacy (default) and for GTA V Enh
 
 **Game files**
 - `map` (interiors, props, ymap edits), `vehicle` (handling, liveries, sirens, packs, merging), `clothing`, `ped`, `tattoo`, `weapon`, `audio`, `anim`, `particle`, `minimap`, `population`, `asset`, `texture`. What is written is read back and compared.
-- `map mlo` names lights and objects outside their room, checks the floor, lists what each material became and says what it does not make (navmesh, sound occlusion). `map view` draws every storey with the props of the installed game.
+- `map mlo` names lights and objects outside their room, checks the floor, lists what each material became and says what it does not make (navmesh, sound occlusion). `map view` draws every storey with the props of the installed game, and of bought maps with encrypted models what is open: boxes for furniture, walls from the collision.
 - `map edit` changes interiors and maps that exist, also those of others: objects, doors, light, entity sets, openings, rooms, their place. `map info --room` lists the objects of a room.
 - `asset script` opens models and collisions in Blender, runs a Python script on them (`cut` makes an opening in a wall, `box` adds one) and compares what comes out.
 - Generated emergency cars have a light bar and a siren setting; every livery gets a picture. Stripes of a livery run cleanly around rounded corners.

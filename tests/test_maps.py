@@ -16,6 +16,7 @@ from unittest import mock
 
 from support import ROOT, Temp, needs, run
 
+from fivemforge import rage
 from fivemforge.maps import bounds, check, geo, merge, meta, models, places, view
 from fivemforge.maps.interior import parse
 from fivemforge.maps.shell import Outside, Shell
@@ -557,6 +558,36 @@ class Cellar(Temp):
             r = view.render(out, self.dir / "b", room="bar")
         self.assertEqual([p["view"] for p in r["pictures"]], [f"abc_cellar_bar{n}" for n in ("", "_90", "_180", "_270")])
         self.assertEqual(r["drawn_as_boxes"], ["v_ilev_ph_gendoor004"])
+
+    @needs("blender")
+    def test_encrypted_models_stand_as_what_is_open_of_them(self):
+        """Escrow leaves the ytyp and the collision open: furniture becomes its box, walls come from the collision, far objects stay out."""
+        _, out = self.build()
+        for f in out.rglob("*.ydr"):
+            f.write_bytes(b"FXAP" + f.read_bytes()[4:])
+        ymap = next(out.rglob("*.ymap"))
+        m = meta.load(ymap)
+        m["entities"].append(meta.new("CEntityDef", archetypeName="prop_table_03", guid=9, position=(900.0, 200.0, 30.0),
+                                      rotation=(0.0, 0.0, 0.0, 1.0), lodDist=50.0))
+        (self.dir / "m.ymap.xml").write_text(meta.to_xml(m), encoding="utf-8")
+        rage.to_bin(self.dir / "m.ymap.xml", ymap)
+        with mock.patch.object(view, "from_game", lambda names: ({}, [])):
+            r = view.render(out, self.dir / "locked")
+        self.assertEqual([p["view"] for p in r["pictures"]][:4], ["abc_cellar_bar", "abc_cellar_landing", "level_0", "level_1"])
+        self.assertIn("collision", r["encrypted"]["walls"])
+        self.assertIn("1 objects more than 60 m", r["left_out"])
+        self.assertNotIn("no_standing_room", r)
+
+    def test_a_small_encrypted_model_is_a_box_and_a_lone_one_an_error(self):
+        _, out = self.build()
+        found = check.files(out)
+        kinds = [{"_type": "CBaseArchetypeDef", "name": n, "bbMin": (0, 0, 0), "bbMax": (s, s, 1)} for n, s in (("abc_desk", 2), ("abc_hall", 30))]
+        with mock.patch.object(meta, "load", lambda *a: {"archetypes": kinds}):
+            boxes, walls = view.stand_ins(found, dict.fromkeys(("abc_desk", "abc_hall")), [])
+        self.assertEqual((boxes, walls), ({"abc_desk": [[0, 0, 0], [2, 2, 1]]}, ["abc_hall"]))
+        (self.dir / "lone").mkdir()
+        (self.dir / "lone/abc_x.ydr").write_bytes(b"FXAP" + bytes(200))
+        self.assertIn("encrypted", run("map", "view", self.dir / "lone", "--out", self.dir / "x", code=2)["error"])
 
     def test_names_and_places_that_are_wrong(self):
         for more, words in (({"rooms": {"b": {"at": [0, 0], "size": [4, 4]}}}, "the name of a room"), ({"entrance": [1, 2, 3]}, "entrance"),

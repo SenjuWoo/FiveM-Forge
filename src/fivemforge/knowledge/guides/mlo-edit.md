@@ -6,7 +6,9 @@ keywords: mlo edit, existing interior, foreign mlo, bought mlo, furniture, ytyp,
 ---
 Two tools, both write a changed copy and compare it with the original. `map edit` changes what the ytyp and ymap say: objects, rooms, portals, sets, the place. `asset script` changes geometry: walls, floors, collision.
 
-Tried on 47 interiors and about 900 ymaps of other authors: what was not asked for came out as it went in. Loading in the game was not tested. Escrowed files (`FXAP`) cannot be opened; ask the author.
+Tried on 47 interiors and about 900 ymaps of other authors: what was not asked for came out as it went in. Loading in the game was not tested.
+
+Bought maps with asset escrow (a `.fxap` file) have locked models, but their ytyp, ymap and ybn stay open. So `map edit` works on them: objects, doors, light of a room, sets, portals, the place. `map view` draws their furniture as boxes and the walls from the collision. `asset script` cannot open a locked model: walls, textures and lamps inside a model stay as they are, only the author can change them. The locked files and the `.fxap` have to stay together, and the resource still runs only on servers whose key is entitled to it. Whether escrow accepts a changed ytyp in the game was not tested.
 
 ## Order of work
 

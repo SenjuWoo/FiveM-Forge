@@ -1,8 +1,8 @@
 """Pictures of a map or interior from its game files: Sollumz imports the drawables, this places them and finds the cameras.
 
-args: folder with *.ydr.xml, textures (folder with *.dds), models {name: null | [lo, hi]} (null = in the folder, a box = drawn as a box),
+args: folder with *.ydr.xml, textures (folder with *.dds), models {name: null | [lo, hi] | {points, faces}} (null = in the folder, a box = drawn as a box),
 entities [[name, [x, y, z], [x, y, z, w]]], rooms [[name, lo, hi]], levels [[name, floor, cut]] (from above, with everything over the cut
-taken away), around (bool: three more views per room), outside (bool), out, width, height
+taken away), frame [lo, hi] (what they show), around (bool: three more views per room), outside (bool), out, width, height
 """
 import math
 from pathlib import Path
@@ -54,6 +54,10 @@ for name, box in args["models"].items():
         sources[name] = parts
         for o in family:
             bpy.data.objects.remove(o)
+    elif isinstance(box, dict):
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(box["points"], [], box["faces"])
+        sources[name] = [(mesh, Matrix.Identity(4))]
     else:
         lo, hi = map(Vector, box)
         mesh = bpy.data.meshes.new(name)
@@ -64,6 +68,8 @@ grey = bpy.data.materials.new("stand-in")
 grey.diffuse_color = (0.35, 0.45, 0.6, 1)
 grey.use_nodes = True
 grey.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.35, 0.5, 1)
+plain = grey.copy()
+plain.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.6, 0.58, 0.54, 1)
 points, lights = [], 0
 for name, pos, (x, y, z, w) in args["entities"]:
     at = Matrix.Translation(pos) @ Quaternion((w, x, y, z)).to_matrix().to_4x4()
@@ -73,7 +79,7 @@ for name, pos, (x, y, z, w) in args["entities"]:
         scene.collection.objects.link(o)
         if o.type == "MESH":
             if args["models"][name] is not None and not data.materials:
-                data.materials.append(grey)
+                data.materials.append(plain if isinstance(args["models"][name], dict) else grey)
             points += [o.matrix_world @ Vector(c) for c in o.bound_box]
         else:
             lights += 1
@@ -171,10 +177,12 @@ if points:
     hi = Vector(max(p[i] for p in points) for i in range(3))
     mid = (lo + hi) / 2
 for name, floor, cut in args["levels"] if points else ():
+    a, b = map(Vector, args["frame"])
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = max(hi.x - lo.x, (hi.y - lo.y) * args["width"] / args["height"]) * 1.04
+    camera.data.ortho_scale = max(b.x - a.x, (b.y - a.y) * args["width"] / args["height"]) * 1.04
+    middle = (a + b) / 2
     camera.data.clip_start, camera.data.clip_end = hi.z + 10 - cut, hi.z + 10 - floor + 1
-    made.append({"view": name, "file": shoot(name, (mid.x, mid.y, hi.z + 10), (mid.x, mid.y + 0.0001, floor), 50, 1.0, 0.8)})
+    made.append({"view": name, "file": shoot(name, (middle.x, middle.y, hi.z + 10), (middle.x, middle.y + 0.0001, floor), 50, 1.0, 0.8)})
     camera.data.type, camera.data.clip_start, camera.data.clip_end = "PERSP", 0.02, 5000
 if args["outside"] and points:
     corners = [Vector((x, y, z)) - mid for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]

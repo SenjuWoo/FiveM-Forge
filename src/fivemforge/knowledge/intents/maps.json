@@ -83,7 +83,7 @@
     ],
     "guides": ["mlo-edit"],
     "ask": ["which resource holds it, and whether a script locks its doors or uses its coordinates"],
-    "watch": ["escrowed interiors stay closed: their author has to change them", "a changed interior is seen after the players reconnect", "door locks, targets and stashes keep the old coordinates in their scripts"],
+    "watch": ["bought interiors with escrow: objects, rooms and doors can be changed, their locked models not", "a changed interior is seen after the players reconnect", "door locks, targets and stashes keep the old coordinates in their scripts"],
     "done": ["no new findings, before and after looked at; walking through it needs the game"]
   },
   {

@@ -9,9 +9,12 @@ from pathlib import Path
 
 from .. import blend, place, rage, vanilla
 from ..util import ForgeError
-from . import check, geo, meta, models
+from . import bounds, check, geo, meta, models
 
+SOLID = "collision of the interior"
 LIMIT = 4000  # entities of one picture
+FURNITURE = 4.0  # metres: encrypted models up to here become a box, larger ones are walls and would hide the room
+AROUND = 60.0  # metres: what stands further from an interior is left out, else the building is a dot in the picture
 REAL = 150  # different props of the game in one picture; more of them stay boxes
 
 
@@ -46,8 +49,32 @@ def storeys(rooms: list[dict]) -> list[tuple]:
     return out[:6]
 
 
+def stand_ins(found: dict, locked: dict[str, Path], made: list) -> tuple[dict, list[str]]:
+    """Encrypted models: a box of the size in the ytyp for furniture, the open collision of the interior for its walls."""
+    sizes = {}
+    for f in found.get("ytyp", {}).values():
+        for a in meta.load(f)["archetypes"]:
+            sizes[meta.name_hash(a["name"])] = [list(a["bbMin"]), list(a["bbMax"])]
+    out, walls = {}, []
+    for n in locked:
+        box = sizes.get(meta.name_hash(n))
+        if box and max(b - a for a, b in zip(*box)) <= FURNITURE:
+            out[n] = box
+        else:
+            walls.append(n)
+    if walls and made:
+        for n, f in found.get("ybn", {}).items():
+            if meta.name_hash(n) == meta.name_hash(made[0]["name"]) and not check.escrowed(f):
+                points, faces = [], []
+                for p in bounds.load(f)["parts"]:
+                    faces += [[len(points) + i for i in t[:3]] for t in p.triangles]
+                    points += [list(v) for v in p.vertices]
+                out[SOLID] = {"points": points, "faces": faces}
+    return out, walls
+
+
 def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 960) -> dict:
-    found = check.files(path)
+    found, frame = check.files(path), None
     drawables = {meta.name_hash(n): (n, f) for n, f in found.get("ydr", {}).items()}
     names = {h: n for h, (n, _) in drawables.items()}
     entities, rooms, levels, note = [], [], [], None
@@ -71,7 +98,7 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         if not room:
             levels = storeys(mlo["rooms"][1:])
         base, turn = (0.0, 0.0, 0.0), geo.IDENTITY
-    outer = []
+    outer, far = [], 0
     for f in found.get("ymap", {}).values():
         m = meta.load(f, names)
         for e in m["entities"]:
@@ -82,8 +109,14 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
     placed = [(e["archetypeName"], e["position"], geo.world(e["rotation"])) for e, _ in entities]
     if made:  # the building around it, seen in the space of the interior
         back = geo.conj(turn)
-        placed += [(e["archetypeName"], geo.rotate(back, geo.sub(e["position"], base)), geo.mul(back, geo.world(e["rotation"])))
-                   for e in outer] if not room else []
+        lo, hi = geo.bounds(p for r in mlo["rooms"][1:] or mlo["rooms"] for p in (r["bbMin"], r["bbMax"]))
+        frame = [[v - 1 for v in lo], [v + 1 for v in hi]]
+        for e in outer if not room else ():
+            at = geo.rotate(back, geo.sub(e["position"], base))
+            if any(at[i] < lo[i] - AROUND or at[i] > hi[i] + AROUND for i in (0, 1)):
+                far += 1
+            else:
+                placed.append((e["archetypeName"], at, geo.mul(back, geo.world(e["rotation"]))))
     else:
         placed = [(e["archetypeName"], e["position"], geo.world(e["rotation"])) for e in outer]
         if placed:
@@ -97,22 +130,30 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
     if not placed:
         raise ForgeError(f"nothing to draw in {path}", "a ymap, a ytyp with an interior, or ydr files")
     skipped = max(0, len(placed) - LIMIT)
-    placed, wanted, unknown = placed[:LIMIT], {}, set()
+    placed, wanted, unknown, locked = placed[:LIMIT], {}, set(), {}
     with tempfile.TemporaryDirectory(prefix="forge-view-") as td:
         tmp, jobs = Path(td), []
         for n in {n for n, _, _ in placed}:
             h = meta.name_hash(n)
-            if h in drawables:
+            if h in drawables and check.escrowed(drawables[h][1]):
+                locked[drawables[h][0]] = drawables[h][1]
+            elif h in drawables:
                 wanted[drawables[h][0]] = None
                 jobs.append(drawables[h])
             elif known := models.find(n):
                 wanted[n] = [known["lo"], known["hi"]]
             else:
                 unknown.add(n)
+        if locked and not wanted and not made:
+            raise ForgeError(f"{path}: every model is encrypted (FXAP)", "only its author can open it")
         boxes = sorted(n for n, box in wanted.items() if box)
         game, books = from_game(boxes)
         boxes = [n for n in boxes if n not in game]
         wanted.update(dict.fromkeys(game))
+        instead, walls = stand_ins(found, locked, made) if locked else ({}, [])
+        wanted.update(instead)
+        if SOLID in instead:
+            placed.append((SOLID, (0.0, 0.0, 0.0), geo.IDENTITY))
         jobs += game.items()
         textures = tmp / "textures"
         textures.mkdir()
@@ -126,7 +167,7 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
                 rage.to_xml(f, dest)
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(export, jobs))
-            list(pool.map(lambda f: rage.to_xml(f, textures / f"{f.stem}.ytd.xml"), [f for f in found.get("ytd", {}).values() if f.suffix != ".xml"]))
+            list(pool.map(lambda f: rage.to_xml(f, textures / f"{f.stem}.ytd.xml"), [f for f in found.get("ytd", {}).values() if f.suffix != ".xml" and not check.escrowed(f)]))
             list(pool.map(lambda f: rage.to_xml(f, tmp / "game" / f"{f.stem}.ytd.xml"), books))
         for d in sorted(tmp.rglob("*.dds"), key=lambda d: "game" in d.parts or d.parent.name in game):  # a texture of the resource wins
             if textures not in d.parents and not (textures / d.name).exists():
@@ -134,7 +175,7 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         out = Path(out).resolve()
         out.mkdir(parents=True, exist_ok=True)
         r = blend.run("map_render.py", {
-            "folder": str(tmp), "textures": str(textures), "models": wanted, "rooms": rooms, "levels": levels, "around": bool(room),
+            "folder": str(tmp), "textures": str(textures), "models": wanted, "rooms": rooms, "levels": levels, "frame": frame, "around": bool(room),
             "outside": not room and bool(outer or not made), "out": str(out), "width": size,
             "height": round(size * 0.62),
             "entities": [(drawables[h][0] if (h := meta.name_hash(n)) in drawables else n, p, q) for n, p, q in placed if n not in unknown]})
@@ -146,6 +187,11 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         r["unknown_models"] = sorted(unknown)[:20]
     if boxes:
         r["drawn_as_boxes"] = boxes[:20]
+    if far:
+        r["left_out"] = f"{far} objects more than {AROUND:.0f} m from the interior"
+    if locked:
+        r["encrypted"] = {"models": len(locked), "furniture": "drawn as boxes of its size",
+                          "walls": "drawn from the collision, without textures" if SOLID in instead else f"not drawn: {', '.join(sorted(walls)[:12]) or 'none'}"}
     if note:
         r["note"] = note
     return r

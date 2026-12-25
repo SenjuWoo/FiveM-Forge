@@ -1,0 +1,81 @@
+[
+  {
+    "id": "give-owned-car",
+    "title": "Put a car into the garage of one character",
+    "match": ["put a car into somebodys garage", "give a character a car by citizenid", "refund a lost car", "insert a vehicle into owned_vehicles", "insert a car into player_vehicles", "put a lost car back into his garage", "player lost his car give it back",
+              "give my friend a car on my server", "donator car for one player", "add owned vehicle sql", "sql for giving a car", "compensate a player with a car", "prize car for the winner", "restore a deleted vehicle", "staff wants to hand out a car"],
+    "steps": [
+      {"run": "fivemforge add owned-vehicle <model> --server <server> --character <id> --garage <garage> --dry-run", "why": "shows the SQL or the call for the framework of this server; without --dry-run it is written to a file"},
+      {"run": "fivemforge add vehicle <model> --server <server> --price 85000 --category sports", "why": "only for an added car the framework does not know yet"},
+      {"run": "fivemforge guide ownership", "why": "columns, keys and what goes wrong per framework"}
+    ],
+    "guides": ["ownership#give-a-character-a-car-from-a-script", "ownership#what-goes-wrong"],
+    "ask": ["the id of the character: identifier on ESX, citizenid on QBCore and Qbox", "the name of the garage"],
+    "watch": ["the player has to be offline or open the garage again to see it", "a plate exists once: leave --plate out and a free one is made"],
+    "done": ["the row is in the table and the garage lists the car; taking it out needs the running server"]
+  },
+  {
+    "id": "convert-vehicles",
+    "title": "Move owned cars and their tuning to another framework",
+    "match": ["convert vehicle mods from esx to qbox", "move owned_vehicles to player_vehicles", "vehicle properties esx to qbcore", "all extras are on after moving to qbox", "every car has all extras on since the switch from esx to qbox", "cars lost their tuning after switching framework", "migrate the garage table",
+              "transfer player cars from esx to qb", "convert vehicle props", "keep the cars when i change the framework", "liveries are gone after the migration", "translate setvehicleproperties", "import vehicles from my old esx server", "convert the mods column", "export all owned cars from esx to the qbox database", "move the cars of my players from esx to qbox"],
+    "steps": [
+      {"do": "stop the server, back up the database, export the vehicle table as .json or .csv"},
+      {"run": "fivemforge convert-props <file> --to qbox --garage <garage> --owners <owners.json> --server <server> --out <new file>", "why": "one car or a whole table, between esx, qbcore, qbox, ox and nd"},
+      {"do": "read left_out and lost_in_cars, then import the new file"},
+      {"run": "fivemforge guide ownership", "why": "how the formats differ and the whole order of a move"}
+    ],
+    "guides": ["ownership#move-a-vehicle-table-to-another-framework", "ownership#colours-and-tuning"],
+    "ask": ["both frameworks, and how the old owners map to the new characters"],
+    "watch": ["extras mean the opposite in ox_lib: 0 is on", "never work on the only copy of the table"],
+    "done": ["left_out is empty or answered, and a car with extras, one with a livery and a motorcycle look right in the game"]
+  },
+  {
+    "id": "vehicle-dealer",
+    "title": "A car dealer script",
+    "match": ["car dealer script", "vehicle shop script", "vehicleshop with test drive", "dealership with a camera preview", "showroom where players buy cars", "motorcycle shop script", "boat dealer", "sell cars with limited stock", "custom vehicle shop",
+              "replace esx_vehicleshop", "replace qb-vehicleshop", "own pdm script", "players buy a car and it goes to the garage", "car shop script with test drive", "import dealer with rare cars"],
+    "steps": [
+      {"run": "fivemforge new vehicle-shop <name> --set framework=qbox", "why": "camera, colours, test drive, limited stock, garage and keys; esx, qbcore, qbox or ox"},
+      {"do": "enter shops, prices and places in config/shared.lua"},
+      {"run": "fivemforge test <name>", "why": "two buyers for the last car, a customer who leaves, a failing database and hostile input are in its tests"},
+      {"run": "fivemforge check <name>"},
+      {"run": "fivemforge new garage <name>", "why": "when the server has no garage yet"}
+    ],
+    "guides": ["shops#the-order-of-a-sale", "ownership"],
+    "ask": ["the framework", "one car more in the dealer the server has? then: fivemforge add vehicle"],
+    "watch": ["an added car has to be known to the framework, and its resource starts before the shop", "payment by instalments is not part of it"],
+    "done": ["test and check pass; camera, places and the drive are looked at in the game"]
+  },
+  {
+    "id": "inventory-hardening",
+    "title": "Close the holes cheaters use in inventory shops and recipes",
+    "match": ["players buy from my shop from across the map", "people buy guns without being at the shop", "buy from an ox shop without standing there", "someone crafts instantly without waiting", "stop remote buying in ox_inventory", "exploit makes items for free", "ox_inventory shop exploit", "qb-inventory exploit", "cheaters open stashes that are not theirs",
+              "secure my ox_inventory shops", "items cost nothing in my shop", "recipe takes no ingredients", "tool should not be consumed when i craft", "hook does not stop the purchase", "buy half an item", "make shops cheater proof", "dupe with the shop"],
+    "steps": [
+      {"run": "fivemforge check <resource or resources folder>", "why": "names shops without a place or price, ingredients with 0, hooks that fail or wait, stashes anyone can open"},
+      {"run": "fivemforge recipe inventory-guard --into <resource> --set framework=qbox", "why": "buying only where the shop was opened, whole amounts, crafting time on the server; framework=qbcore for qb-inventory"},
+      {"run": "fivemforge test <resource>"},
+      {"run": "fivemforge guide shops", "why": "what each inventory checks itself and what it does not"}
+    ],
+    "guides": ["shops#what-the-inventories-leave-open", "shops#hooks", "security"],
+    "watch": ["only `false` refuses in a hook; an error or a missing return lets it through", "no database query in a hook"],
+    "done": ["check is silent, the tests pass, and buying after walking away is refused"]
+  },
+  {
+    "id": "handling-mode",
+    "title": "Switch the handling while driving: drift, race, tuning",
+    "match": ["drift mode button", "toggle drift mode in the car", "sport mode for cars", "change handling while driving", "engine stage tuning script", "ecu chip tuning script", "runtime handling script", "stance script with camber", "drift tyres item", "launch control script",
+              "setvehiclehandlingfloat does nothing", "handling only changes for me", "handling script only works for the driver and others do not see it", "reset the handling when the player gets out", "tuning tablet for mechanics", "race mode and drift mode command"],
+    "steps": [
+      {"run": "fivemforge recipe handling-mode --into <resource>", "why": "modes from a list of the server, seen by every player, any handling class, back to normal on exit"},
+      {"do": "set the modes in shared/handling_modes.lua; call HandlingMode.set(vehicle, mode) from your item, menu or command"},
+      {"run": "fivemforge test <resource>"},
+      {"run": "fivemforge new vehicle-lab <name>", "why": "measures top speed, acceleration and grip in the game while you try values"}
+    ],
+    "guides": ["handling#in-scripts"],
+    "ask": ["for one model for good, or a mode the driver switches? for good: edit handling.meta"],
+    "watch": ["never take the values from a client", "a field of a class the car does not have is refused: `No such field` in F8"],
+    "done": ["the tests pass; how it drives only a person in the game can say"]
+  }
+]

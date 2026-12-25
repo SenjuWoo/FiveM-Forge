@@ -1,0 +1,45 @@
+{
+  "title": "Home, places, notes and settings",
+  "callbacks": {
+    "ready": {"reply": {"sign": "green", "languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "waypoint": {"reply": {"ok": true}},
+    "notes": {"reply": {"ok": true}},
+    "settings": {"reply": {}},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"clock": "21:47", "metric": true, "maxNotes": 3, "places": [
+      {"id": 2, "label": "Mission Row Police Station", "area": "Mission Row", "metres": 380}, {"id": 3, "label": "Pillbox Hill Medical Center", "area": "Pillbox Hill", "metres": 812},
+      {"id": 4, "label": "Los Santos Customs", "area": "Burton", "metres": 1490}, {"id": 1, "label": "City Hall", "area": "Rockford Hills", "metres": 1710},
+      {"id": 5, "label": "Los Santos Airport", "area": "LSIA", "metres": 2960}, {"id": 6, "label": "Sandy Shores Airfield", "area": "Grand Senora Desert", "metres": 5130}],
+      "notes": [{"title": "Radio codes", "text": "10-4 understood\n10-20 where are you\n10-50 accident"}]}}},
+    {"focused": ".places"},
+    {"shot": "home"},
+    {"send": {"action": "clock", "data": "21:48"}},
+    {"text": {".home time": "21:48"}},
+    {"press": "Enter"},
+    {"see": "text=City Hall"},
+    {"click": "text=City Hall"},
+    {"called": "waypoint", "with": {"id": 1}},
+    {"see": "text=Waypoint set: City Hall"},
+    {"shot": "places"},
+    {"press": "Escape"},
+    {"focused": ".places"},
+    {"click": ".notes"},
+    {"click": "text=New note"},
+    {"type": "Shopping", "into": ".editor input"},
+    {"press": "Tab"},
+    {"type": "Bread, water, a lockpick"},
+    {"called": "notes"},
+    {"shot": "notes"},
+    {"click": "text=New note"},
+    {"see": "text=3 notes is the limit"},
+    {"click": "text=Delete"},
+    {"press": "Escape"},
+    {"click": ".settings-app"},
+    {"see": "input[type=range]"},
+    {"press": "Escape"},
+    {"not_called": "close"}
+  ]
+}

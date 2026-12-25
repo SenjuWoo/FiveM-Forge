@@ -1,0 +1,174 @@
+[
+  {
+    "id": "clothing-pack",
+    "title": "Make an add-on clothing pack from finished files",
+    "match": ["make an addon clothing pack", "add custom clothes to my server", "addon clothing", "i have ydd and ytd files", "stream clothes", "custom clothing for fivem", "how do i add clothes", "put these jackets on my server", "eup pack", "add eup", "police uniform pack as addon", "clothing ymt",
+              "convert replacement clothes to addon", "make clothes addon not replace", "addon hats", "add custom chains", "custom shoes pack", "sort my clothing files", "clothing resource from ydd", "gang clothes for my server", "add cloths to fivem", "clothing pack maker", "ydd to fivem"],
+    "steps": [
+      {"do": "no .ydd files yet, only an idea or a mesh: fivemforge plan \"make a hoodie from my blender model\" comes first", "why": "a pack holds finished files"},
+      {"do": "put the files into folders named male and female, below them tops, trousers, shoes, hats ...", "why": "names like jbib_003_u.ydd are understood without folders"},
+      {"run": "fivemforge clothing build <folder> --out resources/<name>", "why": "names every file, writes the .ymt, shop data and manifest, splits at the limits, reads everything back"},
+      {"run": "fivemforge clothing view resources/<name> --item <collection>/jbib_000", "why": "front, side, back, two poses and every colour"},
+      {"run": "fivemforge clothing check resources", "why": "collisions with the packs that are there already"}
+    ],
+    "guides": ["clothing", "clothing#options"],
+    "watch": ["more than 10 slots: clothing streams only with a paid plan on the server key; without it the items stay invisible, with no error", "a new pack moves the global numbers behind it: saved clothes need `fivemforge guide ped-appearance migrate`"],
+    "done": ["`clothing check` clean and the pictures look right; how it moves needs a look in the game"]
+  },
+  {
+    "id": "clothing-model",
+    "title": "Turn a mesh into wearable clothing",
+    "match": ["make a hoodie from my blender model", "3d model to clothing", "glb to ydd", "obj to ydd", "convert mesh to clothes", "blender to fivem clothing", "rig clothing for gta", "weight paint clothes", "my own jacket model", "custom hat model", "make a chain model", "marvelous designer to fivem",
+              "sims 4 clothes to fivem", "import clothing from another game", "make a mask from a model", "custom hair model", "make hair for fivem", "backpack model as clothing", "make sexy outfit from a model", "dress model to ydd", "body model with clothes", "make a nude body for my ped", "bikini model", "custom body mesh",
+              "make a hoodie in 3 colours for men and women", "a jacket for our crew, male and female", "how big is the freemode body", "custom hoodie for male and female peds in 3 colours", "hoodie as addon clothing for men and women"],
+    "steps": [
+      {"run": "fivemforge clothing body --ped female --out body.obj", "why": "no mesh yet: joints and measures to model on; with GTA V indexed also the bare body. One garment per ped, they differ by 6 cm at the chest"},
+      {"run": "fivemforge clothing model <mesh.glb> --slot tops --ped female --out <folder>", "why": "fits it to the ped, copies skeleton weights, makes LODs and textures, and draws it"},
+      {"do": "look at the picture: fit, holes at the shoulders, poses; skin_through names places where skin stands out of the cloth", "why": "--move, --scale, --pose and --weights-from <similar.ydd> correct it"},
+      {"run": "fivemforge clothing texture <file.ydd> --colour black,#a01c20,navy --out <folder of the .ydd> --force", "why": "more colours: a, b, c beside the model"},
+      {"run": "fivemforge clothing build <folder> --out resources/<name>"},
+      {"run": "fivemforge clothing check resources/<name>"}
+    ],
+    "guides": ["clothing"],
+    "ask": ["which ped and slot, when the file does not say it", "a finished item of a similar cut as --weights-from makes the best shoulders and hips"],
+    "watch": ["parts that show the player's skin need --skin", "tops do not include arms; players pick the matching arms (uppr): `clothing view` names them"],
+    "done": ["the picture shows the item from all sides and in both poses without holes"]
+  },
+  {
+    "id": "clothing-texture",
+    "title": "Recolour clothing or print a logo on it",
+    "match": ["put my logo on a shirt", "retexture a hoodie", "recolor clothes", "recolour jacket", "make the shirt black", "more colors for my pants", "gang logo on hoodie", "add texture variations", "uv template for clothing", "company name on the back of a jacket", "change color of a ydd", "police text on vest",
+              "edit clothing texture", "new skin for the mask", "change the texture of a hat", "add colour variants", "red and blue version of my hoodie", "texture for clothes", "print on tshirt", "custom merch shirt", "vests with the patches of our club", "logo on the back of a vest"],
+    "steps": [
+      {"run": "fivemforge clothing texture <resource> --item <collection>/jbib_000 --colour black,#a01c20", "why": "new variants, shading kept; a loose .ydd or .ytd works too"},
+      {"run": "fivemforge clothing texture <file.ydd> --logo logo.png --at back --width 0.3 --out <folder>", "why": "prints it at a place on the body, the right way round"},
+      {"run": "fivemforge clothing texture <file.ydd> --template uv.png --out <folder>", "why": "only when somebody wants to paint: the UV map as a picture"},
+      {"run": "fivemforge clothing check <resource>"}
+    ],
+    "guides": ["clothing"],
+    "ask": ["the item or its file, and the logo as a picture with transparency"],
+    "done": ["the picture shows the new variant on the model"]
+  },
+  {
+    "id": "clothing-replace",
+    "title": "Replace a clothing item of the game",
+    "match": ["replace a vanilla shirt", "replace gta clothing item", "replacement clothing", "swap the default jacket", "replace existing hat", "clothes without subscription", "clothing on a server without paid plan", "replace jbib"],
+    "steps": [
+      {"run": "fivemforge clothing id \"m/jbib 312\"", "why": "which file of the game that number is"},
+      {"run": "fivemforge clothing replace <file.ydd> --as \"m/jbib 312\" --out resources/<name>"},
+      {"run": "fivemforge clothing check resources/<name>"}
+    ],
+    "guides": ["clothing#replacing-instead-of-adding"],
+    "watch": ["the original is gone for every player and NPC with that item, and items of DLC collections have ^ in the name as well"],
+    "done": ["check clean"]
+  },
+  {
+    "id": "clothing-trouble",
+    "title": "Clothes are invisible, wrong, broken or crash the game",
+    "match": ["clothes are invisible", "addon clothes not showing", "clothing not loading", "clothes dont show up", "eup invisible", "my clothing pack is broken", "clothes stretched", "shirt glitches", "arms go through jacket", "missing arms", "body parts missing with jacket", "hole in my character", "clothing textures missing",
+              "black clothes texture", "clothing crashes the game", "crash when joining because of clothes", "other players see invisible clothes", "clothes work on my test server but not on the live server", "too many clothes", "drawable limit", "128 limit clothing", "check my clothing pack", "is this clothing pack good", "hat clips through hair", "heels sink into the ground", "feet flat in heels"],
+    "steps": [
+      {"run": "fivemforge clothing check <resources folder>", "why": "names, gaps, .ymt against files, weights, textures, collections that collide between resources"},
+      {"run": "fivemforge clothing view <resource> --item <collection>/<item>", "why": "see the one that is wrong"},
+      {"run": "fivemforge guide clothing something-is-wrong", "why": "what no file check can see: the server plan, arms, saved numbers"}
+    ],
+    "guides": ["clothing#something-is-wrong", "clothing#limits"],
+    "ask": ["how many slots the server has, and whether its key has a paid plan"],
+    "watch": ["players must reconnect after a clothing resource was changed"],
+    "done": ["check clean, and the symptom explained"]
+  },
+  {
+    "id": "clothing-merge",
+    "title": "Merge, split or tidy clothing packs",
+    "match": ["merge clothing packs", "combine all my clothes into one resource", "too many clothing resources", "reduce clothing resources", "split clothing pack", "clothing packs conflict", "optimize my clothing", "clothing takes too long to load", "two clothing packs overwrite each other", "one big clothing pack",
+              "clean up clothes", "remove items from a clothing pack", "clothing pack too big"],
+    "steps": [
+      {"run": "fivemforge clothing info resources/<pack>", "why": "what is in it; repeat for each"},
+      {"run": "fivemforge new clothing-migrate clothing-migrate", "why": "players have the old numbers saved: let it learn them while the old packs still run"},
+      {"run": "fivemforge clothing merge <pack> <pack> --out resources/<name>", "why": "few collections, and remap.json with old place -> new place"},
+      {"run": "fivemforge clothing check resources/<name>"},
+      {"run": "fivemforge asset optimize resources/<name> --max 512", "why": "only when textures are larger than they need to be"}
+    ],
+    "guides": ["ped-appearance#migrate", "clothing#limits"],
+    "watch": ["without the migration people wear other clothes afterwards"],
+    "done": ["check clean, remap.json in the data folder of the migration resource, `clothes preview` without surprises"]
+  },
+  {
+    "id": "clothing-moved",
+    "title": "Repair saved clothes after an update or a new pack",
+    "match": ["everyone has wrong clothes after the update", "clothes changed after gta update", "outfits messed up after adding clothing pack", "saved outfits are wrong", "clothing ids changed", "clothing numbers shifted", "drawable ids moved", "players wear different clothes now", "outfits broken after game build", "fix outfits in database",
+              "migrate clothing", "convert playerskins", "all skins are messed up", "new dlc broke our uniforms", "change clothing ids in the database", "after sv_enforceGameBuild clothes are wrong", "keep outfits when i add packs", "clothing ids after new dlc"],
+    "steps": [
+      {"run": "fivemforge new clothing-migrate clothing-migrate", "why": "converts the saved numbers of illenium-appearance, fivem-appearance, qb-clothing and skinchanger, with preview and undo"},
+      {"do": "follow its README: learn before, change, learn after, preview, apply"},
+      {"run": "fivemforge clothing before clothing-migrate/data/after.json --build <old build>", "why": "only when the update already happened and nobody learned the numbers before"},
+      {"run": "fivemforge clothing id \"m/jbib 312\" --build <old build>", "why": "for single numbers in config files"}
+    ],
+    "guides": ["ped-appearance#migrate"],
+    "ask": ["which appearance script, and whether the packs changed or only the game build"],
+    "watch": ["back up the database first", "illenium-appearance 6 keeps the collection beside the number, its looks survive by themselves; older rows do not have it"],
+    "done": ["`clothes preview` lists only pieces whose pack is really gone; after apply a few characters look right"]
+  },
+  {
+    "id": "job-outfits",
+    "title": "Uniforms and outfits for jobs",
+    "match": ["job outfits", "uniform locker", "eup menu", "work clothes for the job", "change clothes when going on duty", "wardrobe for my job", "work clothes", "locker room with uniforms", "outfits by grade", "sheriff uniform menu", "put on uniform", "duty clothes",
+              "outfit system for jobs", "save uniforms", "swat gear outfit", "uniforms per rank"],
+    "steps": [
+      {"run": "fivemforge new outfits <name> --set job=police", "why": "lockers, grades checked on the server, own clothes come back, outfits stored by collection"},
+      {"do": "put the lockers into config/shared.lua, then dress up in the game and /saveoutfit police patrol 0 Patrol", "why": "once per gender"},
+      {"run": "fivemforge check <name>"},
+      {"run": "fivemforge test <name>"}
+    ],
+    "guides": ["ped-appearance"],
+    "ask": ["job names and where the lockers are"],
+    "watch": ["uniforms from a clothing pack show only while that pack runs"],
+    "done": ["check and test pass; the looks themselves are made and seen in the game"]
+  },
+  {
+    "id": "appearance",
+    "title": "Character creation, clothing shops and saved looks",
+    "match": ["install illenium appearance", "illenium-appearance", "fivem-appearance", "clothing shop script", "skin not saving", "player is naked after spawn", "clothes gone after respawn", "outfit resets when i die", "character creator", "save player skin", "load skin on spawn", "skin menu", "esx_skin", "skinchanger", "qb-clothing",
+              "get player appearance in my script", "set clothes from the server", "prison clothes", "put a prisoner in orange clothes", "barber shop", "change hair colour", "head blend", "face features", "setpedcomponentvariation", "save outfit in script", "wardrobe script", "player outfits", "clothes disappear when i reconnect"],
+    "steps": [
+      {"run": "fivemforge guide ped-appearance", "why": "what saves what, recipes for forced looks, events after a load, ESX fields"},
+      {"run": "fivemforge native SetPedCollectionComponentVariation", "why": "own code stores collection and local index, never the drawable number"},
+      {"run": "fivemforge new outfits <name>", "why": "client/clothes.lua in it reads and wears looks by collection, with tests"}
+    ],
+    "guides": ["ped-appearance", "ped-appearance#illenium-appearance-from-the-server"],
+    "watch": ["one appearance script only: two of them undress each other", "the client may not decide what is saved: illenium-appearance checks on the server, your own events have to as well"],
+    "done": ["one appearance script runs, the look is back after a reconnect and a respawn, and what is stored names collections"]
+  },
+  {
+    "id": "tattoos",
+    "title": "Add custom tattoos or hair fades",
+    "match": ["custom tattoos", "add tattoos", "make a tattoo pack", "png to tattoo", "tattoo overlay", "gang tattoos", "tattoo shop", "addon tattoos", "face tattoo", "tatoo", "tattoos for my server", "tattoo not showing", "tattoo in the wrong place", "wrong tattoos on other players", "hair fade", "custom fades", "skin fade for hair",
+              "body paint", "scars on the face", "full sleeve tattoo", "back piece tattoo", "neck tattoo", "tattoo is mirrored", "add my tattoos to illenium"],
+    "steps": [
+      {"run": "fivemforge tattoo places", "why": "names for the places on the body"},
+      {"run": "fivemforge tattoo view <picture.png> --place left-forearm --size 14", "why": "on a plain body, four sides, before anything is built"},
+      {"run": "fivemforge tattoo build <folder> --out resources/<name>", "why": "textures, overlay file, shop data and rows for illenium-appearance"},
+      {"run": "fivemforge tattoo check resources", "why": "also what collides with packs that are there"}
+    ],
+    "guides": ["tattoos"],
+    "ask": ["where each design goes, and whether it is for both genders"],
+    "watch": ["setr game_enableStableOverlaySort true in server.cfg, or players see one another with wrong tattoos"],
+    "done": ["check clean and the picture shows every design where it belongs, upright and readable"]
+  },
+  {
+    "id": "addon-ped",
+    "title": "Add a ped model",
+    "match": ["add a custom ped", "addon ped", "stream a ped", "peds.meta", "add a character model", "i downloaded a ped", "make a replacement ped addon", "custom ped not showing", "ped is invisible", "play as an animal", "dog ped for k9", "ped pack", "convert single player ped to fivem", "ped from gta5-mods", "custom npc model",
+              "streamed ped", "ped menu", "add ped to vmenu", "ped crashes the game", "anime ped", "add peds to illenium", "superhero skin for my server", "ig_ ped replace", "setplayermodel does nothing"],
+    "steps": [
+      {"run": "fivemforge ped new <folder> --name <new_name> --out resources/<new_name>", "why": "renames the files, writes peds.meta and the manifest, checks the parts"},
+      {"run": "fivemforge ped info resources/<new_name>", "why": "parts, props, triangles, megabytes"},
+      {"run": "fivemforge ped check resources", "why": "names used twice, files that are missing"},
+      {"run": "fivemforge guide peds", "why": "SetPlayerModel in the right order, menus, limits"}
+    ],
+    "guides": ["peds"],
+    "ask": ["male or female, when the pack brings no peds.meta"],
+    "watch": ["peds with ^ in the file names need a paid plan above 10 slots", "animals need the peds.meta they came with"],
+    "done": ["ped check clean and `asset view` of the .ydd shows it with textures"]
+  }
+]

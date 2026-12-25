@@ -1,0 +1,25 @@
+[
+ {
+  "match": "CPopulationDataFileMounter",
+  "means": "the game crashed on a population file named by data_file: a popcycle.dat with a short row, an unknown group or too many schedules, or a popgroups or zonebind file of another build",
+  "fix": "`fivemforge check <resource>` names the row; then write the files again from the installed game with `fivemforge population build <resource>`",
+  "where": "client",
+  "guide": "population#traps",
+  "reload": "population"
+ },
+ {
+  "match": "CScenarioPointRegionDef|CScenarioPointManifest|CScenarioPointRegion\\b",
+  "means": "the list of scenario regions (sp_manifest.ymt) names a region that is not there, or the file is damaged or of another build of the game",
+  "fix": "`fivemforge check <resource>` finds a region missing in stream/ and a second sp_manifest.ymt on the server. Keep one manifest, built from the newest game files; on Enhanced use none",
+  "where": "client",
+  "guide": "population#traps",
+  "reload": "population"
+ },
+ {
+  "match": "ERR_STR_PACK_2",
+  "means": "the game could not read one of its data files. The FiveM documentation names one cause: an sp_manifest.ymt that is newer than the game build the server enforces",
+  "fix": "set `sv_enforceGameBuild` to the build the files come from, or build it again with `fivemforge population build <resource>`. No sp_manifest.ymt on the server: take the resource you added last out and try again",
+  "where": "client",
+  "guide": "population#build"
+ }
+]

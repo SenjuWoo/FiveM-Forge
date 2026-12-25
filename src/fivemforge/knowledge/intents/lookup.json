@@ -1,0 +1,87 @@
+[
+  {
+    "id": "find-native",
+    "lookup": true,
+    "title": "Find the right native and call it correctly",
+    "match": ["which native locks a car door", "native for getting the closest vehicle", "is there a native that", "what does this native return", "native parameters and return values", "how do I call this native",
+              "server side native", "client only native", "native name from hash", "GetEntityCoords arguments", "native docs", "0x hash of a native", "native is nil", "function to teleport a player", "how to get the players ped"],
+    "steps": [
+      {"run": "fivemforge native \"<what it should do>\"", "why": "searches by meaning; the first rows are the ones people use"},
+      {"run": "fivemforge native <Name>", "why": "signature per side, traps, one correct example; --full adds the description and the JS form"},
+      {"run": "fivemforge check <resource>", "why": "finds natives that do not exist, run on the wrong side or get wrong arguments"}
+    ],
+    "guides": ["natives"],
+    "watch": ["a name that `native` does not find does not exist; never write one from memory", "framework functions are not natives: fivemforge api \"<job>\""],
+    "done": ["check reports no NATIVE finding, and boot runs the line without an error"]
+  },
+  {
+    "id": "find-data",
+    "lookup": true,
+    "title": "Look up ids, models, names, flags and coordinates of the game",
+    "match": ["list of vehicle spawn names", "ped model names", "weapon hashes", "weapon names list", "blip sprite ids", "blip colour numbers", "marker types", "key codes for controls", "control id for E", "bone index of the right hand",
+              "prop names", "find a prop model", "scenario names", "walk styles", "list of sounds", "ptfx names", "particle effect names", "timecycle modifier names", "coordinates of all atms", "coords of the hospital", "gas station locations",
+              "interior ids", "ipl names", "all colours of a car", "vehicle class ids", "explosion types", "ped component ids", "animation dictionary names", "what does this handling flag mean", "decode flags", "game build numbers",
+              "radio station names", "ped config flags", "zone names", "door hashes"],
+    "steps": [
+      {"run": "fivemforge data", "why": "every table in one line each"},
+      {"run": "fivemforge data <table> <words>", "why": "the rows, with the native that takes the value"},
+      {"run": "fivemforge data places atm --near <x> <y> <z>", "why": "positions of the game's own props, nearest first"},
+      {"run": "fivemforge search \"<words>\"", "why": "when you do not know which table holds it"}
+    ],
+    "guides": ["lookups"],
+    "watch": ["a value that is in no table is invented until it was seen in the game", "models of a newer game build need sv_enforceGameBuild; the answer names the build of its data"],
+    "done": ["every model, id and name in the code came out of a table"]
+  },
+  {
+    "id": "find-hash",
+    "lookup": true,
+    "title": "Turn a hash into a name, or a name into a hash",
+    "match": ["what is this hash", "unknown model hash", "hash to name", "name from hash", "joaat of a name", "reverse a hash", "which model has this hash", "negative number instead of a model name", "GetHashKey value"],
+    "steps": [
+      {"run": "fivemforge data hash <name or number>", "why": "both directions: signed, unsigned, hex, and every known name with this hash"},
+      {"run": "fivemforge native <0xHASH>", "why": "for the 64-bit hash of a native"}
+    ],
+    "guides": ["lookups#hashes"],
+    "watch": ["GetEntityModel and saved data give signed numbers, tables of the web unsigned ones: compare only after joaat()", "a hash without a known name belongs to an addon model or a newer game build"],
+    "done": ["the name is found, or it is clear that no table has it"]
+  },
+  {
+    "id": "read-error",
+    "title": "Understand an error from the console, F8 or a log",
+    "match": ["what does this error mean", "error in the console", "f8 error", "script error", "attempt to index a nil value", "attempt to call a nil value", "SCRIPT ERROR @", "error in server log", "red text in console", "stack trace", "failed to load script", "warning in the console"],
+    "steps": [
+      {"run": "fivemforge explain \"<the line>\"", "why": "known messages with cause and fix; takes a whole log file too"},
+      {"run": "fivemforge check <resource>", "why": "most errors are visible in the files"},
+      {"run": "fivemforge boot <resource> --players 2", "why": "repeats the error without the game"}
+    ],
+    "guides": ["natives#a-native-is-nil"],
+    "ask": ["the full text with file and line, and whether it comes from the server console or F8"],
+    "watch": ["fix the first error of a start: the ones after it are often its consequences"],
+    "done": ["boot runs the same step without the error"]
+  },
+  {
+    "id": "editor-setup",
+    "title": "Autocomplete, type checks and formatting in the editor",
+    "match": ["autocomplete for natives in vscode", "intellisense for fivem", "lua language server setup", "undefined global warnings in vs code", "vscode setup", "luarc.json", "typescript types for natives", "stylua config", "format my lua code",
+              "linter in my editor", "cursor or vs code extension for fivem"],
+    "steps": [
+      {"run": "fivemforge setup editor", "why": "the native definitions, pinned"},
+      {"run": "fivemforge editor <server or resource>", "why": "writes .luarc.json, stylua.toml, .vscode and, with JS or TS, the typings"}
+    ],
+    "guides": ["editor"],
+    "watch": ["files that exist are kept; --force replaces them", "the definitions are paths on this PC: do not commit .luarc.json for others"],
+    "done": ["the editor shows the signature of a native and no undefined-global warning for one"]
+  },
+  {
+    "id": "update-data",
+    "title": "Bring natives, game builds and tables up to date",
+    "match": ["update the native list", "new gta update came out", "new game build", "refresh game data", "new dlc vehicles are missing", "data is outdated", "sync the forge", "latest game build number"],
+    "steps": [
+      {"run": "fivemforge sync", "why": "fetches natives, builds and tables from their sources and says what is new"},
+      {"run": "fivemforge data builds", "why": "the numbers sv_enforceGameBuild takes"}
+    ],
+    "guides": ["lookups#how-old-is-this"],
+    "watch": ["a new version that lost many rows is refused, not taken; --force overrides", "community dumps follow a game update after days or weeks"],
+    "done": ["sync names what changed, or says nothing"]
+  }
+]

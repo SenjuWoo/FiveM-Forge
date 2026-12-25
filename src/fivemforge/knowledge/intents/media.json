@@ -1,0 +1,235 @@
+[
+{"id": "weapon-new", "title": "Add a weapon of your own", "match": [
+  "add a custom weapon", "addon weapon", "make a gun for my server", "custom gun", "new weapon with my own model", "i have a glb of a gun", "gun model to fivem",
+  "weapons.meta", "add a sword", "custom melee weapon", "make a knife", "convert replace weapon to addon", "weapon from gta5-mods", "gun pack",
+  "add weapon to ox_inventory with a model", "stream a weapon", "weapon ydr to fivem", "import a rifle from blender", "wepon addon", "real life guns", "melee weapon with its own sound", "custom melee weapon with an icon", "katana with its own damage", "own weapon with own damage values"],
+ "steps": [
+  {"run": "fivemforge weapon list <words>", "why": "the vanilla weapon it should feel like: its animations, sounds and numbers are the start"},
+  {"run": "fivemforge weapon new WEAPON_<NAME> --like <vanilla weapon> --label \"<name>\" --model <gun.glb> --out resources", "why": "model, textures, all five files, manifest and name; without --model it uses the vanilla one. --ox <ox_inventory folder> --icon <png> adds the item and its picture"},
+  {"do": "look at the pictures it names: barrel forward, sights up, hand on the grip; --forward, --up, --length and --offset correct it"},
+  {"run": "fivemforge weapon check resources/<name>"},
+  {"run": "fivemforge guide weapons#sound", "why": "when it shall have a sound of its own: a shot, or a hit of a blade or club"},
+  {"run": "fivemforge guide weapons#handing-it-out", "why": "item in the inventory, server side"}],
+ "guides": ["weapons", "weapons#the-model"],
+ "ask": ["which vanilla weapon it should behave like, when the model does not say it"],
+ "watch": ["players must reconnect after a change of weapon files", "one resource with many weapons is safer than many with one: `fivemforge weapon merge`"],
+ "done": ["`weapon check` clean, `weapon show <resource>` has the numbers you want, the pictures are right; the feel needs the game"]},
+
+{"id": "weapon-tune", "title": "Change damage, recoil or other numbers of weapons", "match": [
+  "change weapon damage", "gun does less dmg", "less damage", "nerf the sniper", "buff the pistol", "weapon damage too high", "too many shots to kill", "headshot damage", "one shot headshot", "add recoil",
+  "more recoil", "no recoil", "realistic recoil", "recoil script", "fire rate of a gun", "bigger magazine", "clip size", "weapon range", "bullet spread",
+  "balance guns for pvp", "bat does too much damage", "melee damage", "knife damage too low", "taser cooldown and range", "weapon damage modifier", "disable headshots", "reload faster", "make the pistol weaker", "longer range for the taser"],
+ "steps": [
+  {"run": "fivemforge weapon show <weapon>", "why": "numbers and shots to kill by distance and armour"},
+  {"run": "fivemforge weapon patch <WEAPON_X> --set damage=<n>,headshot=<n> --out resources", "why": "a vanilla weapon for the whole server"},
+  {"run": "fivemforge weapon patch WEAPON_BAT --set melee=0.5 --out resources", "why": "melee: the attack brings 75, the weapon multiplies it"},
+  {"run": "fivemforge weapon patch guns --climb 0.4 --out resources", "why": "recoil for all vanilla guns; repeat with pistols, rifles or one weapon for other degrees"},
+  {"run": "fivemforge weapon tune <resource> --set damage=<n>,rpm=<n>,clip=<n> --climb <degrees>", "why": "the same for a weapon resource"},
+  {"run": "fivemforge weapon check <resource>"}],
+ "guides": ["weapons#damage", "weapons#recoil"],
+ "watch": ["damage lives in the files of every client: a server that must be sure checks `weaponDamageEvent`", "SetPlayerWeaponDamageModifier multiplies on top of the files"],
+ "done": ["`weapon show <resource>` gives the shots to kill you want"]},
+
+{"id": "weapon-parts", "title": "Attachments and skins for a weapon", "match": [
+  "add a scope to my weapon", "weapon attachments", "custom suppressor", "extended clip for addon weapon", "weapon components", "weaponcomponents.meta", "silencer for my gun",
+  "weapon skin", "weapon tint", "camo for guns", "flashlight on my custom gun", "attachment not showing on addon weapon"],
+ "steps": [
+  {"run": "fivemforge weapon show <resource>", "why": "which attachments and tints it has"},
+  {"run": "fivemforge weapon part <resource> <scope|clip|suppressor|flashlight|grip> COMPONENT_<NAME> --model <part.glb>", "why": "component file, attach bone and links in one go"},
+  {"run": "fivemforge weapon check <resource>"}],
+ "guides": ["weapons", "weapons#limits-and-crashes"],
+ "watch": ["a skin for one weapon only is a second weapon with another texture, or a tint"],
+ "done": ["`weapon check` clean and the part sits right in the pictures"]},
+
+{"id": "weapon-fix", "title": "A weapon does not work or crashes the game", "match": [
+  "addon weapon not working", "custom weapon crashes the game", "gun is invisible", "weapon has no name", "weapon label NULL", "weapon disappears from my hand", "weapon does no damage",
+  "weapon pack crash", "too many weapons crash", "weapon has no texture", "gun held wrong", "merge weapon packs", "weapon component pool full", "invalid weapon in inventory",
+  "custom gun does not shoot", "weapon has no sound", "weapon broken after game build update"],
+ "steps": [
+  {"run": "fivemforge weapon check <resource or resources folder>", "why": "links, names, bones, models, and what crashes both editions"},
+  {"run": "fivemforge weapon merge <resource> <resource> --name weapons --out resources", "why": "many weapon resources are a common crash"},
+  {"run": "fivemforge explain \"<text of the crash or console>\""}],
+ "guides": ["weapons#when-it-does-not-work", "weapons#limits-and-crashes"],
+ "done": ["`weapon check` clean; then reconnect and take the weapon"]},
+
+{"id": "gun-sound", "title": "Another sound for gunshots and melee hits", "match": [
+  "sword hit sound", "sound when my bat hits somebody", "impact sound for a melee weapon",
+  "custom gun sound", "gunshot sound", "change weapon sounds", "realistic gun sounds", "sound pack for weapons", "own shot sound for my weapon", "gun sounds different", "replace pistol sound", "slash sound of a katana"],
+ "steps": [
+  {"run": "fivemforge audio info <shot.wav>", "why": "length, level, clipping"},
+  {"run": "fivemforge audio gun <weapon resource> <shot_1.wav> <shot_2.wav> <tail.wav>", "why": "sound files and definitions, linked to the weapon"},
+  {"run": "fivemforge recipe hit-sound --into <resource>", "why": "blades and clubs instead: a script plays your sound when a blow lands; the sounds come from fivemforge audio sounds"},
+  {"run": "fivemforge audio check <weapon resource>"}],
+ "guides": ["audio#gunshots", "weapons#sound"],
+ "watch": ["players must reconnect after a change of sounds"],
+ "done": ["`audio check` clean and the wave pictures show one clean shot; how it sounds in the world needs the game"]},
+
+{"id": "sound-play", "title": "Play a sound from a script", "match": [
+  "play a sound", "sound when a player opens the door", "sound effect", "sound near a location", "3d sound", "sound others can hear", "playsoundfrontend", "interactsound",
+  "interact-sound alternative", "add mp3 sound to my script", "custom sounds for my server", "alarm sound for the bank", "sound around a vehicle", "siren sound at the station",
+  "beep when the bomb ticks", "native audio", "awc file", "dat54", "wav to awc", "phone ringtone", "sound in nui", "add my own voice lines to a ped", "npc says a recorded voice line", "ambient sound at a place, rain or fire", "loop a sound inside a house"],
+ "steps": [
+  {"run": "fivemforge guide audio#choose", "why": "sound of the game, own native sound or page"},
+  {"run": "fivemforge data sounds <words>", "why": "names of the game that need no file"},
+  {"run": "fivemforge audio sounds <folder with .wav or .mp3> --out resources/<name> --distance <metres>", "why": "own sounds with place, distance and echo; scripts and exports playAt, playOn, loopAt included"},
+  {"run": "fivemforge audio check resources/<name>"},
+  {"run": "fivemforge test resources/<name>"}],
+ "guides": ["audio", "audio#a-sound-of-the-game", "audio#when-it-is-silent"],
+ "watch": ["the server names the sound and the place; a client that sends either can annoy everybody"],
+ "done": ["`audio check` and the spec pass and the wave pictures are clean; loudness needs an ear in the game"]},
+
+{"id": "music-radio", "title": "Music, radio and speakers", "match": [
+  "car radio with youtube", "radio station", "custom radio", "music player", "boombox", "play music in the club", "dj booth", "stream a web radio", "xsound", "play a song for everyone nearby",
+  "speaker prop with music", "background music", "music in the vehicle for all passengers", "loop a song in an area", "add my own songs to gta radio", "nightclub music", "spotify in the car"],
+ "steps": [
+  {"run": "fivemforge guide audio#music-and-radio"},
+  {"run": "fivemforge new radio <name>", "why": "speakers at places and in vehicles, in sync for late comers, volume by distance, allowed addresses on the server"},
+  {"run": "fivemforge check <name>"},
+  {"run": "fivemforge test <name>"},
+  {"run": "fivemforge ui <name>"}],
+ "guides": ["audio#music-and-radio"],
+ "ask": ["where the music comes from: own files or a web stream"],
+ "watch": ["a streaming service is no source of audio files; a page can only show its player"],
+ "done": ["check, test and ui pass; two players hearing the same second needs the game"]},
+
+{"id": "anim-play", "title": "Play an animation", "match": [
+  "play an animation", "player should kneel while repairing", "hands up animation", "carry a box animation", "find an animation for eating", "animation dict", "taskplayanim",
+  "animation with a prop", "sit on a chair", "lean against the wall", "phone animation", "clipboard animation", "drinking animation", "smoking animation",
+  "progress bar with animation", "animation does not play", "ped is stuck in the animation", "player slides while animation plays", "stop animation", "upper body animation while walking",
+  "walking style", "walkstyles", "drunk walk", "limp when injured", "crouch script", "scenario for ped"],
+ "steps": [
+  {"run": "fivemforge anim play <what the player does>", "why": "a clip that exists, with flags, prop, bone and offsets, as code that waits, stops and cleans up; add --walk or --once"},
+  {"run": "fivemforge anim list <words>", "why": "other candidates"},
+  {"run": "fivemforge guide animations#the-mistakes-behind-most-reports"},
+  {"run": "fivemforge check <path>"}],
+ "guides": ["animations", "animations#flags", "animations#walking-styles"],
+ "watch": ["never invent a dictionary: `fivemforge data anims <words>` has them all"],
+ "done": ["the code passes check and stops the animation and removes the prop on every way out"]},
+
+{"id": "anim-together", "title": "Animation for two players or a synchronised scene", "match": [
+  "hug another player", "handshake emote", "paired animation", "animation with two players together", "arrest animation with cuffs", "carry another player", "cpr on a player", "synced scene",
+  "synchronised scene", "synchronized scene with bag and laptop", "plant a bomb with bag animation", "networkcreatesynchronisedscene", "kiss animation", "high five", "heist animation"],
+ "steps": [
+  {"run": "fivemforge anim play <hug, handshake, arrest, cpr ...>", "why": "both halves with the measured distance and angle"},
+  {"run": "fivemforge guide animations#synchronised-scene", "why": "players and props on one clock, with the ways it can fail"},
+  {"run": "fivemforge new emotes <name>", "why": "when players choose it: asks the other one first, checks on the server"},
+  {"run": "fivemforge test <path>"}],
+ "guides": ["animations#two-players", "animations#synchronised-scene"],
+ "watch": ["the other player must agree, and the server checks distance and state"],
+ "done": ["the spec passes with two players: accept, refuse, walk away, disconnect"]},
+
+{"id": "emote-menu", "title": "An emote menu", "match": [
+  "emote menu", "dpemotes", "rpemotes", "scully emotemenu", "add emotes", "dance emotes", "/e command", "add my own emotes to rpemotes", "emote pack", "shared emotes", "emote wheel",
+  "keybinds for emotes", "props in emotes", "emots for my server"],
+ "steps": [
+  {"run": "fivemforge new emotes", "why": "options: own menu or an extension of the emote menu that is there"},
+  {"run": "fivemforge new emotes <name> --set <option>=<value>", "why": "menu, search, props, walking styles, emotes for two, key to stop"},
+  {"run": "fivemforge check <name>"},
+  {"run": "fivemforge test <name>"}],
+ "guides": ["animations#emote-menus", "animations"],
+ "ask": ["whether an emote menu runs already: two of them fight for /e"],
+ "done": ["check, test and ui pass"]},
+
+{"id": "anim-own", "title": "Make or convert an own animation", "match": [
+  "make my own animation", "fbx to ycd", "mixamo animation to gta", "make a dance for fivem", "animation from blender to gta", "ycd file", "convert animation to ycd", "bvh to fivem",
+  "import my own dance", "stream a ycd", "create an animation dictionary", "motion capture to gta", "what is inside this ycd", "own emote animation"],
+ "steps": [
+  {"run": "fivemforge anim convert <dance.fbx> --dict <me@name> --out resources/<name> --loop", "why": "Mixamo, Rigify, BVH and glTF skeletons are put on the bones of the game, written as .ycd and read back"},
+  {"do": "look at the strip of pictures: feet on the ground, no twisted arms, start and end fit when it loops"},
+  {"run": "fivemforge anim info resources/<name>/stream/<me@name>.ycd", "why": "clips, length, bones"},
+  {"run": "fivemforge anim play <me@name> <clip>", "why": "the code for it"}],
+ "guides": ["animations#own-animations"],
+ "watch": ["a small hand-made animation needs Blender: `fivemforge setup blender`"],
+ "done": ["the pictures of the file that was read back look right; hands on props need the game"]},
+
+{"id": "particles", "title": "Particle effects", "match": [
+  "particle effect", "ptfx", "add smoke to a chimney", "fire effect at a barrel", "sparks when welding", "smoke comes out of the engine", "fireworks", "blood effect", "steam from a pipe", "particle does not show",
+  "effect stays forever", "smoke does not stop", "confetti", "money rain effect", "sync particles to other players", "startparticlefxloopedatcoord", "useparticlefxasset",
+  "nitro flames from the exhaust", "fog machine in the club", "flare smoke", "explosion effect without damage", "campfire with sparks", "water spray particles"],
+ "steps": [
+  {"run": "fivemforge particle play <words>", "why": "effect, whether it ends by itself, how far it is seen, and client and server code that fits"},
+  {"run": "fivemforge guide particles#on-an-entity", "why": "smoke on a vehicle or a hand"},
+  {"run": "fivemforge check <path>"}],
+ "guides": ["particles", "particles#nothing-shows"],
+ "watch": ["an endless effect without a stop burns until the player leaves"],
+ "done": ["every handle is stopped on every way out, also when the resource stops; the look needs the game"]},
+
+{"id": "particle-own", "title": "An own particle file", "match": [
+  "custom ypt", "edit a ypt", "change particle colour in the file", "make a bigger version of a particle effect as a file", "ypt file", "custom ptfx asset", "catalyst particle editor", "addon particles"],
+ "steps": [
+  {"run": "fivemforge particle info <file.ypt>", "why": "the effects in it, length, distance, pictures"},
+  {"run": "fivemforge particle copy <file.ypt> --effect <name> --name <my_fx> --out resources/<name> --scale 2", "why": "one effect with all it starts, under an own name"},
+  {"run": "fivemforge guide particles#own-effects", "why": "what is edited where in the XML"}],
+ "guides": ["particles#own-effects"],
+ "watch": ["a file with a name of the game replaces that effect for everybody"],
+ "done": ["`particle info` on the new file shows the values you set"]},
+
+{"id": "map-picture", "title": "Own map in the pause menu, postal codes", "match": [
+  "postal", "postals", "postal map", "postal codes", "/postal command", "postals.json", "custom map in the pause menu", "atlas map", "satellite map", "change the pause menu map", "map texture", "minimap tiles",
+  "minimap_sea", "nearest postal", "map with street names", "coloured map", "map disappears when i zoom", "new map picture", "hd map", "dispatch with postal code", "replace gta map picture"],
+ "steps": [
+  {"run": "fivemforge minimap picture <folder with minimap_sea_*.ytd> --out map.png", "why": "the map of your game as one picture to paint on; skip it when you have a map picture"},
+  {"run": "fivemforge minimap tiles <map.png> --out resources/<name> --postals <postals.json>", "why": "six tiles, codes painted on, /postal, exports nearest and find"},
+  {"do": "look at both preview pictures: coast in place, codes readable"},
+  {"run": "fivemforge check resources/<name>"},
+  {"run": "fivemforge test resources/<name>"}],
+ "guides": ["minimap-scaleform#pause-map-and-postal-codes"],
+ "ask": ["which area the picture shows, when it is not the whole map of the game"],
+ "watch": ["remove every other resource that brings minimap_sea files"],
+ "done": ["the previews are right and the waypoint of a known code lies on its street"]},
+
+{"id": "minimap-shape", "title": "Move, enlarge or reshape the small map", "match": [
+  "round minimap", "circle minimap", "square minimap", "move the minimap", "bigger minimap", "minimap position", "radar position", "minimap on ultrawide", "minimap in the corner",
+  "setminimapcomponentposition", "custom minimap", "custom radar", "minimap border", "radar shape", "minimap zoom", "minimap overlay"],
+ "steps": [
+  {"run": "fivemforge guide minimap-scaleform#move-or-enlarge-the-small-map", "why": "code that moves the three parts together and puts them back"},
+  {"run": "fivemforge guide hud#minimap", "why": "the box of the map on every screen, for what your page draws around it"},
+  {"run": "fivemforge minimap tiles <map.png> --out resources/<name>", "why": "only for another picture on the map itself"},
+  {"run": "fivemforge check <path>"}],
+ "guides": ["minimap-scaleform#move-or-enlarge-the-small-map", "hud#minimap"],
+ "watch": ["only one resource may set the place: HUD packages often do already"],
+ "done": ["check passes; look at 16:9 and 21:9 in the game"]},
+
+{"id": "scaleform", "title": "Scaleforms: button row, big message, countdown", "match": [
+  "scaleform", "instructional buttons", "buttons at the bottom right", "wasted screen", "big message on screen", "mission passed screen", "countdown 3 2 1", "shard message", "gfx file",
+  "requestscaleformmovie", "breaking news scaleform", "edit a gfx", "scaleform methods", "show controls at the bottom", "race countdown", "heist passed screen"],
+ "steps": [
+  {"run": "fivemforge data scaleforms <words>", "why": "movies of the game with their methods and the names of their values"},
+  {"run": "fivemforge guide minimap-scaleform#button-row", "why": "code that loads, fills, draws and releases a movie"},
+  {"run": "fivemforge check <path>"}],
+ "guides": ["minimap-scaleform#button-row", "minimap-scaleform#big-message", "minimap-scaleform#own-gfx"],
+ "watch": ["it is drawn in every frame, only while it is shown", "for something new a page is faster to make than a .gfx"],
+ "done": ["check passes and the movie is released on every way out"]},
+
+{"id": "mugshot", "title": "A picture of a character's face", "match": [
+  "mugshot", "ped headshot", "picture of the player for an id card", "photo on the licence", "registerpedheadshot", "face picture in nui", "player avatar in the phone", "character portrait", "police mugshot"],
+ "steps": [
+  {"run": "fivemforge guide minimap-scaleform#mugshot", "why": "take it, use it in a notification or a page, give it back"},
+  {"run": "fivemforge check <path>"}],
+ "guides": ["minimap-scaleform#mugshot"],
+ "watch": ["only the client that took it has it; a picture others should see is sent as an image"],
+ "done": ["every headshot is unregistered"]},
+
+{"id": "game-text", "title": "Notifications, help text, subtitles, fonts", "match": [
+  "notification", "show a notification", "notify the player", "help text top left", "press e text", "subtitle", "addtextentry", "custom font", "font for drawtext", "gxt", "text shows squares",
+  "coloured text", "text colours", "loading spinner bottom right", "label shows null", "advanced notification with picture", "drawtext on screen", "text with key icon", "ttf font in fivem"],
+ "steps": [
+  {"run": "fivemforge guide text", "why": "which kind of text for what, with code"},
+  {"run": "fivemforge data text-format", "why": "colours and key labels"},
+  {"run": "fivemforge check <path>"}],
+ "guides": ["text", "text#notification-help-subtitle-spinner", "text#own-fonts"],
+ "watch": ["AddTextEntry belongs outside of loops"],
+ "done": ["check passes; text that depends on players goes in as a value, not into the entry"]},
+
+{"id": "world-panel", "title": "Signs and screens in the world", "match": [
+  "dui", "screen in the world", "tv that shows a website", "tv in a house that plays youtube", "television", "scoreboard on a wall", "billboard with my picture", "price list on a sign", "web page on a prop", "replace texture of a tv", "image on a wall",
+  "3d nui", "cinema screen", "many 3d texts lag", "names above players", "drawtext3d uses too much ms", "animated neon sign on a wall", "animated billboard", "moving picture on a building"],
+ "steps": [
+  {"run": "fivemforge guide text#a-panel-in-the-world", "why": "a page as a picture in the world, made when somebody is near and destroyed after"},
+  {"run": "fivemforge asset info <prop.ydr>", "why": "name of the texture, when the page goes onto a prop"},
+  {"run": "fivemforge check <path>"},
+  {"run": "fivemforge boot <path>"}],
+ "guides": ["text#a-panel-in-the-world", "text#text-in-the-world"],
+ "watch": ["every open page costs memory on every client near it: one for all signs that show the same"],
+ "done": ["the page is destroyed when nobody is near and when the resource stops"]}
+]

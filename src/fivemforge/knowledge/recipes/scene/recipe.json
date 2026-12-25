@@ -1,0 +1,12 @@
+{
+  "title": "Camera shots and cutscenes that always give the game back",
+  "group": "world",
+  "summary": "Plays a list of camera shots or one of the game's own cutscenes on one client, loads the world around a far camera behind black, lets the player skip, and ends the same way after a skip, a death, an error or a stopped resource",
+  "words": ["scene", "camera", "cutscene", "cinematic", "intro", "shot", "sequence", "fly over", "skip", "fade", "movie", "camera path", "letterbox"],
+  "use": "local finished, why = Scene.play({ { pos = vector3(-1040.0, -2740.0, 60.0), look = vector3(-1037.0, -2737.0, 20.0), ms = 6000, to = { pos = vector3(-1010.0, -2700.0, 40.0), fov = 35.0 } } })",
+  "watch": [
+    "both functions wait until the scene is over: call them from a thread, an event or a command, never from a loop that draws something",
+    "it plays for one player; everybody else sees the ped standing there, and it can be hurt: make it invincible or move it if that matters",
+    "names of cutscenes: fivemforge data cutscenes; the roles (MP_1, ...) belong to the cutscene, a wrong one leaves the original actor in"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Who are you today?",
+  "title_new": "A new face in town",
+  "title_place": "Where do you wake up?",
+  "new": "New character",
+  "play": "Play",
+  "delete": "Delete",
+  "delete_ask": "Delete %s for good? Nobody can bring this character back.",
+  "delete_yes": "Delete for good",
+  "keep": "Keep",
+  "born": "born %s",
+  "last_played": "last played %s",
+  "never_played": "never played",
+  "first_name": "First name",
+  "last_name": "Last name",
+  "birth_date": "Date of birth",
+//@if framework!=standalone
+  "nationality": "Nationality",
+//@end
+  "gender": "Body",
+  "male": "Male",
+  "female": "Female",
+  "create": "Create",
+  "cancel": "Cancel",
+  "again": "Try again",
+  "last_place": "Where you were last",
+  "error_list": "Your characters could not be loaded.",
+  "error_bad_name": "Names have %s to %s letters. Spaces, hyphens and apostrophes are fine too.",
+  "error_bad_birth_date": "Choose a real date between %s and %s.",
+  "error_bad_gender": "Choose a body.",
+//@if framework=qbcore
+  "error_bad_nationality": "Write where the character comes from.",
+//@end
+  "error_no_slot": "All your character slots are taken.",
+  "error_in_use": "This character is in the game already.",
+  "error_refused": "The server did not allow that.",
+  "error_busy": "Too fast. Wait a moment.",
+  "error_other": "That did not work. Please try again."
+}

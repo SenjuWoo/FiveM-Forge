@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "fivem-forge",
+ "entry": {
+  "repository": "https://github.com/SenjuWoo/FiveM-Forge",
+  "install": "Install.ps1 (venv + launcher on PATH + skill)",
+  "markers": ["src/fivemforge/cli.py", "fivemforge.cmd"],
+  "doctor": ["fivemforge", "doctor"],
+  "launchers": ["fivemforge.cmd", "START-HERE.bat"],
+  "capabilities": ["fivemforge", "capabilities"],
+  "platforms": ["windows", "linux"]
+ }
+}

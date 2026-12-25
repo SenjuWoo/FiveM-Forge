@@ -1,0 +1,15 @@
+{"table": "languages", "source": "native documentation", "note": "GetCurrentLanguage returns the id", "columns": ["id", "code", "name"], "rows": [
+[0, "en-US", "English"],
+[1, "fr-FR", "French"],
+[2, "de-DE", "German"],
+[3, "it-IT", "Italian"],
+[4, "es-ES", "Spanish"],
+[5, "pt-BR", "Brazilian Portuguese"],
+[6, "pl-PL", "Polish"],
+[7, "ru-RU", "Russian"],
+[8, "ko-KR", "Korean"],
+[9, "zh-TW", "Traditional Chinese"],
+[10, "ja-JP", "Japanese"],
+[11, "es-MX", "Mexican Spanish"],
+[12, "zh-CN", "Simplified Chinese"]
+]}

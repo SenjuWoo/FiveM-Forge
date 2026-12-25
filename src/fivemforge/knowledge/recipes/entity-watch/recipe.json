@@ -1,0 +1,16 @@
+{
+  "title": "See what clients create",
+  "group": "server",
+  "summary": "Lists every vehicle, ped and prop that client scripts create, with the script behind it: the list you need before you switch entity lockdown on. It refuses nothing until you tell it to",
+  "words": ["entity lockdown", "entityCreating", "spawned props", "prop spam", "cage", "cheater spawns", "which script creates", "lockdown", "anticheat", "log"],
+  "use": "entitywatch in the server console, after an evening with players",
+  "setup": [
+    "admins may use the command in the game with: add_ace group.admin command.entitywatch allow"
+  ],
+  "watch": [
+    "every script in the list has to create its things on the server before you set sv_entityLockdown relaxed; the recipe spawner does that",
+    "with entity lockdown on, the server deletes such entities before this event: the list stays empty",
+    "the script name comes from the client and can be made up; a model no script of yours uses is the better sign",
+    "CreateVehicle and CreateObject in a server script go through a client and are in the list too"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Vehicle shop",
+  "group": "script",
+  "summary": "Vehicle dealer: preview with a camera, colours, test drive, limited stock, a purchase that never takes money without a car (ox_lib, oxmysql)",
+  "guide": "shops",
+  "vars": {
+    "framework": {"help": "who the vehicles belong to; own: a core made with `new framework`", "default": "qbox", "choices": ["qbox", "qbcore", "esx", "ox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {
+    "server_files": "'server/vehicles.lua',\n    'server/stock.lua',\n    'server/testdrive.lua',\n    'server/main.lua',",
+    "ui": "ox", "uses_sql": "yes", "uses_pay": "yes", "uses_money": "yes", "uses_balance": "yes"
+  },
+  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"}
+}

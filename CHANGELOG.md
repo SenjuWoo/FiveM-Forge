@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.1.0 - unreleased
+
+First version. Both editions, FiveM for GTA V Legacy (default) and for GTA V Enhanced.
+
+**Look up**
+- `plan` routes a wish in plain words to commands, guides and traps, takes a request with several parts apart and understands "not"; `guide`, `native`, `api`, `data`, `search`, `explain` and `vanilla` answer from pinned data and from the game installed on the PC: `vanilla at <x> <y>` tells what stands at a place, its doors, ground height and free room.
+- `api` knows ESX, QBCore, Qbox, ox and ND_Core from their sources, and the calls of common dispatch, phone, banking, fuel, key, housing, clothing, clock and weather scripts.
+
+**Scripts and frameworks**
+- `new` creates resources, bridges, a framework of your own, joining queue and whitelist, character selection, radio, vehicle shop, population, loading screens and interfaces from templates that pass their own specs. Most of them run on ESX, QBCore, Qbox, ox_core and on the forge's own framework, which `server create --framework own` sets up with its libraries. `recipe` adds small tested parts to a resource, from a framework layer and usable items to prices that move, daily tasks, door locks and hit sounds.
+- `test` and `boot` run resources without the game: FiveM's Lua VM and scheduler, simulated players, network, state bags, entity ownership, voice channels, database and the genuine framework sources. A whole server starts from its own `server.cfg`: convars, permissions, start order. `real` runs server scripts in the genuine FXServer without a licence key.
+- `check` finds what does not work and what a client may not choose: numbers that are none, products that wrap around, prices, rows of other players, fractions as a slot or rank, doubled cart lines, made-up places, payouts that come twice, ranks and roles that anybody can write, missing dependencies, keys that players can read. Equal findings share one line, every finding of a script or manifest rule names its fix, and a single file can be checked.
+- `surface` lists every way a client gets in, also through a framework's own register functions, usable items and named actions: who may use it (home-made permission checks included), what it reaches, which checks stand there and what it could not follow. `--spec` writes the test that tries the holes in the simulator.
+- `audit` looks for backdoors. `port` moves a resource to another framework, `--to own` and `--map <file>` to one that is not known.
+- `boot` brings players past a character screen (`--login`, `--setup`, `--type`) and counts what never ran.
+- `ui` opens a page the way each edition does, plays scenarios and takes pictures, also of ox_lib's menus and dialogs.
+
+**Game files**
+- `map` (interiors, props, ymap edits), `vehicle` (handling, liveries, sirens, packs, merging), `clothing`, `ped`, `tattoo`, `weapon`, `audio`, `anim`, `particle`, `minimap`, `population`, `asset`, `texture`. What is written is read back and compared.
+- `map mlo` names lights and objects outside their room, checks the floor, lists what each material became and says what it does not make (navmesh, sound occlusion). `map view` draws every storey with the props of the installed game.
+- Generated emergency cars have a light bar and a siren setting; every livery gets a picture.
+- `clothing body` gives measures, joints and the arms that fit a sleeve; `clothing view` shows a garment on the body of the installed game in all colours and says where skin comes through.
+- `weapon` shows what a melee hit really takes and sets it; `asset repack` puts the container back around a game file that lost it.
+- `probe` makes a resource that loads and measures its own assets in the real game.
+
+**Servers**
+- `server` creates, checks, starts, updates, backs up and restores a server folder; an update keeps the way back. A server started for a test listens on this PC only; one that others can reach needs `--public`.
+- `survey` explains an existing server or a framework nobody documented: its core, player object, settings, tables with their writers, routing buckets and clashes. `--map` writes that down as a project map. `add` puts jobs, items, shops and vehicles into the framework's own files; `migrate`, `txrecipe`, `convert-props`, `db`, `live` and `profile` cover the rest of running one.
+- `server add <server> <library>` brings a library with its dependencies in the right start order; `server backup --daily` sets up the daily copy.
+- `package` checks a resource and zips it without development files and secrets. For a folder of resources it adds one INSTALL.md: start order, lines for server.cfg, and the entries, pictures and SQL that belong into other people's resources.
+
+**For agents**
+- One JSON document per command, short by default, with the next command in it; a small skill and five MCP tools over the same commands.

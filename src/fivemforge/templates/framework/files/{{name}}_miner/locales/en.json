@@ -1,0 +1,18 @@
+{
+  "office": "Quarry office",
+  "join": "Start working here",
+  "duty_on": "Go on duty",
+  "duty_off": "Go off duty",
+  "sell": "Sell the stones",
+  "mine": "Mine",
+  "mining": "Mining...",
+  "loaded": "You carry %s of %s stones.",
+  "sold": "You sold %s stones for $%s.",
+  "too_far": "You are too far away.",
+  "not_on_duty": "Go on duty first.",
+  "resting": "There is nothing left here. Try another rock.",
+  "full": "You cannot carry more. Sell the stones at the office.",
+  "too_fast": "That was too fast.",
+  "nothing": "You have no stones.",
+  "failed": "That did not work. Please try again."
+}

@@ -1,0 +1,11 @@
+{"table": "collision-presets", "source": "vanilla collision files", "note": "decode a value with `data collision-flags <value>`", "columns": ["use", "flags1", "flags2"], "rows": [
+["floor or wall (no hi@ file)", 62, 133414592],
+["floor or wall with a hi@ file", 60, 133414592],
+["hi@ layer (bullets and camera)", 2, 6356992],
+["visible stair mesh", 30, 133414464],
+["invisible stair ramp", 1073741824, 65012224],
+["only vehicles collide", 32, 33554624],
+["river water", 134217728, 65011712],
+["foliage", 524288, 99827396],
+["cover only", 16, 65011712]
+]}

@@ -1,0 +1,98 @@
+{
+  "{{job}}": [
+    {
+      "id": "patrol",
+      "label": "Patrol",
+      "grade": 0,
+      "male": {
+        "components": [
+          {"slot": 1, "collection": "", "index": 0, "texture": 0},
+          {"slot": 3, "collection": "male_heist", "index": 22, "texture": 0},
+          {"slot": 4, "collection": "male_freemode_business2", "index": 1, "texture": 0},
+          {"slot": 5, "collection": "", "index": 0, "texture": 0},
+          {"slot": 6, "collection": "male_heist", "index": 0, "texture": 0},
+          {"slot": 7, "collection": "", "index": 0, "texture": 0},
+          {"slot": 8, "collection": "male_heist", "index": 3, "texture": 0},
+          {"slot": 9, "collection": "", "index": 0, "texture": 0},
+          {"slot": 10, "collection": "", "index": 0, "texture": 0},
+          {"slot": 11, "collection": "male_heist", "index": 2, "texture": 0}
+        ],
+        "props": [
+          {"slot": 0, "collection": "", "index": -1, "texture": 0},
+          {"slot": 1, "collection": "", "index": -1, "texture": 0},
+          {"slot": 2, "collection": "", "index": -1, "texture": 0},
+          {"slot": 6, "collection": "", "index": -1, "texture": 0},
+          {"slot": 7, "collection": "", "index": -1, "texture": 0}
+        ]
+      },
+      "female": {
+        "components": [
+          {"slot": 1, "collection": "", "index": 0, "texture": 0},
+          {"slot": 3, "collection": "female_heist", "index": 24, "texture": 0},
+          {"slot": 4, "collection": "female_heist", "index": 2, "texture": 0},
+          {"slot": 5, "collection": "", "index": 0, "texture": 0},
+          {"slot": 6, "collection": "female_heist", "index": 2, "texture": 0},
+          {"slot": 7, "collection": "", "index": 0, "texture": 0},
+          {"slot": 8, "collection": "female_heist", "index": 3, "texture": 0},
+          {"slot": 9, "collection": "", "index": 0, "texture": 0},
+          {"slot": 10, "collection": "", "index": 0, "texture": 0},
+          {"slot": 11, "collection": "female_heist", "index": 2, "texture": 0}
+        ],
+        "props": [
+          {"slot": 0, "collection": "", "index": -1, "texture": 0},
+          {"slot": 1, "collection": "", "index": -1, "texture": 0},
+          {"slot": 2, "collection": "", "index": -1, "texture": 0},
+          {"slot": 6, "collection": "", "index": -1, "texture": 0},
+          {"slot": 7, "collection": "", "index": -1, "texture": 0}
+        ]
+      }
+    },
+    {
+      "id": "patrol_cap",
+      "label": "Patrol with cap",
+      "grade": 0,
+      "male": {
+        "components": [
+          {"slot": 1, "collection": "", "index": 0, "texture": 0},
+          {"slot": 3, "collection": "male_heist", "index": 22, "texture": 0},
+          {"slot": 4, "collection": "male_freemode_business2", "index": 1, "texture": 0},
+          {"slot": 5, "collection": "", "index": 0, "texture": 0},
+          {"slot": 6, "collection": "male_heist", "index": 0, "texture": 0},
+          {"slot": 7, "collection": "", "index": 0, "texture": 0},
+          {"slot": 8, "collection": "male_heist", "index": 3, "texture": 0},
+          {"slot": 9, "collection": "", "index": 0, "texture": 0},
+          {"slot": 10, "collection": "", "index": 0, "texture": 0},
+          {"slot": 11, "collection": "male_heist", "index": 2, "texture": 0}
+        ],
+        "props": [
+          {"slot": 0, "collection": "male_heist", "index": 0, "texture": 0},
+          {"slot": 1, "collection": "", "index": -1, "texture": 0},
+          {"slot": 2, "collection": "", "index": -1, "texture": 0},
+          {"slot": 6, "collection": "", "index": -1, "texture": 0},
+          {"slot": 7, "collection": "", "index": -1, "texture": 0}
+        ]
+      },
+      "female": {
+        "components": [
+          {"slot": 1, "collection": "", "index": 0, "texture": 0},
+          {"slot": 3, "collection": "female_heist", "index": 24, "texture": 0},
+          {"slot": 4, "collection": "female_heist", "index": 2, "texture": 0},
+          {"slot": 5, "collection": "", "index": 0, "texture": 0},
+          {"slot": 6, "collection": "female_heist", "index": 2, "texture": 0},
+          {"slot": 7, "collection": "", "index": 0, "texture": 0},
+          {"slot": 8, "collection": "female_heist", "index": 3, "texture": 0},
+          {"slot": 9, "collection": "", "index": 0, "texture": 0},
+          {"slot": 10, "collection": "", "index": 0, "texture": 0},
+          {"slot": 11, "collection": "female_heist", "index": 2, "texture": 0}
+        ],
+        "props": [
+          {"slot": 0, "collection": "female_heist", "index": 0, "texture": 0},
+          {"slot": 1, "collection": "", "index": -1, "texture": 0},
+          {"slot": 2, "collection": "", "index": -1, "texture": 0},
+          {"slot": 6, "collection": "", "index": -1, "texture": 0},
+          {"slot": 7, "collection": "", "index": -1, "texture": 0}
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+[
+  {
+    "id": "add-job",
+    "title": "Add a job or gang with grades to a server",
+    "match": ["add a job", "new job for my server", "add a gang", "job with grades and salary", "add a police job rank", "boss grade", "whitelisted job", "create group on ox_core", "group already exists"],
+    "steps": [
+      {"run": "fivemforge add job <name> --server <server> --label \"...\" --grades \"Trainee:50,Boss:150:boss\" --dry-run", "why": "shows the entry for this server's framework"},
+      {"run": "fivemforge add job <name> --server <server> --label \"...\" --grades \"Trainee:50,Boss:150:boss\""},
+      {"do": "ESX and ox_core: import the SQL file it wrote, then restart"},
+      {"run": "fivemforge check <server>"}
+    ],
+    "ask": ["the grades with their pay, and which one is the boss"],
+    "watch": ["this makes the job exist; what people do in it is a script: `fivemforge plan \"job script\"`"],
+    "done": ["the entry is in the file or database and the framework starts; `/setjob` on the server proves the rest"]
+  },
+  {
+    "id": "add-item",
+    "title": "Add an item to the inventory",
+    "match": ["add an item", "new inventory item", "create a lockpick item", "make an item usable", "item with a picture", "add food and drinks", "register item in ox inventory"],
+    "steps": [
+      {"run": "fivemforge add item <name> --server <server> --label \"...\" --weight 200 --image <png>"},
+      {"do": "usable items need code: the command's notes name the exact function for this framework"},
+      {"run": "fivemforge check <server>"}
+    ],
+    "watch": ["the use handler runs on the server and removes the item before it gives the effect"],
+    "done": ["the inventory resource starts and knows the item"]
+  },
+  {
+    "id": "add-shop-vehicle",
+    "title": "Put a car into the dealership",
+    "match": ["add a car to the dealership", "sell my car in the vehicle shop", "add vehicle to pdm", "car shop price", "vehicle shop list"],
+    "steps": [
+      {"run": "fivemforge check <the car's resource>", "why": "a broken car in the shop breaks the preview for everyone"},
+      {"run": "fivemforge add vehicle <model> --server <server> --label \"...\" --brand \"...\" --price 50000 --category sports"}
+    ],
+    "guides": ["ownership#what-goes-wrong"],
+    "ask": ["price and category"],
+    "watch": ["the name is the modelName from vehicles.meta, not the file or folder name"],
+    "done": ["listed in the framework's file or table; buying it needs the running server"]
+  },
+  {
+    "id": "add-shop-stash",
+    "title": "Add a shop or a stash with ox_inventory",
+    "match": ["add a shop", "new store that sells items", "add a stash", "job locker", "storage for the gang", "personal locker", "shop location", "24/7 store", "supermarket"],
+    "steps": [
+      {"run": "fivemforge add shop <Name> --server <server> --sells \"water:3,bread:5\" --at \"x, y, z\"", "why": "fixed prices and endless stock: an entry in the config of ox_inventory, no script"},
+      {"run": "fivemforge new shop <name> --set framework=<framework>", "why": "instead, a script of its own: limited stock, buying from players, rules you add, or a server without ox_inventory"},
+      {"run": "fivemforge add stash <name> --server <server> --at \"x, y, z\" --group \"police:0\"", "why": "for storage instead of a shop"},
+      {"run": "fivemforge check <server>"}
+    ],
+    "ask": ["where (coordinates), and who may use it"],
+    "done": ["ox_inventory starts with the new entry, or the tests of the script pass"]
+  },
+  {
+    "id": "survey",
+    "title": "Understand an existing server or resource before changing it",
+    "match": ["what is in this server", "edit an existing server", "which framework does it use", "which resource handles this event", "find what breaks", "take over a server", "took over an old server", "where do I start with this server", "resource conflicts", "change a live server without breaking it",
+              "add something to a server people already play on", "work on a server somebody else built", "careful with a live server",
+              "take over an undocumented server",
+              "survey a server",
+              "nobody knows how this server works",
+              "which framework is on this server", "i took over a server from a dev who left", "took over a server without docs", "map of the resources of a server", "server from another developer, no docs"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "framework, roles, start order, missing dependencies, clashes"},
+      {"run": "fivemforge survey <server> --resource <name>", "why": "one resource: what it uses and who uses it"},
+      {"run": "fivemforge check <server>"},
+      {"run": "fivemforge audit <server>", "why": "for code from unknown places"}
+    ],
+    "guides": ["existing-server"],
+    "watch": ["make a copy or a git commit before the first change"],
+    "done": ["you can name the framework, the inventory and the resource that owns the feature"]
+  }
+]

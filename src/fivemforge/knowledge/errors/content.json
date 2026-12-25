@@ -1,0 +1,14 @@
+[
+  {
+    "match": "json file '_config\\.groups' not found",
+    "means": "ND_Core on an empty database reads _config/groups.json, and the release does not contain that file. Its groups are then never loaded.",
+    "fix": "put `{}` into ND_Core/_config/groups.json, or create the groups in the database before the first start (`fivemforge add job ... --framework nd` writes the SQL)",
+    "where": "server"
+  },
+  {
+    "match": "Ignoring job .* due to no job grades found",
+    "means": "ESX found the job in `jobs` but no row for it in `job_grades`.",
+    "fix": "add the grades: `fivemforge add job <name> --server <server> --grades \"Trainee:50,Boss:150:boss\"` writes both tables",
+    "where": "server"
+  }
+]

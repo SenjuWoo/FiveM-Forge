@@ -1,0 +1,276 @@
+"""The agent contract: what AGENTS.md promises about every command, checked on every command."""
+import inspect
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import types
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from support import ROOT, Temp, needs, run
+
+from fivemforge import guides
+from fivemforge.registry import COMMANDS, load
+
+BRIDGE = ROOT / "forge_mcp.py"
+CEILING = 8 * 1024
+
+
+def cli(*args, cwd=None, home=None, timeout=180):
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=str(ROOT / "src"))
+    if home:
+        env["FIVEM_FORGE_HOME"] = str(home)
+    return subprocess.run([sys.executable, "-m", "fivemforge", *args], cwd=cwd or ROOT, env=env, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=timeout, stdin=subprocess.DEVNULL)
+
+
+def commands() -> list[dict]:
+    return json.loads(cli("capabilities", "--full").stdout)["commands"]
+
+
+class Contract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.commands = commands()
+        cls.names = [c["command"] for c in cls.commands]
+
+    def test_usage_errors_are_one_json_line(self):
+        for args, nxt in ((("no-such-command",), "fivemforge capabilities"), (("check", "--nope"), "fivemforge capabilities check"),
+                          (("new", "--json", "--nope"), "fivemforge capabilities new")):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stderr), (2, ""), args)
+            self.assertEqual(len(r.stdout.strip().splitlines()), 1)
+            d = json.loads(r.stdout)
+            self.assertFalse(d["ok"])
+            self.assertTrue(d["error"] and d["fix"] and d["next"].startswith("fivemforge "), d)
+            if args[0] != "no-such-command":
+                self.assertEqual(d["next"], nxt)
+
+    def test_a_mistyped_word_names_the_closest_one(self):
+        self.assertEqual(json.loads(cli("chek", ".").stdout)["fix"], "fivemforge check")
+        self.assertIn("did you mean --edition?", json.loads(cli("check", "--editon", "legacy").stdout)["error"])
+
+    def test_a_value_may_start_with_a_minus(self):
+        for value in (("--up", "-y"), ("--offset", "-0.1,0,0"), ("--offset", "-.1,0,0")):
+            answer = json.loads(cli("weapon", "new", "WEAPON_BAZ", "--like", "no-such-weapon", *value, "--out", "x").stdout)
+            self.assertIn("no-such-weapon", answer["error"], value)
+
+    def test_listings_are_bounded(self):
+        for args in (("capabilities",), ("doctor",), ("guide",), ("new", "--list"), ("check", "--rules"), ("setup", "--list"), ()):
+            r = cli(*args)
+            self.assertLess(len(r.stdout.encode()), CEILING, args)
+            self.assertEqual(r.stderr, "", args)
+            json.loads(r.stdout)
+        for ask in ("make me a car", "a whole server with qbox, custom cars, an mlo, new clothes and a drug job with a nice ui", "fix my script"):
+            self.assertLess(len(cli("plan", ask).stdout.encode()), 4096, ask)
+
+    def test_every_command_explains_itself(self):
+        def one(name):
+            r = cli(name, "--help", timeout=60)
+            d = json.loads(cli("capabilities", name).stdout)
+            return name, r, d
+        with ThreadPoolExecutor(6) as pool:
+            for name, r, d in pool.map(one, self.names):
+                with self.subTest(command=name):
+                    self.assertEqual((r.returncode, r.stderr), (0, ""))
+                    self.assertEqual(json.loads(r.stdout)["options"], d["options"], "--help is the same answer")
+                    self.assertTrue(d["examples"], "an example is the fastest help")
+                    self.assertLessEqual(len(d["help"]), 160)
+                    self.assertLess(len(json.dumps(d)), CEILING)
+
+    def test_nothing_acts_or_crashes_on_bad_input(self):
+        """Every command with nothing, garbage and a missing path: JSON, exit 0 to 2, nothing written."""
+        with tempfile.TemporaryDirectory() as td, ThreadPoolExecutor(6) as pool:
+            work, home = Path(td) / "work", Path(td) / "home"
+            work.mkdir()
+            home.mkdir()
+            jobs = [(n, extra) for n in self.names if n not in ("setup", "sync") for extra in ((), ("\u0000bad?*name",), ("no/such/path", "--limit", "x"))]
+            jobs = [(n, tuple(x.replace("\u0000", "") for x in extra)) for n, extra in jobs]
+            for (name, extra), r in zip(jobs, pool.map(lambda j: cli(j[0], *j[1], cwd=work, home=home, timeout=120), jobs)):
+                with self.subTest(command=name, args=extra):
+                    self.assertIn(r.returncode, (0, 1, 2), r.stdout[-1500:])
+                    self.assertEqual(r.stderr, "")
+                    json.loads(r.stdout)
+            self.assertEqual([p.name for p in work.iterdir()], [])
+
+    def test_where_it_goes_can_be_said_in_two_ways(self):
+        with tempfile.TemporaryDirectory(prefix="forge-") as td:
+            for option in ("--out", "--in"):
+                self.assertEqual(0, cli("new", "script", f"my{option.strip('-')}", option, td, "--set", "framework=standalone").returncode)
+                self.assertEqual(0, cli("package", f"{td}/my{option.strip('-')}", option, f"{td}/dist").returncode)
+            self.assertEqual({"myin", "myout", "dist"}, {p.name for p in Path(td).iterdir()})
+
+    def test_version_is_bare(self):
+        r = cli("--version")
+        self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$")
+
+    def test_paths_with_spaces_and_other_alphabets(self):
+        with tempfile.TemporaryDirectory(prefix="forge späce ") as td:
+            shutil.copytree(ROOT / "tests" / "fixtures" / "shop", Path(td) / "магазин [a]" / "shop")
+            r = cli("check", str(Path(td) / "магазин [a]" / "shop"))
+            self.assertEqual(r.returncode, 0, r.stdout)
+
+    @unittest.skipUnless(os.name == "nt", "Windows launcher")
+    def test_launcher_passes_arguments_and_exit_codes(self):
+        cmd = os.environ.get("COMSPEC", "cmd.exe")
+        r = subprocess.run([cmd, "/c", str(ROOT / "fivemforge.cmd"), "--version"], capture_output=True, text=True, timeout=60)
+        self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$")
+        r = subprocess.run([cmd, "/c", str(ROOT / "fivemforge.cmd"), "nope"], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 2)
+
+
+class Documents(unittest.TestCase):
+    """Commands and options that the documents name exist."""
+
+    def test_every_command_in_the_docs_exists(self):
+        known = {c["command"]: {o["name"] for o in c["options"]} for c in commands()}
+        files = [ROOT / "AGENTS.md", ROOT / "README.md", *(ROOT / "docs").glob("*.md"), *(ROOT / "skills").rglob("*.md"),
+                 *(ROOT / "src/fivemforge/knowledge").rglob("*.md"), *(ROOT / "src/fivemforge/knowledge/intents").glob("*.json"),
+                 *(ROOT / "src/fivemforge/knowledge/errors").glob("*.json"), *(ROOT / "src/fivemforge/templates").rglob("template.json")]
+        wrong = []
+        for f in files:
+            text = f.read_text(encoding="utf-8")
+            for m in re.finditer(r"fivemforge ([a-z][a-z-]*)((?: [^\s`\"',;)(|]+)*)", text):
+                name, rest = m[1], m[2]
+                before = text[max(0, m.start() - 1):m.start()]
+                if name not in known:
+                    if before in ("`", '"', "'") or rest.startswith(" --"):
+                        wrong.append(f"{f.relative_to(ROOT).as_posix()}: {name}")
+                    continue
+                wrong += [f"{f.relative_to(ROOT).as_posix()}: {name} {o}" for o in re.findall(r"--[a-z][a-z-]*", rest)
+                          if known[name] and o not in known[name] and o not in ("--json", "--help") and not self.accepts(name, o)]
+        self.assertEqual(sorted(set(wrong)), [])
+
+    @staticmethod
+    def accepts(name, option, _help={}):
+        if name not in _help:
+            _help[name] = cli(name, "--help").stdout
+        return option in _help[name]
+
+
+class Bridge(unittest.TestCase):
+    def talk(self, *messages, timeout=240):
+        feed = "".join(json.dumps(m) + "\n" for m in messages)
+        r = subprocess.run([sys.executable, str(BRIDGE)], input=feed, capture_output=True, text=True, encoding="utf-8", timeout=timeout, cwd=ROOT)
+        return {m["id"]: m for m in map(json.loads, r.stdout.splitlines())}
+
+    def call(self, name, **arguments):
+        return self.talk({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}})[1]["result"]
+
+    def test_handshake_and_errors(self):
+        got = self.talk({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}}},
+                        {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "nope", "arguments": {}}},
+                        {"jsonrpc": "2.0", "id": 4, "method": "no/such"})
+        self.assertEqual((got[1]["result"]["protocolVersion"], got[1]["result"]["serverInfo"]["name"]), ("2025-06-18", "fivemforge"))
+        self.assertEqual([t["name"] for t in got[2]["result"]["tools"]], [f"fivemforge_{k}" for k in ("plan", "capabilities", "doctor", "run", "look")])
+        self.assertLess(len(json.dumps(got[2])), 4096, "the tool list is paid for in every turn")
+        self.assertIn("error", got[3])
+        self.assertEqual(got[4]["error"]["code"], -32601)
+
+    def test_run_uses_cwd_and_reports_findings(self):
+        r = self.call("fivemforge_run", args=["check", "shop"], cwd=str(ROOT / "tests" / "fixtures"))
+        self.assertFalse(r["isError"], r)
+        self.assertEqual(r["structuredContent"]["data"]["resources"], 1)
+        self.assertTrue(self.call("fivemforge_run", args="check")["isError"])
+
+    def test_look_returns_an_image(self):
+        with tempfile.TemporaryDirectory() as td:
+            png = Path(td) / "a.png"
+            png.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 20)
+            r = self.call("fivemforge_look", path=str(png))
+            self.assertEqual((r["content"][1]["type"], r["content"][1]["mimeType"]), ("image", "image/png"))
+        self.assertTrue(self.call("fivemforge_look", path=str(ROOT / "README.md"))["isError"])
+
+    def test_check(self):
+        r = subprocess.run([sys.executable, str(BRIDGE), "--check"], capture_output=True, text=True, timeout=60)
+        self.assertTrue(json.loads(r.stdout)["ok"])
+
+
+def shortens(fn, depth: int = 4) -> set[str]:
+    """Places a command can reach that cut a list: calls of clip() and fitting(), answers with `not_shown`."""
+    todo, seen, hits = [(fn, 0)], set(), set()
+    while todo:
+        f, level = todo.pop()
+        f = inspect.unwrap(f)
+        if f in seen or not f.__module__.startswith("fivemforge.") or f.__name__ in ("clip", "fitting"):
+            continue
+        seen.add(f)
+        codes = [f.__code__]
+        for code in codes:
+            codes += [c for c in code.co_consts if isinstance(c, types.CodeType)]
+        names = {n for code in codes for n in code.co_names}
+        cut = {n for n in ("clip", "fitting") if getattr(f.__globals__.get(n), "__module__", "") == "fivemforge.util" and n in names}
+        if cut or any(c == "not_shown" for code in codes for c in code.co_consts):
+            hits.add(f"{f.__module__}.{f.__name__}")
+        if level == depth:
+            continue
+        known = [f.__globals__.get(n) for n in names]
+        inside = [getattr(m, n, None) for m in known if isinstance(m, types.ModuleType) and m.__name__.startswith("fivemforge") for n in names]
+        tables = [v for t in known if isinstance(t, dict) for v in t.values()]
+        todo += [(x, level + 1) for x in (*known, *inside, *tables) if isinstance(x, types.FunctionType)]
+    return hits
+
+
+class WholeAnswers(Temp):
+    """AGENTS.md: default answers are short, `--full` or `--limit` shows more."""
+
+    def test_a_command_that_shortens_offers_the_rest(self):
+        load()
+        found = {name: hits for name, c in COMMANDS.items() if (hits := shortens(c.fn))}
+        self.assertLess(15, len(found), "the search finds the commands that are known to shorten")
+        silent = {
+            name: sorted(hits) for name, hits in found.items() if not {"--full", "--limit"} & {str(n) for x in COMMANDS[name].args for n in x.names}
+        }
+        self.assertEqual({}, silent, "add --full (or --limit N) and let it reach the list")
+
+    def test_full_reaches_the_list(self):
+        plain = [row["match"] for row in guides.errors() if re.fullmatch(r"[\w ':,-]+", row["match"])]
+        log = self.write("server.log", "\n".join(plain) + "\n")
+        short, full = run("explain", log), run("explain", log, "--full")
+        self.assertLess(15, full["matches"])
+        self.assertEqual((full["matches"], 15, full["matches"]), (short["matches"], len(short["items"]), len(full["items"])))
+
+
+class Boot(Temp):
+    @needs("sim")
+    def test_a_whole_server_fits_into_one_answer(self):
+        for i in range(60):
+            self.resource(f"resources/res{i:02}", {"server.lua": f"for n = 1, 5 do print('line ' .. n .. ' of a talkative resource, number {i}') end\n"})
+        self.resource("resources/broken", {"server.lua": "error('stop here')\n"})
+        answer = run("boot", self.dir / "resources", "--players", 0, "--seconds", 1, code=1)
+        self.assertLess(len(json.dumps(answer, ensure_ascii=False).encode()), 8192)
+        self.assertIn("stop here", json.dumps(answer["errors"]))
+        self.assertEqual(answer["not_shown"]["resources"] + len(answer["resources"]), 61)
+        everything = run("boot", self.dir / "resources", "--players", 0, "--seconds", 1, "--full", code=1)
+        self.assertEqual(len(everything["resources"]), 61)
+        self.assertNotIn("not_shown", everything)
+        asked = run("boot", self.dir / "resources", "--players", 0, "--seconds", 1, "--log", 200, code=1)
+        self.assertEqual(len(asked["log"]), 200, "a number somebody asks for is kept")
+
+    @needs("sim")
+    def test_an_answer_that_fits_is_the_same_as_ever(self):
+        for name, text in (("zeta", "print('z')\n"), ("alpha", "CreateThread(function() while true do Wait(0) GetGameTimer() end end)\n"), ("mid", "error('stop here')\n")):
+            self.resource(f"resources/{name}", {"server.lua": text})
+        short, full = (run("boot", self.dir / "resources", "--players", 1, "--seconds", 1, *more, code=1) for more in ((), ("--full",)))
+        self.assertEqual({**short, "seconds": 0}, {**full, "seconds": 0}, "same fields, same order of resources")
+
+    @needs("sim")
+    def test_a_call_from_code_that_knows_no_full(self):
+        """How `port` calls it, and how everybody did before --full existed."""
+        from argparse import Namespace
+
+        from fivemforge.commands.testing import boot
+        for i in range(60):
+            self.resource(f"resources/res{i:02}", {"server.lua": f"for n = 1, 5 do print('line ' .. n .. ' of a talkative resource, number {i}') end\n"})
+        out = boot(Namespace(path=str(self.dir / "resources"), framework=None, lib=[], timeout=300, players=0, seconds=1, run=[], log=30))
+        self.assertEqual((out["ok"], len(out["resources"]), len(out["log"])), (True, 60, 30))
+        self.assertNotIn("not_shown", out)
+
+if __name__ == "__main__":
+    unittest.main()

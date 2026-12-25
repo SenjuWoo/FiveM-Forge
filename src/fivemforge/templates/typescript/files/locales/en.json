@@ -1,0 +1,12 @@
+{
+  "command_help": "Ask a player to come to you",
+  "command_id": "server id of the player",
+  "accept_key": "Accept a request to meet",
+  "invited": "%s wants to meet you. Press %s to go there.",
+  "sent": "Your request is on its way.",
+  "pending": "You already asked this player.",
+  "nobody": "There is no such player.",
+  "slow_down": "Not so fast.",
+  "coming": "%s is on the way to you.",
+  "marked": "%s is marked on your map."
+}

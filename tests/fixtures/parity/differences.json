@@ -1,0 +1,31 @@
+{
+ "about": "Cases of tests/fixtures/parity/lua that the simulator answers differently from FXServer 38435, by reason. Each reason is a line in the guide `proof`.",
+ "names the simulator lacks": [
+  "name: Citizen.Graph",
+  "name: io.stderr",
+  "name: io.stdin",
+  "name: io.stdout",
+  "name: os.rdtsc",
+  "name: os.rdtscp",
+  "require: names it knows",
+  "file: io.type(5), io.type(io.stdout)",
+  "end"
+ ],
+ "a number of the wrong kind": [
+  "storage: SetResourceKvpInt(\\x22parity:cut\\x22, 1.9), GetResourceKvpInt(\\x22parity:cut\\x22)",
+  "storage: SetResourceKvpInt(\\x22parity:whole\\x22, 5.0), GetResourceKvpInt(\\x22parity:whole\\x22)",
+  "storage: SetResourceKvpFloat(\\x22parity:from_int\\x22, 5), GetResourceKvpFloat(\\x22parity:from_int\\x22)",
+  "storage: SetResourceKvpInt(\\x22parity:t6\\x22, \\x227\\x22), GetResourceKvpInt(\\x22parity:t6\\x22)",
+  "native: a float where a whole number belongs",
+  "native: a number as text"
+ ],
+ "files": [
+  "file: SaveResourceFile(me, \\x22long.txt\\x22, \\x22abc\\x22, 50) and #LoadResourceFile(me, \\x22long.txt\\x22)",
+  "file: io.readdir(\\x22no/such/folder\\x22)",
+  "file: written and read with io"
+ ],
+ "small print": [
+  "debug: getinfo",
+  "time: os.time({ year = 2026 })"
+ ]
+}

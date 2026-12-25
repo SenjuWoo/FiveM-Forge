@@ -1,0 +1,708 @@
+{
+ "schema": 2,
+ "checked": "2026-12-24",
+ "note": "null: the framework has no call for it. src: server id. n: whole number above zero. Server side unless side says client.",
+ "frameworks": {
+  "esx": {
+   "title": "ESX Legacy",
+   "resource": "es_extended"
+  },
+  "qb": {
+   "title": "QBCore",
+   "resource": "qb-core"
+  },
+  "qbx": {
+   "title": "Qbox",
+   "resource": "qbx_core"
+  },
+  "ox": {
+   "title": "ox_core",
+   "resource": "ox_core"
+  },
+  "nd": {
+   "title": "ND_Core",
+   "resource": "ND_Core"
+  }
+ },
+ "ops": [
+  {
+   "id": "core.get",
+   "title": "Get the core object",
+   "words": "core object getsharedobject getcoreobject import framework start use",
+   "esx": "local ESX = exports.es_extended:getSharedObject()",
+   "qb": "local QBCore = exports['qb-core']:GetCoreObject()",
+   "qbx": "exports.qbx_core (no core object)",
+   "ox": "local Ox = require '@ox_core.lib.init'",
+   "nd": "exports.ND_Core (or global NDCore from '@ND_Core/init.lua')",
+   "also": {
+    "esx": [
+     "getSharedObject"
+    ],
+    "qb": [
+     "GetCoreObject"
+    ]
+   }
+  },
+  {
+   "id": "player.get",
+   "title": "Get a player from the server id",
+   "words": "player xplayer get source id from",
+   "esx": "ESX.GetPlayerFromId(src)",
+   "qb": "QBCore.Functions.GetPlayer(src)",
+   "qbx": "exports.qbx_core:GetPlayer(src)",
+   "ox": "Ox.GetPlayer(src)",
+   "nd": "exports.ND_Core:getPlayer(src)"
+  },
+  {
+   "id": "player.by_char_id",
+   "title": "Get an online player by character id",
+   "words": "player identifier citizenid charid by online find",
+   "esx": "ESX.GetPlayerFromIdentifier(identifier)",
+   "qb": "QBCore.Functions.GetPlayerByCitizenId(citizenid)",
+   "qbx": "exports.qbx_core:GetPlayerByCitizenId(citizenid)",
+   "ox": "Ox.GetPlayerFromCharId(charId)",
+   "nd": "exports.ND_Core:getPlayers('id', charid, true)[1]"
+  },
+  {
+   "id": "player.char_id",
+   "title": "The id to store in your own tables",
+   "words": "identifier citizenid charid character id owner key database unique",
+   "esx": "xPlayer.identifier",
+   "qb": "Player.PlayerData.citizenid",
+   "qbx": "player.PlayerData.citizenid",
+   "ox": "player.charId",
+   "nd": "player.id",
+   "also": {
+    "esx": [
+     "xPlayer.getIdentifier"
+    ]
+   }
+  },
+  {
+   "id": "player.all",
+   "title": "All online players",
+   "words": "players all online list loop every",
+   "esx": "ESX.GetExtendedPlayers()",
+   "qb": "QBCore.Functions.GetQBPlayers()",
+   "qbx": "exports.qbx_core:GetQBPlayers()",
+   "ox": "Ox.GetPlayers(filter)",
+   "nd": "exports.ND_Core:getPlayers()",
+   "also": {
+    "esx": [
+     "ESX.GetPlayers"
+    ],
+    "qb": [
+     "QBCore.Functions.GetPlayers"
+    ]
+   }
+  },
+  {
+   "id": "player.name",
+   "title": "Character name",
+   "words": "name firstname lastname character fullname",
+   "esx": "xPlayer.getName()",
+   "qb": "Player.PlayerData.charinfo.firstname / .lastname",
+   "qbx": "player.PlayerData.charinfo.firstname / .lastname",
+   "ox": "player.get('name')",
+   "nd": "player.firstname, player.lastname"
+  },
+  {
+   "id": "player.save",
+   "title": "Save a player now",
+   "words": "save store persist player",
+   "esx": "exports.es_extended:SavePlayer(src, cb)",
+   "qb": "Player.Functions.Save()",
+   "qbx": "exports.qbx_core:Save(src)",
+   "ox": "player.save()",
+   "nd": "player.save()"
+  },
+  {
+   "id": "player.logout",
+   "title": "Log a character out",
+   "words": "logout log out relog switch character unload",
+   "esx": "TriggerEvent('esx:playerLogout', src)",
+   "qb": "Player.Functions.Logout()",
+   "qbx": "exports.qbx_core:Logout(src)",
+   "ox": "player.logout()",
+   "nd": "player.unload()"
+  },
+  {
+   "id": "money.get",
+   "title": "Read a balance",
+   "words": "money balance get check cash bank account how much has",
+   "esx": "xPlayer.getAccount('money'|'bank'|'black_money').money",
+   "qb": "Player.Functions.GetMoney('cash'|'bank'|'crypto')",
+   "qbx": "exports.qbx_core:GetMoney(src, 'cash'|'bank'|'crypto')",
+   "ox": "cash: exports.ox_inventory:GetItemCount(src, 'money') | bank: player.getAccount().get('balance')",
+   "nd": "player.getData('cash'|'bank')",
+   "note": "ESX calls cash 'money', everybody else 'cash'.",
+   "also": {
+    "esx": [
+     "xPlayer.getMoney",
+     "xPlayer.getAccounts"
+    ]
+   }
+  },
+  {
+   "id": "money.add",
+   "title": "Give money",
+   "words": "money add give pay reward cash bank deposit payout salary",
+   "esx": "xPlayer.addAccountMoney('bank', n, reason)",
+   "qb": "Player.Functions.AddMoney('bank', n, reason)",
+   "qbx": "exports.qbx_core:AddMoney(src, 'bank', n, reason)",
+   "ox": "player.getAccount().addBalance({ amount = n, message = reason })",
+   "nd": "player.addMoney('bank', n, reason)",
+   "note": "ESX raises an error for n <= 0. On ox_core cash is the ox_inventory item 'money'.",
+   "also": {
+    "esx": [
+     "xPlayer.addMoney"
+    ]
+   }
+  },
+  {
+   "id": "money.remove",
+   "title": "Take money",
+   "words": "money remove take charge pay deduct cost fee price cash bank withdraw",
+   "esx": "xPlayer.removeAccountMoney('bank', n, reason)",
+   "qb": "Player.Functions.RemoveMoney('bank', n, reason)",
+   "qbx": "exports.qbx_core:RemoveMoney(src, 'bank', n, reason)",
+   "ox": "player.getAccount().removeBalance({ amount = n, message = reason }).success",
+   "nd": "player.deductMoney('bank', n, reason)",
+   "note": "Test the result. ESX before 1.15 returns nil, and before 1.16 the balance can go negative; with ox_inventory the bank can on every version: check getAccount first, then test ~= false. On QB the bank may reach -5000, on Qbox it has no floor, and ND never checks: read the balance first.",
+   "also": {
+    "esx": [
+     "xPlayer.removeMoney"
+    ]
+   }
+  },
+  {
+   "id": "job.get",
+   "title": "Read the job",
+   "words": "job get read current grade check what rank",
+   "esx": "xPlayer.getJob()",
+   "qb": "Player.PlayerData.job",
+   "qbx": "player.PlayerData.job",
+   "ox": "player.getGroupByType('job')",
+   "nd": "player.getJob()",
+   "note": "ESX: name, label, grade (number), grade_name, onDuty. QB and Qbox: name, label, grade.level, grade.name, onduty, isboss; Qbox has every job in PlayerData.jobs[name] = grade. ox_core returns name, grade. ND returns name, { label, rank, isBoss }.",
+   "also": {
+    "esx": [
+     "xPlayer.job"
+    ]
+   }
+  },
+  {
+   "id": "job.set",
+   "title": "Set the job",
+   "words": "job set give change hire fire promote grade rank setjob",
+   "esx": "xPlayer.setJob(name, grade, onDuty)",
+   "qb": "Player.Functions.SetJob(name, grade)",
+   "qbx": "exports.qbx_core:SetJob(src, name, grade)",
+   "ox": "player.setGroup(name, grade)",
+   "nd": "player.setJob(name, rank)",
+   "note": "The job and the grade must exist. ox_core: grade 0 removes the group. QBCore and ND_Core do not check: a wrong grade answers true and leaves a job without a proper grade, so look it up first."
+  },
+  {
+   "id": "job.duty",
+   "title": "Set duty",
+   "words": "duty on off clock in out toggle job",
+   "esx": "xPlayer.setJob(name, grade, bool)",
+   "qb": "Player.Functions.SetJobDuty(bool)",
+   "qbx": "exports.qbx_core:SetJobDuty(src, bool)",
+   "ox": "player.setActiveGroup(name) / player.setActiveGroup()",
+   "nd": null
+  },
+  {
+   "id": "job.count_on_duty",
+   "title": "Count players on duty",
+   "words": "count police cops online on duty how many job",
+   "esx": "loop ESX.GetExtendedPlayers('job', name) and test job.onDuty",
+   "qb": "QBCore.Functions.GetDutyCount(name)",
+   "qbx": "exports.qbx_core:GetDutyCountJob(name)",
+   "ox": "GlobalState[name .. ':activeCount']",
+   "nd": "#exports.ND_Core:getPlayers('job', name, true)",
+   "note": "Qbox adds the list of sources as second value. ND_Core has no duty state."
+  },
+  {
+   "id": "group.has",
+   "title": "Is the player in a group or job",
+   "words": "has group job allowed member police check grade minimum restrict only",
+   "esx": "xPlayer.getJob().name == name and grade check",
+   "qb": "compare PlayerData.job / PlayerData.gang",
+   "qbx": "exports.qbx_core:HasGroup(src, name | list | { name = minGrade })",
+   "ox": "player.getGroup(name | list | { name = minGrade })",
+   "nd": "player.getGroup(name)",
+   "note": "Qbox raises an error when src is not loaded.",
+   "also": {
+    "qbx": [
+     "exports.qbx_core:HasPrimaryGroup"
+    ]
+   }
+  },
+  {
+   "id": "gang.get",
+   "title": "Read the gang",
+   "words": "gang get read crew",
+   "esx": null,
+   "qb": "Player.PlayerData.gang",
+   "qbx": "player.PlayerData.gang",
+   "ox": "player.getGroupByType('gang')",
+   "nd": "player.groups[name]"
+  },
+  {
+   "id": "item.add",
+   "title": "Give an item",
+   "words": "item add give inventory reward additem addinventoryitem",
+   "esx": "xPlayer.addInventoryItem(name, n)",
+   "qb": "exports['qb-inventory']:AddItem(src, name, n, slot, info, reason)",
+   "qbx": "exports.ox_inventory:AddItem(src, name, n, metadata, slot)",
+   "ox": "exports.ox_inventory:AddItem(src, name, n, metadata, slot)",
+   "nd": "exports.ox_inventory:AddItem(src, name, n, metadata, slot)",
+   "also": {
+    "qb": [
+     "Player.Functions.AddItem"
+    ]
+   }
+  },
+  {
+   "id": "item.remove",
+   "title": "Take an item",
+   "words": "item remove take consume use up inventory removeitem",
+   "esx": "xPlayer.removeInventoryItem(name, n)",
+   "qb": "exports['qb-inventory']:RemoveItem(src, name, n, slot, reason)",
+   "qbx": "exports.ox_inventory:RemoveItem(src, name, n, metadata, slot)",
+   "ox": "exports.ox_inventory:RemoveItem(src, name, n, metadata, slot)",
+   "nd": "exports.ox_inventory:RemoveItem(src, name, n, metadata, slot)",
+   "note": "Test the result: false means nothing was taken. qb-inventory takes from one stack only.",
+   "also": {
+    "qb": [
+     "Player.Functions.RemoveItem"
+    ]
+   }
+  },
+  {
+   "id": "item.count",
+   "title": "How many of an item",
+   "words": "item count has have amount check inventory hasitem getitem",
+   "esx": "xPlayer.getInventoryItem(name).count",
+   "qb": "exports['qb-inventory']:GetItemCount(src, name)",
+   "qbx": "exports.ox_inventory:GetItemCount(src, name)",
+   "ox": "exports.ox_inventory:GetItemCount(src, name)",
+   "nd": "exports.ox_inventory:GetItemCount(src, name)",
+   "also": {
+    "esx": [
+     "xPlayer.hasItem"
+    ],
+    "qb": [
+     "Player.Functions.GetItemByName",
+     "Player.Functions.HasItem",
+     "QBCore.Functions.HasItem"
+    ]
+   }
+  },
+  {
+   "id": "item.can_carry",
+   "title": "Is there room for an item",
+   "words": "carry weight space room full can item fit cancarry",
+   "esx": "xPlayer.canCarryItem(name, n)",
+   "qb": "exports['qb-inventory']:CanAddItem(src, name, n)",
+   "qbx": "exports.ox_inventory:CanCarryItem(src, name, n)",
+   "ox": "exports.ox_inventory:CanCarryItem(src, name, n)",
+   "nd": "exports.ox_inventory:CanCarryItem(src, name, n)",
+   "note": "qb-inventory adds a reason as second value: 'weight' or 'slots'."
+  },
+  {
+   "id": "item.usable",
+   "title": "Make an item usable",
+   "words": "usable useable item use register createuseableitem registerusableitem consume",
+   "esx": "ESX.RegisterUsableItem(name, function(src, name, data) end)",
+   "qb": "QBCore.Functions.CreateUseableItem(name, function(src, item) end)",
+   "qbx": "exports.qbx_core:CreateUseableItem(name, function(src, item) end)",
+   "ox": "item server.export in ox_inventory/data/items.lua, or AddEventHandler('ox_inventory:usedItem', function(src, name, slot, metadata) end)",
+   "nd": "item server.export in ox_inventory/data/items.lua, or AddEventHandler('ox_inventory:usedItem', function(src, name, slot, metadata) end)"
+  },
+  {
+   "id": "stash.open",
+   "title": "Open a stash",
+   "words": "stash storage open locker safe trunk inventory chest",
+   "esx": "exports.ox_inventory:RegisterStash(id, label, slots, grams, owner) once, then exports.ox_inventory:forceOpenInventory(src, 'stash', id)",
+   "qb": "exports['qb-inventory']:OpenInventory(src, id, { label = label, maxweight = grams, slots = slots })",
+   "qbx": "exports.ox_inventory:RegisterStash(id, label, slots, grams, owner) once, then exports.ox_inventory:forceOpenInventory(src, 'stash', id)",
+   "ox": "exports.ox_inventory:RegisterStash(id, label, slots, grams, owner) once, then exports.ox_inventory:forceOpenInventory(src, 'stash', id)",
+   "nd": "exports.ox_inventory:RegisterStash(id, label, slots, grams, owner) once, then exports.ox_inventory:forceOpenInventory(src, 'stash', id)"
+  },
+  {
+   "id": "callback.register",
+   "title": "Register a server callback",
+   "words": "callback register server answer client createcallback registerservercallback",
+   "esx": "ESX.RegisterServerCallback(name, function(src, cb, ...) cb(result) end)",
+   "qb": "QBCore.Functions.CreateCallback(name, function(src, cb, ...) cb(result) end)",
+   "qbx": "lib.callback.register(name, function(src, ...) return result end)",
+   "ox": "lib.callback.register(name, function(src, ...) return result end)",
+   "nd": "lib.callback.register(name, function(src, ...) return result end)"
+  },
+  {
+   "id": "callback.call",
+   "title": "Call a server callback from the client",
+   "words": "callback call trigger await client ask server triggercallback triggerservercallback",
+   "side": "client",
+   "esx": "ESX.AwaitServerCallback(name, ...)",
+   "qb": "QBCore.Functions.TriggerCallback(name, ...)",
+   "qbx": "lib.callback.await(name, false, ...)",
+   "ox": "lib.callback.await(name, false, ...)",
+   "nd": "lib.callback.await(name, false, ...)",
+   "note": "QB waits for the answer when the second argument is not a function; do not pass nil in its place.",
+   "also": {
+    "esx": [
+     "ESX.TriggerServerCallback"
+    ]
+   }
+  },
+  {
+   "id": "notify.server",
+   "title": "Notify a player from the server",
+   "words": "notify notification message server show tell player",
+   "esx": "xPlayer.showNotification(msg, 'success'|'error'|'info', ms, title)",
+   "qb": "QBCore.Functions.Notify(src, text, 'success'|'error'|'primary', ms)",
+   "qbx": "exports.qbx_core:Notify(src, text, 'success'|'error'|'info'|'warning', ms)",
+   "ox": "TriggerClientEvent('ox_lib:notify', src, { title, description, type })",
+   "nd": "player.notify({ title, description, type })",
+   "also": {
+    "qb": [
+     "Player.Functions.Notify"
+    ]
+   }
+  },
+  {
+   "id": "notify.client",
+   "title": "Notify from the client",
+   "words": "notify notification message client show",
+   "side": "client",
+   "esx": "ESX.ShowNotification(msg, type, ms, title)",
+   "qb": "QBCore.Functions.Notify(text, type, ms)",
+   "qbx": "exports.qbx_core:Notify(text, type, ms)",
+   "ox": "lib.notify({ title, description, type })",
+   "nd": "lib.notify({ title, description, type })"
+  },
+  {
+   "id": "meta.get",
+   "title": "Read metadata",
+   "words": "metadata meta get read value stat",
+   "esx": "xPlayer.getMeta(key)",
+   "qb": "Player.Functions.GetMetaData(key)",
+   "qbx": "exports.qbx_core:GetMetadata(src, key)",
+   "ox": "player.get(key)",
+   "nd": "player.getMetadata(key)"
+  },
+  {
+   "id": "meta.set",
+   "title": "Store metadata",
+   "words": "metadata meta set store save value stat custom field",
+   "esx": "xPlayer.setMeta(key, value)",
+   "qb": "Player.Functions.SetMetaData(key, value)",
+   "qbx": "exports.qbx_core:SetMetadata(src, key, value)",
+   "ox": "player.set(key, value, replicated)",
+   "nd": "player.setMetadata(key, value)"
+  },
+  {
+   "id": "perm.check",
+   "title": "Is the player an admin",
+   "words": "permission admin ace group staff mod check haspermission isadmin",
+   "esx": "IsPlayerAceAllowed(src, ace) or xPlayer.getGroup()",
+   "qb": "QBCore.Functions.HasPermission(src, 'admin')",
+   "qbx": "IsPlayerAceAllowed(src, 'admin')",
+   "ox": "IsPlayerAceAllowed(src, ace) or player.hasPermission('group.<name>.<perm>')",
+   "nd": "IsPlayerAceAllowed(src, ace)",
+   "also": {
+    "esx": [
+     "xPlayer.getGroup"
+    ]
+   }
+  },
+  {
+   "id": "command.add",
+   "title": "Add a chat command",
+   "words": "command add register chat slash admin",
+   "esx": "ESX.RegisterCommand(name, 'admin', function(xPlayer, args, showError) end, allowConsole, { help, arguments })",
+   "qb": "QBCore.Commands.Add(name, help, args, argsrequired, cb, 'admin')",
+   "qbx": "lib.addCommand(name, { help, params, restricted = 'group.admin' }, cb)",
+   "ox": "lib.addCommand(name, { help, params, restricted = 'group.admin' }, cb)",
+   "nd": "lib.addCommand(name, { help, params, restricted = 'group.admin' }, cb)"
+  },
+  {
+   "id": "event.loaded.server",
+   "title": "Event: the player is loaded (server)",
+   "words": "event loaded player server character ready joined spawn login when",
+   "esx": "esx:playerLoaded (src, xPlayer, isNew)",
+   "qb": "QBCore:Server:PlayerLoaded (Player)",
+   "qbx": "QBCore:Server:PlayerLoaded (player)",
+   "ox": "ox:playerLoaded (src, userId, charId)",
+   "nd": "ND:characterLoaded (character)"
+  },
+  {
+   "id": "event.loaded.client",
+   "title": "Event: the player is loaded (client)",
+   "words": "event loaded player client character ready joined spawn login when",
+   "side": "client",
+   "esx": "esx:playerLoaded (playerData, isNew, skin)",
+   "qb": "QBCore:Client:OnPlayerLoaded ()",
+   "qbx": "QBCore:Client:OnPlayerLoaded ()",
+   "ox": "ox:playerLoaded (player, isNew)",
+   "nd": "ND:characterLoaded (character)",
+   "also": {
+    "qb": [
+     "QBCore:Client:OnPlayerLoaded"
+    ]
+   }
+  },
+  {
+   "id": "event.unloaded.server",
+   "title": "Event: the player left or logged out (server)",
+   "words": "event unload unloaded dropped left logout quit disconnect leave player server when",
+   "esx": "esx:playerLogout (src, cb) + esx:playerDropped (src, reason)",
+   "qb": "QBCore:Server:OnPlayerUnload (src) + QBCore:Server:PlayerDropped (src)",
+   "qbx": "QBCore:Server:OnPlayerUnload (src) + QBCore:Server:PlayerDropped (player)",
+   "ox": "ox:playerLogout (src, userId, charId)",
+   "nd": "ND:characterUnloaded (src, character)",
+   "also": {
+    "qb": [
+     "QBCore:Server:OnPlayerUnload"
+    ]
+   }
+  },
+  {
+   "id": "event.job.server",
+   "title": "Event: the job changed (server)",
+   "words": "event job changed update setjob server when promoted hired",
+   "esx": "esx:setJob (src, job, lastJob)",
+   "qb": "QBCore:Server:OnJobUpdate (src, job)",
+   "qbx": "QBCore:Server:OnJobUpdate (src, job) and qbx_core:server:onGroupUpdate (src, group, grade|nil)",
+   "ox": "ox:setGroup (src, name, grade|nil)",
+   "nd": "ND:updateCharacter (character, 'job')",
+   "note": "ND: the second value is what changed: 'job' for a new job, 'groups' when a job or group is taken away."
+  },
+  {
+   "id": "vehicle.give",
+   "title": "Give an owned vehicle",
+   "words": "vehicle car give owned own buy dealership add garage insert player",
+   "esx": "INSERT INTO owned_vehicles (owner, plate, vehicle, type, stored, parking) VALUES (?, ?, ?, ?, ?, ?)  -- { identifier, plate, json.encode({ model = joaat(model), plate = plate }), 'car', 1, garage }",
+   "qb": "INSERT INTO player_vehicles (license, citizenid, vehicle, hash, mods, plate, garage, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)  -- { license, citizenid, model, joaat(model), json.encode(props), plate, garage, 1 }",
+   "qbx": "exports.qbx_vehicles:CreatePlayerVehicle({ model, citizenid, garage, props }) -- id, or nil without a reason",
+   "ox": "Ox.CreateVehicle({ model, owner = charId, stored = garage })",
+   "nd": "exports.ND_Core:setVehicleOwned(charid, props, stored, plate)  -- the character id, not the server id; without a plate it makes one",
+   "note": "ESX and QB have no export for it: insert the row, with the plate checked for duplicates. More on the tables: fivemforge guide database."
+  },
+  {
+   "id": "vehicle.keys",
+   "title": "Give vehicle keys",
+   "words": "vehicle car keys key give lock unlock",
+   "esx": "none in core; hook TriggerEvent target 'esx_garage:giveKeys' (src, plate)",
+   "qb": "exports['qb-vehiclekeys']:GiveKeys(src, plate)",
+   "qbx": "exports.qbx_vehiclekeys:GiveKeys(src, vehicleEntity)",
+   "ox": null,
+   "nd": "exports.ND_Core:giveVehicleAccess(src, vehicleEntity, true)"
+  },
+  {
+   "id": "society.remove_money",
+   "title": "Take money from a society account",
+   "words": "society business company account job money boss fund remove",
+   "esx": "TriggerEvent('esx_addonaccount:getSharedAccount', 'society_police', function(acc) acc.removeMoney(n) end)",
+   "qb": "exports['qb-banking']:RemoveMoney('police', n, reason)",
+   "qbx": "exports['Renewed-Banking']:removeAccountMoney('police', n)",
+   "ox": "Ox.GetGroupAccount('police').removeBalance({ amount = n, message = reason })",
+   "nd": null
+  },
+  {
+   "id": "player.revive",
+   "title": "Revive a player",
+   "words": "revive heal dead death ems ambulance laststand",
+   "esx": "exports.esx_death:Revive(src, reason)",
+   "qb": "TriggerClientEvent('hospital:client:Revive', src)",
+   "qbx": "exports.qbx_medical:Revive(src)",
+   "ox": "client: TriggerEvent('ox:playerRevived')",
+   "nd": "player.revive()"
+  },
+  {
+   "id": "job.define",
+   "title": "Add a job",
+   "words": "add create new job define register jobs lua grades rank company make",
+   "esx": "ESX.CreateJob(name, label, { { grade = 0, name = 'recruit', label = 'Recruit', salary = 50 } }) or rows in `jobs` and `job_grades`, then ESX.RefreshJobs()",
+   "qb": "edit qb-core/shared/jobs.lua, or at start: exports['qb-core']:AddJob('taxi', { label = 'Taxi', defaultDuty = true, offDutyPay = false, grades = { ['0'] = { name = 'Driver', payment = 50 } } })",
+   "qbx": "edit qbx_core/shared/jobs.lua, or at start: exports.qbx_core:CreateJob('taxi', { label = 'Taxi', defaultDuty = true, offDutyPay = false, grades = { [0] = { name = 'Driver', payment = 50 } } }, false)",
+   "ox": "exports.ox_core:CreateGroup({ name = 'taxi', label = 'Taxi', type = 'job', grades = { { label = 'Driver' }, { label = 'Boss', accountRole = 'owner' } } })",
+   "nd": "exports.ND_Core:createNewGroup('taxi', 'Taxi', true, { { label = 'Driver', weight = 1 }, { label = 'Boss', weight = 2, isBoss = true } })",
+   "note": "QB grade keys are strings ('0'), Qbox grade keys are numbers (0). ESX, ox_core and ND store the job in the database; a second CreateGroup with the same name raises an error on ox_core, so look in GlobalState.groups first. The QB and Qbox calls last until the restart, so make them at every start, before players load: a player whose job is missing at login loses it. Do not pass true as third argument on Qbox: it rewrites shared/jobs.lua without `type`. With qbx:cleanPlayerGroups \"true\" jobs that are not in the file lose their members at each start."
+  },
+  {
+   "id": "item.define",
+   "title": "Add an item",
+   "words": "add create new item define register items lua image weight usable make",
+   "esx": "with ox_inventory: ox_inventory/data/items.lua; without: ESX.AddItems({ { name = 'bread', label = 'Bread', weight = 1 } }) or a row in `items`",
+   "qb": "edit qb-core/shared/items.lua, or at start: exports['qb-core']:AddItem('bread', { name = 'bread', label = 'Bread', weight = 200, type = 'item', image = 'bread.png', unique = false, useable = true, description = '' })",
+   "qbx": "ox_inventory/data/items.lua: ['bread'] = { label = 'Bread', weight = 200, stack = true, close = true }",
+   "ox": "ox_inventory/data/items.lua: ['bread'] = { label = 'Bread', weight = 200, stack = true, close = true }",
+   "nd": "ox_inventory/data/items.lua: ['bread'] = { label = 'Bread', weight = 200, stack = true, close = true }",
+   "note": "Image: ox_inventory/web/images/<name>.png, or qb-inventory/html/images/<image>. ox_inventory reads its item file at start only."
+  },
+  {
+   "id": "shop.register",
+   "title": "Register a shop",
+   "words": "shop store sell buy open register price vendor",
+   "esx": "exports.ox_inventory:RegisterShop(type, { name = 'Bar', inventory = { { name = 'water', price = 10 } }, locations = { vec3(x, y, z) }, groups = { police = 0 } }), client: exports.ox_inventory:openInventory('shop', { type = type, id = 1 })",
+   "qb": "exports['qb-inventory']:CreateShop({ name = 'bar', label = 'Bar', items = { { name = 'water', price = 10, amount = 50 } } }), then: exports['qb-inventory']:OpenShop(src, 'bar')",
+   "qbx": "exports.ox_inventory:RegisterShop(type, { name = 'Bar', inventory = { { name = 'water', price = 10 } }, locations = { vec3(x, y, z) }, groups = { police = 0 } }), client: exports.ox_inventory:openInventory('shop', { type = type, id = 1 })",
+   "ox": "exports.ox_inventory:RegisterShop(type, { name = 'Bar', inventory = { { name = 'water', price = 10 } }, locations = { vec3(x, y, z) }, groups = { police = 0 } }), client: exports.ox_inventory:openInventory('shop', { type = type, id = 1 })",
+   "nd": "exports.ox_inventory:RegisterShop(type, { name = 'Bar', inventory = { { name = 'water', price = 10 } }, locations = { vec3(x, y, z) }, groups = { police = 0 } }), client: exports.ox_inventory:openInventory('shop', { type = type, id = 1 })",
+   "note": "The inventory checks price and groups on the server. ox_inventory: a shop without locations opens from anywhere, and an item without a price is free."
+  },
+  {
+   "id": "money.offline",
+   "title": "Change money of a player who is offline",
+   "words": "offline money add remove player not online left bank",
+   "esx": null,
+   "qb": "local p = QBCore.Functions.GetOfflinePlayerByCitizenId(citizenid); p.Functions.AddMoney('bank', n, reason); p.Functions.Save()",
+   "qbx": "exports.qbx_core:AddMoney(citizenid, 'bank', n, reason)",
+   "ox": "Ox.GetCharacterAccount(charId).addBalance({ amount = n, message = reason })",
+   "nd": null,
+   "note": "ESX and ND: update the row (`users`.`accounts` JSON; `nd_characters`.`bank`) only while the player is not online, else the next save overwrites it."
+  },
+  {
+   "id": "licence.has",
+   "title": "Read or give a licence",
+   "words": "license licence driver weapon permit has give check id card",
+   "esx": "TriggerEvent('esx_license:checkLicense', src, 'weapon', function(has) end); give: TriggerEvent('esx_license:addLicense', src, 'weapon', cb)",
+   "qb": "Player.PlayerData.metadata.licences.weapon; give: Player.Functions.SetMetaData('licences', licences)",
+   "qbx": "exports.qbx_core:GetMetadata(src, 'licences').weapon; give: exports.qbx_core:SetMetadata(src, 'licences', licences)",
+   "ox": "player.getLicense('weapon'); give: player.addLicense('weapon')",
+   "nd": "loop player.getMetadata('licenses') and test type and status; give: player.createLicense('weapon', seconds)",
+   "note": "esx_license is an addon resource. On QB and Qbox the licences are one table: read it, change your key, write the whole table back."
+  },
+  {
+   "id": "vehicle.owned",
+   "title": "List the vehicles of a character",
+   "words": "vehicle car owned list garage all player plate owner",
+   "esx": "SELECT plate, vehicle, stored FROM owned_vehicles WHERE owner = ?",
+   "qb": "SELECT vehicle, plate, mods, garage, state FROM player_vehicles WHERE citizenid = ?",
+   "qbx": "exports.qbx_vehicles:GetPlayerVehicles({ citizenid = citizenid })",
+   "ox": "SELECT id, vin, plate, model, stored FROM vehicles WHERE owner = ?",
+   "nd": "exports.ND_Core:getVehicles(player.id)"
+  },
+  {
+   "id": "vehicle.spawn",
+   "title": "Spawn a vehicle from the server",
+   "words": "vehicle car spawn create server warp",
+   "esx": "ESX.OneSync.SpawnVehicle(model, coords, heading, props, function(netId) end)",
+   "qb": "QBCore.Functions.CreateVehicle(src, model, vehtype, coords, warp)",
+   "qbx": "qbx.spawnVehicle({ model = model, spawnSource = coords, warp = ped, props = props })",
+   "ox": "Ox.CreateVehicle({ model = model }, coords, heading), or Ox.SpawnVehicle(dbId, coords, heading) for an owned one",
+   "nd": "exports.ND_Core:createVehicle({ model = model, coords = coords, heading = heading }), or exports.ND_Core:spawnOwnedVehicle(src, vehicleId, coords)",
+   "note": "Qbox: needs '@qbx_core/modules/lib.lua' in shared_scripts; returns netId, entity."
+  },
+  {
+   "id": "event.money.server",
+   "title": "Event: money changed (server)",
+   "words": "event money changed update balance server when paid log",
+   "esx": "esx:addAccountMoney, esx:removeAccountMoney, esx:setAccountMoney (src, account, amount, reason)",
+   "qb": "QBCore:Server:OnMoneyChange (src, type, amount, 'add'|'remove'|'set', reason)",
+   "qbx": "QBCore:Server:OnMoneyChange (src, type, amount, action, reason)",
+   "ox": null,
+   "nd": "ND:moneyChange (src, account, amount, 'add'|'remove'|'set', reason)"
+  },
+  {
+   "id": "event.job.client",
+   "title": "Event: the job changed (client)",
+   "words": "event job changed update client when hired promoted",
+   "side": "client",
+   "esx": "esx:setJob (job, lastJob)",
+   "qb": "QBCore:Client:OnJobUpdate (job)",
+   "qbx": "QBCore:Client:OnJobUpdate (job) and qbx_core:client:onGroupUpdate (group, grade|nil)",
+   "ox": "ox:setGroup (name, grade|nil)",
+   "nd": "ND:updateCharacter (character, 'job')"
+  },
+  {
+   "id": "data.client",
+   "title": "Player data on the client",
+   "words": "player data client playerdata getplayerdata own local cache",
+   "side": "client",
+   "esx": "ESX.GetPlayerData()",
+   "qb": "QBCore.Functions.GetPlayerData()",
+   "qbx": "QBX.PlayerData",
+   "ox": "Ox.GetPlayer()",
+   "nd": "exports.ND_Core:getPlayer()",
+   "note": "Qbox: needs '@qbx_core/modules/playerdata.lua' in client_scripts, or use exports.qbx_core:GetPlayerData(). qb-core since May 2026 sends single keys: ask when you need the data, a copy from the loaded event goes stale.",
+   "also": {
+    "esx": [
+     "ESX.PlayerData"
+    ]
+   }
+  },
+  {
+   "id": "ui.progress",
+   "title": "Progress bar",
+   "words": "progress bar progressbar circle timer action wait",
+   "side": "client",
+   "esx": "lib.progressBar({ duration = ms, label = text, canCancel = true, disable = { move = true } }) or ESX.Progressbar(text, ms, options)",
+   "qb": "QBCore.Functions.Progressbar(name, label, ms, useWhileDead, canCancel, disableControls, animation, prop, propTwo, onFinish, onCancel)",
+   "qbx": "lib.progressBar({ duration = ms, label = text, canCancel = true, disable = { move = true } })",
+   "ox": "lib.progressBar({ duration = ms, label = text, canCancel = true, disable = { move = true } })",
+   "nd": "lib.progressBar({ duration = ms, label = text, canCancel = true, disable = { move = true } })",
+   "note": "lib.progressBar returns true when it finished. The QB call needs the progressbar resource. Check time and distance on the server as well."
+  },
+  {
+   "id": "ui.menu",
+   "title": "Menu",
+   "words": "menu context list options open ui select",
+   "side": "client",
+   "esx": "lib.registerContext({ id = id, title = title, options = { { title = 'Buy', onSelect = function() end } } }); lib.showContext(id)",
+   "qb": "exports['qb-menu']:openMenu({ { header = 'Title', isMenuHeader = true }, { header = 'Buy', params = { event = 'x:client:buy', args = {} } } })",
+   "qbx": "lib.registerContext({ id = id, title = title, options = { { title = 'Buy', onSelect = function() end } } }); lib.showContext(id)",
+   "ox": "lib.registerContext({ id = id, title = title, options = { { title = 'Buy', onSelect = function() end } } }); lib.showContext(id)",
+   "nd": "lib.registerContext({ id = id, title = title, options = { { title = 'Buy', onSelect = function() end } } }); lib.showContext(id)"
+  },
+  {
+   "id": "ui.input",
+   "title": "Input dialog",
+   "words": "input dialog form text amount ask prompt",
+   "side": "client",
+   "esx": "lib.inputDialog(title, { { type = 'number', label = 'Amount', min = 1, required = true } })",
+   "qb": "exports['qb-input']:ShowInput({ header = title, submitText = 'OK', inputs = { { type = 'number', name = 'amount', text = 'Amount', isRequired = true } } })",
+   "qbx": "lib.inputDialog(title, { { type = 'number', label = 'Amount', min = 1, required = true } })",
+   "ox": "lib.inputDialog(title, { { type = 'number', label = 'Amount', min = 1, required = true } })",
+   "nd": "lib.inputDialog(title, { { type = 'number', label = 'Amount', min = 1, required = true } })",
+   "note": "lib.inputDialog returns a list or nil, qb-input a table by name with string values or nil. Check the values again on the server."
+  },
+  {
+   "id": "ui.textui",
+   "title": "Help text on screen",
+   "words": "text ui textui drawtext help press e show hide prompt",
+   "side": "client",
+   "esx": "lib.showTextUI(text), lib.hideTextUI(), or ESX.TextUI(text), ESX.HideUI()",
+   "qb": "exports['qb-core']:DrawText(text, 'left'), exports['qb-core']:HideText()",
+   "qbx": "lib.showTextUI(text), lib.hideTextUI()",
+   "ox": "lib.showTextUI(text), lib.hideTextUI()",
+   "nd": "lib.showTextUI(text), lib.hideTextUI()"
+  },
+  {
+   "id": "target.entity",
+   "title": "Target (third eye)",
+   "words": "target eye ox_target qb-target interact ped zone entity model add",
+   "side": "client",
+   "esx": "exports.ox_target:addLocalEntity(entity, { { name = 'x', icon = 'fa-solid fa-hand', label = 'Talk', distance = 2.0, onSelect = function(data) end } })",
+   "qb": "exports['qb-target']:AddTargetEntity(entity, { options = { { icon = 'fas fa-hand', label = 'Talk', action = function(entity) end } }, distance = 2.0 })",
+   "qbx": "exports.ox_target:addLocalEntity(entity, { { name = 'x', icon = 'fa-solid fa-hand', label = 'Talk', distance = 2.0, onSelect = function(data) end } })",
+   "ox": "exports.ox_target:addLocalEntity(entity, { { name = 'x', icon = 'fa-solid fa-hand', label = 'Talk', distance = 2.0, onSelect = function(data) end } })",
+   "nd": "exports.ox_target:addLocalEntity(entity, { { name = 'x', icon = 'fa-solid fa-hand', label = 'Talk', distance = 2.0, onSelect = function(data) end } })",
+   "note": "ox_target also has addBoxZone, addSphereZone, addModel and addEntity (net id), and answers the exports of qtarget, not those of qb-target."
+  },
+  {
+   "id": "society.add_money",
+   "title": "Give money to a society account",
+   "words": "society business company account job money boss fund add deposit",
+   "esx": "TriggerEvent('esx_addonaccount:getSharedAccount', 'society_police', function(acc) acc.addMoney(n) end)",
+   "qb": "exports['qb-banking']:AddMoney('police', n, reason)",
+   "qbx": "exports['Renewed-Banking']:addAccountMoney('police', n)",
+   "ox": "Ox.GetGroupAccount('police').addBalance({ amount = n, message = reason })",
+   "nd": null
+  }
+ ]
+}

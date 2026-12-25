@@ -1,0 +1,21 @@
+{
+  "title": "Hit sound of an own melee weapon",
+  "group": "gameplay",
+  "summary": "A blade or club of your own is heard by everyone near when it hits; the sounds come from fivemforge audio sounds",
+  "words": ["weapon sound", "melee sound", "hit sound", "impact sound", "sword sound", "bat sound", "melee", "weaponDamageEvent"],
+  "vars": {
+    "weapon": {"help": "name of the weapon", "default": "WEAPON_MACE"},
+    "sounds": {"help": "resource with the sounds, made by fivemforge audio sounds", "default": "mace_sounds"},
+    "sound": {"help": "name of the sound in it", "default": "mace_hit"}
+  },
+  "use": "one line per weapon in SOUNDS",
+  "setup": [
+    "no sounds yet: fivemforge audio sounds <folder with {{sound}}_1.wav, {{sound}}_2.wav> --out resources/{{sounds}} --distance 25",
+    "server.cfg: ensure {{sounds}} as well; the order does not matter"
+  ],
+  "watch": [
+    "the game's own sound of the blow belongs to the attack, not to the weapon, and plays as well: yours lies on top",
+    "a swing that hits nothing sends no event; for its sound watch IsPedPerformingMeleeAction on the client that swings",
+    "guns: fivemforge audio gun <weapon resource> <shot.wav> gives them their own shot without a script"
+  ]
+}

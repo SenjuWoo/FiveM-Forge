@@ -1,0 +1,16 @@
+{
+  "title": "Straße",
+  "offer": "Etwas anbieten",
+  "dealing": "%d x %s für $%d",
+  "sold": "Du hast $%d bekommen.",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen.",
+  "asked_before": "Diese Person hast du schon gefragt.",
+  "nothing_to_sell": "Du hast nichts zu verkaufen.",
+  "nobody_buys": "Gerade kauft niemand.",
+  "not_interested": "Kein Interesse.",
+  "too_far": "Dein Kunde ist weggegangen.",
+  "no_room": "Du kannst das Geld nicht tragen.",
+  "alert_title": "Drogenhandel gemeldet",
+  "alert_text": "Jemandem wurden Drogen angeboten. Der Ort ist auf deiner Karte."
+}

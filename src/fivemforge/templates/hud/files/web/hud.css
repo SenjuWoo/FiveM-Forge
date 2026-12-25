@@ -1,0 +1,83 @@
+/* Everything sits in the middle 16:9 part of the screen, inside the safe zone the player set in the game. */
+#hud {
+  --edge: 0.025;
+  --wide: min(100vw, 177.78vh);
+  --side: calc((100vw - var(--wide)) / 2 + var(--wide) * var(--edge));
+  --rise: calc(100vh * var(--edge));
+  position: fixed; inset: 0; line-height: 1;
+}
+.group { position: absolute; display: grid; gap: 0.5rem }
+.group.moved { right: auto; bottom: auto; transform: translate(-50%, -50%) }
+
+/* ---- status: on top of the minimap and as wide as it ---- */
+.status { left: var(--side); bottom: var(--rise); width: 17.5rem }
+.on-map .status:not(.moved) { left: calc(100vw * var(--map-x)); bottom: calc(100vh * (1 - var(--map-y)) + 0.5rem); width: max(12rem, calc(100vw * var(--map-w))) }
+.vitals { display: grid; gap: 0.25rem; padding: 0.4375rem 0.625rem; border-radius: var(--radius); background: var(--road) }
+.vital { display: grid; grid-template-columns: 1rem 1fr 1.625rem; align-items: center; gap: 0.5rem; font: 600 1.125rem/1 var(--sign-font); text-align: right }
+.vital svg { width: 1rem; height: 1rem; stroke-width: 2.5 }
+.lane { height: 0.5rem; border-radius: 0.125rem; background: #3a4147; overflow: hidden }
+.lane i { display: block; height: 100%; background: var(--paper); transform-origin: left; transition: transform 200ms ease-out }
+.armour .lane i { background: #79b4ee }
+.health.low { color: var(--red-text) }
+.health.low .lane i { background: #e5424e }
+.low { animation: alarm 450ms ease-in-out 3 }
+@keyframes alarm { 50% { opacity: 0.35 } }
+
+.needs { display: flex; align-items: center; gap: 1.25rem; min-height: 3rem; padding-left: 0.5rem }
+/* A warning sign: it fills from its lower corner, and turns yellow when it is a warning. */
+.need { --level: 50%; position: relative; display: grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: 0.25rem; background: linear-gradient(-45deg, #59646c var(--level), var(--road) 0); box-shadow: 0 0 0 0.125rem var(--road); color: #fff; transform: rotate(45deg) }
+.need svg { width: 1.25rem; height: 1.25rem; transform: rotate(-45deg) }
+.need.low { background: var(--amber); color: var(--ink) }
+.need.low::after { content: ""; position: absolute; inset: 0.125rem; border: 0.0938rem solid var(--ink); border-radius: 0.1875rem }
+.voice { display: flex; align-items: center; gap: 0.25rem; height: 2.125rem; margin-left: auto; padding: 0 0.5rem; border-radius: var(--radius); background: var(--road); transition: background-color var(--quick) }
+.voice i { width: 0.1875rem; height: 0.5rem; border-radius: 0.125rem; background: #59646c }
+.voice i:nth-of-type(2) { height: 0.875rem }
+.voice i:nth-of-type(3) { height: 1.25rem }
+.voice i.on { background: var(--paper) }
+.voice.talking { background: #0a7d5a }
+.voice.talking i:not(.on) { background: #5fb399 }
+.voice.radio { background: #1a5a9e }
+
+/* ---- place: an overhead sign ---- */
+.place { top: var(--rise); left: 50%; justify-items: center; transform: translateX(-50%) }
+.compass { position: relative; width: 24rem; height: 2rem; border-radius: var(--radius); background: var(--road); overflow: hidden }
+.compass::after { content: ""; position: absolute; left: 50%; bottom: 0; margin-left: -0.375rem; border: 0.375rem solid transparent; border-top-width: 0; border-bottom: 0.5rem solid var(--amber) }
+.tape { position: absolute; left: 50%; top: 0; height: 100%; transition: transform 120ms linear }
+.tape span { position: absolute; top: 0.25rem; width: 3rem; margin-left: -1.5rem; font: 600 1.125rem/1.1 var(--sign-font); text-align: center }
+.tape span.main { font-size: 1.375rem; line-height: 0.95; font-weight: 700 }
+.tape i { position: absolute; top: 0.5rem; width: 0.125rem; height: 0.625rem; margin-left: -0.0625rem; background: #7b858d }
+.blade { padding: 0.5rem 1.25rem 0.5625rem; text-align: center; white-space: nowrap }
+.blade strong { display: block; font-size: 1.625rem; font-weight: 600; line-height: 1 }
+.blade span { font-size: 1.0625rem; line-height: 1.1 }
+
+/* ---- vehicle: a speed sign ---- */
+.vehicle { right: var(--side); bottom: var(--rise); grid-template-columns: 3.5rem 9rem }
+.speed { position: relative; grid-column: 2; padding: 0.8125rem 0.5rem 0.4375rem; border-radius: 0.625rem; background: var(--paper); color: var(--ink); font-family: var(--sign-font); text-align: center }
+.speed::after, .fuel::after { content: ""; position: absolute; inset: 0.25rem; border: 0.125rem solid currentColor; border-radius: 0.4375rem }
+.speed small { display: block; font-size: 1.375rem; font-weight: 700; line-height: 1; letter-spacing: 0.02em }
+.speed output { display: block; font-size: 5.5rem; font-weight: 800; line-height: 0.92; font-variant-numeric: tabular-nums }
+.gear { position: absolute; right: 0.625rem; bottom: calc(100% - 0.25rem); min-width: 2.25rem; padding: 0.3125rem 0.5rem 0.4375rem; border-radius: 0.4375rem 0.4375rem 0 0; background: var(--road); color: var(--paper); font-size: 1.5rem; font-weight: 700; line-height: 1 }
+.fuel { position: relative; grid-column: 1; grid-row: 1; align-self: end; display: grid; justify-items: center; gap: 0.5rem; padding: 0.875rem 0 0.75rem; border-radius: 0.625rem; background: #1a5a9e; color: #fff; font: 700 1.75rem/0.9 var(--sign-font) }
+.fuel svg { width: 1.75rem; height: 1.75rem }
+.fuel.low { background: var(--amber); color: var(--ink) }
+.engine { position: absolute; left: 0.6875rem; bottom: 9.75rem }
+.rpm { --rpm: 0%; position: relative; grid-column: 1 / -1; height: 1rem; border-radius: 0.25rem; background: var(--road) }
+.rpm::before, .rpm::after { content: ""; position: absolute; inset: 0.3125rem 0.375rem; background: repeating-linear-gradient(90deg, currentColor 0 0.5rem, transparent 0 0.75rem); color: #59646c }
+.rpm::after { color: var(--paper); clip-path: inset(0 calc(100% - var(--rpm)) 0 0); transition: clip-path 100ms linear }
+.rpm.red::after { color: #ff6a5e }
+
+/* ---- moving things ---- */
+.arranging .group { cursor: grab; outline: 0.125rem dashed var(--amber); outline-offset: 0.375rem; border-radius: var(--radius); touch-action: none }
+.arranging .group:active { cursor: grabbing }
+.arranging .group:focus-visible { outline: 0.1875rem solid var(--amber) }
+.toolbar { position: fixed; left: 50%; bottom: 30vh; display: flex; align-items: center; gap: 0.75rem; max-width: 60rem; padding: 0.75rem 0.75rem 0.75rem 1.25rem; border-radius: 0.625rem; background: var(--road); transform: translateX(-50%) }
+
+/* ---- settings ---- */
+.window { width: 46rem }
+.window .close { position: absolute; right: 1rem; top: 50%; z-index: 1; transform: translateY(-50%); color: #fff }
+.window .close:hover { background: rgb(0 0 0 / 0.25) }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem 2rem; padding: 1.25rem 1.5rem }
+.choice { display: grid; grid-template-columns: 1fr 11rem; align-items: center; gap: 0.75rem; min-height: 2.5rem; font-weight: 600 }
+.choice output { font-weight: 400; color: var(--dim) }
+.window hr { grid-column: 1 / -1; width: 100%; margin: 0.625rem 0; border: 0; border-top: 1px solid var(--line) }
+.window footer { display: flex; justify-content: flex-end; gap: 0.75rem; padding: 1rem 1.5rem; border-top: 1px solid var(--line) }

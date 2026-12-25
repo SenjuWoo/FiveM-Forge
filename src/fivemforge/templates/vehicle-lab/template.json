@@ -1,0 +1,7 @@
+{
+  "title": "Vehicle lab",
+  "group": "vehicle",
+  "summary": "Test track for vehicles: spawns any model, measures 0-100, braking and grip, changes handling live and prints the command that writes it into the file. Admins only",
+  "guide": "handling",
+  "next": ["fivemforge check {path}", "fivemforge test {path}"]
+}

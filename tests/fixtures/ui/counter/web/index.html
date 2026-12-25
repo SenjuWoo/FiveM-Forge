@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Counter</title>
+  <style>
+    html { font: calc(100vh / 67.5)/1.4 'Segoe UI', sans-serif; }
+    body { margin: 0; display: grid; place-items: center; height: 100vh; }
+    #box { background: #16181c; color: #f2efe8; padding: 1.5rem; width: 20rem; }
+    #box[hidden] { display: none; }
+    button { font: inherit; color: #16181c; background: #f2efe8; border: 0; padding: .5rem 1rem; }
+  </style>
+</head>
+<body>
+  <main id="box" hidden>
+    <h1>Counter</h1>
+    <p id="count">0</p>
+    <button id="add">Add two</button>
+    <button id="close">Close</button>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

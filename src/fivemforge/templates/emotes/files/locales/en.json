@@ -1,0 +1,21 @@
+{
+  "title": "Emotes",
+  "search": "Search",
+  "nothing": "Nothing found",
+  "walks": "Walking style",
+  "normal": "Normal",
+  "not_now": "You cannot do that right now",
+  "unknown": "There is no emote %s",
+  "nobody": "Nobody is close enough",
+  "waiting": "Waiting for an answer",
+  "ask": "%s: %s? %s",
+  "key_menu": "Emotes: open the menu",
+  "key_stop": "Emotes: stop",
+  "key_yes": "Emotes: join another player",
+  "command_help": "Play an emote, or end it",
+  "command_value": "emote",
+  "command_value_help": "its name; leave it away to end",
+  "walk_help": "Change how you walk",
+  "walk_value": "style",
+  "walk_value_help": "its name; leave it away for normal"
+}

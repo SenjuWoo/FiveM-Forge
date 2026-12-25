@@ -1,0 +1,85 @@
+{
+  "about": "What it takes until players see a change, on FiveM for Legacy. Read in the source of the client's file loader, not watched in a game; `reported` marks what comes from forums and issues. ensure < leave < reconnect < restart. The first matching row counts for a file, the highest one for a resource.",
+  "needs": {
+    "ensure": "`ensure` it",
+    "leave": "delete or leave everything that uses it, then `ensure`",
+    "reconnect": "`ensure` it, then players reconnect",
+    "restart": "restart the server"
+  },
+  "enhanced": "On Enhanced only scripts and pages are known to survive `ensure`: let players reconnect for every asset.",
+  "rows": [
+    {
+      "id": "clothing", "title": "Clothing, tattoos", "types": ["SHOP_PED_APPAREL_META_FILE", "PED_OVERLAY_FILE", "PED_FIRST_PERSON_ALTERNATE_DATA"],
+      "files": ["*freemode_01*.ymt", "*freemode_01*.ydd"], "try": "reconnect", "live": "reconnect", "reported": true,
+      "why": "a freemode ped that is loaded does not take up a changed collection"
+    },
+    {
+      "id": "clothing-texture", "title": "Textures of clothes that exist already", "files": ["*freemode_01*.ytd"], "try": "leave", "live": "reconnect", "reported": true,
+      "why": "what is worn keeps its old look: change to something else, wait, change back"
+    },
+    {
+      "id": "ped", "title": "Add-on ped", "types": ["PED_METADATA_FILE"], "try": "leave", "live": "reconnect", "reported": true, "why": "nobody may be wearing the model"
+    },
+    {
+      "id": "weapon", "title": "Weapons, components", "types": ["WEAPONINFO_FILE", "WEAPONINFO_FILE_PATCH", "WEAPONCOMPONENTSINFO_FILE", "WEAPON_METADATA_FILE", "WEAPON_ANIMATIONS_FILE", "PED_PERSONALITY_FILE", "LOADOUTS_FILE", "DLC_WEAPON_PICKUPS"],
+      "try": "reconnect", "live": "reconnect", "why": "weapon data is read when a client joins and unloaded only as a whole"
+    },
+    {
+      "id": "audio", "title": "Sound banks and their .rel files", "types": ["AUDIO_WAVEPACK", "AUDIO_GAMEDATA", "AUDIO_SOUNDDATA", "AUDIO_SYNTHDATA", "AUDIO_DYNAMIXDATA"], "files": ["*.awc", "*.rel"],
+      "try": "reconnect", "live": "reconnect", "reported": true, "why": "a bank that is loaded stays as it was"
+    },
+    {
+      "id": "layout", "title": "Vehicle layouts", "types": ["VEHICLE_LAYOUTS_FILE"], "try": "reconnect", "live": "reconnect", "reported": true,
+      "why": "loaded a second time, entering or spawning a car can crash (citizenfx issue 2969)"
+    },
+    {
+      "id": "vehicle", "title": "Vehicle metas, models of a car", "types": ["VEHICLE_METADATA_FILE", "CARCOLS_FILE", "VEHICLE_VARIATION_FILE"], "try": "leave", "live": "restart",
+      "why": "delete every such car first: one that is out points to data that is gone, and the client crashes"
+    },
+    {
+      "id": "handling", "title": "Handling", "types": ["HANDLING_FILE"], "try": "ensure", "live": "ensure",
+      "why": "a car that is out keeps its old handling: spawn it again"
+    },
+    {
+      "id": "population", "title": "Traffic, zones, scenario points", "types": ["DLC_POP_GROUPS", "POPSCHED_FILE", "ZONEBIND_FILE", "SCENARIO_POINTS_OVERRIDE_PSO_FILE", "SCENARIO_POINTS_OVERRIDE_FILE", "SCENARIO_INFO_FILE"],
+      "try": "reconnect", "live": "reconnect", "why": "the population data is unloaded at disconnect; a list set with OverridePopGroups changes with `ensure`"
+    },
+    {
+      "id": "interior", "title": "Interior (MLO), .ytyp, .ymf", "types": ["DLC_ITYP_REQUEST", "INTERIOR_PROXY_ORDER_FILE"], "files": ["*.ytyp", "*.ymf"], "try": "reconnect", "live": "reconnect",
+      "why": "a type in use is kept: `Keeping existing #typ ... as it is in use`"
+    },
+    {
+      "id": "collision", "title": "Collision, paths: .ybn .ynv .ynd", "files": ["*.ybn", "*.ynv", "*.ynd"], "try": "reconnect", "live": "reconnect", "why": "their places in the game are never freed while a client runs"
+    },
+    {
+      "id": "map", "title": "A .ymap alone", "files": ["*.ymap"], "try": "leave", "live": "reconnect", "reported": true, "why": "stand far away: to be inside it while it reloads can crash"
+    },
+    {
+      "id": "world", "title": "Texture parents, level metas, timecycle", "types": ["GTXD_PARENTING_DATA", "TIMECYCLEMOD_FILE", "PTXCLIPREGIONS_FILE"], "try": "reconnect", "live": "reconnect",
+      "why": "they are added at the start and never taken back"
+    },
+    {
+      "id": "animation", "title": "Animation dictionary .ycd", "files": ["*.ycd"], "try": "leave", "live": "leave", "why": "RemoveAnimDict everywhere first"
+    },
+    {
+      "id": "gfx", "title": "Scaleform .gfx, minimap", "files": ["*.gfx"], "try": "ensure", "live": "ensure", "why": "released and set up again on every start"
+    },
+    {
+      "id": "model", "title": "Models and textures without a .ytyp", "files": ["*.ytd", "*.ydr", "*.ydd", "*.yft", "*.ypt", "*.yld"], "try": "leave", "live": "leave",
+      "why": "what is in memory keeps its old look until nothing uses it"
+    },
+    {
+      "id": "loadscreen", "title": "Loading screen", "try": "reconnect", "live": "reconnect", "why": "it is only shown while joining"
+    },
+    {
+      "id": "script", "title": "Lua, JS, C#, JSON, pages", "files": ["*.lua", "*.js", "*.dll", "*.json", "*.html", "*.css"], "try": "ensure", "live": "ensure",
+      "why": "its state is lost, and resources that depend on it are stopped and not started again: `ensure` them too"
+    },
+    {
+      "id": "manifest", "title": "fxmanifest.lua, a new or deleted file", "files": ["fxmanifest.lua"], "try": "ensure", "live": "ensure", "why": "`refresh` first: the server remembers the manifest and the list of files"
+    },
+    {
+      "id": "server", "title": "Pool sizes, game build, OneSync, convars read at the start", "try": "restart", "live": "restart", "why": "`increase_pool_size`, `sv_enforceGameBuild` and `onesync` count when the server starts"
+    }
+  ]
+}

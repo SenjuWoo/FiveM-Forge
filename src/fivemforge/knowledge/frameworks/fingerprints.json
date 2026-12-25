@@ -1,0 +1,10 @@
+{
+  "about": "How a framework is recognised, taken from complete installs of the public recipes. tables: a sure sign in the database. qbx_core stands before qb-core because Qbox answers to both names.",
+  "checked": "2026-12-24",
+  "frameworks": {
+    "qbx_core": {"title": "Qbox", "tables": ["player_groups", "vehicle_financing", "players", "player_vehicles"], "character": "players.citizenid", "inventory": "ox_inventory", "build": 3258, "sql_not_run": ["properties"]},
+    "qb-core": {"title": "QBCore", "tables": ["players", "inventories", "bank_accounts", "player_vehicles"], "character": "players.citizenid", "inventory": "qb-inventory", "build": 3095},
+    "es_extended": {"title": "ESX", "tables": ["users", "owned_vehicles", "job_grades"], "character": "users.identifier", "inventory": "esx_inventory", "build": 3258, "version_note": "release 1.16.4 still says 1.16.3 in its manifest"},
+    "ox_core": {"title": "ox_core", "tables": ["characters", "ox_groups", "character_inventory", "character_groups"], "character": "characters.charId", "inventory": "ox_inventory", "build": 3258, "sql_not_run": ["ox_doorlock", "management_outfits"]}
+  }
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "other-scripts",
+    "title": "Use the phone, dispatch, keys, fuel, banking or clothing script a server already has",
+    "match": ["make my script work with every phone script", "works with any dispatch script", "support ps-dispatch and cd_dispatch", "support every fuel script", "give car keys no matter which key script", "lb-phone notification from my script",
+              "send a mail to the phone", "integrate my script with lb-phone", "compatible with okokNotify", "hook my script into the society bank", "take from the police society account", "open illenium appearance from my script",
+              "add mdt support", "which phone does this server use", "housing script check who has a key", "set the fuel with legacyfuel or ox_fuel", "bridge for other peoples scripts"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "which of these scripts run; an ask line names two of a kind"},
+      {"run": "fivemforge api \"<job, for example send a mail to the phone>\"", "why": "the call of each script, with side and fields"},
+      {"run": "fivemforge recipe bridge --into <resource> --set contracts=<dispatch,phone,banking,fuel,keys,clothing,notify>", "why": "one function per job, with a fallback when nothing runs; name only what you need"},
+      {"run": "fivemforge test <resource>", "why": "the spec stands in for the scripts, hostile amounts included"}
+    ],
+    "guides": ["contracts"],
+    "ask": ["when two scripts of a kind are installed: which one do the players use", "for a paid script that api marks with ask: its documentation"],
+    "watch": ["never write a call of a paid script from memory", "money, items and the job of a player are the framework: fivemforge new bridge <name>"],
+    "done": ["check and test pass, and the report names the scripts that were not there to try"]
+  },
+  {
+    "id": "vrp-server",
+    "title": "Work on a vRP server",
+    "match": ["vrp script", "vrp framework", "script for vrp creative", "vrpex", "take money on vrp", "convert my script to vrp", "make my script work on vrp", "vrp getUserId returns nil", "brazilian vrp base", "creative network base",
+              "vrp passport", "add an item in vrp", "vrp proxy getInterface"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "names the family, classic or creative, and how its proxy answers"},
+      {"run": "fivemforge guide vrp", "why": "what each function is called in both families, and the traps"},
+      {"run": "fivemforge new bridge <name> --set vrp=yes", "why": "the same functions on vRP as on the other frameworks: money, items, job"},
+      {"run": "fivemforge test <resource>", "why": "runs behind a small vRP of both families"}
+    ],
+    "guides": ["vrp"],
+    "ask": ["a server that exists, or a new one? A new one is better off with Qbox"],
+    "watch": ["read a function in the vrp folder of that server before you call it: every base renamed some", "a rank of 1 is the highest on Creative bases"],
+    "done": ["money, items and the job were tried once on a copy of that server, or the report says that they were not"]
+  }
+]

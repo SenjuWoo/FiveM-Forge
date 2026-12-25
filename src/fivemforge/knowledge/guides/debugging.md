@@ -1,0 +1,101 @@
+---
+title: Finding a fault
+summary: Where messages appear, reading an error, silent failures, tests without the game, crashes
+group: code
+keywords: debug, debugging, error, script error, F8, console, log, stack trace, nothing happens, not working, broken, crash, crash name, dump, hitch, print, txAdmin console, CitizenFX.log
+---
+Get the exact text first. `fivemforge explain "<line>"` knows the messages of the platform and takes a whole log file too. Fix the first error after the start: the later ones are often its results.
+
+## Where messages appear
+
+| What | Where |
+|---|---|
+| server scripts, manifest, start of resources | server console, live console of txAdmin, the log file of the server |
+| client scripts | F8 in the game; also in the folder `logs` of `FiveM.app` |
+| pages | the tools at `http://localhost:13172` while the client runs, or `nui_devtools` in F8 |
+| database | server console, lines of `oxmysql` |
+
+A `print` shows the resource and the side: `[script:shop]`. Print the values, not "here": `print(json.encode(data, { indent = true }))`. `lib.print.debug` of ox_lib prints only when `setr ox:printlevel:<resource> "debug"` is set.
+
+## Reading an error
+
+```
+SCRIPT ERROR: @shop/server/main.lua:42: attempt to index a nil value (local 'player')
+> handler (@shop/server/main.lua:42)
+```
+
+- `@shop/server/main.lua:42`: resource, file, line. The cause is often some lines above: who should have set `player`?
+- The words in brackets say what was nil: `global` (name, side, file order), `local` (your variable), `field` (part of a table), `method` (a function called with `:`).
+- Several lines with `>` are the way there, newest first.
+- An error in an export prints twice: the real one first, then `An error occurred while calling export` at the caller.
+- Line numbers that do not fit: a comment `/* */` over several lines stands above.
+- An escrowed resource shows `?` instead of file and line: only its author can read more.
+
+## Nothing happens and no error
+
+| Look at | With |
+|---|---|
+| does the resource run? | `status` of txAdmin, `ensure shop` in the console, errors at its start |
+| does the file run? | a `print` in line 1; `client_scripts 'a.lua'` with an s and one text is ignored |
+| does the event arrive? | `fivemforge check <all resources>` finds names without a handler; print in the first line of the handler |
+| was it dropped? | more than 50 events per second from one player vanish without a message |
+| is there a `return` on the way? | a check that refuses should say so while you develop |
+| did the thread die? | one error ends a loop for good |
+| is the value old? | a state bag handler runs before the value is stored |
+| two resources with one job? | `fivemforge survey <server>` lists clashes: commands, events, keys, files with one name |
+| works on your PC, not on the host | upper and lower case of file names, another framework version, a missing `add_ace` line |
+
+## Repeat it without the game
+
+```
+fivemforge boot <resource> --players 2      starts it with its dependencies, reports errors and warnings
+fivemforge test <resource>                  runs tests/*_spec.lua against the real scripts
+```
+
+Write the fault down as a test before you repair it. The test plays the player:
+
+```lua
+-- tests/buy_spec.lua
+describe('buying', function()
+    it('takes no money for a negative count', function()
+        local sim = Sim.new { players = 1 }
+        local player = sim.players[1]
+        player:setCoords(vec3(25.7, -1347.3, 29.5))
+        player:emit('kiosk:server:buy', 'water', -5)
+        sim:advance(1000)
+        expect(#player:received('kiosk:client:bought')):is(0)
+        expect(#sim:errors()):is(0)
+    end)
+end)
+```
+
+Feeling, collisions, animations and pictures need the game. On a test server `fivemforge live lua "<code>"` runs a line, `live restart <resource>` restarts and shows new errors, `live shot` takes a picture.
+
+## Commands in F8
+
+| Command | Shows |
+|---|---|
+| `resmon true` | time and memory per resource |
+| `netgraph true`, `netobjviewer true` | traffic; networked entities with owner |
+| `strmem true`, `strlist true` | memory of streamed assets |
+| `netEventLog true` | network events as they pass |
+| `con_addChannelFilter <channel> drop` | hides a noisy channel |
+
+Most need developer mode: on Legacy the start option `+set moo 31337`, on Enhanced `sv_devMode true` on the server. Without it the console answers `Access denied for command`.
+
+## The server stutters
+
+`fivemforge guide performance#measure`
+
+## The game crashes
+
+- The three words (such as `alpha-carbon-burger`) only stand for a place in the program, not for a cause. The same words after the same action are still a good sign.
+- Dumps and logs lie in the `crashes` folder of `FiveM.app`. The last lines of the log before the crash name the file or native more often than the dump.
+- What did the player do? Joining: a broken streamed file or meta. At one place: map, props, collisions. When a car spawns: model, `handling.meta`, too many extras or a missing texture.
+- Halve it: take half of the asset resources out, try, go on with the half that crashes. `fivemforge check <resources>` first: it finds oversized and broken files without the game.
+- `Pool Full` or a crash after hours: something is created and never deleted.
+- Crashes of one player only: their drivers, overlays, graphics mods. Let them start with an empty plugins folder.
+
+## Bringing it back as a lesson
+
+When it is repaired, keep the test, and say in the changelog what players saw, not what you typed.

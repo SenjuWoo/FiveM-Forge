@@ -1,0 +1,66 @@
+[
+  {
+    "id": "client-choices",
+    "title": "Stop players from choosing rows, prices, places, cooldown keys and storage names",
+    "match": [
+      "players change rows of other players",
+      "a player deleted somebody else's outfit",
+      "cheater edits other peoples data",
+      "cheater changes his plate and opens the trunk of another player",
+      "players open the stash of another player",
+      "cheater opens the locker of somebody else",
+      "cheaters pay 0 at the shop",
+      "customer paid 0 and got it for free",
+      "client sends the price",
+      "job pays without doing anything",
+      "job pays even if you never did the work",
+      "job pays for a spot the client made up",
+      "players bypass the cooldown",
+      "cooldown bypass",
+      "people skip the cooldown and search again",
+      "cheater saves a free upgrade with his vehicle",
+      "player used 0.5 as his rank and got all rights",
+      "is it safe to trust the coords a client sends"
+    ],
+    "steps": [
+      {"run": "fivemforge check <server or resource>", "why": "the rules CLIENT-ROW, CLIENT-PRICE, CLIENT-SPOT, CLIENT-KEY, CLIENT-PLATE, CLIENT-SAVED and STASH-OWNER name the line, the way in and the change"},
+      {"run": "fivemforge guide client-choices", "why": "each case with the form that holds, and code to copy"},
+      {"do": "repair the shared function first when a finding lists many ways, then the single handlers"},
+      {"run": "fivemforge surface <resource> --spec", "why": "writes a test that sends broken values into every place of a good call"},
+      {"run": "fivemforge test <resource>", "why": "fails on every hole that is left"}
+    ],
+    "guides": ["client-choices", "hostile-values", "security"],
+    "watch": [
+      "a menu that shows only the own entries protects nothing: the event takes any id",
+      "a number that arrives as text has many spellings: convert it once, in the first line",
+      "no rule finds a missing second look: ask for the right again when something is moved, not only when the menu opens"
+    ],
+    "done": ["check names none of these rules", "the written spec passes with real values instead of the guesses"]
+  },
+  {
+    "id": "paid-twice",
+    "title": "Stop a payout that comes twice when two requests arrive together",
+    "match": [
+      "refund pays twice on double click",
+      "reward given two times",
+      "player gets paid twice",
+      "two requests at the same time both get the money",
+      "race condition in my payout",
+      "spam clicking the button duplicates the payout",
+      "collect button works twice when clicked fast",
+      "database await lets the event run twice"
+    ],
+    "steps": [
+      {"run": "fivemforge check <server or resource>", "why": "WAIT-TWICE and RACE name the look, the wait and the mark that comes too late"},
+      {"run": "fivemforge guide client-choices#paid-once", "why": "one UPDATE that checks and marks, or a mark in memory before the first wait"},
+      {"run": "fivemforge guide testing#a-hostile-client", "why": "sends the same call several times within one tick"},
+      {"run": "fivemforge test <resource>", "why": "the second call has to get nothing"}
+    ],
+    "guides": ["client-choices", "security"],
+    "watch": [
+      "a callback to the client waits as well, and the client decides for how long",
+      "a lock that an error leaves behind blocks the player until the restart: release it in every way out"
+    ],
+    "done": ["the same call sent 5 times in one tick pays once"]
+  }
+]

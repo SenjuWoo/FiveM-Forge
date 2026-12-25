@@ -1,0 +1,93 @@
+[
+  {
+    "match": "attempt to call a nil value \\(global '\\w+'\\)",
+    "means": "the function does not exist where this line runs: a misspelled or invented native, the wrong side, an Enhanced-only native, or a function of yours whose file loads later or keeps it local",
+    "fix": "look the name up with `fivemforge native <Name>`; for your own function, put its file earlier in fxmanifest.lua and remove `local`",
+    "where": "the file and line in front of the message",
+    "guide": "natives#a-native-is-nil"
+  },
+  {
+    "match": "attempt to call a nil value \\((?:field|method) '\\w+'\\)",
+    "means": "the table is there, the function in it is not: another version of the library or framework, a typing error, or `.` and `:` mixed up",
+    "fix": "find the real name with `fivemforge api \"<what it should do>\"`, and compare the call with its signature",
+    "where": "the file and line in front of the message"
+  },
+  {
+    "match": "invalid table argument",
+    "means": "a native got a table where it takes a number, text or vector",
+    "fix": "pass the single value: `coords.x, coords.y, coords.z`, `player.source`, `vehicle.entity`; `fivemforge native <Name>` shows the parameters",
+    "where": "the native call on the line named",
+    "guide": "natives"
+  },
+  {
+    "match": "invalid lua type: function",
+    "means": "a native got a function where it takes a number, text or vector; often the brackets of a call are missing (`PlayerPedId` instead of `PlayerPedId()`)",
+    "fix": "call the function, or pass the value the signature asks for",
+    "where": "the native call on the line named",
+    "guide": "natives"
+  },
+  {
+    "match": "invalid lua type(?!: function)",
+    "means": "a native got a value it cannot take, such as a coroutine or an object whose __data is not a plain value",
+    "fix": "pass a number, text, boolean or vector; compare with `fivemforge native <Name>`",
+    "where": "the native call on the line named",
+    "guide": "natives"
+  },
+  {
+    "match": "too many arguments",
+    "means": "more than 32 values reached one native; a vector counts as 2, 3 or 4 values",
+    "fix": "compare the call with `fivemforge native <Name>`; look for a table.unpack that gives more than you think",
+    "where": "the native call on the line named",
+    "guide": "natives#results-and-out-parameters"
+  },
+  {
+    "match": "native is blocked",
+    "means": "FiveM does not let scripts call this native",
+    "fix": "look for another way with `fivemforge native \"<what it should do>\"`",
+    "where": "the native call on the line named"
+  },
+  {
+    "match": "undocumented natives cannot return an object",
+    "means": "Citizen.InvokeNative was asked for an object from a hash FiveM has no description of",
+    "fix": "call the native by its name; `fivemforge native <0xHASH>` gives it. For a number, text or vector use Citizen.ResultAsInteger(), ResultAsString() or ResultAsVector()",
+    "where": "the Citizen.InvokeNative call"
+  },
+  {
+    "match": "Tried to access invalid entity: \\d+",
+    "means": "a server native got an entity that is gone, was never created, or is a number of a client (a local handle instead of a network id)",
+    "fix": "check `DoesEntityExist(entity)` right before the call, also after every Wait; send network ids between sides: NetworkGetNetworkIdFromEntity there, NetworkGetEntityFromNetworkId here",
+    "where": "the server script on the line named",
+    "guide": "natives#things-that-are-gone"
+  },
+  {
+    "match": "number has no integer representation",
+    "means": "a number with a fraction was used where a whole one is needed: string.format('%d'), a bit operation, math.random",
+    "fix": "round first: `math.floor(x)` or `x // 1 | 0`; or format with %.0f",
+    "where": "the file and line in front of the message"
+  },
+  {
+    "match": "Invalid (?:I/O source|key name|I/O parameter pairing)",
+    "means": "RegisterKeyMapping got a device or key it does not know; nothing is bound",
+    "fix": "take both from the table: `fivemforge data key-mapper <key>`. The device is written like KEYBOARD, the key like F5 or E",
+    "where": "RegisterKeyMapping(command, text, device, key) in a client script"
+  },
+  {
+    "match": "Invalid MARKER_TYPE index",
+    "means": "DrawMarker got a type that does not exist and draws nothing",
+    "fix": "use a number of `fivemforge data markers`",
+    "where": "the DrawMarker call; the message comes once per call, so every frame",
+    "guide": "world#markers-and-text-in-the-world"
+  },
+  {
+    "match": "Could not add data_file .+ - invalid type|Unknown data file type",
+    "means": "the type in a data_file line of the manifest does not exist, or on Enhanced is not written in upper case; the file was skipped",
+    "fix": "look the type up: `fivemforge data data-files <what it is for>`; delete lines whose type is in no table",
+    "where": "fxmanifest.lua of the resource named"
+  },
+  {
+    "match": "failed loading .+ in data file mounter",
+    "means": "the game's reader refused a file named by data_file: it is broken, has the wrong root element for its type, or is missing under files",
+    "fix": "`fivemforge check <resource>` reads the metas and names the place; make sure the file is listed under `files` too",
+    "where": "the file named in the message"
+  }
+]

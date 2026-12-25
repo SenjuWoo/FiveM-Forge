@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>fivemforge NUI root</title>
+<style>
+/* What FiveM's own root page does (ext/ui-build/data/root.html): every resource is a full-screen transparent iframe. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000 }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
+#game { position: absolute; inset: 0; background: center / cover no-repeat }
+#game.day { background-image: url(day.webp) }
+#game.night { background-image: url(night.webp) }
+/* Where the game draws its radar: frontend.xml minimap L/B -0.0045 0.002, 0.150 x 0.188888, inside the centred 16:9 area. */
+#radar { position: absolute; display: none; box-sizing: border-box; border: 2px solid #0009; background: #6b7f6a }
+#radar.on { display: block }
+#radar::before { content: ""; position: absolute; inset: 0; background:
+  linear-gradient(100deg, transparent 47%, #d9d4c6 47% 53%, transparent 53%), linear-gradient(12deg, transparent 38%, #d9d4c6 38% 44%, transparent 44%), linear-gradient(#5f6f63, #7d8c78) }
+#radar::after { content: ""; position: absolute; left: 50%; top: 58%; border: 6px solid transparent; border-bottom: 13px solid #fff; transform: translate(-50%, -50%) }
+</style>
+</head>
+<body>
+<div id="game" class="day"></div>
+<div id="radar"></div>
+<script>
+const frames = {};
+
+window.nui = {
+  open(name, url) {
+    const f = document.createElement('iframe');
+    f.name = name;
+    f.allow = "microphone *; camera *; autoplay; payment 'none'; geolocation 'none';";
+    f.sandbox = 'allow-forms allow-scripts allow-same-origin';
+    f.tabIndex = -1;
+    f.style.visibility = 'hidden';
+    const loaded = new Promise(done => f.addEventListener('load', () => { f.style.visibility = 'visible'; done(true); }));
+    f.src = url;
+    document.body.append(f);
+    frames[name] = f;
+    return loaded;
+  },
+  send(name, text) { frames[name]?.contentWindow?.postMessage(JSON.parse(text), '*'); },
+  focus(name, on) { on ? frames[name]?.contentWindow?.focus() : (frames[name]?.contentWindow?.blur(), window.focus()); },
+  close(name) { frames[name]?.remove(); delete frames[name]; },
+  game(time) { document.getElementById('game').className = time; },
+  radar(box) {
+    const r = document.getElementById('radar');
+    r.className = box ? 'on' : '';
+    if (box) Object.assign(r.style, { left: box.x * innerWidth + 'px', top: box.y * innerHeight + 'px', width: box.w * innerWidth + 'px', height: box.h * innerHeight + 'px' });
+  },
+};
+
+// ---- pixels ---------------------------------------------------------------------------------------------------------
+
+const decode = async b64 => {
+  const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
+  const c = new OffscreenCanvas(img.width, img.height).getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0);
+  return c.getImageData(0, 0, img.width, img.height);
+};
+const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+
+// Contrast as drawn: `shown` has the text, `bare` the same picture with the glyphs left out. The pixels that differ are the
+// letters; what `bare` has there is what the letters stand on, text shadows and the game included.
+window.contrast = async (runs, shown, bare) => {
+  const a = await decode(shown), b = await decode(bare), W = a.width, H = a.height;
+  return runs.map(({ x, y, w, h, rgba }) => {
+    const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0), x1 = Math.min(W, Math.ceil(x + w)), y1 = Math.min(H, Math.ceil(y + h));
+    const px = [];
+    let peak = 0;
+    for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) {
+      const i = (yy * W + xx) * 4;
+      const d = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]);
+      if (d > 6) { px.push([d, i]); if (d > peak) peak = d; }
+    }
+    if (px.length < 8) return { ratio: 1, ink: px.length };
+    const [r, g, bl, al] = rgba, ratios = [];
+    for (const [d, i] of px) {
+      if (d < peak * 0.4) continue;                                // the soft edge of a letter
+      const R = b.data[i], G = b.data[i + 1], B = b.data[i + 2];
+      const t = lum(r * al + R * (1 - al), g * al + G * (1 - al), bl * al + B * (1 - al)), u = lum(R, G, B);
+      ratios.push((Math.max(t, u) + 0.05) / (Math.min(t, u) + 0.05));
+    }
+    ratios.sort((p, q) => p - q);
+    return { ratio: +ratios[ratios.length * 0.2 | 0].toFixed(2), ink: px.length };
+  });
+};
+</script>
+</body>
+</html>

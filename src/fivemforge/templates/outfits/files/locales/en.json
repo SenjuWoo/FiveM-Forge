@@ -1,0 +1,17 @@
+{
+  "key_name": "Use lockers",
+  "open_locker": "Open the locker",
+  "locker": "Locker",
+  "own_clothes": "Own clothes",
+  "missing_pack": "Some pieces are missing: their clothing pack is not running on this server",
+  "too_far": "You are too far away",
+  "wrong_job": "This locker belongs to another job",
+  "wrong_ped": "Uniforms fit the two online characters only",
+  "refused": "Not possible right now",
+  "saved": "Outfit saved",
+  "save_help": "Save what you wear as an outfit of a job",
+  "save_job": "Job name",
+  "save_id": "Short name; save it again as the other gender to add that version",
+  "save_grade": "Lowest grade that may wear it",
+  "save_label": "Text in the menu"
+}

@@ -1,0 +1,19 @@
+{
+  "key_name": "Deliver a parcel",
+  "depot": "Talk about work",
+  "offer": "We need drivers. You leave $%d for the van and get it back with the van. Interested?",
+  "stop": "Next delivery",
+  "deliver": "Deliver the parcel",
+  "delivering": "Delivering the parcel",
+  "started": "The van is outside. The first address is on your map.",
+  "delivered": "Delivered. You got $%d.",
+  "last_delivered": "That was the last one. You got $%d. Bring the van back.",
+  "finished": "Good work. Here are your $%d.",
+  "van_lost": "Where is the van? We keep the $%d.",
+  "no_van": "The van is too far away.",
+  "wrong_job": "We only work with our own people.",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time.",
+  "blocked": "There is a vehicle in the way.",
+  "no_money": "You need $%d in the bank."
+}

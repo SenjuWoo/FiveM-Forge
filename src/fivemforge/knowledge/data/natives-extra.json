@@ -1,0 +1,255 @@
+{
+ "about": "Natives FiveM has but its published native list (static.cfx.re) lacks. rows: the voice page of the FiveM docs, and the declarations that the server program 38435 brings along (natives_server.d.ts: of its 389 natives only SetPlayerName is not in the list, checked 2026-12-25). reported: names seen on Enhanced servers without a published signature (cfx RFC 627, 2026-11-11). unlisted: client natives in the platform's source without a published signature. A name leaves this file when the official list has it.",
+ "rows": [
+  {
+   "n": "CREATE_VOICE_CHANNEL",
+   "l": "CreateVoiceChannel",
+   "s": "s",
+   "ns": "CFX",
+   "h": [],
+   "p": [
+    [
+     "mode",
+     "int",
+     "0 the same volume everywhere (radio, phone), 1 heard around the speaker, 2 custom (nothing can feed it yet), 3 like 1 and deleted when the last player leaves."
+    ],
+    [
+     "maxDistance",
+     "float",
+     "Metres for modes 1 and 3; 0.0 for mode 0."
+    ]
+   ],
+   "r": "int",
+   "d": "Creates a voice channel. A player who leaves the server leaves all channels; the channel itself stays when the resource stops, so delete it then.",
+   "e": 1,
+   "rd": "The channel, counted from 0; 65535 when none could be made.",
+   "ex": [
+    {
+     "lang": "lua",
+     "code": "local radio = CreateVoiceChannel(0, 0.0)\nif radio == 65535 then return print('no voice channel left') end"
+    }
+   ]
+  },
+  {
+   "n": "DELETE_VOICE_CHANNEL",
+   "l": "DeleteVoiceChannel",
+   "s": "s",
+   "ns": "CFX",
+   "h": [],
+   "p": [
+    [
+     "channelID",
+     "int",
+     "The number CreateVoiceChannel returned."
+    ]
+   ],
+   "r": "void",
+   "d": "Deletes a voice channel, also when players are in it.",
+   "e": 1
+  },
+  {
+   "n": "ADD_PLAYER_TO_VOICE_CHANNEL",
+   "l": "AddPlayerToVoiceChannel",
+   "s": "s",
+   "ns": "CFX",
+   "h": [],
+   "p": [
+    [
+     "channelID",
+     "int",
+     "The number CreateVoiceChannel returned."
+    ],
+    [
+     "clientID",
+     "int",
+     "The player's server id."
+    ]
+   ],
+   "r": "void",
+   "d": "Puts a player into a voice channel. Adding again clears muted and deaf, so set those after every join. Check on the server who may join.",
+   "e": 1
+  },
+  {
+   "n": "REMOVE_PLAYER_FROM_VOICE_CHANNEL",
+   "l": "RemovePlayerFromVoiceChannel",
+   "s": "s",
+   "ns": "CFX",
+   "h": [],
+   "p": [
+    [
+     "channelID",
+     "int",
+     "The number CreateVoiceChannel returned."
+    ],
+    [
+     "clientID",
+     "int",
+     "The player's server id."
+    ]
+   ],
+   "r": "void",
+   "d": "Takes a player out of a voice channel; nothing happens when the player is not in it.",
+   "e": 1
+  },
+  {
+   "n": "SET_PLAYER_MUTED_IN_VOICE_CHANNEL",
+   "l": "SetPlayerMutedInVoiceChannel",
+   "s": "s",
+   "ns": "CFX",
+   "h": [],
+   "p": [
+    [
+     "channelID",
+     "int",
+     "The number CreateVoiceChannel returned."
+    ],
+    [
+     "clientID",
+     "int",
+     "The player's server id."
+    ],
+    [
+     "muted",
+     "bool",
+     "true: hears, cannot speak."
+    ]
+   ],
+   "r": "void",
+   "d": "Mutes a player in one voice channel.",
+   "e": 1
+  },
+  {
+   "n": "SET_PLAYER_DEAF_IN_VOICE_CHANNEL",
+   "l": "SetPlayerDeafInVoiceChannel",
+   "s": "s",
+   "ns": "CFX",
+   "h": [],
+   "p": [
+    [
+     "channelID",
+     "int",
+     "The number CreateVoiceChannel returned."
+    ],
+    [
+     "clientID",
+     "int",
+     "The player's server id."
+    ],
+    [
+     "deaf",
+     "bool",
+     "true: speaks, cannot hear."
+    ]
+   ],
+   "r": "void",
+   "d": "Makes a player deaf in one voice channel.",
+   "e": 1
+  },
+  {
+   "n": "SET_PLAYER_NAME",
+   "l": "SetPlayerName",
+   "s": "s",
+   "ns": "CFX",
+   "h": [
+    "0xD9857112"
+   ],
+   "p": [
+    [
+     "playerSrc",
+     "char*",
+     "The player to change the name of."
+    ],
+    [
+     "name",
+     "char*",
+     "The new name. Like a name at connection it is cut at 200 bytes, and broken UTF-8 is replaced."
+    ]
+   ],
+   "r": "BOOL",
+   "d": "Changes the name of a player for the server (GetPlayerName, player lists) and for the other clients. Works during playerConnecting and afterwards, and triggers the server event onPlayerNameChanged. Declared by server build 38435, not yet in the published native list.",
+   "rd": "true if the name was changed; false if the player does not exist, the name is empty or invalid, or the player already has it.",
+   "ex": [
+    {
+     "lang": "lua",
+     "code": "AddEventHandler('onPlayerNameChanged', function(old, new) print(('%s is now %s'):format(old, new)) end)\nSetPlayerName(playerId, 'Ann Smith')"
+    }
+   ]
+  }
+ ],
+ "reported": [
+  "ClearVehicleKitMods",
+  "GetDontAllowPlayerToEnterVehicleIfLockedForPlayer",
+  "GetDriftTyresSet",
+  "GetPlaneResistToExplosion",
+  "GetVehicleAiCanUseExclusiveSeats",
+  "GetVehicleCanEjectPassengersIfLocked",
+  "GetVehicleCustomPathNodeStreamingRadius",
+  "GetVehicleDoorAngleRatio",
+  "GetVehicleDownforceModifier",
+  "GetVehicleHasMutedSirens",
+  "GetVehicleHornOverride",
+  "GetVehicleIndividualDoorLockStatus",
+  "GetVehicleInfluencesWantedLevel",
+  "GetVehicleIsDriveable",
+  "GetVehicleLightMultiplier",
+  "GetVehicleLightSetting",
+  "GetVehicleNoExplosionDamageFromDriver",
+  "GetVehicleOccupantsTakeExplosiveDamage",
+  "GetVehicleUsePlayerLightSettings",
+  "GetVehicleXenonLightColorIndex",
+  "IsTrailerAttachmentEnabled",
+  "IsVehicleAlarmActivated",
+  "IsVehicleAlarmSet",
+  "OverrideVehHorn",
+  "SetDontAllowPlayerToEnterVehicleIfLockedForPlayer",
+  "SetDriftTyres",
+  "SetPlaneResistToExplosion",
+  "SetTrailerAttachmentEnabled",
+  "SetVehicleAiCanUseExclusiveSeats",
+  "SetVehicleCanEjectPassengersIfLocked",
+  "SetVehicleCustomPathNodeStreamingRadius",
+  "SetVehicleDoorOpenRatio",
+  "SetVehicleDownforceModifiers",
+  "SetVehicleEngineOn",
+  "SetVehicleFullbeam",
+  "SetVehicleHandbrake",
+  "SetVehicleHasBeenOwnedByPlayer",
+  "SetVehicleHasMutedSirens",
+  "SetVehicleHornType",
+  "SetVehicleIndividualDoorsLocked",
+  "SetVehicleInfluencesWantedLevel",
+  "SetVehicleKitMod",
+  "SetVehicleKitToggleMod",
+  "SetVehicleKitWheelMod",
+  "SetVehicleKitWheelType",
+  "SetVehicleLightMultiplier",
+  "SetVehicleLights",
+  "SetVehicleModKitIndex",
+  "SetVehicleNoExplosionDamageFromDriver",
+  "SetVehicleOccupantsTakeExplosiveDamage",
+  "SetVehicleSiren",
+  "SetVehicleUndriveable",
+  "SetVehicleUsePlayerLightSettings",
+  "SetVehicleXenonLightColorIndex"
+ ],
+ "unlisted": [
+  "DoesTextureExist",
+  "DrawLine2d",
+  "GetClientConfigBool",
+  "GetCurrentScreenResolution",
+  "GetMinimapType",
+  "GetNetworkWalkMode",
+  "GetPedBoneMatrix",
+  "GetPedScale",
+  "GetPedWetness",
+  "GetPedWetnessHeight",
+  "RegisterRawKeymap",
+  "RemapRawKeymap",
+  "RemoveTexture",
+  "SetClientConfigBool",
+  "SetIgnoreVehicleOwnershipForStowing",
+  "SetMinimapType",
+  "SetNetworkWalkMode",
+  "SetTextFontForCurrentCommand"
+ ]
+}

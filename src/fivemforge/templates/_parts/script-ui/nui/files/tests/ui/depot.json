@@ -1,0 +1,35 @@
+{
+  "title": "Take the supplies, then come back too early",
+//@if framework=standalone
+  "live": {"lua": "player:setCoords(-1037.7, -2737.9, 20.2)"},
+//@else if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login():setCoords(-1037.7, -2737.9, 20.2)"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login():setCoords(-1037.7, -2737.9, 20.2)"},
+//@end
+  "steps": [
+    {"wait": 1500},
+    {"command": "+{{ident}}"},
+    {"see": "text=Airport depot"},
+    {"focused": "#use"},
+    {"shot": "open"},
+    {"click": "#use"},
+//@if example=full
+    {"see": "#progress"},
+    {"shot": "searching"},
+    {"see": "text=You took the supplies.", "within": 20000},
+    {"gone": "#progress"},
+//@else
+    {"see": "text=You took the supplies."},
+//@end
+    {"shot": "taken"},
+    {"press": "Escape"},
+    {"gone": "#panel"},
+    {"command": "+{{ident}}"},
+    {"click": "#use"},
+    {"see": "text=Nothing here for another"},
+    {"shot": "too-early"},
+    {"press": "Escape"},
+    {"gone": "#panel"}
+  ]
+}

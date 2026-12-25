@@ -1,0 +1,28 @@
+# Decisions
+
+Newest first. One entry per choice that a later agent might want to undo.
+
+## 2026-12-25
+
+- **A rule is judged on code the forge has never seen.** The first trial on a large unknown framework gave 124 errors, 12 of them right. Since then every rule change is held against foreign code, not only against the forge's own examples: a wrong error costs an agent more than a missing one, because it sends it to repair what works. `tests/test_judge.py` keeps the cases with invented code.
+- **One cause, one finding.** Equal findings share a line with a count. When many ways lead to one function that books money, the finding stands at that function.
+- **What static reading cannot know is not guessed.** Holes that need the meaning of a game rule or a config value are left to `surface` (the way is listed with its checks) and to the guides, not to a rule that fires on every normal script.
+- **`EXPORT-NIL` is a warning when no caller in the folder reads more than the first value; a ytyp whose inner name differs is an info.** Neither was seen to break anything in the game.
+- **`real` holds one resource.** Without a licence key the genuine server starts in monitor mode only, and that mode runs exactly one resource. Loading a dependency beside it would need a key; copying its files into the resource would no longer be the genuine thing. With several resources: the simulator, or `live` on a server with the person's own key.
+- **A server is tested from its own `server.cfg`.** Four of five strangers lost their time because `boot` and `test` chose the framework and the order themselves. A setting of one resource never changes the start of the whole server.
+- **The forge's own framework is a target like the others.** Templates that knew only foreign frameworks made its owners write jobs, bank and radio again.
+- **What stands outside a room is a note of the builder, no rule.** In the game's own 366 interiors 22,329 of 49,919 objects lie more than a metre outside the box of their room.
+- **Test servers listen on 127.0.0.1.** `server start` refuses a server.cfg that listens beyond this PC unless `--public` is given: no surprise in the firewall, nothing open by accident.
+
+## 2026-12-24
+
+- **Own simulator instead of mocks.** Resources run in FiveM's own Lua VM and scheduler (built from the pinned sources) with simulated server, players, network, state bags and database. Reason: without a licence key FXServer runs one server script at most (monitor mode, `fivemforge real`), never players or clients, and mocks written per test repeat the author's misunderstanding. Limits are stated in results (`defaulted`, `unhandled`), never hidden.
+- **SQLite behind a MySQL dialect.** A real MariaDB would be exact but needs a 200 MB server and a process per test. The translation layer reproduces oxmysql's result shapes and MySQL's strict errors; unknown SQL fails loudly.
+- **Framework sources are downloaded, pinned, never bundled.** Licences differ (GPL, LGPL) and versions move; tests run against the genuine code.
+- **CodeWalker.Core is cloned and built on the user's PC.** Its repository grants no licence, so neither source nor DLL ships.
+- **Sollumz lives in a Blender profile of the forge's own.** The user's add-ons and settings stay untouched. PyMateria is never installed automatically: its licence needs a person's agreement.
+- **Assets are authored as CodeWalker XML, converted, read back and compared.** The converter drops unknown fields silently; the read-back is the only proof.
+- **Everything heavy lives in `.forge/` inside the checkout.** One folder to delete, and no app-private folder redirection on Windows.
+- **Own rules in `check`, external linters optional.** qbx-lint (GPL-3.0) and cfx-lua-ls (MIT) are weeks old; they can be called as separate programs but nothing depends on them. selene and luacheck do not parse CfxLua.
+- **Five MCP tools, one skill.** Large tool lists cost every agent context before it starts; the CLI carries the surface and `plan` routes to it.
+- **Legacy is the default edition, Enhanced a flag.** Enhanced is in early access; most servers run Legacy.

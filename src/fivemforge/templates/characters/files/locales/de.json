@@ -1,0 +1,39 @@
+{
+  "title": "Wer bist du heute?",
+  "title_new": "Neu in der Stadt",
+  "title_place": "Wo wachst du auf?",
+  "new": "Neuer Charakter",
+  "play": "Spielen",
+  "delete": "Löschen",
+  "delete_ask": "%s endgültig löschen? Niemand kann diesen Charakter zurückholen.",
+  "delete_yes": "Endgültig löschen",
+  "keep": "Behalten",
+  "born": "geboren %s",
+  "last_played": "zuletzt gespielt %s",
+  "never_played": "noch nie gespielt",
+  "first_name": "Vorname",
+  "last_name": "Nachname",
+  "birth_date": "Geburtsdatum",
+//@if framework!=standalone
+  "nationality": "Nationalität",
+//@end
+  "gender": "Körper",
+  "male": "Männlich",
+  "female": "Weiblich",
+  "create": "Erstellen",
+  "cancel": "Abbrechen",
+  "again": "Noch einmal versuchen",
+  "last_place": "Wo du zuletzt warst",
+  "error_list": "Deine Charaktere konnten nicht geladen werden.",
+  "error_bad_name": "Namen haben %s bis %s Buchstaben. Leerzeichen, Bindestriche und Apostrophe gehen auch.",
+  "error_bad_birth_date": "Wähle ein echtes Datum zwischen %s und %s.",
+  "error_bad_gender": "Wähle einen Körper.",
+//@if framework=qbcore
+  "error_bad_nationality": "Schreib, woher der Charakter kommt.",
+//@end
+  "error_no_slot": "Alle deine Charakterplätze sind belegt.",
+  "error_in_use": "Dieser Charakter ist schon im Spiel.",
+  "error_refused": "Der Server hat das nicht erlaubt.",
+  "error_busy": "Zu schnell. Warte einen Moment.",
+  "error_other": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+}

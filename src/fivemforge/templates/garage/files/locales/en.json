@@ -1,0 +1,20 @@
+{
+  "key_name": "Use a garage",
+  "open": "Open %s",
+  "store": "Park the vehicle",
+  "vehicle": "Vehicle",
+  "no_vehicles": "You have no vehicles.",
+  "state_garaged": "Ready",
+  "state_out": "Out",
+  "state_lost": "Lost, bring it back for $%d",
+  "state_impounded": "Impounded",
+  "taken": "Drive safely.",
+  "stored": "Your vehicle is parked.",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time.",
+  "out": "This vehicle is already out.",
+  "impounded": "This vehicle is impounded.",
+  "blocked": "There is a vehicle in the way.",
+  "no_money": "You cannot pay the recovery.",
+  "not_yours": "This vehicle does not belong to you."
+}

@@ -1,0 +1,32 @@
+name: Bug report
+description: A command crashed, gave a wrong answer or made something that does not work
+labels: [bug]
+body:
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      placeholder: fivemforge check resources/[local]/shop
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The JSON the command printed. Remove your user name, licence key and passwords first.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      placeholder: "fivemforge 0.1.0, Windows 11, Python 3.14"
+    validations:
+      required: true

@@ -1,0 +1,131 @@
+[
+  {
+    "id": "asset-enhanced",
+    "title": "Convert models, textures or a whole pack for FiveM for GTAV Enhanced",
+    "match": ["convert my car for enhanced", "convert ytd to gen9", "convert ydr to enhanced", "make stream_enhanced folder", "assets for gta 5 enhanced", "convert props to gen9", "my model is invisible on enhanced", "yft gen8 to gen9",
+              "alchemist alternative", "convert clothing pack to enhanced", "map assets enhanced version", "enhanced to legacy model", "textures dont work on enhanced", "upgrade car pack to enhanced", "convert all my streamed files to enhanced"],
+    "steps": [
+      {"run": "fivemforge asset check <resource>", "why": "damaged, escrowed or odd files cannot be converted; see them first"},
+      {"run": "fivemforge asset convert <resource> --to enhanced", "why": "writes stream_enhanced/ with every file; names what it could not convert"},
+      {"run": "fivemforge check <resource> --edition both"},
+      {"run": "fivemforge asset view <resource>/stream_enhanced/<model>", "why": "look at the converted file, not at the old one"}
+    ],
+    "guides": ["enhanced-assets", "escrow#enhanced"],
+    "watch": ["Enhanced looks only into stream_enhanced/: one missing file there is a hole", "new interiors from a resource crash the Enhanced client, converted or not", "escrowed files cannot be converted by anybody but their author"],
+    "done": ["exit code 0, no `failed` in the answer, check --edition both clean; whether it loads needs an Enhanced client"]
+  },
+  {
+    "id": "texture-make",
+    "title": "Put pictures into a ytd or model: signs, liveries, sprites, retextures",
+    "match": ["png to ytd", "make a ytd", "create texture dictionary", "add a texture to a ytd", "replace texture in ytd", "change the livery texture", "retexture a prop", "convert dds to png", "extract textures from ytd", "custom billboard texture",
+              "image to dds", "photoshop file to game texture", "swap the logo on a model", "normal map to dds", "change texture of a car", "open a ytd", "ytd editor", "pack images for drawsprite", "my own neon sign texture", "own sign for a shop front", "custom billboard picture"],
+    "steps": [
+      {"run": "fivemforge asset info <file.ytd or model>", "why": "names, sizes and formats of what is in it"},
+      {"run": "fivemforge texture extract <file> --png --out art", "why": "only when an existing texture is the starting point"},
+      {"do": "make the pictures; their file names are the texture names"},
+      {"run": "fivemforge texture set <file> art --out <new file>", "why": "for a new dictionary: texture make art --out <name>.ytd"},
+      {"run": "fivemforge asset view <model>", "why": "see the texture on the model"},
+      {"run": "fivemforge check <resource>"}
+    ],
+    "guides": ["textures"],
+    "ask": ["is it for a model, for the screen, or in place of a texture of the game?"],
+    "watch": ["liveries are called <prefix>_sign_1, _2 ... without a gap", "text and buttons on the screen belong into a page, not into sprites"],
+    "done": ["check is clean and you looked at the picture of the model"]
+  },
+  {
+    "id": "asset-optimize",
+    "title": "Shrink assets: large textures, texture loss, oversized files",
+    "match": ["optimize textures", "reduce ytd size", "texture loss on my server", "city not loading", "buildings missing textures", "oversized assets warning", "asset uses 32 MiB of physical memory", "compress my car textures", "blurry textures in the city",
+              "shrink stream folder", "too many assets", "server download is huge", "make my cars lighter", "lower texture resolution", "optimise ytd files", "16mb limit", "my textures are too big", "ytd too big", "ytd file over 16 mb", "asset size warning in the console", "oversized ytd", "file is too large to stream", "textures not loading in", "invisible roads and buildings"],
+    "steps": [
+      {"run": "fivemforge check <server or resource>", "why": "lists the oversized, uncompressed and doubled files"},
+      {"run": "fivemforge asset optimize <resource> --max 1024", "why": "writes a smaller copy next to it and says what it saves; --max 512 for clothing"},
+      {"run": "fivemforge asset view <copy>/stream/<model>", "why": "compare with the original before you use it"},
+      {"run": "fivemforge check <copy>"}
+    ],
+    "guides": ["streaming#size-and-number", "textures#save-memory"],
+    "ask": ["may the textures get smaller everywhere, or are there showpieces?"],
+    "watch": ["memory counts, not the size on disk", "the loss comes from the sum of all resources: begin with the largest", "escrowed models cannot be shrunk; their ytd can"],
+    "done": ["memory before and after named, pictures compared"]
+  },
+  {
+    "id": "asset-fix",
+    "title": "A model is invisible, broken or looks wrong",
+    "match": ["model is invisible", "my ydr does not show", "prop has no texture", "model has holes", "car looks broken", "see through model", "texture is black", "model is white", "model disappears when i get close", "object disappears far away",
+              "check a ydr file", "is this ytd ok", "why does my model crash the game", "inspect yft", "whats inside this ydr", "look at a model without the game", "render ydr to picture", "streamed files dont load"],
+    "steps": [
+      {"run": "fivemforge check <resource>", "why": "manifest lines, names, wrong edition, doubled files"},
+      {"run": "fivemforge asset check <resource>", "why": "the inside: geometry, textures, boxes, collision, links between files"},
+      {"run": "fivemforge asset view <model>", "why": "open the picture: holes, missing textures, collision"},
+      {"do": "fix it at the source, build it again, repeat the three commands"}
+    ],
+    "guides": ["assets#it-shows-wrong", "assets#what-a-model-must-have"],
+    "ask": ["Legacy or Enhanced client? For everybody or one player?"],
+    "watch": ["one player only: their cache; everybody: the file or the manifest"],
+    "done": ["no errors in both checks, every tile of the picture looked at"]
+  },
+  {
+    "id": "asset-edit",
+    "title": "Open or change a game file: XML, ytyp values, archives",
+    "match": ["edit a ytyp", "ydr to xml", "export xml like codewalker", "xml to ydr", "convert ymap to xml", "ytyp to xml", "change draw distance of a prop", "lod distance", "extract dlc.rpf", "open rpf file", "convert single player mod to fivem",
+              "get a file out of the game", "import xml codewalker", "openiv to fivem", "unpack rpf", "change flags in ytyp", "edit ymt xml", "extract vanilla model"],
+    "steps": [
+      {"run": "fivemforge asset rpf extract <file.rpf> --out unpacked", "why": "only when it is an archive; metas and models come out as files"},
+      {"run": "fivemforge asset info <file>"},
+      {"run": "fivemforge asset xml <file> --out xml"},
+      {"do": "change the values in the XML; keep the file name <asset>.<type>.xml"},
+      {"run": "fivemforge asset bin xml/<asset>.<type>.xml --out <file> --force", "why": "read back and compared; a misspelt field is an error"},
+      {"run": "fivemforge check <resource>"}
+    ],
+    "guides": ["assets#change-a-file", "assets#take-files-out-of-an-archive", "streaming#manifest-lines"],
+    "ask": ["which file, and what should change in it"],
+    "watch": ["a car out of a dlc.rpf is one command: `fivemforge vehicle new <name> <dlc.rpf>`", "archives of the game itself open with the keys of the GTA V on this PC; only when it is not found: `fivemforge config gta=<folder>`", "models go into stream/, metas into files {} with a data_file line"],
+    "done": ["the changed value shows in `asset info` or a new XML export, check is clean"]
+  },
+  {
+    "id": "asset-conflict",
+    "title": "Streamed files clash, do not update or are refused",
+    "match": ["two resources stream the same file", "duplicate ytd names", "same ytd in two resources", "two resources have the same model", "file does not update after restart", "asset changes not showing", "old texture still showing", "do players need to reconnect after changing a model",
+              "restart a map resource", "hot reload assets", "stream folder rules", "clear server cache", "pgRawStreamer full", "65535 assets", "how many files can i stream", "does the stream folder need a manifest entry", "which resource overrides the other"],
+    "steps": [
+      {"run": "fivemforge check <server folder>", "why": "names every file that two resources stream, and who wins"},
+      {"do": "rename one with a prefix of its own, inside the file and in the metas too, or remove it"},
+      {"run": "fivemforge map merge <server folder>", "why": "when both change the same map of the game: shows the conflicts; with the ymaps and --vanilla it writes one"},
+      {"run": "fivemforge guide reload", "why": "what `ensure` reloads and when players must reconnect"}
+    ],
+    "guides": ["streaming#two-files-with-one-name", "reload"],
+    "done": ["no STREAM-DUPLICATE and no MAP-CONFLICT left"]
+  },
+  {
+    "id": "hand-over",
+    "title": "Hand over several resources with everything the other server needs",
+    "match": ["hand over my resources to another server", "make a release zip of several resources", "what goes where overview", "install instructions for my pack",
+              "what does the owner have to install for my pack", "ship my car and weapon pack to a customer", "give my pack to another server owner", "bundle resources for release", "one overview of what goes where in server.cfg"],
+    "steps": [
+      {"run": "fivemforge check <folder with the resources>"},
+      {"run": "fivemforge package <folder with the resources> --list", "why": "what ships, what stays at home, what other resources need"},
+      {"run": "fivemforge package <folder with the resources> --name <pack>", "why": "one zip with INSTALL.md: order, names, server.cfg lines, entries and pictures for ox_inventory, qbx_core or qb-core, SQL"},
+      {"do": "read INSTALL.md as the other person would, and add what only you know: prices, places, what to try first"}
+    ],
+    "guides": ["quality#shipping", "reload"],
+    "watch": ["the resources have to lie in their server while you pack: the entries in other resources and the server.cfg lines are read there"],
+    "done": ["the unpacked zip passes `fivemforge check` in a copy of the target server, and INSTALL.md names every step"]
+  },
+  {
+    "id": "escrow",
+    "title": "Asset Escrow: encrypt a resource for Tebex",
+    "match": ["escrow my script", "asset escrow", "encrypt my resource", "protect my lua code", "sell on tebex with escrow", "i want to sell my car pack", "sell my mlo", "sell my clothing pack", "escrow_ignore", "escrow upload failed", "hide my source code", "obfuscate lua", "protect my code from leakers", "stop people leaking my script", "buyers cant edit the config", "you lack the required entitlement",
+              "make config editable in escrow", "prepare resource for cfx portal", "fxap file missing", "escrowed resource does not start"],
+    "steps": [
+      {"do": "settings, languages, framework bridges and open.lua files into escrow_ignore; logic stays protected"},
+      {"run": "fivemforge check <resource> --edition both", "why": "ESCROW-OPEN and STREAM-ESCROW-SIZE speak about the upload"},
+      {"run": "fivemforge test <resource>"},
+      {"run": "fivemforge package <resource>", "why": "the zip to upload, secrets refused"},
+      {"do": "the owner of the portal account uploads it, first as Release Candidate, and tests it on an own server"}
+    ],
+    "guides": ["escrow"],
+    "ask": ["what may buyers change?", "Legacy, Enhanced or both?"],
+    "watch": ["escrow hides nothing for good: no keys or webhooks inside, and the server still checks everything", "LoadResourceFile and lib.load fail on protected files"],
+    "done": ["check clean, a buyer can change everything they need, the upload is active and was used once"]
+  }
+]

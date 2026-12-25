@@ -1,0 +1,21 @@
+{
+  "title": "Framework bridge",
+  "group": "framework",
+  "summary": "One resource that gives your scripts the same functions on ESX, QBCore, Qbox, ox_core, ND_Core and without a framework",
+  "guide": "frameworks",
+  "vars": {
+    "money": {"help": "read, give and take cash and bank", "default": "yes", "choices": ["yes", "no"]},
+    "items": {"help": "count, give and take items, room check, usable items", "default": "yes", "choices": ["yes", "no"]},
+    "job": {"help": "read and set the job, duty, players on duty, job event", "default": "yes", "choices": ["yes", "no"]},
+    "notify": {"help": "notifications in the framework's own style", "default": "yes", "choices": ["yes", "no"]},
+    "licences": {"help": "has, give and take a licence", "default": "no", "choices": ["no", "yes"]},
+    "vehicles": {"help": "list owned vehicles, ownership check, give an owned vehicle", "default": "no", "choices": ["no", "yes"]},
+    "vrp": {"help": "an adapter for vRP as well, classic and Creative forks; read fivemforge guide vrp first", "default": "no", "choices": ["no", "yes"]}
+  },
+  "only": {
+    "server/inventory.lua": "items=yes",
+    "server/adapters/vrp.lua": "vrp=yes",
+    "tests/vrp_spec.lua": "vrp=yes"
+  },
+  "next": ["fivemforge test {path} --framework esx", "fivemforge test {path} --framework qbox", "ensure it after the framework and before the scripts that use it"]
+}

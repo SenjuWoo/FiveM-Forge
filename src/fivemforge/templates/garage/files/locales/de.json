@@ -1,0 +1,20 @@
+{
+  "key_name": "Eine Garage benutzen",
+  "open": "%s öffnen",
+  "store": "Fahrzeug parken",
+  "vehicle": "Fahrzeug",
+  "no_vehicles": "Du hast keine Fahrzeuge.",
+  "state_garaged": "Bereit",
+  "state_out": "Unterwegs",
+  "state_lost": "Verloren, zurück für %d $",
+  "state_impounded": "Beschlagnahmt",
+  "taken": "Gute Fahrt.",
+  "stored": "Dein Fahrzeug ist geparkt.",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen.",
+  "out": "Dieses Fahrzeug ist schon unterwegs.",
+  "impounded": "Dieses Fahrzeug ist beschlagnahmt.",
+  "blocked": "Ein Fahrzeug steht im Weg.",
+  "no_money": "Du kannst die Bergung nicht bezahlen.",
+  "not_yours": "Dieses Fahrzeug gehört dir nicht."
+}

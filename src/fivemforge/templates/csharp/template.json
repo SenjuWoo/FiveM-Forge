@@ -1,0 +1,11 @@
+{
+  "title": "C# script",
+  "group": "script",
+  "summary": "A resource in C# with server, client and unit tests: Mono projects for Legacy, or .NET 10 projects for Enhanced; build it with the .NET SDK",
+  "guide": "csharp",
+  "vars": {
+    "edition": {"help": "legacy = CitizenFX.Core on Mono, enhanced = the CitizenFX.FiveM packages on .NET 10 (an alpha); one build runs on one edition", "default": "legacy", "choices": ["legacy", "enhanced"]}
+  },
+  "parts": {"csharp-legacy": "edition=legacy", "csharp-enhanced": "edition=enhanced"},
+  "next": ["cd {path} && dotnet test && dotnet publish -c Release   (needs the .NET 10 SDK or newer)", "fivemforge check {path} --edition {edition}"]
+}

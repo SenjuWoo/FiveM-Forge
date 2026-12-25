@@ -1,0 +1,14 @@
+{
+  "key_name": "Sammeln oder herstellen",
+  "gather": "Sammeln: %s",
+  "use": "Benutzen: %s",
+  "amount": "Menge",
+  "gathered": "Du hast %d gefunden.",
+  "crafted": "Du hast %d hergestellt.",
+  "empty": "Hier ist nichts mehr. Komm später wieder.",
+  "needs_tool": "Dir fehlt das richtige Werkzeug.",
+  "missing": "Dir fehlen Materialien.",
+  "no_room": "Das kannst du nicht tragen.",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen."
+}

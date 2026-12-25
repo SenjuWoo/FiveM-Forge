@@ -1,0 +1,19 @@
+{
+  "key_name": "Ein Paket abliefern",
+  "depot": "Über Arbeit reden",
+  "offer": "Wir brauchen Fahrer. Du hinterlegst %d $ für den Wagen und bekommst sie mit dem Wagen zurück. Interesse?",
+  "stop": "Nächste Lieferung",
+  "deliver": "Paket abliefern",
+  "delivering": "Paket wird abgeliefert",
+  "started": "Der Wagen steht draußen. Die erste Adresse ist auf deiner Karte.",
+  "delivered": "Abgeliefert. Du bekommst %d $.",
+  "last_delivered": "Das war das letzte. Du bekommst %d $. Bring den Wagen zurück.",
+  "finished": "Gute Arbeit. Hier sind deine %d $.",
+  "van_lost": "Wo ist der Wagen? Wir behalten die %d $.",
+  "no_van": "Der Wagen ist zu weit weg.",
+  "wrong_job": "Wir arbeiten nur mit unseren eigenen Leuten.",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen.",
+  "blocked": "Ein Fahrzeug steht im Weg.",
+  "no_money": "Du brauchst %d $ auf der Bank."
+}

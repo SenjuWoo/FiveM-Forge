@@ -1,0 +1,12 @@
+{
+  "vehicles": {
+    "add": { "veh_rich": ["sultanrs"] },
+    "remove": ["rumpo"]
+  },
+  "peds": {},
+  "schedules": {
+    "{{NAME}}_DAVIS": { "from": "NET_DOWN_TOWN", "cars": "60%", "groups": { "veh_poor": 60 } }
+  },
+  "zones": { "DAVIS": "{{NAME}}_DAVIS" },
+  "points": []
+}

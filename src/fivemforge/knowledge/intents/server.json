@@ -1,0 +1,161 @@
+[
+  {
+    "id": "make-server",
+    "title": "Make a new server folder that runs",
+    "match": ["make me a fivem server", "create a new server", "set up a server with esx", "build a qbox server from scratch", "qbcore server base", "i want to start my own fivem server", "server template", "local test server", "dev server for testing my scripts",
+              "install fxserver", "run a fivem server on my own pc", "new roleplay server", "make a server for gta 5 enhanced", "sevrer erstellen", "start a server from zero", "blank standalone server", "ox core server", "local test server on my pc without a licence key", "i want a gang server", "we want our own server"],
+    "ask": ["Which framework: none, ox, esx, qbcore or qbox? Qbox for a new roleplay server when nothing speaks against it.", "FiveM for GTA V Legacy (default, nearly all players) or Enhanced?"],
+    "steps": [
+      {"run": "fivemforge setup fxserver libs <framework>", "why": "the server program and the framework at tested versions; for Enhanced fxserver-enhanced"},
+      {"run": "fivemforge server create <folder> --framework <framework>", "why": "complete folder: server.cfg, permissions, secrets file, start order, SQL"},
+      {"run": "fivemforge server scan <folder>", "why": "the real server reads it, without a licence key"},
+      {"run": "fivemforge boot <folder> --framework <framework> --players 2", "why": "runs the scripts with players in the simulator"},
+      {"run": "fivemforge db start <folder>", "why": "only with a framework: a local database, then `fivemforge db import <folder> <sql file>`"},
+      {"do": "ask the owner to create a licence key and write it into secrets.cfg by hand", "why": "nobody can join without one, and only a person can get it"},
+      {"run": "fivemforge server start <folder>"}
+    ],
+    "guides": ["server", "database-server"],
+    "watch": ["never ask for the key itself and never type it", "the new server is for this PC only; the guide lists what changes before players come"],
+    "done": ["scan and boot are clean", "server start says ready, or the owner knows the one step that is theirs"]
+  },
+  {
+    "id": "run-server",
+    "title": "Start, stop and look after a server, and read why it does not start",
+    "match": ["start my server", "server does not start", "server wont start", "fxserver closes immediately", "server crashes on startup", "restart the server", "stop the server", "read the server log", "server console command", "no license key specified", "licence key error",
+              "where do i put my license key", "port 30120 already in use", "is the server running", "run a command in the server console", "txadmin log errors", "start it later when i put my key in", "server startet nicht", "port already in use"],
+    "steps": [
+      {"run": "fivemforge server start <folder>", "why": "waits until players can join, or gives the line that stopped it with the fix"},
+      {"run": "fivemforge server logs <folder> --tail 60", "why": "with --file it reads a log from txAdmin or a hoster"},
+      {"run": "fivemforge server scan <folder>", "why": "when the start fails before any script: manifests and server.cfg, read by the real server"},
+      {"run": "fivemforge explain \"<the line>\"", "why": "for a single message"}
+    ],
+    "guides": ["server#start-and-drive-it", "server#the-licence-key"],
+    "watch": ["the first error counts, later ones often follow from it", "a licence key is written by the owner, into secrets.cfg"],
+    "done": ["server status says ready and lists no errors"]
+  },
+  {
+    "id": "publish-server",
+    "title": "Open a server to players and secure it",
+    "match": ["make my server public", "friends cant join my server", "nobody can connect to my server", "server not showing in the list", "port forwarding for fivem", "go live with my server", "launch the server", "secure my server", "harden the server", "protect my server against cheaters and dumpers",
+              "is my server safe", "more than 48 slots", "server list name and banner", "check my server for backdoors"],
+    "steps": [
+      {"run": "fivemforge live remove <folder>", "why": "the development resource runs any code and must not stay"},
+      {"run": "fivemforge check <folder>", "why": "server.cfg, secrets, all your resources"},
+      {"run": "fivemforge surface <folder>", "why": "every event a client can send, and which lack checks"},
+      {"run": "fivemforge audit <folder>", "why": "backdoors and hidden code in resources of others"},
+      {"run": "fivemforge server advisories <folder>", "why": "resources with known holes, which the server will refuse"},
+      {"run": "fivemforge server backup <folder> --out <another disk>", "why": "files and database, proven"},
+      {"do": "follow the list in the guide: endpoints, firewall, slots, sv_master1, database user"}
+    ],
+    "guides": ["server#before-it-goes-public", "server-cfg#protection", "production"],
+    "watch": ["friends cannot join while the endpoints say 127.0.0.1", "name, tags and banner are set in the portal, not in server.cfg", "protection settings one at a time: each can break scripts"],
+    "done": ["check, surface and advisories are clean or every rest is explained", "somebody outside the network has joined"]
+  },
+  {
+    "id": "server-config",
+    "title": "Change server.cfg: settings, start order, game build, pools",
+    "match": ["what goes in server.cfg", "fix my server.cfg", "server.cfg explained", "order of resources in server cfg", "which convars do i need", "enable onesync", "set the game build", "newest dlc cars on my server", "sv_enforcegamebuild", "increase pool size", "txdstore pool",
+              "change max players", "set or setr", "server convar", "entity lockdown", "state bag strict mode", "ensure order"],
+    "steps": [
+      {"run": "fivemforge check <server folder>", "why": "finds wrong, dead, misspelled and late lines, with the line number"},
+      {"run": "fivemforge server setting <name>", "why": "what a setting does, its default, whether it still works"},
+      {"run": "fivemforge server scan <server folder>", "why": "the real server reads the file"}
+    ],
+    "guides": ["server-cfg"],
+    "watch": ["a ; ends a comment too: what follows it runs", "Legacy ignores a misspelled line without a word"],
+    "done": ["check and scan report nothing for server.cfg"]
+  },
+  {
+    "id": "permissions",
+    "title": "Give admin rights, make groups, protect a command",
+    "match": ["make me admin", "how do i become admin on my server", "add an admin", "give god permissions", "superadmin in esx", "ace permissions", "add_principal", "add_ace", "you do not have permission for this command", "command only for admins", "restrict a command to staff", "moderator group",
+              "admin commands dont work", "staff permissions"],
+    "steps": [
+      {"run": "fivemforge live players", "why": "shows the identifiers of who is connected; without `live` the server log shows them"},
+      {"do": "add_principal identifier.fivem:<id> group.admin in permissions.cfg, plus the framework's own group from the guide"},
+      {"run": "fivemforge check <server folder>"},
+      {"run": "fivemforge server run \"test_ace group.admin command\"", "why": "asks the running server"}
+    ],
+    "guides": ["permissions"],
+    "watch": ["license: identifiers can change, use fivem: or discord:", "txAdmin rights and ACE rights are separate", "the check belongs on the server, not in the menu"],
+    "done": ["the admin command works for the admin and is refused for another player"]
+  },
+  {
+    "id": "server-database",
+    "title": "Set up, check or repair the database of a server",
+    "match": ["set up the database", "import the sql file", "mysql for fivem", "install mariadb", "oxmysql cannot connect", "econnrefused 3306", "econnrefused in the server log", "database connection string", "unknown column error", "table does not exist", "xampp for fivem", "heidisql", "check my sql schema",
+              "show me the rows of the players table", "access denied for user root", "data base wont connect"],
+    "steps": [
+      {"run": "fivemforge db status <server folder>", "why": "is there a login, does it answer, which tables exist"},
+      {"run": "fivemforge db start <server folder>", "why": "a local MariaDB with its own login, when there is none; `fivemforge setup mariadb` first"},
+      {"run": "fivemforge db check <file.sql>", "why": "line and reason of every fault, without touching a server"},
+      {"run": "fivemforge db import <server folder> <file.sql>"},
+      {"run": "fivemforge db query \"DESCRIBE <table>\" --server <server folder>"}
+    ],
+    "guides": ["database-server"],
+    "watch": ["before you change data that matters: fivemforge server backup <server folder>, or db dump for the database alone", "the password stays in secrets.cfg and out of every answer"],
+    "done": ["db status lists the tables, and the server starts without a database error"]
+  },
+  {
+    "id": "live-test",
+    "title": "Test in the running game and read what happens",
+    "match": ["test it in the game", "try my script ingame", "take a screenshot in game", "see what the player sees", "restart a resource and show the errors", "run lua on the server", "run code on the client", "teleport me to coordinates", "get my coordinates", "spawn a car to test", "tune handling live",
+              "list entities near me", "client console errors", "f8 errors", "connect to my running server", "debug on a live server"],
+    "steps": [
+      {"run": "fivemforge live install <server folder>", "why": "development servers only: this PC, 10 slots or fewer, not listed"},
+      {"run": "fivemforge server start <server folder>"},
+      {"do": "ask the person to join: F8, connect 127.0.0.1"},
+      {"run": "fivemforge live restart <resource>", "why": "refresh, restart, and the errors of server and client"},
+      {"run": "fivemforge live shot", "why": "a picture of the game; look at it"},
+      {"run": "fivemforge live errors", "why": "what came up since the last look"},
+      {"run": "fivemforge live remove <server folder>", "why": "before the server is shared or opened"}
+    ],
+    "guides": ["live-testing"],
+    "watch": ["most faults show without the game: check, test and boot first", "do not restart a map while somebody stands in it", "what nobody saw in the game is reported as not tested"],
+    "done": ["live restart reports no errors and the picture shows what was asked for"]
+  },
+  {
+    "id": "server-performance",
+    "title": "Find what makes a server or the game slow",
+    "match": ["server is lagging", "server lag", "hitch warning", "server thread hitch warning", "which script uses the most ms", "resmon too high", "fps drops on my server", "optimize my server", "profile my resource", "profiler json", "players rubber banding", "high cpu usage fxserver", "performance of my scripts",
+              "too much lag with many players"],
+    "steps": [
+      {"run": "fivemforge live perf --seconds 20", "why": "records server and client on a development server, as a table per resource"},
+      {"run": "fivemforge profile <run.json>", "why": "the same table for a recording from any server: `profiler record 500`, then `profiler saveJSON run.json` in its console"},
+      {"run": "fivemforge profile <run.json> --resource <name>", "why": "which event or thread of that resource"},
+      {"run": "fivemforge check <resource>", "why": "loops without a wait, heavy natives per frame, traffic in loops"},
+      {"run": "fivemforge profile <after.json> --compare <before.json>", "why": "proves the change"}
+    ],
+    "guides": ["live-testing#measure", "performance"],
+    "watch": ["a hitch warning names a thread, never the resource", "compare recordings of the same scene with the same number of players"],
+    "done": ["the table shows the gain in numbers"]
+  },
+  {
+    "id": "server-update",
+    "title": "Update the server build or a vulnerable resource",
+    "match": ["update my server", "update fxserver", "new artifact", "update artifacts", "update the artifacts of my server", "which artifact should i use", "server build outdated", "artifacts are end of support", "recommended artifact", "go back to the old artifact", "new artifact broke my server", "resource was blocked from starting", "security advisory", "resource_advisories", "vulnerable resource", "update ox_lib", "move to the newest server version", "newest artifact without breaking anything", "newest server build"],
+    "steps": [
+      {"run": "fivemforge server artifacts", "why": "recommended and latest build, support dates, what is installed"},
+      {"run": "fivemforge server backup <server>", "why": "database, secrets.cfg and txData, with the server running or not"},
+      {"run": "fivemforge server update <folder of the build> --server <server> --dry-run", "why": "which build comes, what it finds; then without --dry-run, the server stopped"},
+      {"run": "fivemforge server update <folder of the build> --undo", "why": "back to the old build, which stays beside the new one"},
+      {"run": "fivemforge server advisories <folder> --refresh", "why": "resources with known holes"}
+    ],
+    "guides": ["artifacts", "production#update-the-server-build"],
+    "watch": ["never copy a new build over the old folder", "a server the forge starts itself: fivemforge server update <server>", "a blocked resource is updated, not renamed"],
+    "done": ["the server starts on the new build, one person joined, the log has no new errors"]
+  },
+  {
+    "id": "txadmin",
+    "title": "Use txAdmin and react to its restarts",
+    "match": ["set up txadmin", "scheduled restart warning", "save players before the restart", "save everything before the txadmin restart", "txadmin events", "txadmin menu", "txadmin port 40120", "custom restart announcement", "heal from txadmin does not revive", "install txadmin"],
+    "steps": [
+      {"run": "fivemforge guide txadmin", "why": "events with fields, host settings, the menu"},
+      {"run": "fivemforge check <resource or server folder>"},
+      {"run": "fivemforge boot <resource>", "why": "loads the handlers; a spec can send the event: sim:trigger('txAdmin:events:scheduledRestart', { secondsRemaining = 60 })"}
+    ],
+    "guides": ["txadmin"],
+    "watch": ["txAdmin events are server events, never RegisterNetEvent them", "a recipe: fivemforge plan \"txadmin recipe\""],
+    "done": ["the handlers run in a spec, and players are saved before the program ends"]
+  }
+]

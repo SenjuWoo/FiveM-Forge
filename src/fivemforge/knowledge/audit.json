@@ -1,0 +1,23 @@
+{
+  "source": "github.com/ImJer/blum-panel-fivem-backdoor-analysis (MIT, indicators 2026.08.07) and github.com/zImSkillz/fivem-known-backdoors (Apache-2.0)",
+  "domains": [
+    "0xchitado.com", "2312321321321213.com", "2nit32.com", "2ns3.net", "5mscripts.net", "9ns1.com",
+    "bhlool.com", "blum-panel.com", "blum-panel.me", "bybonvieux.com", "cfx-re.org", "cipher-panel.me",
+    "ciphercheats.com", "dark-utilities.xyz", "dec4t.org", "fivem.kvac.cz", "fivemgtax.com", "fivems.lt",
+    "flowleakz.org", "gfxpanel.org", "giithub.net", "iwantaticket.org", "jking.lt", "keyx.club",
+    "kutingplays.com", "l00x.org", "monloox.com", "noanimeisgay.com", "polsito.org", "ryenz.net",
+    "spacedev.fr", "trezz.org", "useer.it.com", "warden-panel.me", "wsichkidolu.com", "z1lly.org"
+  ],
+  "addresses": ["185.87.23.198", "185.80.128.35", "185.80.128.36", "185.80.130.168"],
+  "markers": [
+    "helpEmptyCode", "onServerResourceFail", "JohnsUrUncle", "txadmin:js_create", "isExcludedResource", "RESOURCE_EXCLUDE",
+    "bertJJ", "miauss", "miausas"
+  ],
+  "dropper_names": [
+    "babel_config.js", "babel_preset.js", "beta_module.js", "build_cache.js", "cache_old.js", "config_settings.js",
+    "env_backup.js", "eslint_rc.js", "event_emitter.js", "helper_functions.js", "hook_system.js", "jest_mock.js",
+    "jest_setup.js", "latest_utils.js", "local_config.js", "mock_data.js", "patch_update.js", "queue_handler.js",
+    "runtime_module.js", "session_store.js", "stable_core.js", "sync_worker.js", "test_utils.js", "utils_lib.js",
+    "v1_config.js", "v2_settings.js", "vite_plugin.js", "vite_temp.js", "webpack_bundle.js", "webpack_chunk.js"
+  ]
+}

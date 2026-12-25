@@ -1,0 +1,7 @@
+{
+  "title": "Traffic and pedestrians",
+  "group": "map",
+  "summary": "Which cars and people the world has: models, scenarios and parked cars switched off by a small script, and population.json, from which `population build` makes the files for add-on cars in traffic, other numbers per zone and hour, and scenario points",
+  "guide": "population",
+  "next": ["edit {path}/population.json; fivemforge population info DAVIS shows what a zone has", "fivemforge population build {path}", "fivemforge check {path}", "fivemforge test {path}"]
+}

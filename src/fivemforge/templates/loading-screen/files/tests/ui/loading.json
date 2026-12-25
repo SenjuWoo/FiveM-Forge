@@ -1,0 +1,29 @@
+{
+  "title": "From the first byte to the city",
+  "page": "loadscreen",
+  "handover": {"name": "Ann <Shepard>", "online": 14, "slots": 48},
+  "steps": [
+    {"see": "text=Welcome, Ann <Shepard>"},
+    {"text": {".tab-sign": "0 %", ".board output": "12.0 mi"}},
+    {"wait": 1200},
+    {"shot": "start"},
+    {"load": 0.55, "over": 800},
+    {"text": {".tab-sign": "55 %", ".board output": "5.4 mi"}},
+    {"send": {"eventName": "performMapLoadFunction", "idx": 1}},
+    {"see": "text=Loading the map"},
+    {"send": {"eventName": "loadProgress", "loadFraction": 0.4}},
+    {"text": {".tab-sign": "55 %"}},
+    {"click": ".radio button"},
+    {"wait": 600},
+    {"shot": "half"},
+    {"send": {"eventName": "startInitFunctionOrder", "type": "INIT_SESSION", "order": 1, "count": 20}},
+    {"see": "text=Joining the session"},
+    {"load": 1, "over": 500},
+    {"see": "text=Almost there"},
+    {"wait": 600},
+    {"shot": "end"},
+    {"send": {"eventName": "leave"}},
+    {"wait": 700},
+    {"js": "getComputedStyle(document.querySelector('.curtain')).opacity === '1'"}
+  ]
+}

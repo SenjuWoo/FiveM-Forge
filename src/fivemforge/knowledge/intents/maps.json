@@ -1,0 +1,149 @@
+[
+  {
+    "id": "map-place",
+    "title": "Place props, lamps or parked cars on the map",
+    "match": ["place props on the map", "put a bench on the map", "ymap with trees and benches", "make a ymap", "custom map for my server", "car wash map", "add objects to the world", "build a car meet spot", "decorate a place with props", "place fences and barriers", "add street lights to an area", "parked cars at a spot", "outdoor map with props", "race track with barriers", "parking lot with parked cars and barriers", "lamps and benches in the park"],
+    "steps": [
+      {"run": "fivemforge vanilla at <x> <y>", "why": "ground height, props and doors of the game at the place"},
+      {"run": "fivemforge new map <name>", "why": "a small market to change, with every field in use"},
+      {"run": "fivemforge data props <words>", "why": "names of props that exist"},
+      {"do": "edit map.json: model, at, heading; lights and cars if wanted"},
+      {"run": "fivemforge map build <name>/map.json --out <name>", "why": "ymap, ytyp, _manifest.ymf and the manifest lines"},
+      {"run": "fivemforge map info <name> --picture plan.png", "why": "look at the plan: distances, overlaps, names"},
+      {"run": "fivemforge check <name>"}
+    ],
+    "guides": ["maps#which-kind-of-map", "maps#the-spec"],
+    "ask": ["where: coordinates, or a place that can be looked up"],
+    "watch": ["props that scripts give, move or remove do not belong in a ymap", "without an installed GTA V Legacy the ground height is not known: take z from the game or an editor"],
+    "done": ["build reads back without findings, the plan was looked at; how it sits on the ground needs the game"]
+  },
+  {
+    "id": "map-import",
+    "title": "Turn a Menyoo, Map Editor or coordinate file into a map",
+    "match": ["import a menyoo map", "menyoo xml to ymap", "convert menyoo to fivem", "map editor xml to ymap", "convert spooner file", "ymap from coordinates", "list of coords to a map", "ymap to lua table", "export props of a ymap", "props from json to ymap", "codewalker ymap to lua"],
+    "steps": [
+      {"run": "fivemforge map build <file> --out <resource>", "why": "recognises Menyoo, Map Editor, ymap, lua, json, csv and bare coordinates"},
+      {"run": "fivemforge map info <resource> --picture plan.png"},
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge map export <resource> --out props.lua", "why": "the other way round: lua, json, csv or Menyoo"}
+    ],
+    "guides": ["maps#from-an-editor-a-list-or-coordinates"],
+    "watch": ["peds and vehicles of a Menyoo file are not map content; the answer counts what was left out"],
+    "done": ["the number of entities is that of the file, no unknown models"]
+  },
+  {
+    "id": "map-remove",
+    "title": "Take props or buildings of the game away",
+    "match": ["remove a prop from the map", "remove a building from the map", "delete gta props", "hide a world object", "get rid of the fence at", "remove trees from an area", "delete a wall of the game", "vanilla prop is in the way", "clear a lot for my mlo"],
+    "steps": [
+      {"run": "fivemforge vanilla at <x> <y> <z> <words>", "why": "model, exact position, the ymap that holds it and its far model"},
+      {"do": "a few props: `remove` in map.json with model, position and a small radius"},
+      {"do": "a building or many props: take out the ymap that holds them (`fivemforge vanilla find <ymap>` gives the command), name it under `vanilla` too"},
+      {"run": "fivemforge map build <map.json> --out <resource>"},
+      {"run": "fivemforge map merge <server>", "why": "nobody else may edit the same ymap"}
+    ],
+    "guides": ["maps#taking-away-props-of-the-game"],
+    "watch": ["collision of buildings sits in the ybn of the area and stays", "the far model stays unless the parent map is edited too"],
+    "done": ["check is clean and merge shows no clash; that it is gone near and far needs the game"]
+  },
+  {
+    "id": "mlo-build",
+    "title": "Build an interior (MLO)",
+    "match": ["make a custom mlo", "add an interior to my server", "build a house interior", "custom shop interior", "create a bar with rooms", "make a police station interior", "interior with stairs and doors", "mlo from scratch", "make rooms and portals", "apartment interior", "underground bunker mlo", "nightclub interior", "entity sets for my mlo", "garage interior", "custom interior for my server", "police mlo with working doors", "speakeasy mlo with a bar in an alley", "interior with an entrance and an office", "hospital mlo with elevators", "gang hideout mlo with a neon sign", "gas station interior with a counter and shelves", "shop interior that people can walk into"],
+    "steps": [
+      {"run": "fivemforge data interiors <words>", "why": "the game may have it already"},
+      {"run": "fivemforge vanilla at <x> <y> --square 20", "why": "ground height, doors near, free room below the ground"},
+      {"run": "fivemforge new mlo <name>", "why": "a bar with stairs, office and store to change"},
+      {"do": "edit interior.json: rooms, openings, stairs, materials, objects, entity sets"},
+      {"run": "fivemforge map mlo <name>/interior.json --out <name>"},
+      {"run": "fivemforge map info <name> --picture plan.png"},
+      {"run": "fivemforge map view <name> --out pictures", "why": "look at every room"},
+      {"run": "fivemforge check <name>"},
+      {"run": "fivemforge test <name>"}
+    ],
+    "guides": ["mlo#order-of-work", "mlo#the-spec"],
+    "ask": ["where it stands, and whether the building outside exists already", "which rooms, and what happens in them"],
+    "watch": ["new interiors crash the client of FiveM for GTAV Enhanced so far; Legacy only", "the building of the game that stands there has to go: `fivemforge plan \"remove a building from the map\"`"],
+    "done": ["no findings, every picture looked at; walking through it needs the game"]
+  },
+  {
+    "id": "mlo-fix",
+    "title": "Find out what is wrong with an interior or map",
+    "match": ["my mlo is invisible", "i fall through the floor of my mlo", "falling through the map", "walls see through from one side in my interior", "no light inside my interior", "interior is black", "map is not loading", "ymap not showing up", "invisible wall at my mlo", "mlo flickers", "interior disappears when i look around", "crash near my interior", "portals are broken", "check my map for errors", "rain inside my interior", "no collision in my map", "half of my map is missing in the game", "props of my map are missing ingame", "my mlo is dark inside", "i can see through the ceiling of my interior", "holes in the floor of my interior"],
+    "steps": [
+      {"run": "fivemforge map check <resource>", "why": "names, portals, room numbers, flags, extents, manifest lines"},
+      {"run": "fivemforge map info <resource> --picture plan.png", "why": "rooms, portals and collision as they are in the files"},
+      {"run": "fivemforge map view <resource> --out pictures", "why": "shows missing faces, missing textures and dark rooms"},
+      {"run": "fivemforge map merge <server>", "why": "another resource may stream the same file"},
+      {"do": "after the fix: reconnect, a restart of the resource is not enough"}
+    ],
+    "guides": ["interiors#what-is-wrong", "collision#falling-through", "maps#it-does-not-show-up"],
+    "watch": ["teleporting in before the collision is loaded looks like missing collision"],
+    "done": ["check is clean and the symptom is explained by something that was found and fixed"]
+  },
+  {
+    "id": "map-conflict",
+    "title": "Several maps get in each other's way",
+    "match": ["two mlos conflict at the same place", "map conflict", "merge two ymaps", "maps overlap", "two maps edit the same ymap", "props came back after installing a map", "find map conflicts on my server", "duplicate ymap", "same ybn in two resources", "two maps flicker in one spot", "two map packs with the same ymap name, which one wins"],
+    "steps": [
+      {"run": "fivemforge map merge <server>", "why": "same files, models defined twice, two interiors in one spot"},
+      {"run": "fivemforge vanilla find <ymap>", "why": "gives the command that takes out the game's own version"},
+      {"run": "fivemforge map merge <a.ymap> <b.ymap> --vanilla <game.ymap> --out <resource>", "why": "keeps the removals, moves and additions of both"},
+      {"do": "delete the clashing originals from their resources"},
+      {"run": "fivemforge map merge <server>"}
+    ],
+    "guides": ["maps#several-maps-on-one-server"],
+    "watch": ["escrowed ymaps are open files; other files of a bought map may be encrypted and cannot be merged"],
+    "done": ["merge finds no clash any more"]
+  },
+  {
+    "id": "prop-convert",
+    "title": "Bring your own model into the game as a prop",
+    "match": ["custom prop in game", "convert blender model to fivem prop", "glb to ydr", "fbx to ydr", "obj to ydr", "stream my own prop", "make a prop from a 3d model", "import a sketchfab model", "add a custom object", "prop with collision and texture", "prop is invisible", "my prop has no collision", "ytyp for my prop", "blend file to gta", "replace a prop of the game with one i made in blender", "put my own statue in front of a building", "own 3d model as a prop with collision", "map or tunnel from my blender scene with collision", "convert my own 3d chair to a prop"],
+    "steps": [
+      {"run": "fivemforge new prop <name>", "why": "a resource with a command that shows the prop in the game"},
+      {"run": "fivemforge map prop <model.glb> --name <model> --out <name>", "why": "model, textures, detail levels, collision, ytyp"},
+      {"do": "compare size, triangles and textures in the answer with what was expected"},
+      {"run": "fivemforge map view <name> --out pictures", "why": "drawn from the finished game file"},
+      {"run": "fivemforge check <name>"},
+      {"run": "fivemforge test <name>"}
+    ],
+    "guides": ["props#what-it-does-with-the-file", "props#collision"],
+    "ask": ["the real height of the thing in metres"],
+    "watch": ["most scale errors come from files in centimetres: --height settles it"],
+    "done": ["pictures look like the source, budget is fine; seen in the game with the preview command"]
+  },
+  {
+    "id": "door-lock",
+    "title": "Doors: lock them, add them to an interior",
+    "match": ["lock a door", "doors for my mlo", "door lock for the police station", "locked door with a key", "door opens the wrong way", "double door does not lock", "sync door state", "unlock door for a job", "garage door in my mlo", "ox doorlock coords for my door", "a door that opens and closes", "doors that can be locked"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "a door resource such as ox_doorlock may be there: then only the door's data goes into it"},
+      {"run": "fivemforge map info <resource>", "why": "door models and positions of a custom interior"},
+      {"run": "fivemforge recipe doorlock --into <resource>", "why": "no door resource: lock by job and grade, one state for everybody"},
+      {"do": "an interior made by the forge has locks built in: `locked` in interior.json, setDoorLocked for scripts"},
+      {"run": "fivemforge guide interiors#doors", "why": "the script for one door, state on the server"},
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["interiors#doors", "mlo#the-spec"],
+    "ask": ["who may open it: job, item, code"],
+    "watch": ["the server checks the right and the distance, clients only show the state", "a double door is two doors"],
+    "done": ["the test shows the state for players who join later; the swing itself needs the game"]
+  },
+  {
+    "id": "interior-use",
+    "title": "Use, change or teleport into an interior of the game",
+    "match": ["teleport into an apartment", "use a gta interior", "load an ipl", "activate entity set", "enter a building", "open the casino interior", "change the style of an interior", "elevator between floors", "bob74 ipl", "interior coords", "room key of an interior", "north yankton", "use an existing interior", "other wall colour in a garage of the game", "change the look of the bennys garage"],
+    "steps": [
+      {"run": "fivemforge data interiors <words>", "why": "position, IPLs, entity sets"},
+      {"run": "fivemforge data entity-sets <words>"},
+      {"run": "fivemforge guide interiors", "why": "entity sets, rooms, teleport without a fall"},
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["interiors#entity-sets", "interiors#taking-a-player-inside"],
+    "watch": ["entity sets are local to each client: keep the state on the server", "with bob74_ipl on the server use its exports, two scripts for one interior fight"],
+    "done": ["tests pass; the look needs the game"]
+  }
+]

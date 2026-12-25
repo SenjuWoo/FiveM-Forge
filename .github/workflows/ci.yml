@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.13', '3.14']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test engine and framework sources
+        uses: actions/cache@v6
+        with:
+          path: .forge
+          key: forge-${{ matrix.os }}-${{ hashFiles('src/fivemforge/simbuild.py', 'src/fivemforge/frameworks.py', 'native/**') }}
+      - run: python -m fivemforge setup sim libs esx qbcore qbox
+      - run: python tests/run_tests.py --offline  # what the tests need was set up above, nothing else is fetched
+      - run: python forge_mcp.py --check
+      - name: Installer dry run under Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File Install.ps1 -DryRun
+
+  ci:
+    if: always()
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}" = success

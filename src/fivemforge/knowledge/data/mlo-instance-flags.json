@@ -1,0 +1,5 @@
+{"table": "mlo-instance-flags", "source": "vanilla ymap files", "note": "MLOInstflags of the interior instance in the ymap; normally 0", "columns": ["bit", "value", "name"], "rows": [
+[0, 1, "Turn on GPS"],
+[1, 2, "Cap entities alpha"],
+[2, 4, "Short fade distance"]
+]}

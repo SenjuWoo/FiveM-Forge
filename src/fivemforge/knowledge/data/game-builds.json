@@ -1,0 +1,18 @@
+{"table": "game-builds", "source": "citizenfx/fivem CrossBuildRuntime.h and GameBuilds.h", "date": "2026-12-17", "note": "for sv_enforceGameBuild. The client always runs the newest game; the build picks which DLC content is loaded. Enhanced accepts only 3889 and 1", "columns": ["build", "aliases", "update"], "rows": [
+[1604, "xm18, christmas2018", "Arena War"],
+[2060, "sum", "Los Santos Summer Special"],
+[2189, "h4, heist4", "Cayo Perico Heist"],
+[2372, "tuner", "Los Santos Tuners"],
+[2545, "security", "The Contract"],
+[2612, "mpg9ec", "Expanded and Enhanced content"],
+[2699, "mpsum2", "The Criminal Enterprises"],
+[2802, "mpchristmas3", "Los Santos Drug Wars"],
+[2944, "mp2023_01", "San Andreas Mercenaries"],
+[3095, "mp2023_02", "The Chop Shop"],
+[3258, "mp2024_01", "Bottom Dollar Bounties"],
+[3407, "mp2024_02", "Agents of Sabotage"],
+[3570, "mp2025_01", "Money Fronts"],
+[3751, "mp2025_02", "A Safehouse in the Hills"],
+[3788, "mp2026_patch_01", "patch build"],
+[3889, "mp2026_01", "The Kortz Center Heist. Default of a new server"]
+]}

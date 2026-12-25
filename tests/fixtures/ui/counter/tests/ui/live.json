@@ -1,0 +1,13 @@
+{
+  "title": "Script and page together",
+  "live": true,
+  "steps": [
+    {"gone": "#box"},
+    {"command": "counter"},
+    {"see": "#box"},
+    {"click": "text=Add two"},
+    {"called": "add", "with": {"by": 2}, "times": 1},
+    {"text": {"#count": "2"}},
+    {"shot": "after one click"}
+  ]
+}

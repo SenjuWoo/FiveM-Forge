@@ -1,0 +1,18 @@
+{
+  "key_name": "Ein Autohaus benutzen",
+  "open": "%s öffnen",
+  "price": "%s $",
+  "left": "noch %d",
+  "buy": "Kaufen",
+  "back": "Zurück zur Liste",
+  "seconds": "%d Sekunden",
+  "nothing": "Hier gibt es nichts zu sehen.",
+  "test_drive": "Probefahrt",
+  "test_pause": "Du hattest gerade eine Probefahrt. Komm später wieder.",
+  "bought": "%s gehört dir. Gute Fahrt.",
+  "bought_garage": "%s gehört dir und wartet in deiner Garage.",
+  "no_money": "Das kannst du nicht bezahlen.",
+  "sold_out": "Das letzte hat gerade jemand anderes bekommen.",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen."
+}

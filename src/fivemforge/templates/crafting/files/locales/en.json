@@ -1,0 +1,14 @@
+{
+  "key_name": "Gather or craft",
+  "gather": "Gather: %s",
+  "use": "Use: %s",
+  "amount": "Amount",
+  "gathered": "You found %d.",
+  "crafted": "You made %d.",
+  "empty": "There is nothing left here. Come back later.",
+  "needs_tool": "You do not have the right tool.",
+  "missing": "You do not have everything you need.",
+  "no_room": "You cannot carry that.",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time."
+}

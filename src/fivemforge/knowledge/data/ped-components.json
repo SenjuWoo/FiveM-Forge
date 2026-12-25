@@ -1,0 +1,14 @@
+{"table": "ped-components", "source": "game ped files", "note": "component ids for SetPedComponentVariation; use columns are for the freemode peds", "columns": ["id", "file_prefix", "enum", "use"], "rows": [
+[0, "head", "PV_COMP_HEAD", "face"],
+[1, "berd", "PV_COMP_BERD", "masks"],
+[2, "hair", "PV_COMP_HAIR", "hair"],
+[3, "uppr", "PV_COMP_UPPR", "torso, arms, gloves"],
+[4, "lowr", "PV_COMP_LOWR", "legs"],
+[5, "hand", "PV_COMP_HAND", "bags, parachutes"],
+[6, "feet", "PV_COMP_FEET", "shoes"],
+[7, "teef", "PV_COMP_TEEF", "accessories, chains"],
+[8, "accs", "PV_COMP_ACCS", "undershirts"],
+[9, "task", "PV_COMP_TASK", "armour, vests"],
+[10, "decl", "PV_COMP_DECL", "decals"],
+[11, "jbib", "PV_COMP_JBIB", "tops, jackets"]
+]}

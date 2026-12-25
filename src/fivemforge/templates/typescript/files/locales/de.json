@@ -1,0 +1,12 @@
+{
+  "command_help": "Bitte einen Spieler, zu dir zu kommen",
+  "command_id": "Server-ID des Spielers",
+  "accept_key": "Eine Einladung zum Treffen annehmen",
+  "invited": "%s will dich treffen. Drücke %s, um hinzugehen.",
+  "sent": "Deine Anfrage ist unterwegs.",
+  "pending": "Diesen Spieler hast du schon gefragt.",
+  "nobody": "Diesen Spieler gibt es nicht.",
+  "slow_down": "Nicht so schnell.",
+  "coming": "%s ist auf dem Weg zu dir.",
+  "marked": "%s ist auf deiner Karte markiert."
+}

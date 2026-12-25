@@ -1,0 +1,37 @@
+[
+  {
+    "match": "Illegal mix of collations",
+    "means": "two text columns that this query compares sort by different rules; usual with fresh ESX tables on MariaDB 11.5 and newer, where the default changed",
+    "fix": "in the query: ON a.identifier = b.identifier COLLATE utf8mb3_general_ci (the collation of the framework's column); in a table of your own: give the column that collation",
+    "where": "server",
+    "guide": "existing-server#two-collations-in-one-join"
+  },
+  {
+    "match": "No such export (GetFuel|SetFuel) in resource ox_fuel",
+    "means": "ox_fuel has no such exports; its fuel is the state bag `fuel` of the vehicle",
+    "fix": "read Entity(vehicle).state.fuel, write Entity(vehicle).state:set('fuel', level, true) on the server; `fivemforge recipe bridge --set contracts=fuel` does it for five fuel scripts",
+    "where": "both",
+    "guide": "contracts"
+  },
+  {
+    "match": "No such export (GiveKeys|RemoveKeys) in resource (qbx_vehiclekeys|qb-vehiclekeys)",
+    "means": "the call runs on the client, or the key script is not started; keys are given on the server",
+    "fix": "call it on the server: exports.qbx_vehiclekeys:GiveKeys(src, vehicle) with the entity, exports['qb-vehiclekeys']:GiveKeys(src, plate) with the plate",
+    "where": "client",
+    "guide": "contracts"
+  },
+  {
+    "match": "No such export GetPlayerInfo in resource cd_dispatch",
+    "means": "cd_dispatch gives its player data on the client only, or it is not started",
+    "fix": "decide on the server, then let that one client call GetPlayerInfo and send cd_dispatch:AddNotification; `fivemforge api cd_dispatch` shows the fields",
+    "where": "server",
+    "guide": "contracts"
+  },
+  {
+    "match": "nil value \\((global|field|upvalue|local) '(vRP|vRPclient|getUserId|Passport|getInterface)'\\)",
+    "means": "the script was written for the other family of vRP, or runs on a server without vRP",
+    "fix": "`fivemforge survey <server>` names the family: classic has vRP.getUserId, creative has vRP.Passport; look the function up in the vrp folder of that server",
+    "where": "server",
+    "guide": "vrp"
+  }
+]

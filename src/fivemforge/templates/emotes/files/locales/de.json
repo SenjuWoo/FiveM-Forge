@@ -1,0 +1,21 @@
+{
+  "title": "Emotes",
+  "search": "Suchen",
+  "nothing": "Nichts gefunden",
+  "walks": "Gangart",
+  "normal": "Normal",
+  "not_now": "Das geht gerade nicht",
+  "unknown": "Es gibt kein Emote %s",
+  "nobody": "Niemand ist nah genug",
+  "waiting": "Warte auf Antwort",
+  "ask": "%s: %s? %s",
+  "key_menu": "Emotes: Menü öffnen",
+  "key_stop": "Emotes: beenden",
+  "key_yes": "Emotes: bei einem Spieler mitmachen",
+  "command_help": "Emote abspielen oder beenden",
+  "command_value": "Emote",
+  "command_value_help": "Name; leer beendet es",
+  "walk_help": "Gangart ändern",
+  "walk_value": "Gangart",
+  "walk_value_help": "Name; leer ist normal"
+}

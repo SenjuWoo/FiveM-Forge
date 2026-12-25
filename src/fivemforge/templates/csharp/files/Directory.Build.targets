@@ -1,0 +1,10 @@
+<Project>
+  <!-- The runtime brings these itself; a second copy in the resource must not be shipped. -->
+  <Target Name="LeaveOutRuntimeFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <RuntimeOwned Include="@(ResolvedFileToPublish)"
+        Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(CitizenFX\.(Core.*|Base|Bootstrap|Host.*)|MessagePack.*|Microsoft\.NET\.StringTools)$'))" />
+      <ResolvedFileToPublish Remove="@(RuntimeOwned)" />
+    </ItemGroup>
+  </Target>
+</Project>

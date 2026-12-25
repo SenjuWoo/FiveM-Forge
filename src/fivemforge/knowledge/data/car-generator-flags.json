@@ -1,0 +1,15 @@
+{"table": "car-generator-flags", "source": "vanilla ymap files", "columns": ["bit", "value", "name"], "rows": [
+[0, 1, "Force spawn"],
+[1, 2, "Ignore density"],
+[2, 4, "Police"],
+[3, 8, "Fire truck"],
+[4, 16, "Ambulance"],
+[5, 32, "During the day"],
+[6, 64, "At night"],
+[7, 128, "Align left"],
+[8, 256, "Align right"],
+[9, 512, "Single player"],
+[10, 1024, "Network player"],
+[11, 2048, "Low priority"],
+[12, 4096, "Prevent entry"]
+]}

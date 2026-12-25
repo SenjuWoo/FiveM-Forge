@@ -1,0 +1,67 @@
+[
+{"id": "voice-setup", "title": "Voice chat: set it up or repair it", "match": [
+  "set up pma voice", "install voice chat", "voip for my server", "voice chat does not work", "nobody can hear me", "players cant hear each other", "voice not working on my server",
+  "proximity voice chat", "mumble voice", "voice chat on fivem enhanced", "which voice script should i use", "pma-voice convars", "voice cuts out", "no sound from other players talking",
+  "change the push to talk key", "voice sounds robotic", "voice is choppy", "mic does not work in game"],
+ "steps": [
+  {"run": "fivemforge guide voice#setup-on-legacy", "why": "server.cfg for pma-voice; on Enhanced: guide voice#setup-on-enhanced"},
+  {"run": "fivemforge guide voice#nobody-hears-anybody", "why": "the checks in order, from the microphone to the routing bucket"},
+  {"run": "fivemforge survey <server>", "why": "finds a second voice script beside the first"},
+  {"run": "fivemforge check <server>", "why": "voice settings of the other edition in server.cfg"}],
+ "guides": ["voice"],
+ "ask": ["Legacy or Enhanced"],
+ "watch": ["on Enhanced never switch sv_mumble on for this: every client can then listen to every channel"],
+ "done": ["two people hear each other near, and not far away; only the game can show it"]},
+
+{"id": "radio-voice", "title": "Radio and walkie-talkie to talk with each other", "match": [
+  "police radio script with frequencies", "walkie talkie", "walkie talkie item", "radio item to talk with my friends", "radio channels for police and ems", "radio frequency script",
+  "encrypted radio channel for cops", "talk over the radio", "handheld radio", "radio only for a job", "radio animation when talking", "gang radio", "job radio channel", "qb-radio replacement",
+  "restrict radio channel to a job"],
+ "steps": [
+  {"run": "fivemforge new radio-voice <name>", "why": "channels by job and grade, radio item, menu, animation, HUD state; pma-voice on Legacy, the server's own voice on Enhanced"},
+  {"do": "set the channels in config/server.lua and the item in config/shared.lua"},
+  {"run": "fivemforge add item radio --server <server> --label Radio --weight 1000 --usable", "why": "only when the inventory has no radio yet"},
+  {"run": "fivemforge check <name>"},
+  {"run": "fivemforge test <name>"}],
+ "guides": ["voice", "voice#pma-voice-from-your-scripts"],
+ "watch": ["a radio menu is no lock: every client can ask pma-voice for every channel, the check on the server decides"],
+ "done": ["check and test pass; the sound itself needs two people in the game"]},
+
+{"id": "voice-control", "title": "Phone calls, megaphone, muting: change who hears whom", "match": [
+  "phone call voice", "two players in a call should hear each other", "voice call between players", "mute a player in voice chat", "voice mute command for admins", "silence somebody who screams", "megaphone", "megaphone for police",
+  "change the voice range", "whisper normal shout", "louder voice on a stage", "microphone for a singer", "voice in the interior only", "hear players in another routing bucket",
+  "voice submix", "make the voice sound like a radio", "intercom", "show who is talking"],
+ "steps": [
+  {"run": "fivemforge guide voice#pma-voice-from-your-scripts", "why": "calls, muting and the state a HUD reads"},
+  {"run": "fivemforge guide voice#range-whisper-shout-megaphone"},
+  {"run": "fivemforge new radio-voice <name>", "why": "when you want calls and muting ready for both editions: exports setCall and setMuted, command /voicemute"},
+  {"run": "fivemforge check <resource>"}],
+ "guides": ["voice", "hud#voice"],
+ "ask": ["Legacy or Enhanced"],
+ "watch": ["a call number a client may choose is a call anybody can listen to: large random numbers, given out by the server"],
+ "done": ["check passes; how it sounds needs two people in the game"]},
+
+{"id": "audit-log", "title": "Audit log: who did what, kept in the database", "match": [
+  "log money and items in the database", "audit log", "find out who duped money", "who gave himself money", "log every trade between players", "history of item transfers", "staff log in the database",
+  "proof for refunds", "log everything admins do and search it", "money log i can search", "track where the money comes from", "how long should logs be stored", "log to loki or grafana", "send logs to fivemanage or datadog", "ox_lib logger"],
+ "steps": [
+  {"run": "fivemforge guide logging", "why": "what to write down and where; console, Discord, database or a log service"},
+  {"run": "fivemforge recipe logger-database --into <resource>", "why": "Audit.add(src, 'sale', { amount = 100 }), batches, retention, a command for staff to look things up"},
+  {"run": "fivemforge recipe discord-log --into <resource>", "why": "when staff should also see it happen"},
+  {"run": "fivemforge check <resource>"},
+  {"run": "fivemforge test <resource>"}],
+ "guides": ["logging", "database"],
+ "watch": ["it stores licences and names: delete old rows and say so in the rules of the server"],
+ "done": ["check and test pass; one row in the table after one action"]},
+
+{"id": "discord-presence", "title": "Status text and buttons in the players' Discord profile", "match": [
+  "discord rich presence", "rich presence with player count", "discord status shows my server name", "join button in discord profile", "buttons in discord status", "change what discord shows under fivem",
+  "discord activity text", "server logo in the discord profile"],
+ "steps": [
+  {"run": "fivemforge guide discord#rich-presence", "why": "the natives, a loop once a minute, the player count of the whole server"},
+  {"do": "the person makes an application on Discord's developer page and uploads the picture there"},
+  {"run": "fivemforge check <resource>"}],
+ "guides": ["discord#rich-presence"],
+ "watch": ["the application id is public; a bot token has no place in a client script"],
+ "done": ["the profile of a second Discord account shows it"]}
+]

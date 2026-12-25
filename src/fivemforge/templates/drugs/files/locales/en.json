@@ -1,0 +1,16 @@
+{
+  "title": "Street",
+  "offer": "Offer something",
+  "dealing": "%d x %s for $%d",
+  "sold": "You got $%d.",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time.",
+  "asked_before": "You asked this person before.",
+  "nothing_to_sell": "You have nothing to sell.",
+  "nobody_buys": "Nobody is buying right now.",
+  "not_interested": "Not interested.",
+  "too_far": "Your customer walked away.",
+  "no_room": "You cannot carry the money.",
+  "alert_title": "Drug deal reported",
+  "alert_text": "Somebody was offered drugs. The place is on your map."
+}

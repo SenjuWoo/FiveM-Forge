@@ -1,0 +1,20 @@
+{
+  "title": "Search, choose with the keyboard, play",
+  "live": true,
+  "steps": [
+    {"command": "emotes"},
+    {"wait": 300},
+    {"see": "#menu"},
+    {"text": {"#list": "Drink coffee"}},
+    {"js": "document.activeElement.id === 'search'"},
+    {"shot": "open"},
+    {"js": "(() => { const s = document.getElementById('search'); s.value = 'dance'; s.dispatchEvent(new Event('input')); return [...document.querySelectorAll('[role=option]:not([hidden])')].length === 3; })()"},
+    {"shot": "search"},
+    {"js": "(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' })); return document.querySelector('[aria-selected=true]').dataset.id === 'dance2'; })()"},
+    {"js": "(() => { const s = document.getElementById('search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); return !document.getElementById('nothing').hidden; })()"},
+    {"js": "(() => { const s = document.getElementById('search'); s.value = 'posh'; s.dispatchEvent(new Event('input')); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); return true; })()"},
+    {"wait": 300},
+    {"called": "walk"},
+    {"gone": "#menu"}
+  ]
+}

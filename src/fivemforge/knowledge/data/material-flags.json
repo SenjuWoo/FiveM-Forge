@@ -1,0 +1,18 @@
+{"table": "material-flags", "source": "game collision files", "note": "flags of a collision material; FLAG_VEHICLE_WHEEL is only used at run time", "columns": ["bit", "value", "name"], "rows": [
+[0, 1, "FLAG_STAIRS"],
+[1, 2, "FLAG_NOT_CLIMBABLE"],
+[2, 4, "FLAG_SEE_THROUGH"],
+[3, 8, "FLAG_SHOOT_THROUGH"],
+[4, 16, "FLAG_NOT_COVER"],
+[5, 32, "FLAG_WALKABLE_PATH"],
+[6, 64, "FLAG_NO_CAM_COLLISION"],
+[7, 128, "FLAG_SHOOT_THROUGH_FX"],
+[8, 256, "FLAG_NO_DECAL"],
+[9, 512, "FLAG_NO_NAVMESH"],
+[10, 1024, "FLAG_NO_RAGDOLL"],
+[11, 2048, "FLAG_VEHICLE_WHEEL"],
+[12, 4096, "FLAG_NO_PTFX"],
+[13, 8192, "FLAG_TOO_STEEP_FOR_PLAYER"],
+[14, 16384, "FLAG_NO_NETWORK_SPAWN"],
+[15, 32768, "FLAG_NO_CAM_COLLISION_ALLOW_CLIPPING"]
+]}

@@ -1,0 +1,43 @@
+{
+  "name": "{{ident}}",
+  "at": [1740.0, 3270.0, 41.1],
+  "heading": 0,
+  "height": 3.0,
+  "materials": {"wall": "plaster #8a9a86", "floor": "wood_floor", "ceiling": "plaster #e9e7e0", "frame": "wood #5b3a26", "skirting": "wood #5b3a26"},
+  "rooms": {
+    "bar": {
+      "at": [0, 0], "size": [8, 6], "walls": {"north": "brick"},
+      "blocks": [
+        {"from": [1, 4.2, 0], "to": [5, 4.8, 1.05], "material": "wood"},
+        {"from": [0.9, 4.1, 1.05], "to": [5.1, 4.9, 1.1], "material": "marble"}
+      ],
+      "objects": [
+        {"model": "prop_bar_stool_01", "at": [1.6, 3.7]},
+        {"model": "prop_bar_stool_01", "at": [2.8, 3.7]},
+        {"model": "prop_bar_stool_01", "at": [4.0, 3.7]},
+        {"model": "prop_bar_fridge_01", "at": [3.0, 5.55]},
+        {"model": "prop_table_03", "at": [5.8, 1.6], "heading": 40}
+      ]
+    },
+    "hall": {"at": [8, 0], "size": [4.4, 7.5]},
+    "wc": {"at": [8, 7.5], "size": [2, 2.6], "floor": "tile", "wall": "wall_tile", "skirting": false, "objects": [{"model": "prop_toilet_01", "at": [8.5, 9.6]}]},
+    "store": {"at": [10, 7.5], "size": [2.4, 2.6], "floor": "concrete", "wall": "concrete"},
+    "office": {
+      "outline": [[0, 0], [12.4, 0], [12.4, 7.5], [8, 7.5], [8, 6], [0, 6]], "level": 1, "floor": "carpet",
+      "objects": [{"model": "prop_office_desk_01", "at": [2.5, 3]}, {"model": "prop_off_chair_01", "at": [2.5, 3.8], "heading": 180}]
+    }
+  },
+  "openings": [
+    {"type": "double_door", "from": "bar", "to": "outside", "side": "south", "at": 2.2},
+    {"type": "window", "from": "bar", "to": "outside", "side": "west", "count": 2},
+    {"type": "arch", "from": "bar", "to": "hall"},
+    {"type": "door", "from": "hall", "to": "wc"},
+    {"type": "door", "from": "hall", "to": "store", "locked": true},
+    {"type": "window", "from": "office", "to": "outside", "side": "south", "count": 3, "width": 2.0}
+  ],
+  "stairs": [{"from": "hall", "to": "office", "at": [11.6, 0.9], "direction": "north"}],
+  "entity_sets": {
+    "stock": {"on": true, "objects": [{"model": "prop_boxpile_01a", "at": [11.2, 9.4]}]},
+    "christmas": {"on": false, "objects": [{"model": "prop_xmas_tree_int", "at": [6.8, 4.8]}]}
+  }
+}

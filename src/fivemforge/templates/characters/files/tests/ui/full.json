@@ -1,0 +1,35 @@
+{
+  "title": "Every slot taken, long names, German",
+  "closes": false,
+  "callbacks": {
+    "ready": {"reply": {"sign": "green", "settings": {"scale": 1, "calm": false, "language": "de"}}},
+    "preview": {"reply": {}},
+    "play": {"reply": {}},
+    "place": {"reply": {"error": "error_refused"}}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {
+      "view": "choose", "slots": 4, "canDelete": true, "nationality": true,
+      "nameLength": {"Min": 2, "Max": 20}, "birthYears": {"Min": 1930, "Max": 2007},
+      "characters": [
+        {"id": "A1", "name": "Ann Lee", "gender": "female", "born": "1990-05-17", "job": "Los Santos Police Department", "lastPlayed": 1798000000},
+        {"id": "B2", "name": "Bartholomew-Maximil O'Shaughnessy-Smythe", "gender": "male", "born": "1971-12-31", "job": "Civilian", "lastPlayed": 1790000000},
+        {"id": "C3", "name": "Mia Wójcik", "gender": "female", "born": "2001-02-28", "job": "Mechanic"},
+        {"id": "D4", "name": "Иван Петров", "gender": "male", "born": "1985-08-08", "job": "Taxi", "lastPlayed": 1780000000}
+      ]
+    }}},
+    {"see": "text=Ann Lee"},
+    {"gone": ".new"},
+    {"click": "text=Mia Wójcik"},
+    {"called": "preview", "with": {"id": "C3"}},
+    {"shot": "four"},
+    {"click": ".actions .go"},
+    {"called": "play", "with": {"id": "C3"}},
+    {"send": {"action": "open", "data": {"view": "place", "places": [{"key": "last"}, {"key": "square", "label": "Legion Square"}, {"key": "airport", "label": "Los Santos Airport"}]}}},
+    {"click": "text=Legion Square"},
+    {"called": "place", "with": {"key": "square"}},
+    {"see": ".error"},
+    {"shot": "places"}
+  ]
+}

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>{{title}}</title>
+<!--@if stack=vanilla-->
+    <link rel="stylesheet" href="base.css">
+    <link rel="stylesheet" href="{{kind}}.css">
+    <script type="module" src="{{kind}}.js"></script>
+<!--@else-->
+    <script type="module" src="./src/main.tsx"></script>
+<!--@end-->
+  </head>
+  <body>
+    <div id="app" class="stage" hidden></div>
+  </body>
+</html>

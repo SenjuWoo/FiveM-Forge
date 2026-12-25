@@ -1,0 +1,9 @@
+{"table": "decoration-zones", "source": "game ped decoration files", "note": "zones of tattoos and hair fades; `data tattoos` has the vanilla ones", "columns": ["id", "name"], "rows": [
+[0, "ZONE_TORSO"],
+[1, "ZONE_HEAD"],
+[2, "ZONE_LEFT_ARM"],
+[3, "ZONE_RIGHT_ARM"],
+[4, "ZONE_LEFT_LEG"],
+[5, "ZONE_RIGHT_LEG"],
+[6, "ZONE_MEDALS"]
+]}

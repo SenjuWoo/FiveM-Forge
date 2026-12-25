@@ -1,0 +1,16 @@
+{
+  "title": "Player data for a HUD",
+  "group": "ui",
+  "summary": "One table with cash, bank, job, duty, hunger, thirst and stress, and one call when any of them changes, on every framework",
+  "words": ["hud", "status", "hunger", "thirst", "money", "job", "stress", "player data", "minimap", "display"],
+  "vars": {
+    "framework": {"help": "whose data it reads; own: a core made with `new framework`", "default": "qbox", "choices": ["esx", "qbcore", "qbox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"}
+  },
+  "use": "HudData.on(function(data) SendNUIMessage({ action = 'hud', data = data }) end)",
+  "watch": [
+    "data is nil while no character is loaded: hide the HUD then",
+    "health, armour, voice and speed change all the time: read them in the page's own slow loop, not here",
+    "never use these numbers for a decision; the server asks the framework"
+  ]
+}

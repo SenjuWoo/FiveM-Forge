@@ -1,0 +1,58 @@
+[
+  {
+    "match": "0x86CA0EE2 Pool Full|ClothStore Pool Full",
+    "means": "too many cloth simulations: the store for .yld files has 60 places and add-on clothing gets about eight of them",
+    "fix": "remove .yld files from the clothing packs (`fivemforge clothing info <pack>` counts them); this pool cannot be raised",
+    "where": "asset",
+    "guide": "clothing#something-is-wrong"
+  },
+  {
+    "match": "TxdStore Pool Full, Size == \\d+",
+    "means": "more texture dictionaries than the game has places for. Clothing packs bring one .ytd per colour, so they are the usual reason",
+    "fix": "`increase_pool_size \"TxdStore\" 10000` in server.cfg (up to 50000), then restart the server and the clients; fewer colours and packs nobody wears removed is the lasting way",
+    "where": "asset",
+    "guide": "clothing#limits"
+  },
+  {
+    "match": "MetaDataStore Pool Full, Size == \\d+",
+    "means": "every clothing collection and add-on ped needs an entry for its .ymt, and there are more than places",
+    "fix": "`increase_pool_size \"MetaDataStore\" 100` in server.cfg, or fewer collections: `fivemforge clothing merge <packs> --out <resource>`",
+    "where": "asset",
+    "guide": "clothing#enhanced"
+  },
+  {
+    "match": "MaxExtraPedModelInfos",
+    "means": "more add-on peds than the game has places for; on Enhanced that is five without a setting",
+    "fix": "`increase_pool_size \"MaxExtraPedModelInfos\" 100` in server.cfg",
+    "where": "asset",
+    "guide": "peds#something-is-wrong"
+  },
+  {
+    "match": "ERR_MEM_MULTI_ALLOC_FREE",
+    "means": "with add-on clothing: too many alternate models (tucked shirts, first-person models); the game's list of them has 512 places in FiveM",
+    "fix": "update the client; then fewer `alternates` and `switch` entries: `fivemforge clothing info <pack>` shows what each pack brings",
+    "where": "asset",
+    "guide": "clothing#limits"
+  },
+  {
+    "match": "GTA5_Enhanced\\.exe\\+0x1585E0",
+    "means": "reported for joining an Enhanced server that has two or more add-on clothing collections (cfx issue 4468, open on 2026-12-15)",
+    "fix": "one collection per ped: `fivemforge clothing merge <packs> --edition enhanced --out <resource>`. When it still crashes, stop the pack to be sure it is the reason and watch the issue",
+    "where": "client",
+    "guide": "clothing#enhanced"
+  },
+  {
+    "match": "(?:clothes|clothing|outfits?|drawables?).{0,60}(?:invisible|not showing|don'?t show|missing).{0,60}(?:players|slots|friends|public|production)",
+    "means": "clothing with ^ in its file names loads only on servers with up to 10 slots, or with a paid plan on the server key (policy subdir_file_mapping). There is no error message",
+    "fix": "set sv_maxClients to 10 for one test: when the clothes come back, it is the plan. Files without ^ (`fivemforge clothing replace`) work everywhere",
+    "where": "server",
+    "guide": "clothing#something-is-wrong"
+  },
+  {
+    "match": "(?:illenium-appearance|qb-clothing|esx_skin|skinchanger)[^\\n]*(?:drawable|component)[^\\n]*(?:nil value|invalid|out of range)",
+    "means": "a saved look names a piece that is not there any more: a pack was removed or the numbers moved",
+    "fix": "`fivemforge new clothing-migrate <name>` converts the saved looks and lists the pieces whose pack is gone",
+    "where": "client",
+    "guide": "ped-appearance#migrate"
+  }
+]

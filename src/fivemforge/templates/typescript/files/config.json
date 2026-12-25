@@ -1,0 +1,5 @@
+{
+  "command": "meet",
+  "inviteSeconds": 30,
+  "blipSeconds": 120
+}

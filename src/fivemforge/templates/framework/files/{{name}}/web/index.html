@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{title}}</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main id="app" hidden>
+        <h1 data-text="title"></h1>
+
+        <section id="choose">
+            <ul id="characters"></ul>
+            <div id="actions" class="actions">
+                <button id="play" class="primary" data-text="play"></button>
+                <button id="delete" class="quiet" data-text="delete"></button>
+            </div>
+        </section>
+
+        <form id="create" autocomplete="off" hidden>
+            <label><span data-text="first_name"></span><input name="firstName" required></label>
+            <label><span data-text="last_name"></span><input name="lastName" required></label>
+            <label><span data-text="birth_date"></span><input name="birthDate" type="date" required></label>
+            <fieldset>
+                <legend data-text="gender"></legend>
+                <label><input type="radio" name="gender" value="male" checked><span data-text="male"></span></label>
+                <label><input type="radio" name="gender" value="female"><span data-text="female"></span></label>
+            </fieldset>
+            <div class="actions">
+                <button class="primary" data-text="create"></button>
+                <button type="button" id="back" class="quiet" data-text="cancel"></button>
+            </div>
+        </form>
+
+        <p id="problem" role="alert"></p>
+    </main>
+
+    <dialog id="confirm">
+        <p id="question"></p>
+        <div class="actions">
+            <button id="yes" class="danger" data-text="delete"></button>
+            <button id="no" class="quiet" data-text="cancel"></button>
+        </div>
+    </dialog>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "title": "Door locks",
+  "group": "world",
+  "summary": "Lock and unlock doors by job and grade: the server decides, everybody sees the same state, also players who join later",
+  "words": ["door", "doors", "doorlock", "lock", "unlock", "gate", "cell", "armoury", "police station", "key", "access"],
+  "vars": {
+    "framework": {"help": "whose jobs open the doors; standalone uses ACE rights; own: a core made with `new framework`", "default": "standalone", "choices": ["standalone", "esx", "qbcore", "qbox", "ox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"}
+  },
+  "use": "exports['{{name}}']:setDoor('mrpd_cells', false) -- unlock from another script, for example after a lockpick",
+  "setup": ["add your doors to shared/doors.lua: model and coordinates of the closed door"],
+  "watch": [
+    "an interior made by `map mlo` locks its own doors: do not add the same doors here. Call its export setDoorLocked after your job check, or empty `doors` in its shared/interior.lua",
+    "an MLO that replaces a building has other door models at other coordinates than the original",
+    "ox_doorlock does this with an editor in the game; use it when the server has ox_lib and more than a dozen doors"
+  ]
+}

@@ -1,0 +1,1279 @@
+[
+ {
+  "id": "new-script",
+  "title": "Make a new script",
+  "match": [
+   "make a script that",
+   "write me a fivem script",
+   "create a new resource",
+   "script where players press e at a point and get something",
+   "start a new script",
+   "custom script for my server",
+   "lua script template",
+   "boilerplate resource",
+   "give players a reward at a location",
+   "daily reward script",
+   "script with a cooldown",
+   "i need a script for my rp server",
+   "coding a script from scratch",
+   "simple script example", "casino script with blackjack", "race script with checkpoints and a leaderboard", "gym script where players train strength", "bounty system", "wash dirty money at a laundromat", "money laundering script", "car wash script", "lottery script", "pet script", "turf war system for gangs", "bus stop and train ticket script", "paintball arena script", "vending machine script", "court and lawyer script", "level system with skills", "voting script for a mayor", "an idea for a script nobody has made", "bowling or darts minigame for a bar", "zombie survival mode", "parking ticket system", "fuel script with electric chargers", "storage unit rental script", "evidence and forensics script", "fire department script", "prison system with work", "housing script", "wedding script", "treasure hunt with a metal detector", "scuba diving script", "news reporter script", "recycling script", "hospital beds with check in", "betting on races", "business script where players own a shop"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge survey <server>",
+    "why": "a resource that does this may already be there; then its config is the place"
+   },
+   {
+    "run": "fivemforge new",
+    "why": "the list of templates: job, shop, robbery, garage, crafting, delivery, mission and more"
+   },
+   {
+    "run": "fivemforge new script <name> --set framework=<framework> --set ui=ox",
+    "why": "when none of them fits: places on the map, a guarded server action, texts, tests"
+   },
+   {
+    "run": "fivemforge recipe",
+    "why": "small finished parts to put into it"
+   },
+   {
+    "do": "write the rules as tests first, then change config, server and client"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes",
+   "testing",
+   "security"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "what exactly happens, for whom, how often"
+  ],
+  "watch": [
+   "the server decides price, amount, place and right; the client only says what the player wants"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "job-script",
+  "title": "A job with work to do, duty, ranks and a boss menu",
+  "match": [
+   "make a job script",
+   "job with duty and boss menu",
+   "script for a job with duty",
+   "custom job resource",
+   "on duty off duty system",
+   "boss menu hire and fire",
+   "job with tasks and pay",
+   "job where players work at places",
+   "create a lumberjack job",
+   "society job with grades",
+   "clock in clock out",
+   "farmer job script",
+   "ems job script"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge add job <name> --server <server>",
+    "why": "the job itself with its grades is an entry in the framework, not a script"
+   },
+   {
+    "run": "fivemforge new job <name> --set framework=<framework>",
+    "why": "duty, ranks, hire and fire, paid work at places"
+   },
+   {
+    "do": "set the job's name, the places and the pay in config/"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes",
+   "frameworks"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "name of the job, its ranks, what the work is"
+  ],
+  "watch": [
+   "pay comes from server time and place, never from a message of the client"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "shop-script",
+  "title": "A shop with rules of its own",
+  "match": [
+   "make a shop script",
+   "store where players buy items with own stock",
+   "custom shop system",
+   "black market script",
+   "shop with limited stock",
+   "sell items to an npc shop",
+   "pawn shop",
+   "weapon shop with license",
+   "shop script with basket",
+   "shop that restocks",
+   "player buys items script",
+   "buy and sell script"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge add shop <Name> --server <server>",
+    "why": "a plain shop with fixed prices is an entry in the inventory's config: stop here when that is enough"
+   },
+   {
+    "run": "fivemforge new shop <name> --set framework=<framework>",
+    "why": "limited stock, shops for a job and grade, selling to and buying from players; a licence check goes into server/main.lua"
+   },
+   {
+    "do": "set goods and prices in config/server.lua"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes",
+   "testing#a-hostile-client"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "what it sells, to whom, limited stock or not"
+  ],
+  "watch": [
+   "two buyers of the last piece: the lock is on the stock, not on the player"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "robbery-script",
+  "title": "Robberies with police and cooldown",
+  "match": [
+   "store robbery script",
+   "rob a store",
+   "bank robbery",
+   "house robbery script",
+   "heist script",
+   "robbery with police count",
+   "robbery cooldown",
+   "jewelry heist",
+   "atm robbery",
+   "robbing registers",
+   "fleeca heist",
+   "rob npc houses"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge survey <server>",
+    "why": "a resource that does this may already be there; then its config is the place"
+   },
+   {
+    "run": "fivemforge new robbery <name> --set framework=<framework>",
+    "why": "minimum police, cooldowns that survive a restart, timer on the server, alert"
+   },
+   {
+    "do": "set places, times and reward in config/"
+   },
+   {
+    "run": "fivemforge recipe minigame --into <resource>",
+    "why": "a lock to pick before it starts, judged by the server"
+   },
+   {
+    "run": "fivemforge recipe doorlock --into <resource>",
+    "why": "doors that open during the robbery"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes",
+   "security"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "places, how much police, how much money"
+  ],
+  "watch": [
+   "the client is never asked whether the robbery is finished"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "drug-script",
+  "title": "Selling drugs on the street",
+  "match": [
+   "drug selling script",
+   "sell drugs to npcs",
+   "corner selling",
+   "street dealer script",
+   "sell weed to peds",
+   "drug dealing with police alert",
+   "drug sale script",
+   "sell coke to pedestrians",
+   "trap phone selling",
+   "corner boys script",
+   "let players sell drugs"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge survey <server>",
+    "why": "a resource that does this may already be there; then its config is the place"
+   },
+   {
+    "run": "fivemforge add item <name> --server <server>",
+    "why": "for each product the inventory does not know"
+   },
+   {
+    "run": "fivemforge new drugs <name> --set framework=<framework>",
+    "why": "offer to people on the street, haggling, refusals, calls to the police"
+   },
+   {
+    "do": "set products, prices and chances in config/server.lua"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "the products and their prices, clean or black money"
+  ],
+  "watch": [
+   "one person buys once; the server checks that the customer is a pedestrian next to the player"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "crafting-script",
+  "title": "Gathering, processing and crafting",
+  "match": [
+   "crafting script",
+   "mining job",
+   "crafting bench",
+   "weed farm",
+   "process drugs lab",
+   "gather and process items",
+   "fishing script",
+   "farming plants that grow",
+   "wood cutting and selling",
+   "smelt ore into bars",
+   "cooking meth lab",
+   "workbench recipes",
+   "collect materials",
+   "harvest fields",
+   "fishing with rods and bait",
+   "hunting animals and selling the meat",
+   "mining with a pickaxe"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge survey <server>",
+    "why": "a resource that does this may already be there; then its config is the place"
+   },
+   {
+    "run": "fivemforge add item <name> --server <server>",
+    "why": "for each material and product"
+   },
+   {
+    "run": "fivemforge new crafting <name> --set framework=<framework>",
+    "why": "places that grow back, benches with recipes, time measured by the server"
+   },
+   {
+    "do": "set places, materials and recipes in config/shared.lua"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "places, materials, recipes, how long"
+  ],
+  "watch": [
+   "materials are taken first and given back when the last step fails"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "garage-script",
+  "title": "A garage for owned cars",
+  "match": [
+   "garage script",
+   "vehicle garage system",
+   "store and take out my car",
+   "park vehicles",
+   "impound script",
+   "job garage for police cars",
+   "players lose their car after restart",
+   "save vehicle damage and fuel",
+   "car keys and garage",
+   "public parking garage",
+   "retrieve my vehicle"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge survey <server>",
+    "why": "a resource that does this may already be there; then its config is the place"
+   },
+   {
+    "run": "fivemforge new garage <name> --set framework=<framework>",
+    "why": "list, take out, put away, keys, state saved with the car; needs a framework with owned vehicles"
+   },
+   {
+    "do": "set the places in config/"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes",
+   "frameworks"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "places, for whom, what an impounded car costs"
+  ],
+  "watch": [
+   "the car is made by the server and exists once: the row is marked as out before it appears"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "delivery-script",
+  "title": "A loop of stops: delivery, taxi, garbage",
+  "match": [
+   "postal job", "delivery job",
+   "taxi job script",
+   "garbage job",
+   "trucker job",
+   "post man job",
+   "pizza delivery",
+   "bus driver job",
+   "job with a route of stops",
+   "deliver packages to houses",
+   "courier script",
+   "newspaper delivery",
+   "uber eats job",
+   "side job where you drive to random places"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge survey <server>",
+    "why": "a resource that does this may already be there; then its config is the place"
+   },
+   {
+    "run": "fivemforge new delivery <name> --set framework=<framework>",
+    "why": "work car made by the server, random stops, pay per stop and distance, deposit"
+   },
+   {
+    "do": "set stops, car and pay in config/"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "what is delivered, where, how it is paid"
+  ],
+  "watch": [
+   "the next stop is chosen by the server; arriving faster than a car can drive pays nothing"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "mission-script",
+  "title": "A mission with guards and a target",
+  "match": [
+   "mission script with enemies",
+   "steal a guarded truck",
+   "npc guards that shoot players",
+   "contract missions",
+   "kill the guards and take the loot",
+   "convoy mission",
+   "mission with a time limit",
+   "supply drop event",
+   "quest system with npcs",
+   "boosting contracts",
+   "mission giver npc",
+   "pve mission"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge new mission <name> --set framework=<framework>",
+    "why": "contact, guards and truck made by the server, time limit, reward, everything removed at the end"
+   },
+   {
+    "do": "set sites, guards and reward in config/"
+   },
+   {
+    "run": "fivemforge guide npcs",
+    "why": "who controls a guard, and why orders are given again"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes",
+   "npcs"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "target, enemies, time, reward"
+  ],
+  "watch": [
+   "behaviour of peds is not synced: the client that controls a guard gives it its orders"
+  ],
+  "done": [
+   "the tests pass; how the guards fight is reported as not tested"
+  ]
+ },
+ {
+  "id": "admin-commands",
+  "title": "Commands for staff",
+  "match": [
+   "admin commands",
+   "goto and bring command",
+   "teleport to player command",
+   "command to delete vehicles",
+   "announce command",
+   "freeze a player",
+   "dv command",
+   "simple admin menu",
+   "kick command for moderators",
+   "staff tools",
+   "noclip for admins",
+   "command only admins can use"
+  ],
+  "steps": [
+   {
+    "do": "txAdmin already has players, kick, ban, noclip, teleport and announcements in its menu: `/tx` in the game",
+    "why": "often this is enough"
+   },
+   {
+    "run": "fivemforge recipe admin-commands --into <resource>",
+    "why": "/goto, /bring, /return, /freeze, /dv, /announce, each behind its own ACE"
+   },
+   {
+    "run": "fivemforge guide permissions",
+    "why": "the lines for server.cfg"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "permissions"
+  ],
+  "ask": [
+   "who may use which command"
+  ],
+  "watch": [
+   "the right is checked on the server; hiding a command on the client protects nothing"
+  ],
+  "done": [
+   "the tests show a refusal for players without the right"
+  ]
+ },
+ {
+  "id": "connect-gate",
+  "title": "Who may join: allowlist, password, checks at the door",
+  "match": [
+   "whitelist my server",
+   "allowlist",
+   "password for the server",
+   "only discord members can join",
+   "check players when they connect",
+   "deferrals",
+   "adaptive card on join",
+   "kick players without steam",
+   "whitelist with discord role",
+   "block players before they join",
+   "whitelist and bans in one script",
+   "private server for friends"
+  ],
+  "steps": [
+   {
+    "do": "txAdmin has an allowlist of its own (settings, player manager), also by Discord role",
+    "why": "no script to maintain"
+   },
+   {
+    "run": "fivemforge new connection <name> --set access=<list or discord> --in <server>/resources",
+    "why": "a finished resource: whitelist, bans, names, queue, rules card, staff commands"
+   },
+   {
+    "run": "fivemforge recipe connect-gate --into <resource>",
+    "why": "instead of it, for a single check or a password: one place for it, with time limits, so that nobody hangs at the door"
+   },
+   {
+    "run": "fivemforge recipe discord-roles --into <resource>",
+    "why": "only when the role decides"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "joining",
+   "txadmin",
+   "permissions"
+  ],
+  "ask": [
+   "by licence, password or Discord role"
+  ],
+  "watch": [
+   "Steam and Discord ids are missing for many players: they can allow, but a missing one must not crash the check"
+  ],
+  "done": [
+   "the tests show a refusal with a reason, an entry, and an answer when the service is down"
+  ]
+ },
+ {
+  "id": "discord",
+  "title": "Logs and roles with Discord",
+  "match": [
+   "discord logs",
+   "log to discord",
+   "send logs to a discord channel",
+   "send a webhook message",
+   "log money to discord",
+   "webhook when somebody joins",
+   "discord role permissions",
+   "discord bot roles in game",
+   "give ace from discord role",
+   "log admin actions",
+   "discord webhook lua",
+   "logging system for my server",
+   "discord bot token where do i put it",
+   "webhook does not send",
+   "discord webhook for transactions and purchases",
+   "webhook 404 unknown webhook",
+   "discord roles do not work in game"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge guide discord#what-the-person-does-in-discord",
+    "why": "webhook, bot and ids, and where each value goes"
+   },
+   {
+    "run": "fivemforge recipe discord-log --into <resource>",
+    "why": "a queue that obeys the limits of Discord; the address stays in secrets.cfg"
+   },
+   {
+    "run": "fivemforge recipe discord-roles --into <resource>",
+    "why": "a role becomes a permission group"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "discord",
+   "permissions"
+  ],
+  "ask": [
+   "log, roles or both"
+  ],
+  "watch": [
+   "a webhook in a client or shared file is public within a day",
+   "the person puts the address and the bot token into secrets.cfg by their own hand"
+  ],
+  "done": [
+   "the tests pass against a stand-in; one message in the real channel is the last proof"
+  ]
+ },
+ {
+  "id": "scheduler",
+  "title": "Something at fixed times",
+  "match": [
+   "event every day at 8 pm",
+   "cron job",
+   "scheduled event",
+   "run something every hour",
+   "automatic restart announcement",
+   "weekly payout",
+   "happy hour on weekends",
+   "timer that starts an event",
+   "schedule a script",
+   "every full hour spawn a drop",
+   "salary every 30 minutes"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge recipe scheduler --into <resource>",
+    "why": "times of day and weekdays, remembers what ran before a restart"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes"
+  ],
+  "ask": [
+   "when, in which time zone the server runs"
+  ],
+  "watch": [
+   "the clock is the one of the server's machine"
+  ],
+  "done": [
+   "the test moves the clock over the time and sees it run once"
+  ]
+ },
+ {
+  "id": "vehicle-spawn",
+  "title": "Give a player a car",
+  "match": [
+   "spawn a vehicle with a command",
+   "car spawner",
+   "spawn a car for a player",
+   "/car command",
+   "rental car script",
+   "vehicle rental",
+   "spawn vehicle server side",
+   "starter car for new players",
+   "car disappears after spawning",
+   "spawned car has no keys"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge recipe spawn-vehicle --into <resource>",
+    "why": "made by the server, waits until it exists, gives keys, cleans up"
+   },
+   {
+    "do": "call its function from your command, shop or menu"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "frameworks",
+   "recipes"
+  ],
+  "ask": [
+   "for whom, owned or for a time, which key resource runs"
+  ],
+  "watch": [
+   "`fivemforge data vehicles <model>` gives the type the native wants"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "item-effect",
+  "title": "What happens when an item is used",
+  "match": [
+   "make an item usable",
+   "usable item",
+   "energy drink that makes you faster",
+   "armor plate item",
+   "item does nothing when i use it",
+   "use bandage to heal",
+   "drug effects when used",
+   "item that opens a menu",
+   "register usable item",
+   "repair kit item",
+   "consumable item"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge add item <name> --server <server> --usable",
+    "why": "the item itself, when it does not exist yet"
+   },
+   {
+    "run": "fivemforge recipe usable-item --into <resource> --set item=<name>",
+    "why": "taken first, then the effect, with a pause between two uses"
+   },
+   {
+    "do": "write the effect into use(src)"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "frameworks",
+   "recipes"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "what the item does"
+  ],
+  "watch": [
+   "with ox_inventory a `client` or `server` block in items.lua takes over, and the framework's callback is not called"
+  ],
+  "done": [
+   "the test uses it, sees one item less and the effect"
+  ]
+ },
+ {
+  "id": "minigame",
+  "title": "Lockpicking, hacking, skill checks",
+  "match": [
+   "lockpicking minigame",
+   "hacking minigame",
+   "skill check",
+   "minigame before opening the door",
+   "skillbar",
+   "safe cracking game",
+   "circle minigame",
+   "thermite minigame",
+   "players skip the minigame"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge recipe minigame --into <resource>",
+    "why": "the server starts it and judges the answer: too fast, too late or never started counts as lost"
+   },
+   {
+    "run": "fivemforge new ui <name>",
+    "why": "a game page of your own, when the skill check of ox_lib is not enough"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes"
+  ],
+  "ask": [
+   "which game, what winning gives"
+  ],
+  "watch": [
+   "a client can always say that it won: the prize must be small enough, or bound to time and place"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "dispatch",
+  "title": "Tell the police about a crime",
+  "match": [
+   "dispatch alert",
+   "alert the cops when somebody robs a store",
+   "alert police during a robbery",
+   "police alert script",
+   "send a call to cops",
+   "911 call script",
+   "alert police when a shot is fired",
+   "notify police on duty",
+   "ps-dispatch custom alert",
+   "blip for cops when robbery starts", "cops get a ping", "police get a message with a blip", "cops get alerted", "dispatch that shows calls on the map"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge survey <server>",
+    "why": "a resource that does this may already be there; then its config is the place"
+   },
+   {
+    "run": "fivemforge recipe dispatch-alert --into <resource>",
+    "why": "uses ps-dispatch or lb-tablet when one runs, else a message and a blip for officers on duty"
+   },
+   {
+    "run": "fivemforge recipe bridge --into <resource> --set contracts=dispatch",
+    "why": "only when the server runs another dispatch script: rcore_dispatch, tk_dispatch, qs-dispatch, qbx_police"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "recipes"
+  ],
+  "ask": [
+   "which framework runs on the server",
+   "which dispatch resource runs"
+  ],
+  "watch": [
+   "the server chooses who gets it; a broadcast shows the crime to every cheater"
+  ],
+  "done": [
+   "the test shows officers on duty get it and nobody else"
+  ]
+ },
+ {
+  "id": "instances",
+  "title": "Own copy of the world for some players",
+  "match": [
+   "routing bucket",
+   "instance players",
+   "apartments each player alone",
+   "private interior",
+   "players see each other in the same apartment",
+   "separate dimension",
+   "race lobby instance",
+   "character creation alone",
+   "virtual world"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge recipe instance --into <resource>",
+    "why": "puts players and their car into a bucket of their own and brings them back, also after a crash"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "events",
+   "recipes"
+  ],
+  "ask": [
+   "who shares a copy"
+  ],
+  "watch": [
+   "an entity stays in its bucket: take the car along"
+  ],
+  "done": [
+   "the test shows both players in different buckets and back in 0"
+  ]
+ },
+ {
+  "id": "safezone",
+  "title": "An area without weapons",
+  "match": [
+   "safezone script",
+   "greenzone",
+   "no weapons in the hospital",
+   "disable shooting in an area",
+   "safe zone at spawn",
+   "god mode in safezone",
+   "no pvp zone",
+   "zone where nobody can fight"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge recipe safezone --into <resource>",
+    "why": "no shots and no damage inside, a message at the border, no cost far away"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "performance",
+   "recipes"
+  ],
+  "ask": [
+   "where, how large, cars too?"
+  ],
+  "watch": [
+   "it is comfort, not protection against a cheater"
+  ],
+  "done": [
+   "the tests pass; how it feels in the game is reported as not tested"
+  ]
+ },
+ {
+  "id": "player-data",
+  "title": "Hours played, status for a HUD",
+  "match": [
+   "track playtime",
+   "how many hours a player played",
+   "hours played command",
+   "hunger and thirst values for my hud",
+   "get money and job on the client",
+   "hud data from the framework",
+   "leaderboard of playtime"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge recipe playtime --into <resource>",
+    "why": "minutes per person, saved, with an export"
+   },
+   {
+    "run": "fivemforge recipe hud-data --into <resource> --set framework=<framework>",
+    "why": "cash, job, hunger and thirst in one table, and a call when one changes"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "frameworks",
+   "recipes"
+  ],
+  "ask": [
+   "which of the two"
+  ],
+  "watch": [
+   "take only the recipe you need"
+  ],
+  "done": [
+   "the tests of the recipe pass inside the resource"
+  ]
+ },
+ {
+  "id": "typescript-script",
+  "title": "A script in TypeScript or JavaScript",
+  "match": [
+   "typescript resource",
+   "fivem typescript template",
+   "write it in javascript",
+   "esbuild setup for fivem",
+   "js script for fivem",
+   "node script on the server",
+   "convert my lua script to typescript",
+   "webpack does not work on enhanced",
+   "bundle my ts resource",
+   "npm packages in a resource",
+   "types for natives in typescript"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge new typescript <name>"
+   },
+   {
+    "run": "cd <resource> && npm ci && npm run check",
+    "why": "types, build, tests; needs Node 22.18 or newer"
+   },
+   {
+    "run": "fivemforge check <resource> --edition both"
+   }
+  ],
+  "guides": [
+   "typescript"
+  ],
+  "watch": [
+   "put dist/ under version control: no server builds it for you",
+   "the simulator runs Lua only; the tests of the template run on Node"
+  ],
+  "done": [
+   "npm run check and fivemforge check pass"
+  ]
+ },
+ {
+  "id": "csharp-script",
+  "title": "A script in C#",
+  "match": [
+   "c# resource",
+   "csharp fivem template",
+   "dotnet project for fivem",
+   "mono_rt2 not supported anymore",
+   "net.dll does not load",
+   "write it in c sharp",
+   "c# script for enhanced",
+   "visual studio fivem project",
+   "old c# resource does not start",
+   "basescript example",
+   "build a dll for fivem"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge new csharp <name>",
+    "why": "`--set edition=enhanced` for GTAV Enhanced; one build runs on one edition"
+   },
+   {
+    "run": "cd <resource> && dotnet test && dotnet publish -c Release",
+    "why": "needs the .NET 10 SDK"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   }
+  ],
+  "guides": [
+   "csharp"
+  ],
+  "ask": [
+   "Legacy or Enhanced"
+  ],
+  "watch": [
+   "for something new, Lua or TypeScript run on both editions from one source"
+  ],
+  "done": [
+   "it builds, its tests pass, and it was started once on a test server"
+  ]
+ },
+ {
+  "id": "config-texts",
+  "title": "Settings and languages of a script",
+  "match": [
+   "translate my script",
+   "add german to my script",
+   "make my script multi language",
+   "locales for my resource",
+   "move settings into a config file",
+   "config.lua best practice",
+   "convars for my script",
+   "hardcoded text in script",
+   "split config client and server",
+   "change the language of ox_lib"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge guide config-locales",
+    "why": "which value goes where, checking a config at start, texts with a fallback"
+   },
+   {
+    "do": "move texts into locales/en.json and use locale('key', values); then add the other languages"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "run": "fivemforge test <resource>"
+   }
+  ],
+  "guides": [
+   "config-locales"
+  ],
+  "ask": [
+   "which languages"
+  ],
+  "watch": [
+   "prices and secrets never into a shared file"
+  ],
+  "done": [
+   "no text for players is left in the code, and every language has every key"
+  ]
+ },
+ {
+  "id": "finish-script",
+  "title": "Make a script good enough to sell or publish",
+  "match": [
+   "make my script professional",
+   "is my script good enough to sell",
+   "polish my resource", "release my resource", "zip my script", "upload my script to github",
+   "paid quality script",
+   "checklist before release",
+   "clean up my script",
+   "what is missing in my script",
+   "make it production ready",
+   "write a readme for my script", "ship it as a zip i can put on tebex", "zip a script for tebex", "make one zip of my script to sell it"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge check <resource> --edition both"
+   },
+   {
+    "run": "fivemforge surface <resource> --spec",
+    "why": "hostile tests for every way in"
+   },
+   {
+    "run": "fivemforge guide quality",
+    "why": "the list, with the proof for each point"
+   },
+   {
+    "run": "fivemforge test <resource> --coverage"
+   },
+   {
+    "run": "fivemforge add item <name> --for <resource>",
+    "why": "for each item of its own: the entries for ox_inventory, QBCore and ESX in install/, for those who install it"
+   },
+   {
+    "run": "fivemforge package <resource>"
+   }
+  ],
+  "guides": [
+   "quality",
+   "testing"
+  ],
+  "ask": [
+   "for which frameworks and editions"
+  ],
+  "watch": [
+   "say what nobody has seen in the game yet"
+  ],
+  "done": [
+   "check is clean, the tests cover every server handler, the README was read as a stranger"
+  ]
+ },
+ {
+  "id": "moving-things",
+  "title": "Lifts, gates and platforms that move for everybody",
+  "match": [
+   "car lift for my mechanic shop",
+   "vehicle lift that goes up and down",
+   "a gate that slides open",
+   "moving platform",
+   "raise and lower a prop",
+   "drawbridge that opens",
+   "elevator platform players stand on",
+   "garage door that rolls up by script"
+  ],
+  "steps": [
+   {
+    "do": "players only change floors: no moving part is needed, `fivemforge recipe places` takes them from door to door"
+   },
+   {
+    "do": "a door of the game or of an interior: `fivemforge recipe doorlock`; doors move by themselves once unlocked"
+   },
+   {
+    "run": "fivemforge data props lift",
+    "why": "the model, or another word; `fivemforge asset view` shows it when the game is installed"
+   },
+   {
+    "run": "fivemforge new script <name> --set framework=<framework>",
+    "why": "the button: place, distance, cooldown and right are checked on the server"
+   },
+   {
+    "do": "the server keeps one state per lift in GlobalState, { up = true }, and nothing else; each client makes the prop itself with CreateObject(model, x, y, z, false, false, false), freezes it, and calls SlideObject every frame until it returns true"
+   },
+   {
+    "do": "a car on the lift: the client that owns it (NetworkHasControlOfEntity) freezes it and moves it with the prop, then lets it go"
+   },
+   {
+    "run": "fivemforge check <name>"
+   },
+   {
+    "run": "fivemforge test <name>",
+    "why": "two players, one joins while the lift is up"
+   }
+  ],
+  "guides": [
+   "state-bags",
+   "natives"
+  ],
+  "ask": [
+   "what moves, how far, and who may use the button"
+  ],
+  "watch": [
+   "a player who joins later reads the state and puts the prop at its end position without a ride",
+   "delete the prop in onResourceStop",
+   "how a car behaves on a moving prop is only seen in the game"
+  ],
+  "done": [
+   "the tests show one state for everybody; the ride itself needs the game"
+  ]
+ },
+ {
+  "id": "market-price",
+  "title": "Prices that follow supply and demand",
+  "match": [
+   "prices that fall when many players sell the same thing",
+   "dynamic prices for a market",
+   "supply and demand market",
+   "sell price drops the more is sold",
+   "price recovers over time",
+   "black market with changing prices",
+   "fish market with changing prices",
+   "stock market for goods",
+   "buyer pays less when he has enough", "price goes down when too many players sell it"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge recipe market-price --into <resource>",
+    "why": "Price.sell, Price.quote and Price.undo: the server lowers the price before it pays, and time brings it back"
+   },
+   {
+    "do": "in the sale: check place and count, `Price.sell`, take the items, pay; `Price.undo` when a step fails"
+   },
+   {
+    "do": "the page shows what `Price.quote` answers and sends only the name and the count"
+   },
+   {
+    "run": "fivemforge test <resource>",
+    "why": "with a spec of two sellers in the same moment"
+   }
+  ],
+  "guides": [
+   "ownership",
+   "client-choices"
+  ],
+  "ask": [
+   "which goods, with what they cost to get"
+  ],
+  "watch": [
+   "no resource to put it into yet: `fivemforge new crafting <name>` gathers, `fivemforge new shop <name>` buys and sells",
+   "a floor above the cost of the goods is a machine for money"
+  ],
+  "done": [
+   "check and test exit 0"
+  ]
+ }
+]

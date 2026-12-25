@@ -1,0 +1,13 @@
+{
+  "title": "Garage",
+  "group": "script",
+  "summary": "Garages for the vehicles players own: server-side spawn, keys, condition saved, lost vehicles come back for a fee (ox_lib, oxmysql)",
+  "guide": "quality",
+  "vars": {
+    "framework": {"help": "whose vehicle table is used; own: a core made with `new framework`", "default": "qbox", "choices": ["qbox", "qbcore", "esx", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {"server_files": "'server/vehicles.lua',\n    'server/main.lua',", "ui": "ox", "uses_sql": "yes", "uses_pay": "yes", "uses_money": "yes", "uses_driving": "yes"},
+  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"}
+}

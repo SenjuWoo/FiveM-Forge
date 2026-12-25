@@ -1,0 +1,24 @@
+{
+  "title": "The page together with its script",
+  "live": {"lua": "player:mock('GetStreetNameAtCoord', function() return 1, 0 end):mock('GetStreetNameFromHashKey', 'Route 68'):mock('GetNameOfZone', 'HARMO'):mock('GetLabelText', 'Harmony')"},
+  "steps": [
+    {"wait": 1500},
+    {"see": "text=Route 68"},
+    {"gone": ".vehicle"},
+    {"lua": "player:enter(sim:spawn('vehicle', 'blista', player:coords()))"},
+    {"see": ".vehicle"},
+    {"shot": "driving"},
+    {"command": "{{ident}}"},
+    {"see": "text=Your HUD"},
+    {"click": "text=Move the signs"},
+    {"press": "ArrowUp", "times": 3},
+    {"called": "settings"},
+    {"press": "Escape"},
+    {"see": "text=Your HUD"},
+    {"press": "Escape"},
+    {"gone": "main"},
+    {"see": ".vehicle"},
+    {"command": "{{ident}}"},
+    {"see": "text=Your HUD"}
+  ]
+}

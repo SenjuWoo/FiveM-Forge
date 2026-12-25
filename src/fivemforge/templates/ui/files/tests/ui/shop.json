@@ -1,0 +1,39 @@
+{
+  "title": "Fill a basket and pay",
+  "callbacks": {
+    "ready": {"reply": {"sign": "green", "settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "buy": [
+      {"reply": {"ok": true}, "after": 200, "send": [{"action": "result", "data": {"ok": false, "text": "no_room", "balance": {"cash": 500, "bank": 2500}}}]},
+      {"reply": {"ok": true}, "after": 200, "send": [{"action": "result", "data": {"ok": true, "text": "bought", "total": 663, "balance": {"cash": 500, "bank": 1837}}}]}
+    ],
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"label": "Strawberry Market", "maxPerItem": 50, "balance": {"cash": 500, "bank": 2500},
+      "categories": [{"id": "food", "label": "Food"}, {"id": "drinks", "label": "Drinks"}, {"id": "tools", "label": "Tools"}],
+      "goods": [{"item": "bread", "label": "Bread", "price": 4, "category": "food"}, {"item": "burger", "label": "Burger", "price": 9, "category": "food"}, {"item": "sandwich", "label": "Sandwich", "price": 8, "category": "food"},
+        {"item": "water", "label": "Water", "price": 2, "category": "drinks"}, {"item": "cola", "label": "Cola", "price": 4, "category": "drinks"}, {"item": "coffee", "label": "Coffee with oat milk and cinnamon", "price": 5, "category": "drinks"},
+        {"item": "bandage", "label": "Bandage", "price": 45, "category": "tools"}, {"item": "phone", "label": "Phone", "price": 650, "category": "tools"}, {"item": "lockpick", "label": "Lockpick", "price": 1250, "category": "tools"}]}}},
+    {"see": "text=Your basket is empty"},
+    {"focused": "[data-item=bread]"},
+    {"shot": "shelves"},
+    {"press": "Enter"},
+    {"press": "ArrowRight"},
+    {"focused": "[data-item=burger]"},
+    {"press": "Enter"},
+    {"press": "PageDown", "times": 3},
+    {"gone": "[data-item=bread]"},
+    {"click": "[data-item=phone]"},
+    {"text": {".total output": "$663"}},
+    {"js": "document.querySelector('[data-key=cash]').disabled"},
+    {"shot": "basket"},
+    {"click": "[data-key=bank]"},
+    {"called": "buy", "with": {"account": "bank", "lines": [{"item": "bread", "count": 1}, {"item": "burger", "count": 1}, {"item": "phone", "count": 1}]}},
+    {"see": "text=You cannot carry that much."},
+    {"click": "[data-key=bank]"},
+    {"see": "text=Thank you. You paid $663."},
+    {"text": {"[data-key=bank]": "$1,837"}},
+    {"shot": "paid"}
+  ]
+}

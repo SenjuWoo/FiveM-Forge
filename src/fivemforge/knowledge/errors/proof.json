@@ -1,0 +1,72 @@
+[
+  {
+    "match": "(?:native [0-9a-f]{16}: )?Argument at index \\d+ was null",
+    "means": "a native got nil, null or undefined where it needs a value. The index counts from 0",
+    "fix": "`fivemforge boot <resource>` names the line. Often a misspelled variable, a handler that is defined further down, or a field the database did not have",
+    "where": "script",
+    "guide": "proof#what-the-genuine-runtime-does"
+  },
+  {
+    "match": "native [0-9a-f]{16}: bad cast",
+    "means": "GetResourceKvpString, Int or Float read a key that another kind of SetResourceKvp wrote",
+    "fix": "read a key with the partner of the function that wrote it. A key with old data: DeleteResourceKvp once, then write it again",
+    "where": "script",
+    "guide": "proof#what-the-genuine-runtime-does"
+  },
+  {
+    "match": "scheduler\\.lua:\\d+: attempt to call a nil value \\(upvalue 'fn'\\)",
+    "means": "CreateThread or SetTimeout got nil instead of a function: at that moment the name did not exist yet, or is misspelled",
+    "fix": "`fivemforge boot <resource>` names the line. Define a local function above the line that hands it over",
+    "where": "script",
+    "guide": "lua"
+  },
+  {
+    "match": "error object is not a string",
+    "means": "a script called error() with nothing or with a table, so the message is lost",
+    "fix": "`fivemforge boot <resource>` names the line. Give it a text: error(('no price for %s'):format(item))",
+    "where": "script",
+    "guide": "lua"
+  },
+  {
+    "match": "Cannot read properties of undefined \\(reading 'split'\\)",
+    "means": "a JavaScript timer or tick threw something that is no Error, such as throw 'text'. FiveM looks for its stack, finds none and hides the text",
+    "fix": "throw new Error('text') instead. The same line inside your own code means that split was called on a missing value",
+    "where": "script",
+    "guide": "typescript"
+  },
+  {
+    "match": "Unsupported type \"?bigint\"?",
+    "means": "a JavaScript BigInt went to an event, an export or a native; the packer knows no such type",
+    "fix": "send String(value), or Number(value) below 2^53",
+    "where": "script",
+    "guide": "typescript"
+  },
+  {
+    "match": "Assertion failure: instance\\.GetRef\\(\\)",
+    "means": "the script needs the running game server (state bags, TriggerClientEvent, commerce) and this FXServer has none: it is in monitor mode, as under `fivemforge real` and in txAdmin itself",
+    "fix": "`fivemforge boot <resource>` runs these lines, with players. A server started with a server.cfg does not have this limit",
+    "where": "server",
+    "guide": "proof#real"
+  },
+  {
+    "match": "Increased pool \\S+ size \\d+ is smaller than original size",
+    "means": "increase_pool_size on Enhanced makes a pool smaller than it already is",
+    "fix": "remove that line from server.cfg, or give it a larger number",
+    "where": "server",
+    "guide": "streaming"
+  },
+  {
+    "match": "The probe in \\S+ does nothing: sv_maxClients is \\d+",
+    "means": "the probe teleports the player and takes over the screen, so it only runs on a test server with up to 10 slots",
+    "fix": "take it off this server. On a test server set sv_maxClients 8, or use localGame without a server",
+    "where": "server",
+    "guide": "proof#probe"
+  },
+  {
+    "match": "PROBE\\|[^|\\n]*\\|[^|\\n]*\\|[^|\\n]*\\|FAIL",
+    "means": "a step of the asset probe that failed in the game",
+    "fix": "`fivemforge probe read <this log>` explains every step and names the asset after a crash",
+    "where": "asset",
+    "guide": "proof#probe"
+  }
+]

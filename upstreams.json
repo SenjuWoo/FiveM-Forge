@@ -1,0 +1,678 @@
+{
+  "schema": 1,
+  "owner": "fivem-forge",
+  "upstreams": [
+    {
+      "id": "fivem",
+      "kind": "github-commit",
+      "source": "citizenfx/fivem",
+      "tested": "7ed0acb05ce13a581b6b244ccddee724dfe4a9ea",
+      "adopt": "THIRD-PARTY.md",
+      "note": "scheduler.lua and deferred.lua run unmodified in the test engine (simbuild.RUNTIME, with SHA-256). After a change: setup sim, run test_sim. The simulator's rules for entity ownership, lockdown and request filter and the table data/reload.json were read from ServerRPC, ServerGameState and ResourcesTest at the same commit."
+    },
+    {
+      "id": "sim-lua",
+      "kind": "github-commit",
+      "source": "citizenfx/lua",
+      "tested": "4b086dc082da96a8e21aaa38ef7c0f4a7697f2a4",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite."
+    },
+    {
+      "id": "sim-glm",
+      "kind": "github-commit",
+      "source": "citizenfx/glm",
+      "tested": "c1b4c6b60135d5c286052b4affaf5b330a057c8c",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite."
+    },
+    {
+      "id": "sim-lua-cmsgpack",
+      "kind": "github-commit",
+      "source": "citizenfx/lua-cmsgpack",
+      "tested": "f46b4a3a7f5fb9d9a05f994ae717a5bb9a3f7122",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite."
+    },
+    {
+      "id": "sim-lua-rapidjson",
+      "kind": "github-commit",
+      "source": "citizenfx/lua-rapidjson",
+      "tested": "60f4dd4e3f04c64e04d74b69c1ff41397fc01e53",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite."
+    },
+    {
+      "id": "sim-msgpack-c",
+      "kind": "github-commit",
+      "source": "msgpack/msgpack-c",
+      "tested": "551308ae1068be1d122ec20e319fc9ead7900747",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite."
+    },
+    {
+      "id": "sim-rapidjson",
+      "kind": "github-commit",
+      "source": "miloyip/rapidjson",
+      "tested": "bfdcf4911047688fec49014d575433e2e5eb05be",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite."
+    },
+    {
+      "id": "sim-sqlite",
+      "kind": "manual",
+      "source": "https://sqlite.org/download.html",
+      "tested": "3550000",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Amalgamation of the test engine's database; simbuild.SQLITE holds the published SHA3-256."
+    },
+    {
+      "id": "libs-ox_lib",
+      "kind": "github-release",
+      "source": "overextended/ox",
+      "tested": "v3.43.2",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Release build for tests with libs; frameworks.SETS holds the SHA-256."
+    },
+    {
+      "id": "libs-oxmysql",
+      "kind": "github-release",
+      "source": "overextended/oxmysql",
+      "tested": "v2.15.0",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Release build for tests with libs; frameworks.SETS holds the SHA-256."
+    },
+    {
+      "id": "libs-ox_target",
+      "kind": "github-release",
+      "source": "overextended/ox_target",
+      "tested": "v1.18.1",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Release build for tests with libs; frameworks.SETS holds the SHA-256."
+    },
+    {
+      "id": "libs-ox_inventory",
+      "kind": "github-release",
+      "source": "overextended/ox_inventory",
+      "tested": "v2.48.3",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Release build for tests with libs; frameworks.SETS holds the SHA-256."
+    },
+    {
+      "id": "libs-cfx",
+      "kind": "github-commit",
+      "source": "citizenfx/cfx-server-data",
+      "tested": "bb4991a608977650e59c647961dcf39d7ea98599",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with libs. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "esx-esx_core",
+      "kind": "github-commit",
+      "source": "esx-framework/esx_core",
+      "tested": "03c3fc7cf41c91663d24b55b7989bc12e39ebc98",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with esx. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-qb-core",
+      "kind": "github-commit",
+      "source": "qbcore-fivem/qb-core",
+      "tested": "9b3cddcce93e5e12cbcf6b47b866b687d32ac7bf",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-qb-inventory",
+      "kind": "github-commit",
+      "source": "qbcore-fivem/qb-inventory",
+      "tested": "dc3d07fc60139de569df38c5ac178ed4cada4577",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-qb-menu",
+      "kind": "github-commit",
+      "source": "qbcore-fivem/qb-menu",
+      "tested": "d82abeeb758a0c7b48622dc5b6831dcd0ecd82c8",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-qb-input",
+      "kind": "github-commit",
+      "source": "qbcore-fivem/qb-input",
+      "tested": "379f8b7467709ea8a5dac3c800063e8118900297",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-qb-target",
+      "kind": "github-commit",
+      "source": "qbcore-fivem/qb-target",
+      "tested": "a3ea78b283421336e28198fb6f2142119f1b8f0a",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-qb-weapons",
+      "kind": "github-commit",
+      "source": "qbcore-fivem/qb-weapons",
+      "tested": "95be25450eef743bac1e97482bf6fedec8dfafc3",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-PolyZone",
+      "kind": "github-commit",
+      "source": "mkafrin/PolyZone",
+      "tested": "0f9003080706d61ff29b9b3db5332d407632d4df",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbcore-recipe",
+      "kind": "github-commit",
+      "source": "qbcore-fivem/txAdminRecipe",
+      "tested": "578898ca7a4273e15bc7515b2f653dd3d7bcd5ce",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbcore. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbox-qbx_core",
+      "kind": "github-release",
+      "source": "Qbox-project/qbx_core",
+      "tested": "v1.24.1",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Release build for tests with qbox; frameworks.SETS holds the SHA-256."
+    },
+    {
+      "id": "qbox-qbx_vehicles",
+      "kind": "github-commit",
+      "source": "Qbox-project/qbx_vehicles",
+      "tested": "571282900c229a5caf75b1aff679ba4ec0456eb0",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbox. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbox-qbx_garages",
+      "kind": "github-commit",
+      "source": "Qbox-project/qbx_garages",
+      "tested": "3dcd90313212d3867fd92b5b40447424dc42dc9e",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbox. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbox-qbx_vehiclekeys",
+      "kind": "github-commit",
+      "source": "Qbox-project/qbx_vehiclekeys",
+      "tested": "898783c67611a1ae529a3e2f6c850361aef7e4cb",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbox. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "qbox-recipe",
+      "kind": "github-commit",
+      "source": "Qbox-project/txAdminRecipe",
+      "tested": "0a12aa7c3e023b9d22264db4fb200d5183321b56",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with qbox. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "nd-ND_Core",
+      "kind": "github-commit",
+      "source": "ND-Framework/ND_Core",
+      "tested": "0e6caf7996fbf7a1d01f2d8f4eec2f4920f3343c",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with nd. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "ox-ox_core",
+      "kind": "github-release",
+      "source": "overextended/ox_core",
+      "tested": "v1.5.14",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Release build for tests with ox; frameworks.SETS holds the SHA-256."
+    },
+    {
+      "id": "ox-source",
+      "kind": "github-commit",
+      "source": "overextended/ox_core",
+      "tested": "09a02dd58eb2b962a9fe44b8532bebe21894567e",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Genuine sources for tests with ox. Change frameworks.SETS, rebuild the api index, run test_sim, test_frameworks and test_lint."
+    },
+    {
+      "id": "codewalker",
+      "kind": "github-commit",
+      "source": "dexyfex/CodeWalker",
+      "tested": "485d56bec00262ed7fa472261cce7bbc6202b96e",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Built on the user's PC (no licence grant): CodeWalker.Core for dotnet/rage. Change rage.CODEWALKER, then setup rage and test_assets."
+    },
+    {
+      "id": "texconv",
+      "kind": "github-release",
+      "source": "microsoft/DirectXTex",
+      "tested": "dec2026",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Texture encoder; rage.TEXCONV holds the SHA-256."
+    },
+    {
+      "id": "sollumz",
+      "kind": "github-release",
+      "source": "Sollumz/Sollumz",
+      "tested": "2.9.1",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Blender add-on in the forge's own profile; blend.py holds the pin."
+    },
+    {
+      "id": "zig",
+      "kind": "manual",
+      "source": "https://ziglang.org/download/",
+      "tested": "0.15.2",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Portable compiler for PCs without one; newer zig versions changed the C++ driver, so a new pin needs a full setup sim."
+    },
+    {
+      "id": "gta-map-index",
+      "kind": "manual",
+      "source": "the game's own ytyp and ymap files, Legacy build 3889",
+      "tested": "3889",
+      "adopt": "read the ytyp and ymap files of the new build again, rewrite the four files and raise BUILD in maps/models.py",
+      "note": "knowledge/data/map_archetypes.bin, map_files.txt.gz, map_props.txt.gz and map_timecycles.txt: model sizes, LOD distances, file names and interior timecycles. Newer game builds add models that `map build` would then list as unknown."
+    },
+    {
+      "id": "rfc-457-enhanced-interiors",
+      "kind": "manual",
+      "source": "github.com/citizenfx/rfc/discussions/457",
+      "tested": "open as of 2026-12-24 in the RFC",
+      "adopt": "when it is fixed: drop the rule, make `both` the default edition of `map mlo`, and update the mlo guide",
+      "note": "New CMloInstanceDef entries crash the Enhanced client. The rule MLO-ENHANCED and the legacy default of `map mlo` depend on it."
+    },
+    {
+      "id": "szio",
+      "kind": "pypi",
+      "source": "szio",
+      "tested": "1.4.0",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Its shader tables are the source of dotnet/rage/gen9-defaults.json. Rebuild that file when Enhanced shaders change."
+    },
+    {
+      "id": "stylua",
+      "kind": "github-release",
+      "source": "JohnnyMorganz/StyLua",
+      "tested": "v2.7.0",
+      "adopt": "change VERSION and PINS, run test_audit (class Format), then format --check over .forge/frameworks",
+      "note": "VERSION and the SHA-256 per platform are in src/fivemforge/luaformat.py (PINS)"
+    },
+    {
+      "id": "blum-indicators",
+      "kind": "github-commit",
+      "source": "ImJer/blum-panel-fivem-backdoor-analysis",
+      "tested": "bf092873b9c445bcdb228de484526520034716e6",
+      "adopt": "take new indicators over into knowledge/audit.json, then audit .forge/frameworks must stay at 0 findings",
+      "note": "domains, addresses, markers and dropper file names in src/fivemforge/knowledge/audit.json; the repository holds malware samples: read only, never run"
+    },
+    {
+      "id": "known-backdoors",
+      "kind": "github-commit",
+      "source": "zImSkillz/fivem-known-backdoors",
+      "tested": "96512cf50a014ee0501b4671aa69f74432e4166f",
+      "adopt": "as blum-indicators",
+      "note": "second source of the indicators in src/fivemforge/knowledge/audit.json"
+    },
+    {
+      "id": "framework-index",
+      "kind": "manual",
+      "source": "fivemforge api --rebuild",
+      "tested": "ox_lib v3.43.2, ox_inventory v2.48.3, ox_target v1.18.1, oxmysql v2.15.0, es_extended 03c3fc7cf4, qb-core 9b3cddcce9, qb-inventory dc3d07fc60, qbx_core v1.24.1, qbx_vehicles 571282900c, qbx_vehiclekeys 898783c676, qbx_garages 3dcd903132, ox_core v1.5.14, ND_Core 0e6caf7996",
+      "adopt": "after any framework pin changes: rebuild, then read the diff of index.json and correct ops.json and port.json",
+      "note": "ops.json and port.json are written by hand; tests compare names with the index"
+    },
+    {
+      "id": "natives",
+      "kind": "manual",
+      "source": "https://static.cfx.re/natives/natives.json and natives_cfx.json",
+      "tested": "7,428 natives, 2026-12-24",
+      "adopt": "fivemforge sync natives",
+      "note": "live file without versions; a new list with less than 95 % of the old rows is refused; test_lookup; it lacks SetPlayerName and a few others, which stand with their source in knowledge/data/natives-extra.json"
+    },
+    {
+      "id": "data-fivem-docs",
+      "kind": "github-commit",
+      "source": "citizenfx/fivem-docs",
+      "tested": "7b1fd1df63e1ef0eb94ebbe99ee2d54f3473af69",
+      "adopt": "python -m fivemforge.data_sources",
+      "note": "2026-12-23; blips, controls, markers, zones, data files, vehicle flags and other tables; test_lookup"
+    },
+    {
+      "id": "data-bob74_ipl",
+      "kind": "github-commit",
+      "source": "Bob74/bob74_ipl",
+      "tested": "037dd6c71f6894be771e9343008223d7a3305d79",
+      "adopt": "python -m fivemforge.data_sources",
+      "note": "2026-10-04, game build 3889; interiors and entity sets; test_lookup"
+    },
+    {
+      "id": "data-gta-v-data-dumps",
+      "kind": "github-commit",
+      "source": "DurtyFree/gta-v-data-dumps",
+      "tested": "b65684e00f689fdec405c5f1055322c802d3c895",
+      "adopt": "python -m fivemforge.data_sources",
+      "note": "2026-06-09, game build 3751; fetched on first use as component gamedata, not shipped; test_lookup"
+    },
+    {
+      "id": "data-alloc8or-enums",
+      "kind": "manual",
+      "source": "https://alloc8or.re/gta5/doc/enums/",
+      "tested": "2026-09-15",
+      "adopt": "fivemforge sync gamedata",
+      "note": "live files without a pin; checked for shape and minimum rows"
+    },
+    {
+      "id": "data-pool-limits",
+      "kind": "manual",
+      "source": "https://gss.cfx-services.net/v1/public/pool-size-limits/",
+      "tested": "2026-12-24",
+      "adopt": "fivemforge sync pools",
+      "note": "live file of the FiveM service"
+    },
+    {
+      "id": "editor-fivem-lls-addon",
+      "kind": "github-commit",
+      "source": "overextended/fivem-lls-addon",
+      "tested": "407f24a4621334f8a683245cce746cd128f86b23",
+      "adopt": "edit ADDON in src/fivemforge/editor.py",
+      "note": "component editor; test_lookup Editor"
+    },
+    {
+      "id": "editor-citizenfx-client",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@citizenfx/client",
+      "tested": "2.0.38784-1",
+      "adopt": "edit TYPINGS in src/fivemforge/editor.py with the new SHA-256",
+      "note": "sha256 5e701b606d7fbcf72675ca758c93432f08d7e8a809e08d1e87ae3a6f073e534d"
+    },
+    {
+      "id": "editor-citizenfx-server",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@citizenfx/server",
+      "tested": "2.0.38789-1",
+      "adopt": "edit TYPINGS in src/fivemforge/editor.py with the new SHA-256",
+      "note": "sha256 6abc9e1f626afed1e59c1d00191e69317aa68f136162edb2d58aea146d77ffab"
+    },
+    {
+      "id": "illenium-appearance",
+      "kind": "github-commit",
+      "source": "iLLeniumStudios/illenium-appearance",
+      "tested": "4634a61336d9c7f1c10598ab065acf65db974813",
+      "adopt": "src/fivemforge/knowledge/guides/ped-appearance.md",
+      "note": "v6.0.1, 2026-12-19. The guide recipes, the event illenium-appearance:client:appearanceApplied in the outfits template and the saved format in clothing-migrate (server/looks.lua) follow it. After a change: compare the saved fields collection, localIndex, collectionDrawable and the event arguments, then run test_people and test_guide_code."
+    },
+    {
+      "id": "gta5-clothing-tables",
+      "kind": "manual",
+      "source": "installed GTA V, the freemode variation .ymt files of every DLC",
+      "tested": "1.0.3889",
+      "adopt": "src/fivemforge/knowledge/data/clothing_base.json",
+      "note": "A new game build adds collections. Read the new mp_m_* and mp_f_* .ymt files with clothing/ymt.read_variation, append them in setup2 order, set build and needs_build, then run test_clothing and test_people. There is no command for it; the script used here is j-people/mkbase3.py in the session scratch folder."
+    },
+    {
+      "id": "gta5-vehicle-metas",
+      "kind": "manual",
+      "source": "vehicle metas of an installed GTA V Legacy",
+      "tested": "build 3889",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Source of vehicle_base.json.gz. After a game update: extract the files named in vehicles/regen.py, run python -m fivemforge.vehicles.regen <folder> \"<game version>\", then test_vehicles."
+    },
+    {
+      "id": "rage-parser-dumps",
+      "kind": "github-commit",
+      "source": "alexguirre/rage-parser-dumps",
+      "tested": "abbf3f34c2988b09f76dcf6fd047d108dff10960",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Field types and enums of vehicle_schema.json, taken from the dump of build 3442. The commit is the head of master on 2026-12-24, not a recorded pin of the copy that was read. A newer dump: compare the vehicle structs and enums, then run test_vehicles."
+    },
+    {
+      "id": "npm-esbuild",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/esbuild",
+      "tested": "0.28.2",
+      "adopt": "change both files, npm run check in a fresh copy, commit dist and the new checksum in tests/test_templates.py",
+      "note": "pinned in templates/typescript package.json and package-lock.json"
+    },
+    {
+      "id": "npm-typescript",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/typescript",
+      "tested": "7.1.2",
+      "adopt": "THIRD-PARTY.md",
+      "note": "typecheck only; old tsconfig options are errors in this major version"
+    },
+    {
+      "id": "npm-types-node",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@types/node",
+      "tested": "22.20.8",
+      "adopt": "THIRD-PARTY.md",
+      "note": "stay on 22 while Legacy runs Node 22"
+    },
+    {
+      "id": "npm-overextended-ox_lib",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@overextended/ox_lib",
+      "tested": "3.43.2",
+      "adopt": "THIRD-PARTY.md",
+      "note": "only in examples of the TypeScript guide, compiled once"
+    },
+    {
+      "id": "npm-overextended-oxmysql",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@overextended/oxmysql",
+      "tested": "2.15.0",
+      "adopt": "THIRD-PARTY.md",
+      "note": "only in examples of the TypeScript guide, compiled once"
+    },
+    {
+      "id": "nuget-citizenfx-sdk-client",
+      "kind": "manual",
+      "source": "https://www.nuget.org/packages/CitizenFX.Sdk.Client",
+      "tested": "0.2.3",
+      "adopt": "THIRD-PARTY.md",
+      "note": "project SDK of the Legacy client"
+    },
+    {
+      "id": "nuget-citizenfx-core-server",
+      "kind": "manual",
+      "source": "https://www.nuget.org/packages/CitizenFX.Core.Server",
+      "tested": "1.0.38789",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Legacy server"
+    },
+    {
+      "id": "nuget-citizenfx-fivem",
+      "kind": "manual",
+      "source": "https://www.nuget.org/packages/CitizenFX.FiveM.Server and CitizenFX.FiveM.Client",
+      "tested": "0.0.5-alpha",
+      "adopt": "build and test the csharp template with edition=enhanced, then update guides/csharp.md",
+      "note": "Enhanced; a preview whose names still change"
+    },
+    {
+      "id": "nuget-mstest",
+      "kind": "manual",
+      "source": "https://www.nuget.org/packages/MSTest",
+      "tested": "4.5.3",
+      "adopt": "THIRD-PARTY.md",
+      "note": "unit tests of the csharp template"
+    },
+    {
+      "id": "ffmpeg",
+      "kind": "github-release",
+      "source": "GyanD/codexffmpeg",
+      "tested": "9.1",
+      "adopt": "THIRD-PARTY.md",
+      "note": "ffmpeg-9.1-essentials_build.zip, SHA-256 b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd, pinned in audio/wave.py FFMPEG. After a change: setup ffmpeg, run test_audio."
+    },
+    {
+      "id": "rpemotes-reborn",
+      "kind": "github-commit",
+      "source": "alberttheprince/rpemotes-reborn",
+      "tested": "888e6258009dd71c29be21a961bfd150d7c3700c",
+      "adopt": "reference only",
+      "note": "Version 2.2.1. The emotes template with format=rpemotes hands its table to this resource. After a change: boot the template beside it."
+    },
+    {
+      "id": "dpemotes",
+      "kind": "github-commit",
+      "source": "andristum/dpemotes",
+      "tested": "ea9ad9c282ae90a21e1df08de21598c87d34a75d",
+      "adopt": "reference only",
+      "note": "Read for the format of emote tables; no longer needed at run time."
+    },
+    {
+      "id": "gta5-media-tables",
+      "kind": "manual",
+      "source": "installed GTA V Legacy",
+      "tested": "1.0.3889",
+      "adopt": "rebuild the data files",
+      "note": "weapon_base, audio_base, ptfx_effects and scaleforms were read from this build. A new title update can add weapons, effects and movies. The extraction scripts are in the session scratch folder, not in the repository."
+    },
+    {
+      "id": "fxserver-legacy",
+      "kind": "manual",
+      "source": "https://changelogs-live.fivem.net/api/changelog/versions/win32/server",
+      "tested": "38435 (recommended; txAdmin 8.1.2)",
+      "adopt": "Change build, URL and SHA-256 in PINS, then run test_server and server scan on a generated server.",
+      "note": "Pinned with SHA-256 for Windows and Linux in src/fivemforge/server/artifacts.py. Latest seen: 38790. Only Windows was run. SEEN in the same file (builds and support dates that are answered offline) changes together with PINS."
+    },
+    {
+      "id": "fxserver-enhanced",
+      "kind": "manual",
+      "source": "https://docs.fivem.net/docs/server-download/?platform=enhanced",
+      "tested": "182",
+      "adopt": "Change PINS in src/fivemforge/server/artifacts.py; record the Linux SHA-256 at the next download.",
+      "note": "Windows SHA-256 pinned; the Linux SHA-256 is None because the archive was never fetched here."
+    },
+    {
+      "id": "mariadb",
+      "kind": "manual",
+      "source": "https://archive.mariadb.org/mariadb-11.8.10/",
+      "tested": "11.8.10",
+      "adopt": "Change version and SHA-256 in src/fivemforge/server/database.py, then run test_server; the reserved words in sim/mysql.lua belong to 11.8.",
+      "note": "winx64.zip SHA-256 05d04b46763ea3dc9111bfc82dc061e0a158c682a73d31ba34b13f2653c88d17; linux-systemd-x86_64.tar.gz 15ca40274597af84fa8f89f8248b37740c5a712c003df80b4c7b32a4486e2027 (not run)."
+    },
+    {
+      "id": "cfx-advisories",
+      "kind": "manual",
+      "source": "https://gss.cfx-services.net/v1/public/advisories",
+      "tested": "2026-12-24, 2 advisories",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Bundled copy in knowledge/data/advisories.json; server advisories --refresh fetches the list again."
+    },
+    {
+      "id": "chrome-headless-shell",
+      "kind": "manual",
+      "source": "https://googlechromelabs.github.io/chrome-for-testing/",
+      "tested": "144.0.7559.133",
+      "adopt": "src/fivemforge/uishot.py BUILDS['legacy'] (URL and SHA-256 per platform)",
+      "note": "Same major version as the browser of the Legacy client (144.0.7559.264). Change it only when the FiveM client changes its Chromium; then setup browser and run test_ui, test_ui_templates."
+    },
+    {
+      "id": "chromium-enhanced",
+      "kind": "manual",
+      "source": "https://commondatastorage.googleapis.com/chromium-browser-snapshots/",
+      "tested": "103.0.5060.0 (Win_x64/1002885, Linux_x64/1002910)",
+      "adopt": "src/fivemforge/uishot.py BUILDS['enhanced']",
+      "note": "Stands for the Enhanced client's Chromium 103.0.5060.134. When Enhanced moves on, also change NUI-OLD-CHROME, the vite target chrome103 and the table in guide ui."
+    },
+    {
+      "id": "ui-template-npm",
+      "kind": "manual",
+      "source": "https://registry.npmjs.org (react, react-dom, vite, typescript, @vitejs/plugin-react, @types/react, @types/react-dom)",
+      "tested": "react and react-dom 19.3.1, vite 8.4.6, typescript 7.1.2, @vitejs/plugin-react 6.4.0, @types/react 19.3.4, @types/react-dom 19.3.0",
+      "adopt": "src/fivemforge/templates/ui/files/web/package.json",
+      "note": "After a version change: python tests/build_ui_templates.py --update-lock (needs Node 22), then test_ui_templates."
+    },
+    {
+      "id": "sofia-sans-fonts",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@fontsource/sofia-sans and @fontsource/sofia-sans-extra-condensed",
+      "tested": "5.3.1",
+      "adopt": "src/fivemforge/templates/_parts/signs/files/web/fonts",
+      "note": "Six woff2 subsets (latin, latin-ext, cyrillic). Rebuild the React pages after a change."
+    },
+    {
+      "id": "script-contracts",
+      "kind": "manual",
+      "source": "the repositories and vendor documentation named for each script in src/fivemforge/knowledge/frameworks/contracts.json",
+      "tested": "2026-12-24, 37 scripts, call names only",
+      "adopt": "src/fivemforge/knowledge/frameworks/contracts.json, then run test_contracts",
+      "note": "Exports, events and fields of dispatch, phone, MDT, housing, banking, fuel, key and clothing scripts and of the vRP bases. Few of them ran here as genuine code; the file says for each what is incomplete."
+    },
+    {
+      "id": "pma-voice",
+      "kind": "manual",
+      "source": "https://github.com/AvarianKnight/pma-voice",
+      "tested": "default branch, version 7.0.1, commit 6c9d96ed7a",
+      "adopt": "templates/radio-voice, recipe and guide voice, errors/comms.json, then run test_comms",
+      "note": "Exports, events, states and convars used by radio-voice. The newest GitHub release is v6.6.2 of 2022, so the default branch counts. Its code never ran here; the specs use a stand-in."
+    },
+    {
+      "id": "fivem-docs-voice",
+      "kind": "manual",
+      "source": "https://docs.fivem.net/docs/scripting-manual/voice/ and /docs/server-manual/server-commands/",
+      "tested": "read 2026-12-24",
+      "adopt": "src/fivemforge/knowledge/guides/voice.md and sim/shims/voice.lua",
+      "note": "Voice channels of Enhanced, voice_internal, external voice server, sv_mumble deprecated."
+    },
+    {
+      "id": "discord-api",
+      "kind": "manual",
+      "source": "https://docs.discord.com",
+      "tested": "API v10, read December 2026",
+      "adopt": "recipes discord-log and discord-roles, guides discord and logging, then run test_comms",
+      "note": "Webhooks, guild members, rate limits, error codes. No request went to the real service."
+    },
+    {
+      "id": "txadmin-recipe",
+      "kind": "manual",
+      "source": "docs/recipe.md of txAdmin and the deployer inside the server build (citizen/system_resources/monitor)",
+      "tested": "txAdmin inside build 38435",
+      "adopt": "src/fivemforge/server/txrecipe.py and txrun.py, then run test_operations_recipe",
+      "note": "Actions, paths, variables and limits of recipes. Read, never run inside txAdmin."
+    },
+    {
+      "id": "character-screens",
+      "kind": "manual",
+      "source": "qbcore-framework/qb-multicharacter, qb-spawn, qb-clothing (default branches)",
+      "tested": "read 2026-12-24, commits not recorded",
+      "adopt": "templates/characters and guide characters, then run test_players",
+      "note": "Events the characters template sends or takes over. Record the commits at the next reading."
+    },
+    {
+      "id": "cfx-licence-change",
+      "kind": "manual",
+      "source": "https://forum.cfx.re topics 5406794 and 5397645; support.cfx.re articles 28219276485532 and 28219538070556",
+      "tested": "read 2026-12-24",
+      "adopt": "src/fivemforge/knowledge/guides/joining.md",
+      "note": "How player licence identifiers change. The SQL in the guide was derived from the schemas and not run on a live database."
+    },
+    {
+      "id": "gta5-population",
+      "kind": "manual",
+      "source": "installed GTA V Legacy, update.rpf: popgroups.ymt, popcycle.dat, popzone.ipl, zonebind.ymt",
+      "tested": "1.0.3889.0",
+      "adopt": "src/fivemforge/knowledge/data/population.json, then run test_worldfiles",
+      "note": "Names of groups, schedules and zones only. Compare them after a game update."
+    },
+    {
+      "id": "gta5-budgets",
+      "kind": "manual",
+      "source": "installed GTA V Legacy, all archives",
+      "tested": "1.0.3889.0",
+      "adopt": "src/fivemforge/knowledge/data/budgets.json",
+      "note": "Measured medians and limits per kind of file. Measure again only when the game's assets change much."
+    }
+  ]
+}

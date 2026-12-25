@@ -1,0 +1,48 @@
+{
+  "title": "Confirm, form and menu",
+  "callbacks": {
+    "ready": {"reply": {"sign": "green", "settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "answer": {"reply": {}, "send": [{"action": "close"}]},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"kind": "choose", "title": "Vehicle papers", "text": "Blista, plate 46EEK572", "options": [
+      {"value": "plate", "label": "Order a new plate", "text": "Takes a moment, costs $250"}, {"value": "sell", "label": "Sell the vehicle", "text": "You get $4,200"},
+      {"value": "tow", "label": "Call a tow truck", "text": "Nobody is on duty", "disabled": true}]}}},
+    {"shot": "choose"},
+    {"press": "ArrowDown"},
+    {"press": "Enter"},
+    {"called": "answer", "with": {"value": "sell"}},
+    {"gone": "main"},
+    {"send": {"action": "open", "data": {"kind": "confirm", "title": "Sell the vehicle?", "text": "You get $4,200. This cannot be undone.", "yes": "Sell", "tone": "danger"}}},
+    {"focused": "text=Cancel"},
+    {"shot": "confirm"},
+    {"click": "text=Sell"},
+    {"called": "answer", "with": {"value": true}},
+    {"gone": "main"},
+    {"send": {"action": "open", "data": {"kind": "input", "title": "New plate", "fields": [
+      {"name": "plate", "label": "Text on the plate", "required": true, "min": 2, "max": 8, "hint": "2 to 8 letters and digits"},
+      {"name": "price", "label": "Highest price", "type": "number", "min": 100, "max": 5000},
+      {"name": "style", "label": "Style", "type": "select", "options": [{"value": "blue", "label": "Blue on white"}, {"value": "yellow", "label": "Yellow on black"}]},
+      {"name": "shade", "label": "Shade", "type": "range", "min": 0, "max": 10, "value": 4},
+      {"name": "express", "label": "Express delivery", "type": "switch"}]}}},
+    {"focused": "#field-0"},
+    {"press": "Enter"},
+    {"see": "text=Fill this in."},
+    {"type": "FORGE", "into": "#field-0"},
+    {"gone": "text=Fill this in."},
+    {"type": "50", "into": "#field-1"},
+    {"press": "Enter"},
+    {"see": "text=Not below 100."},
+    {"shot": "form"},
+    {"type": "0", "into": "#field-1"},
+    {"click": "#field-4"},
+    {"press": "Tab"},
+    {"click": "text=Confirm"},
+    {"called": "answer", "with": {"value": {"plate": "FORGE", "price": 500, "style": "blue", "shade": 4, "express": true}}},
+    {"gone": "main"},
+    {"send": {"action": "open", "data": {"kind": "confirm", "title": "Leave the queue?"}}},
+    {"see": "main"}
+  ]
+}

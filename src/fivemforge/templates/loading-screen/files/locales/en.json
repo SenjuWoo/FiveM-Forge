@@ -1,0 +1,25 @@
+{
+  "loading": "Loading",
+  "welcome": "Welcome, %s",
+  "online": "%s of %s online",
+  "miles": "%s mi",
+  "here": "Exit",
+  "phase_start": "Starting the game",
+  "phase_files": "Loading the files",
+  "phase_map": "Loading the map",
+  "phase_world": "Building the world",
+  "phase_session": "Joining the session",
+  "phase_character": "Almost there",
+  "tip": "Good to know",
+  "tips": [
+    "The keys of this server are in the pause menu under Settings, Key Bindings, FiveM. You can change every one of them.",
+    "Nobody hears you? Choose your microphone in the pause menu under Settings, Voice Chat.",
+    "Something looks broken? Press F8 and send the team what the last red lines say.",
+    "A rule is not clear? Ask first. The team likes questions more than reports."
+  ],
+  "music": "Music",
+  "play": "Play the music",
+  "pause": "Pause the music",
+  "next": "Next track",
+  "volume": "Volume"
+}

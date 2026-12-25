@@ -1,0 +1,12 @@
+{
+  "title": "Peds, props and vehicles made by the server",
+  "group": "world",
+  "summary": "Creates networked things on the server with a limit per player and in total, and removes them when the player leaves or the script stops. It works with entity lockdown strict",
+  "words": ["spawn", "create", "ped", "npc", "prop", "object", "vehicle", "entity lockdown", "server side", "limit", "placeable", "furniture", "cone"],
+  "use": "local entity, reason = Spawner.object('prop_roadcone02a', vector4(-205.0, -1310.0, 30.3, 0.0), src)",
+  "watch": [
+    "never pass on a model or a place a client sent without checking both: the model against your own list, the place against the player's distance",
+    "tasks, clothes and frozen positions are done by the client that owns the thing: call them after creating it, and expect them a moment later",
+    "a car with plate and keys is the recipe spawn-vehicle; a prop only one player needs to see is made by that client, not networked"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "title": "The page together with its scripts",
+//@if kind=shop&framework!=standalone
+//@if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login():setMoney('cash', 500):setMoney('bank', 2500):setCoords(25.7, -1347.3, 29.5)"},
+//@else if framework=own
+  "live": {"lua": "player:login():setMoney('cash', 500):setMoney('bank', 2500):setCoords(25.7, -1347.3, 29.5)"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login():setMoney('cash', 500):setMoney('bank', 2500):setCoords(25.7, -1347.3, 29.5)"},
+//@end
+//@else if kind=shop
+  "live": {"lua": "player:setCoords(25.7, -1347.3, 29.5)"},
+//@else if kind=panel
+  "live": {"players": 3},
+//@else
+  "live": true,
+//@end
+  "steps": [
+//@if kind=panel
+    {"command": "{{ident}}"},
+    {"see": "text=Player2"},
+    {"text": {".tab-sign": "3 / 48", ".me": "Player1"}},
+    {"shot": "players"},
+    {"click": "text=Refresh"},
+    {"called": "refresh"},
+    {"press": "PageDown"},
+    {"press": "ArrowRight"},
+    {"press": "ArrowRight", "times": 2},
+    {"called": "settings", "with": {"scale": 1.1}},
+    {"press": "Escape"},
+    {"gone": "main"},
+    {"command": "{{ident}}"},
+    {"see": "text=Player3"}
+//@else if kind=tablet
+    {"command": "{{ident}}"},
+    {"see": ".home"},
+    {"click": ".places"},
+    {"click": "text=City Hall"},
+    {"see": "text=Waypoint set: City Hall"},
+    {"shot": "places"},
+    {"press": "Escape"},
+    {"click": ".notes"},
+    {"see": "text=No notes yet"},
+    {"click": "text=New note"},
+    {"type": "Remember this", "into": ".editor input"},
+    {"called": "notes", "with": [{"title": "Remember this"}]},
+    {"press": "Escape", "times": 2},
+    {"gone": "main"},
+    {"command": "{{ident}}"},
+    {"click": ".notes"},
+    {"see": "text=Remember this"}
+//@else if kind=shop
+    {"wait": 600},
+    {"lua": "player:key('E')"},
+    {"see": "text=Strawberry Market"},
+    {"click": ".good"},
+    {"click": ".good"},
+    {"shot": "basket"},
+    {"click": "[data-key=cash]"},
+    {"see": "text=Thank you."},
+    {"see": "text=Your basket is empty"},
+    {"shot": "paid"}
+//@else
+    {"lua": "player:eval('{{name}}', \"CreateThread(function() answer = exports['{{name}}']:choose({ title = 'Garage', options = { { value = 7, label = 'Blista' }, { value = 9, label = 'Asea' } } }) end)\")"},
+    {"click": "text=Asea"},
+    {"gone": "main"},
+    {"lua": "assert(player:eval('{{name}}', 'return answer') == 9)"},
+    {"lua": "player:eval('{{name}}', \"CreateThread(function() answer = exports['{{name}}']:input({ title = 'New plate', fields = { { name = 'plate', label = 'Plate', required = true, max = 8 } } }) end)\")"},
+    {"type": "FORGE", "into": "#field-0"},
+    {"shot": "form"},
+    {"press": "Enter"},
+    {"gone": "main"},
+    {"lua": "assert(player:eval('{{name}}', 'return answer.plate') == 'FORGE')"},
+    {"lua": "player:eval('{{name}}', \"CreateThread(function() answer = exports['{{name}}']:confirm({ title = 'Leave?' }) end)\")"},
+    {"see": "text=Leave?"}
+//@end
+  ]
+}

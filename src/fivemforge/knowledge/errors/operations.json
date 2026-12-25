@@ -1,0 +1,93 @@
+[
+  {
+    "match": "ran here and was changed since",
+    "means": "a migration file was edited after this server ran it; the runner compares checksums and stops before anything uses the tables",
+    "fix": "put the file back as it was released, and write the change into a new one: `fivemforge migrate new <resource> <what it does>`",
+    "where": "the .sql file named, below migrations/",
+    "guide": "migrations#rules-for-the-files"
+  },
+  {
+    "match": "statement \\d+ of \\S+ failed",
+    "means": "the database refused one statement of a migration; those before it are done, nothing after it ran, and Migrate.await() does not return",
+    "fix": "the words after `failed:` come from the database. Correct that statement, run `fivemforge migrate check <resource>`, start the script again: it goes on there",
+    "where": "the .sql file named, below migrations/",
+    "guide": "migrations#when-it-stops"
+  },
+  {
+    "match": "migrations/\\S+\\.sql (is missing|holds no statement)",
+    "means": "server/migrations.lua names a file that is not on this server, or that is empty",
+    "fix": "upload the whole resource again and compare the spelling; Linux counts capital letters. `fivemforge migrate check <resource>` names it",
+    "where": "server/migrations.lua",
+    "guide": "migrations#when-it-stops"
+  },
+  {
+    "match": "oxmysql takes a question mark for a parameter",
+    "means": "a statement of a migration holds a question mark, also inside of quotes",
+    "fix": "write CHAR(63) in its place, with CONCAT around the text",
+    "where": "the .sql file named, below migrations/",
+    "guide": "migrations#rules-for-the-files"
+  },
+  {
+    "match": "Duplicate column name|Duplicate key name|Can't DROP ",
+    "means": "the table has this change already, or never had what is dropped: the SQL ran twice, or another version made the table",
+    "fix": "`fivemforge db query \"SHOW CREATE TABLE <table>\" --server <server>` shows what is there. Numbered files that run once end this: `fivemforge recipe migrations`",
+    "where": "the ALTER TABLE named",
+    "guide": "migrations"
+  },
+  {
+    "match": "at least one of\\) the PROCESS privilege",
+    "means": "mariadb-dump wants to read tablespaces, which a user with rights on one database may not",
+    "fix": "add --no-tablespaces, or use `fivemforge server backup <server>`",
+    "where": "the dump command",
+    "guide": "production#back-up"
+  },
+  {
+    "match": "at least one of\\) the (SUPER|SET USER|SET_USER_ID)",
+    "means": "the .sql file holds a view, trigger or routine that belongs to a user of another server (DEFINER)",
+    "fix": "take DEFINER=`user`@`host` out of the file; `fivemforge server backup` and `db dump` leave it out by themselves",
+    "where": "the .sql file that is imported",
+    "guide": "production#restore"
+  },
+  {
+    "match": "this recipe didn't create a '(resources|server\\.cfg)'",
+    "means": "all steps of the recipe ran, and txAdmin finds no resources folder or no server.cfg in the new folder",
+    "fix": "`fivemforge txrecipe run <recipe.yaml>` does the same steps here and says what is there at the end; paths start at the server folder: ./resources, ./server.cfg",
+    "where": "the recipe",
+    "guide": "txadmin#write-a-recipe"
+  },
+  {
+    "match": "\\[task\\d+(:\\w+)?\\] (no action specified|unknown action|invalid parameters)",
+    "means": "txAdmin does not take this step of the recipe; the number counts the tasks from 1",
+    "fix": "`fivemforge txrecipe check <recipe.yaml>` names the line and the field",
+    "where": "the recipe",
+    "guide": "txadmin#write-a-recipe"
+  },
+  {
+    "match": "Recipe Error: |One or more of the variables declared in the recipe are not allowed|this recipe requires FXServer v\\d+",
+    "means": "txAdmin refuses the recipe as a whole, before the first step",
+    "fix": "`fivemforge txrecipe check <recipe.yaml>`; for `requires FXServer`, update the server build: `fivemforge guide artifacts`",
+    "where": "the head of the recipe",
+    "guide": "txadmin#write-a-recipe"
+  },
+  {
+    "match": "Run connect_database before query_database",
+    "means": "a query step comes before the step that opens the database",
+    "fix": "`- action: connect_database` before the first query_database",
+    "where": "the recipe",
+    "guide": "txadmin#write-a-recipe"
+  },
+  {
+    "match": "_DEPLOY_FAILED_DO_NOT_USE",
+    "means": "a recipe stopped in the middle in this folder; txAdmin marked it, and it is not a whole server",
+    "fix": "read the last lines of the deploy log, delete the folder, correct the recipe, deploy again into an empty folder. `fivemforge txrecipe run <recipe.yaml>` tries it without txAdmin",
+    "where": "the recipe",
+    "guide": "txadmin#write-a-recipe"
+  },
+  {
+    "match": "status=(203/EXEC|200/CHDIR|217/USER)",
+    "means": "systemd could not even start the program: 203 the file of ExecStart is missing or may not run, 200 WorkingDirectory is missing, 217 the user does not exist",
+    "fix": "compare the paths and the user in the .service file with the machine, then systemctl daemon-reload and start again",
+    "where": "/etc/systemd/system/<name>.service",
+    "guide": "production#linux"
+  }
+]

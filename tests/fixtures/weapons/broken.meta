@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CWeaponInfoBlob>
+  <SlotNavigateOrder />
+  <Infos>
+    <Item>
+      <Infos />
+    </Item>
+    <Item>
+      <Infos>
+        <Item type="CWeaponInfo">
+          <Name>WEAPON_OLD</Name>
+          <Model>w_pi_old</Model>
+          <Slot>SLOT_OLD</Slot>
+          <FireType>INSTANT_HITT</FireType>
+          <Damage value="thirty" />
+          <HumanNameHash>WT_OLD</HumanNameHash>
+          <AmmoInfo ref="AMMO_PISTOL" />
+          <ClipSise value="12" />
+          <WeaponFlags>CarriedInHand Gun CanFreeAim</WeaponFlags>
+        </Item>
+      </Infos>
+    </Item>
+  </Infos>
+  <Name>OLD</Name>
+</CWeaponInfoBlob>

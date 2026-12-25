@@ -1,0 +1,22 @@
+it('works on ESX with ox_inventory', function()
+    local sim = Sim.new{ items = { { name = 'iron', weight = 1 } } }
+    local p = sim:join('Ann'):login{ first = 'Ann', last = 'Lee' }
+    sim:advance(1500)
+    local function call(name, ...) return sim:export('mybridge', name, ...) end
+    expect(sim:eval('mybridge', [[return GetResourceState('ox_inventory')]])):is('started')
+    expect(call('isLoaded', p.id)):is(true)
+    expect(call('addItem', p.id, 'water', 3, { mark = 'a' })):is(true)
+    expect(call('itemCount', p.id, 'water')):is(3)
+    expect(call('removeItem', p.id, 'water', 4)):is(false)
+    expect(call('removeItem', p.id, 'water', 2)):is(true)
+    expect(call('itemCount', p.id, 'water')):is(1)
+    expect(call('addMoney', p.id, 'cash', 100, 'x')):is(true)
+    local cash = call('getMoney', p.id, 'cash')
+    expect(call('itemCount', p.id, 'money')):is(cash)
+    expect(call('removeMoney', p.id, 'cash', cash + 1, 'x')):is(false)
+    expect(call('removeMoney', p.id, 'cash', cash, 'x')):is(true)
+    expect(call('getMoney', p.id, 'cash')):is(0)
+    local bank = call('getMoney', p.id, 'bank')
+    expect(call('removeMoney', p.id, 'bank', bank + 1, 'x')):is(false)
+    expect(call('getMoney', p.id, 'bank')):is(bank)
+end)

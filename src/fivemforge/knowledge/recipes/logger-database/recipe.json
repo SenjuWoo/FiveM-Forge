@@ -1,0 +1,16 @@
+{
+  "title": "Audit log in the database",
+  "group": "data",
+  "summary": "Who did what and for how much, in a table you can search weeks later: written in batches, kept while the database is away, old rows deleted",
+  "words": ["audit", "log", "logger", "logging", "history", "database", "sql", "mysql", "transactions", "money log", "staff log", "trail", "retention"],
+  "use": "Audit.add(src, 'sale', { amount = 12000, target = buyer, data = { plate = plate } })",
+  "setup": [
+    "server.cfg, for staff who may look things up: add_ace group.admin command.{{ident}}_audit allow   (not needed when it has: add_ace group.admin command allow)",
+    "server.cfg, to keep rows for another time than 90 days: set {{name}}:audit_days 30   (0 keeps them for ever)"
+  ],
+  "watch": [
+    "a crash of the server loses the last two seconds; where money and its record must never differ, write both in one MySQL.transaction",
+    "it stores licences and names: say so in your rules, and add no IP addresses",
+    "Discord as well: recipe discord-log"
+  ]
+}

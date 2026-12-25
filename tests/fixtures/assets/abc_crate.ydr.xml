@@ -1,0 +1,198 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Drawable>
+  <Name>abc_crate</Name>
+  <BoundingSphereCenter x="0.0" y="0.0" z="0.4" />
+  <BoundingSphereRadius value="0.6928203" />
+  <BoundingBoxMin x="-0.4" y="-0.4" z="0.0" />
+  <BoundingBoxMax x="0.4" y="0.4" z="0.8" />
+  <LodDistHigh value="9998" />
+  <LodDistMed value="9998" />
+  <LodDistLow value="9998" />
+  <LodDistVlow value="9998" />
+  <FlagsHigh value="1" />
+  <FlagsMed value="0" />
+  <FlagsLow value="0" />
+  <FlagsVlow value="0" />
+  <ShaderGroup>
+    <TextureDictionary>
+      <Item>
+        <Name>abc_crate_d</Name>
+        <Unk32 value="0" />
+        <Usage>UNKNOWN</Usage>
+        <ExtraFlags value="0" />
+        <Width value="256" />
+        <Height value="256" />
+        <MipLevels value="0" />
+        <Format>D3DFMT_DXT1</Format>
+        <FileName>abc_crate_d.dds</FileName>
+      </Item>
+    </TextureDictionary>
+    <Shaders>
+      <Item>
+        <Name>default</Name>
+        <FileName>default.sps</FileName>
+        <RenderBucket value="0" />
+        <Parameters>
+          <Item name="DiffuseSampler" type="Texture">
+            <Name>abc_crate_d</Name>
+          </Item>
+          <Item name="matMaterialColorScale" type="Vector" x="1.0" y="0.0" z="0.0" w="1.0" />
+          <Item name="HardAlphaBlend" type="Vector" x="1.0" y="0.0" z="0.0" w="0.0" />
+          <Item name="useTessellation" type="Vector" x="0.0" y="0.0" z="0.0" w="0.0" />
+          <Item name="wetnessMultiplier" type="Vector" x="1.0" y="0.0" z="0.0" w="0.0" />
+          <Item name="globalAnimUV1" type="Vector" x="0.0" y="1.0" z="0.0" w="0.0" />
+          <Item name="globalAnimUV0" type="Vector" x="1.0" y="0.0" z="0.0" w="0.0" />
+        </Parameters>
+      </Item>
+    </Shaders>
+  </ShaderGroup>
+  <DrawableModelsHigh>
+    <Item>
+      <RenderMask value="255" />
+      <Flags value="0" />
+      <HasSkin value="0" />
+      <BoneIndex value="0" />
+      <Unknown1 value="0" />
+      <Geometries>
+        <Item>
+          <ShaderIndex value="0" />
+          <BoundingBoxMin x="-0.4" y="-0.4" z="0.0" />
+          <BoundingBoxMax x="0.4" y="0.4" z="0.8" />
+          <VertexBuffer>
+            <Flags value="0" />
+            <Layout type="GTAV1">
+              <Position />
+              <Normal />
+              <Colour0 />
+              <TexCoord0 />
+            </Layout>
+            <Data>
+              -0.4000000 -0.4000000 0.8000000   -1.0000000 0.0000000 0.0000000   255 255 255 255   -0.4000000 0.2000000
+              -0.4000000 0.4000000 0.0000000   -1.0000000 0.0000000 0.0000000   255 255 255 255   0.4000000 1.0000000
+              -0.4000000 -0.4000000 0.0000000   -1.0000000 0.0000000 0.0000000   255 255 255 255   -0.4000000 1.0000000
+              -0.4000000 0.4000000 0.8000000   0.0000000 1.0000000 0.0000000   255 255 255 255   -0.4000000 0.2000000
+              0.4000000 0.4000000 0.0000000   0.0000000 1.0000000 0.0000000   255 255 255 255   0.4000000 1.0000000
+              -0.4000000 0.4000000 0.0000000   0.0000000 1.0000000 0.0000000   255 255 255 255   -0.4000000 1.0000000
+              0.4000000 0.4000000 0.8000000   1.0000000 0.0000000 0.0000000   255 255 255 255   0.4000000 0.2000000
+              0.4000000 -0.4000000 0.0000000   1.0000000 0.0000000 0.0000000   255 255 255 255   -0.4000000 1.0000000
+              0.4000000 0.4000000 0.0000000   1.0000000 0.0000000 0.0000000   255 255 255 255   0.4000000 1.0000000
+              0.4000000 -0.4000000 0.8000000   0.0000000 -1.0000000 0.0000000   255 255 255 255   0.4000000 0.2000000
+              -0.4000000 -0.4000000 0.0000000   0.0000000 -1.0000000 0.0000000   255 255 255 255   -0.4000000 1.0000000
+              0.4000000 -0.4000000 0.0000000   0.0000000 -1.0000000 0.0000000   255 255 255 255   0.4000000 1.0000000
+              0.4000000 0.4000000 0.0000000   0.0000000 0.0000000 -1.0000000   255 255 255 255   0.4000000 0.6000000
+              -0.4000000 -0.4000000 0.0000000   0.0000000 0.0000000 -1.0000000   255 255 255 255   -0.4000000 1.4000000
+              -0.4000000 0.4000000 0.0000000   0.0000000 0.0000000 -1.0000000   255 255 255 255   -0.4000000 0.6000000
+              -0.4000000 0.4000000 0.8000000   0.0000000 0.0000000 1.0000000   255 255 255 255   -0.4000000 0.6000000
+              0.4000000 -0.4000000 0.8000000   0.0000000 0.0000000 1.0000000   255 255 255 255   0.4000000 1.4000000
+              0.4000000 0.4000000 0.8000000   0.0000000 0.0000000 1.0000000   255 255 255 255   0.4000000 0.6000000
+              -0.4000000 0.4000000 0.8000000   -1.0000000 0.0000000 0.0000000   255 255 255 255   0.4000000 0.2000000
+              0.4000000 0.4000000 0.8000000   0.0000000 1.0000000 0.0000000   255 255 255 255   0.4000000 0.2000000
+              0.4000000 -0.4000000 0.8000000   1.0000000 0.0000000 0.0000000   255 255 255 255   -0.4000000 0.2000000
+              -0.4000000 -0.4000000 0.8000000   0.0000000 -1.0000000 0.0000000   255 255 255 255   -0.4000000 0.2000000
+              0.4000000 -0.4000000 0.0000000   0.0000000 0.0000000 -1.0000000   255 255 255 255   0.4000000 1.4000000
+              -0.4000000 -0.4000000 0.8000000   0.0000000 0.0000000 1.0000000   255 255 255 255   -0.4000000 1.4000000
+            </Data>
+          </VertexBuffer>
+          <IndexBuffer>
+            <Data>
+              0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 0 18 1 3 19 4
+              6 20 7 9 21 10 12 22 13 15 23 16
+            </Data>
+          </IndexBuffer>
+        </Item>
+      </Geometries>
+    </Item>
+  </DrawableModelsHigh>
+  <Bounds type="Composite">
+    <BoxMin x="-0.44" y="-0.44" z="-0.04" />
+    <BoxMax x="0.44" y="0.44" z="0.84000003" />
+    <BoxCenter x="0.0" y="0.0" z="0.4" />
+    <SphereCenter x="0.0" y="0.0" z="0.4" />
+    <SphereRadius value="0.76210237" />
+    <Margin value="0" />
+    <Volume value="1" />
+    <Inertia x="1.0" y="1.0" z="1.0" />
+    <MaterialIndex value="0" />
+    <MaterialColourIndex value="0" />
+    <ProceduralID value="0" />
+    <RoomID value="0" />
+    <PedDensity value="0" />
+    <UnkFlags value="0" />
+    <PolyFlags value="0" />
+    <UnkType value="1" />
+    <Children>
+      <Item type="GeometryBVH">
+        <BoxMin x="-0.44" y="-0.44" z="-0.04" />
+        <BoxMax x="0.44" y="0.44" z="0.84000003" />
+        <BoxCenter x="0.0" y="0.0" z="0.4" />
+        <SphereCenter x="0.0" y="0.0" z="0.4" />
+        <SphereRadius value="0.6928203" />
+        <Margin value="0.04" />
+        <Volume value="1" />
+        <Inertia x="1.0" y="1.0" z="1.0" />
+        <MaterialIndex value="0" />
+        <MaterialColourIndex value="0" />
+        <ProceduralID value="0" />
+        <RoomID value="0" />
+        <PedDensity value="0" />
+        <UnkFlags value="0" />
+        <PolyFlags value="0" />
+        <UnkType value="1" />
+        <CompositeTransform>
+          1.0 0.0 0.0 0.0
+          0.0 1.0 0.0 0.0
+          0.0 0.0 1.0 0.0
+          0.0 0.0 0.0 1.0
+        </CompositeTransform>
+        <CompositeFlags1>MAP_WEAPON, MAP_DYNAMIC, MAP_ANIMAL, MAP_COVER, MAP_VEHICLE</CompositeFlags1>
+        <CompositeFlags2>VEHICLE_NOT_BVH, VEHICLE_BVH, PED, RAGDOLL, ANIMAL, ANIMAL_RAGDOLL, OBJECT, PLANT, PROJECTILE, EXPLOSION, FORKLIFT_FORKS, TEST_WEAPON, TEST_CAMERA, TEST_AI, TEST_SCRIPT, TEST_VEHICLE_WHEEL, GLASS</CompositeFlags2>
+        <GeometryCenter x="0.0" y="0.0" z="0.4" />
+        <Materials>
+          <Item>
+            <Type value="69" />
+            <ProceduralID value="0" />
+            <RoomID value="0" />
+            <PedDensity value="0" />
+            <Flags>NONE</Flags>
+            <MaterialColourIndex value="0" />
+            <Unk value="0" />
+          </Item>
+        </Materials>
+        <Vertices>
+          -0.4000000059604645, -0.4000000059604645, -0.4000000059604645
+          -0.4000000059604645, -0.4000000059604645, 0.4000000059604645
+          -0.4000000059604645, 0.4000000059604645, -0.4000000059604645
+          -0.4000000059604645, 0.4000000059604645, 0.4000000059604645
+          0.4000000059604645, -0.4000000059604645, -0.4000000059604645
+          0.4000000059604645, -0.4000000059604645, 0.4000000059604645
+          0.4000000059604645, 0.4000000059604645, -0.4000000059604645
+          0.4000000059604645, 0.4000000059604645, 0.4000000059604645
+        </Vertices>
+        <VertexColours>
+          255, 255, 255, 255
+          255, 255, 255, 255
+          255, 255, 255, 255
+          255, 255, 255, 255
+          255, 255, 255, 255
+          255, 255, 255, 255
+          255, 255, 255, 255
+          255, 255, 255, 255
+        </VertexColours>
+        <Polygons>
+          <Triangle m="0" v1="0" v2="1" v3="3" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="0" v2="3" v3="2" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="2" v2="3" v3="7" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="2" v2="7" v3="6" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="6" v2="7" v3="5" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="6" v2="5" v3="4" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="4" v2="5" v3="1" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="4" v2="1" v3="0" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="2" v2="6" v3="4" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="2" v2="4" v3="0" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="7" v2="3" v3="1" f1="0" f2="0" f3="0" />
+          <Triangle m="0" v1="7" v2="1" v3="5" f1="0" f2="0" f3="0" />
+        </Polygons>
+      </Item>
+    </Children>
+  </Bounds>
+</Drawable>

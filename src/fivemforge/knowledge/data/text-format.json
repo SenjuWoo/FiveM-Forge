@@ -1,0 +1,23 @@
+{"table": "text-format", "source": "FiveM documentation", "note": "works in help text, notifications, subtitles and blip names", "columns": ["code", "effect"], "rows": [
+["~s~", "back to the default colour"],
+["~r~", "red: enemies"],
+["~g~", "green: pickups"],
+["~b~", "blue: friends"],
+["~y~", "yellow: destinations"],
+["~o~", "orange"],
+["~p~", "purple"],
+["~q~", "pink"],
+["~w~", "white"],
+["~c~", "grey"],
+["~m~", "mid grey"],
+["~l~", "black"],
+["~f~", "friendly blue"],
+["~u~", "second script colour"],
+["~v~", "script colour"],
+["~h~", "bold"],
+["~n~", "new line"],
+["~HUD_COLOUR_X~", "a HUD colour by name: `data hud-colours`"],
+["~HC_6~", "a HUD colour by number"],
+["~INPUT_CONTEXT~", "the key bound to a control: any name of `data controls`"],
+["~BLIP_X~", "a blip icon by its sprite name without radar_"]
+]}

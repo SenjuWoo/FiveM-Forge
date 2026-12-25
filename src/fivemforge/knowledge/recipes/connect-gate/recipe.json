@@ -1,0 +1,16 @@
+{
+  "title": "Checks before a player may join",
+  "group": "server",
+  "summary": "One place for every check between Connect and the loading screen: allowlist, password card, your own; never hangs, never lets in by accident",
+  "words": ["whitelist", "allowlist", "connect", "join", "deferral", "deferrals", "password", "queue", "ban", "playerConnecting", "adaptive card"],
+  "use": "Gate.add('ban', function(player) if isBanned(player.licence) then return 'You are banned.' end end)",
+  "setup": [
+    "server.cfg, to let in invited players only: set {{name}}:allowlist 1",
+    "server.cfg, per player: add_ace identifier.license2:<their id> {{name}}.join allow",
+    "secrets.cfg, for a password card: set {{name}}:password \"<password>\""
+  ],
+  "watch": [
+    "license: and license2: of a player can change since June 2026: be ready to add a new line for the same person",
+    "txAdmin has its own allowlist and bans; use one of the two, not both"
+  ]
+}

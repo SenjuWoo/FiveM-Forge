@@ -1,0 +1,41 @@
+[
+{"id": "real-run", "title": "Run server code in the genuine FXServer without a key", "match": [
+  "run my server script in the real fxserver without a key", "test server script without licence key", "is the simulator the same as the real server", "does it behave the same on a real server",
+  "run it in the genuine runtime", "boot --real", "try a lua snippet on the real server", "test my c# server script without a game", "run c# resource without game", "run my node js server script for real",
+  "simulator and server give different results", "compare simulator with fxserver", "monitor mode", "what does this lua print on a real server", "run typescript server code offline", "works in the test but not on the server"],
+ "steps": [
+  {"run": "fivemforge real <resource>", "why": "Lua, JavaScript and C# in the FXServer of the server package; nothing of it stays"},
+  {"run": "fivemforge real <resource> --lua \"exports[GetCurrentResourceName()]:<export>()\"", "why": "asks the running resource something"},
+  {"run": "fivemforge real <resource> --compare", "why": "what the simulator prints differently"},
+  {"run": "fivemforge boot <resource> --players 2", "why": "for everything with players, entities or other resources"}],
+ "guides": ["proof#real", "proof#where-the-simulator-differs", "proof#what-the-genuine-runtime-does"],
+ "watch": ["the code runs with your rights on this PC", "one resource alone, called monitor there, without players"],
+ "done": ["`real` ends without errors, and what it lists under not_checked is covered by `boot` or `test`"]},
+
+{"id": "probe-assets", "title": "Prove in the game that the assets of a resource load", "match": [
+  "do my models really work in the real game", "test all my assets ingame", "test my assets without a server", "localgame", "localgame test my clothing", "my game crashes on one of my props which one",
+  "which asset crashes the client", "find the file that crashes my game", "load every model of my map pack once", "check in game if all my models load", "asset probe", "read the probe result", "result.json from the probe",
+  "test addon cars one after another", "do my streamed files load right in the game", "try every clothing piece in game", "ingame check for my asset pack", "go thru all my props ingame",
+  "load all my addon cars ingame one by one and tell me what is broken",
+  "go through all my addon cars in the game",
+  "check every one of my addon cars in the game"],
+ "steps": [
+  {"run": "fivemforge check <resource>", "why": "most faults show without the game"},
+  {"run": "fivemforge probe make <resource> --out <name>_probe", "why": "a copy that loads and measures every asset by itself"},
+  {"do": "ask the person: without a server (Legacy) copy it to FiveM.app/usermaps/resources, start FiveM, F8, localGame <name>_probe; or ensure it on a test server with up to 10 slots and join"},
+  {"run": "fivemforge probe read", "why": "the newest client log of this PC; with a server give it <server>/resources/<name>_probe/result.json"}],
+ "guides": ["proof#probe", "live-testing"],
+ "watch": ["somebody is already on your test server: `fivemforge probe run <resource> --pictures shots` does it in their game", "until a person ran it, the assets count as not tested in the game"],
+ "done": ["`probe read` reports no failed step and the person answered every question with yes"]},
+
+{"id": "golden-samples", "title": "Prove every asset type the forge makes in one session in the game", "match": [
+  "golden samples", "prove that everything the forge makes loads in the game", "does the output of the forge really work ingame", "test resource with one asset of each type", "sample of every asset type",
+  "make a test pack with car map clothing weapon and sound", "verify the asset tools in the real game", "ten minute test of all asset types", "do the forge assets work on enhanced"],
+ "steps": [
+  {"run": "fivemforge probe golden --out forge_golden", "why": "map, car, interior, clothing, tattoo, weapon, sound and animation in one resource; --edition enhanced for the other game"},
+  {"do": "ask the person to follow forge_golden/CHECKLIST.md: about ten minutes, most of it watching"},
+  {"run": "fivemforge probe read", "why": "what failed and why; with a server give it the result.json of the resource"}],
+ "guides": ["proof#probe", "proof#what-one-run-does-not-prove"],
+ "watch": ["one run proves one edition"],
+ "done": ["the checklist is ticked and `probe read` shows no failed step"]}
+]

@@ -1,0 +1,14 @@
+{
+  "title": "Another language, no handover data",
+  "page": "loadscreen",
+  "languages": ["de-DE", "en-US"],
+  "steps": [
+    {"see": "text=Gut zu wissen"},
+    {"gone": ".name p"},
+    {"send": {"eventName": "startDataFileEntries", "count": 40}},
+    {"load": 0.3, "over": 300},
+    {"text": {".board output": "8,4 mi"}},
+    {"wait": 600},
+    {"shot": "german"}
+  ]
+}

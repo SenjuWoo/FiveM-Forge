@@ -1,0 +1,15 @@
+{
+  "title": "Everything wrong at once",
+  "live": true,
+  "radar": true,
+  "steps": [
+    {"command": "broken"},
+    {"see": "#app"},
+    {"click": "#bad"},
+    {"click": "#quiet"},
+    {"click": "#lost"},
+    {"click": "#other"},
+    {"wait": 300},
+    {"shot": "open"}
+  ]
+}

@@ -1,0 +1,144 @@
+[
+  {
+    "id": "ui-new",
+    "title": "Make an interface: menu, panel, tablet, shop page, scoreboard, phone app",
+    "match": ["make a ui for my script", "custom menu with html", "nui menu", "react ui for my script", "scoreboard ui", "custom phone app", "admin panel ui", "tablet for police", "build an html menu for fivem", "ui with vite and typescript",
+              "shop interface with cart", "job menu with a nice interface", "inventory style page", "make me a gui", "player list window", "vue ui fivem", "svelte nui", "f1 menu", "custom interface", "html css js page in game", "mdt tablet ui", "bank ui"],
+    "steps": [
+      {"run": "fivemforge new ui <name> --set kind=panel --in <resources folder>", "why": "kind is panel, tablet, shop or dialog; --set stack=react for React with TypeScript, built already. It passes check, test and ui as it is"},
+      {"do": "change texts in locales/, colours at the top of web/base.css, then the page and its callbacks for your purpose"},
+      {"run": "fivemforge ui <resource>", "why": "plays tests/ui/*.json at four screen sizes and names the pictures to look at"},
+      {"run": "fivemforge check <resource> --edition both"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["ui", "ui-design", "security"],
+    "ask": ["What should the player do with it, and how does it open: key, command, place or another script?"],
+    "watch": ["the page sends wishes; the server checks price, place, amount and rights", "every open page needs Escape and SetNuiFocus(false, false)", "names from players go in with textContent, never innerHTML"],
+    "done": ["ui, check and test exit 0 and you have looked at every picture in look_at", "not proven: the controller and other resources on the same screen"]
+  },
+  {
+    "id": "ui-dialog",
+    "title": "Ask the player something: confirmation, input form, list to choose from",
+    "match": ["input dialog", "yes no popup", "confirm window before selling", "ask the player for a number", "form with text fields in game", "context menu for my script", "simple menu without a framework", "popup with buttons", "amount input box",
+              "are you sure dialog", "keyboard input for a reason", "replace qb-input", "replace ox_lib input dialog", "list menu with options"],
+    "steps": [
+      {"run": "fivemforge api lib.inputDialog", "why": "with ox_lib on the server, its dialogs, alerts and context menus need no page of your own"},
+      {"run": "fivemforge new ui <name> --set kind=dialog --in <resources folder>", "why": "for a look of your own: three exports, confirm, input and choose, for every script"},
+      {"run": "fivemforge ui <resource> --command <command that opens it>", "why": "a picture, also of the menus and dialogs of ox_lib"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["ui", "ui-scenarios#menus-of-ox-lib"],
+    "watch": ["the answer comes from the player's PC: check type and limits on the server again", "a dialog that is closed answers nil; handle it"],
+    "done": ["ui and test exit 0, pictures looked at"]
+  },
+  {
+    "id": "ui-hud",
+    "title": "Make or change a HUD: health, needs, speedometer, compass, voice",
+    "match": ["make a hud with health and hunger", "speedometer for cars", "carhud", "hud for my server", "show hunger and thirst", "fuel gauge on screen", "compass with street names", "status bars above the minimap", "voice range indicator", "custom health bar",
+              "hud like nopixel", "show speed in mph", "stress icon", "seatbelt and fuel hud", "hud thats not laggy", "move the hud", "player can customize hud", "rpm and gear display", "hud wrong position on ultrawide", "armor bar", "speedometer shows the wrong speed"],
+    "steps": [
+      {"run": "fivemforge new hud <name> --in <resources folder>", "why": "works with ESX, QBCore, Qbox, ox_core or alone; every player moves and hides its parts"},
+      {"run": "fivemforge ui <resource>", "why": "on foot, low on everything, driving, at four screen sizes with the minimap drawn in"},
+      {"run": "fivemforge test <resource>", "why": "among others, that nothing is sent while nothing changes"},
+      {"do": "stop the HUD that runs now, or both draw at the same place"}
+    ],
+    "guides": ["hud", "hud#minimap", "ui-design"],
+    "watch": ["one loop with Wait(100) that sends only what changed; never SendNUIMessage every frame", "fuel scripts differ: Config.Fuel", "keep everything in the centred 16:9 area"],
+    "done": ["ui, check and test exit 0, pictures looked at", "not proven without the game: the exact border of the minimap on ultrawide, hiding the game's own bars"]
+  },
+  {
+    "id": "ui-hide-hud",
+    "title": "Hide or show parts the game draws: minimap, health bar, street name, weapon wheel text",
+    "match": ["hide the minimap", "remove the radar when on foot", "hide default health bar", "disable gta hud", "remove street name bottom right", "hide area name", "minimap only in car", "remove default armor bar", "turn off the original hud", "hide vehicle name when entering",
+              "hide ammo counter", "hide money display of gta", "no crosshair", "disable reticle"],
+    "steps": [
+      {"run": "fivemforge guide hud#hiding-what-the-game-draws"},
+      {"run": "fivemforge native \"hide hud component\"", "why": "the call and the list of parts by number"},
+      {"run": "fivemforge native DisplayRadar"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["hud#hiding-what-the-game-draws"],
+    "watch": ["give everything back in onResourceStop", "HideHudComponentThisFrame needs a loop at every frame; SetHudComponentPosition is called once"],
+    "done": ["check exits 0; what the screen shows needs the game"]
+  },
+  {
+    "id": "ui-loading",
+    "title": "Make or change a loading screen",
+    "match": ["loading screen with music", "custom loading screen", "loadscreen for my server", "loading screen with video background", "loading screen shows player name", "progress bar while joining", "change the loading screen picture", "loading screen with rules and tips",
+              "loadscreen html", "animated loading screen", "loading page with discord link", "loading screen volume slider", "multi language loading screen", "connecting screen"],
+    "steps": [
+      {"run": "fivemforge new loading-screen <name> --in <resources folder>", "why": "progress, welcome by name, tips, music with volume; closes itself when the player has spawned"},
+      {"do": "name, city, contact, background and music in web/config.js, texts and tips in locales/"},
+      {"run": "fivemforge ui <resource>", "why": "plays a whole join and takes pictures"},
+      {"run": "fivemforge check <resource> --edition both"},
+      {"do": "remove the loadscreen resource the server has now from server.cfg"}
+    ],
+    "guides": ["loading-screen", "ui-design"],
+    "watch": ["players download it before they see it: megabytes, not a 200 MB video", "with loadscreen_manual_shutdown some client script must call ShutdownLoadingScreenNui"],
+    "done": ["ui, check and test exit 0, pictures looked at"]
+  },
+  {
+    "id": "ui-loading-stuck",
+    "title": "The loading screen never ends, stays black, or ends too early",
+    "match": ["stuck on loading screen", "loading screen never goes away", "loading screen doesnt close", "infinite loading screen", "black screen after loading", "loading screen stays after spawning", "falling through the map while loading", "loadscreen not showing", "loading screen white page",
+              "ShutdownLoadingScreenNui", "game loaded but still loading screen", "loading screen stuck awaiting scripts"],
+    "steps": [
+      {"do": "read F8 and the client log for the first script error after the join; most endless screens are a spawn script that failed"},
+      {"run": "fivemforge explain \"<that error>\""},
+      {"run": "fivemforge check <loading screen resource> --edition both", "why": "missing files, and manual shutdown that nothing ends"},
+      {"run": "fivemforge boot <server or resources folder> --players 1", "why": "runs the spawn scripts and shows what fails"},
+      {"run": "fivemforge ui <loading screen resource>"}
+    ],
+    "guides": ["loading-screen#when-it-goes-wrong", "debugging"],
+    "watch": ["`Awaiting scripts` means the screen is fine and a client script or a download is not finished"],
+    "done": ["boot without errors, check without LOADSCREEN-END; a join in the game proves it"]
+  },
+  {
+    "id": "ui-fix",
+    "title": "An interface does not open, does nothing, or keeps the mouse",
+    "match": ["my nui does not open", "nui does not open", "my ui doesnt open", "nui focus", "nui focus problem", "nui page is stuck and mouse cursor stays", "menu wont close", "ui not showing", "cursor stuck on screen", "cant move after closing the menu", "html page is blank", "buttons in my ui do nothing", "nui callback not working", "fetch failed in nui",
+              "white screen after opening menu", "escape does not close the ui", "ui works in browser but not in game", "react build blank page fivem", "404 on index.js nui", "SendNUIMessage not received", "setnuifocus not working", "ui broken on enhanced", "page is black instead of transparent",
+              "images not loading in nui", "menu opens but is empty", "my hud flickers"],
+    "steps": [
+      {"run": "fivemforge check <resource> --edition both", "why": "files that are not listed, wrong base path, focus that is never given back, callbacks without an answer"},
+      {"run": "fivemforge ui <resource> --command <command that opens it>", "why": "script and page together: console errors, failed requests, a picture, whether Escape works"},
+      {"run": "fivemforge explain \"<red line from F8>\""},
+      {"do": "write the failing case as a scenario in tests/ui/, then fix it"},
+      {"run": "fivemforge ui <resource>"}
+    ],
+    "guides": ["ui", "ui-scenarios"],
+    "watch": ["cb() without a value never answers the page", "a message sent before the page listens is lost", "a stuck player gets free with `restart <resource>`"],
+    "done": ["the scenario that failed passes at every size"]
+  },
+  {
+    "id": "ui-restyle",
+    "title": "Make an existing interface look better",
+    "match": ["my menu is ugly make it look modern", "redesign my hud", "restyle this ui", "better looking interface", "change the colors of the menu", "make the ui match my server theme", "ui looks bad on 1440p", "text too small in menu", "make it look professional",
+              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look"],
+    "steps": [
+      {"run": "fivemforge ui <resource>", "why": "pictures of how it is now, and what is measurably wrong. --new writes a first scenario when there is none"},
+      {"run": "fivemforge guide ui-design"},
+      {"do": "decide on one idea, write colours, fonts and spacings as CSS variables, then change the page, not its messages and callbacks"},
+      {"run": "fivemforge ui <resource>", "why": "compare the pictures; three rounds are normal"},
+      {"run": "fivemforge ui <resource> --edition enhanced"}
+    ],
+    "guides": ["ui-design", "ui"],
+    "watch": ["a page that only exists built (web/build, web/dist) is changed in its sources and built again; without them, rewrite it", "keep the names of messages and callbacks: the Lua side depends on them"],
+    "done": ["no findings, pictures looked at at 1280x720 and 3440x1440"]
+  },
+  {
+    "id": "ui-look",
+    "title": "See or test a page without the game",
+    "match": ["screenshot of my html page", "test my ui without the game", "preview the nui in a browser", "take a picture of my menu", "automated ui test", "check the ui on different resolutions", "see how the hud looks", "nui dev without starting fivem", "visual test for the interface",
+              "does my ui work on 1280x720", "check contrast of my ui", "how much does my ui cost",
+              "picture of my ox_lib menu", "see the ox_lib context menu and dialogs of my script without the game"],
+    "steps": [
+      {"run": "fivemforge ui <resource> --new", "why": "writes a first scenario from what the client script registers"},
+      {"run": "fivemforge ui <resource>"},
+      {"run": "fivemforge ui <resource> --command <command that opens it>", "why": "without a file, with the real scripts behind the page; a script without a page is shown on the page of ox_lib, with its menus and dialogs"}
+    ],
+    "guides": ["ui-scenarios", "ui-scenarios#menus-of-ox-lib"],
+    "watch": ["look at the pictures; the command finds what can be measured, not what is ugly"],
+    "done": ["exit 0 and pictures looked at"]
+  }
+]

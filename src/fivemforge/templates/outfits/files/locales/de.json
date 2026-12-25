@@ -1,0 +1,17 @@
+{
+  "key_name": "Spinde benutzen",
+  "open_locker": "Spind öffnen",
+  "locker": "Spind",
+  "own_clothes": "Eigene Kleidung",
+  "missing_pack": "Einige Teile fehlen: ihr Kleidungspaket läuft auf diesem Server nicht",
+  "too_far": "Du bist zu weit weg",
+  "wrong_job": "Dieser Spind gehört zu einem anderen Job",
+  "wrong_ped": "Uniformen passen nur den beiden Online-Charakteren",
+  "refused": "Das geht gerade nicht",
+  "saved": "Outfit gespeichert",
+  "save_help": "Speichert, was du trägst, als Outfit eines Jobs",
+  "save_job": "Name des Jobs",
+  "save_id": "Kurzname; als anderes Geschlecht noch einmal speichern ergänzt diese Fassung",
+  "save_grade": "Niedrigster Rang, der es tragen darf",
+  "save_label": "Text im Menü"
+}

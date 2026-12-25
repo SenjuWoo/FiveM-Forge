@@ -1,0 +1,65 @@
+[
+  {
+    "match": "a vehicle with this plate already exists in the player_vehicles table|\\bduplicate_plate\\b",
+    "means": "CreatePlayerVehicle of qbx_vehicles was given a plate that another car has; no row was written",
+    "fix": "leave props.plate out and it makes a free one, or make another plate and call it again. The function returns nil and this error: a script that ignores both sells a car that does not exist",
+    "where": "the script that calls qbx_vehicles",
+    "guide": "ownership#give-a-character-a-car-from-a-script"
+  },
+  {
+    "match": "a createPlayerVehicle event hook cancelled this operation",
+    "means": "a script on this server refuses new cars through the hook createPlayerVehicle of qbx_vehicles",
+    "fix": "search the resources for registerHook and 'createPlayerVehicle'; pay the customer back when the call returns nil",
+    "where": "qbx_vehicles",
+    "guide": "ownership#give-a-character-a-car-from-a-script"
+  },
+  {
+    "match": "Execution of event hook \"[^\"]*\" took [\\d.]+ms",
+    "means": "a hook on ox_inventory or a Qbox resource is slow or waits for something. While a buyItem hook waits, the same money can buy a second time",
+    "fix": "the name in quotes starts with the resource. Take the query, callback or Wait out of the hook and keep what it needs in a table; `fivemforge check` finds the line (HOOK-WAIT)",
+    "where": "the resource that registered the hook",
+    "guide": "shops#hooks"
+  },
+  {
+    "match": "Event hook \"[^\"]*\" has rejected the action",
+    "means": "a hook answered false, so the inventory did not buy, move or craft: that is its job",
+    "fix": "when an honest player is refused, read the hook in the resource the name starts with",
+    "where": "the resource that registered the hook",
+    "guide": "shops#hooks"
+  },
+  {
+    "match": "AddHook: Invalid hook type",
+    "means": "qb-inventory has no hook with this name; those of ox_inventory are called differently",
+    "fix": "ItemMoved, ItemDropped, ItemUsed, ItemBought, ItemAdded, ItemRemoved, InventoryOpened or ShopOpened",
+    "where": "the script that calls AddHook",
+    "guide": "shops#hooks"
+  },
+  {
+    "match": "Inventory tried to open an invalid identifier",
+    "means": "OpenInventory of qb-inventory got a stash name that is no text, often a number or a table from a client",
+    "fix": "exports['qb-inventory']:OpenInventory(src, 'locker_12', {...}) with a name the server made; never the one a client sends",
+    "where": "the script that calls OpenInventory",
+    "guide": "shops#what-the-inventories-leave-open"
+  },
+  {
+    "match": "AddItem: (Not enough weight available|No free slot available|Invalid item)",
+    "means": "qb-inventory could not add the item and returned false. When the money was taken before, the player has paid for nothing",
+    "fix": "look at the result of AddItem and pay back when it is false; ask CanAddItem before taking the money. `Invalid item`: the name is missing in qb-core/shared/items.lua",
+    "where": "the script that gives the item",
+    "guide": "shops#the-order-of-a-sale"
+  },
+  {
+    "match": "Unsupported field type \\S+ in \\S+ during",
+    "means": "this handling field cannot be changed while the game runs: lists such as AdvancedData. The native may still return true",
+    "fix": "change it in handling.meta; at run time numbers, flags and vectors work. Read the value back to be sure",
+    "where": "client",
+    "guide": "handling#in-scripts"
+  },
+  {
+    "match": "no entity for vehicle \\S+ in \\w+",
+    "means": "a handling native got a vehicle that does not exist on this client: deleted, out of sight, or a network id instead of a handle",
+    "fix": "test DoesEntityExist(vehicle) before; a network id goes through NetworkGetEntityFromNetworkId first",
+    "where": "client",
+    "guide": "handling#in-scripts"
+  }
+]

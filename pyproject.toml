@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fivem-forge"
+dynamic = ["version"]
+description = "Make, check, test and ship anything for FiveM: resources, frameworks, maps, vehicles, clothing, servers"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD-PARTY.md", "licenses/*"]
+authors = [{name = "SenjuWoo"}]
+dependencies = []
+
+[project.scripts]
+fivemforge = "fivemforge.cli:main"
+
+[tool.ruff]
+line-length = 150
+
+[tool.setuptools.dynamic]
+version = {attr = "fivemforge.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fivemforge = ["knowledge/**/*", "templates/**/*", "templates/**/.*", "sim/**/*", "blender/**/*", "ui/**/*", "live/**/*", "live/**/.*"]

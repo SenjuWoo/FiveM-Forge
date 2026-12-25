@@ -1,0 +1,16 @@
+{"table": "portal-flags", "source": "vanilla ytyp files", "note": "64 for a real door, 0 for an open doorway, 4 or 260 for a mirror", "columns": ["bit", "value", "name"], "rows": [
+[0, 1, "One Way"],
+[1, 2, "Link Interiors Together"],
+[2, 4, "Mirror"],
+[3, 8, "Disable Timecycle Modifier"],
+[4, 16, "Mirror Using Expensive Shaders"],
+[5, 32, "Low LOD Only"],
+[6, 64, "Hide When Door Closed"],
+[7, 128, "Mirror Can See Directional"],
+[8, 256, "Mirror Using Portal Traversal"],
+[9, 512, "Mirror Floor"],
+[10, 1024, "Mirror Can See Exterior View"],
+[11, 2048, "Water Surface"],
+[12, 4096, "Water Surface Extend To Horizon"],
+[13, 8192, "Use Light Bleed"]
+]}

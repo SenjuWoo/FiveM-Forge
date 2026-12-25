@@ -1,0 +1,276 @@
+"""The PC side of `fivemforge live`: installs the forge-live resource in a server folder and talks to it over HTTP on 127.0.0.1.
+
+The resource runs any code for whoever holds its token, so it goes only into servers that nobody outside can reach, and
+`live remove` takes every trace out again. Token: resources/[dev]/forge-live/token.txt, new with every installation.
+"""
+from __future__ import annotations
+
+import base64
+import http.client
+import json
+import os
+import re
+import secrets
+import shutil
+import time
+from pathlib import Path
+
+from ..util import PKG, ForgeError, read_text, write_bytes, write_text
+from . import cfg, load_state, logs, process, quote, state_dir
+
+NAME = "forge-live"
+SOURCE = PKG / "live" / NAME
+MARK = "# forge-live: development only. `fivemforge live remove` takes these lines out."
+BLOCK = re.compile(r"\n*^# forge-live: development only\..*\n(?:.*\bforge-live\b.*(?:\n|\Z))+", re.M)
+SLOTS = 10
+
+
+def folder(server: Path) -> Path:
+    return server / "resources" / "[dev]" / NAME
+
+
+def installed(server: Path) -> bool:
+    return (folder(server) / "token.txt").is_file()
+
+
+def _refuse_public(server: Path, parsed: cfg.Cfg) -> None:
+    again = f"fivemforge live install {quote(server)}"
+    if cfg.is_public(parsed):
+        raise ForgeError(
+            "this server listens on more than this PC",
+            'live drives development servers only: endpoint_add_tcp "127.0.0.1:30120", the same for udp',
+            next=again,
+        )
+    if cfg.slots(parsed) > SLOTS:
+        raise ForgeError(f"sv_maxClients is {cfg.slots(parsed)}", f"live works up to {SLOTS} slots; it is for development servers only", next=again)
+    line = parsed.get("sv_master1")
+    if not line or line.convar[1].strip():
+        raise ForgeError(
+            "this server puts itself into the public list", 'add sv_master1 "" to server.cfg; live is for development servers only', next=again
+        )
+
+
+def install(server: Path) -> dict:
+    _refuse_public(server, cfg.parse(server))
+    dest = folder(server)
+    if dest.exists():
+        if not (dest / ".forge-dev-only").is_file():
+            raise ForgeError(f"{dest} was not made by the forge", "rename that resource first")
+        shutil.rmtree(dest)
+    shutil.copytree(SOURCE, dest)
+    write_text(dest / "token.txt", secrets.token_hex(32) + "\n")
+    write_text(dest / ".gitignore", "*\n")
+    p = server / "server.cfg"
+    text = BLOCK.sub("\n", read_text(p)).rstrip("\n")
+    write_text(p, f"{text}\n\n{MARK}\nadd_ace resource.{NAME} command allow\nensure {NAME}\n")
+    out = {"installed": str(dest), "changed": ["server.cfg"], "remove": f"fivemforge live remove {quote(server)}"}
+    if process.state(server).get("phase") == "ready":
+        for line in ("refresh", f"add_ace resource.{NAME} command allow", f"ensure {NAME}"):
+            process.run(server, line, 1.5)
+        return {**out, "running": True, "next": f"fivemforge live status {quote(server)}"}
+    return {**out, "running": False, "next": f"fivemforge server start {quote(server)}"}
+
+
+def remove(server: Path) -> dict:
+    dest, p = folder(server), server / "server.cfg"
+    gone = dest.is_dir() and (dest / ".forge-dev-only").is_file()
+    if gone and process.state(server).get("phase") == "ready":
+        process.run(server, f"stop {NAME}", 1)
+    if gone:
+        shutil.rmtree(dest)
+        if not any(dest.parent.iterdir()):
+            dest.parent.rmdir()
+    old = read_text(p)
+    new = BLOCK.sub("\n", old)
+    if new != old:
+        write_text(p, new.rstrip("\n") + "\n")
+    return {"removed": gone or new != old, **({"note": "it was not installed"} if not gone and new == old else {})}
+
+
+# ---- talking to it ------------------------------------------------------------------------------------------------------------
+
+
+def call(server: Path, op: str, args: dict | None = None, timeout: float = 45) -> dict:
+    """Run one operation in the server. Its errors become ForgeErrors."""
+    if not installed(server):
+        raise ForgeError(
+            "forge-live is not installed in this server",
+            "it lets the forge drive a development server and its players",
+            next=f"fivemforge live install {quote(server)}",
+        )
+    parsed = cfg.parse(server)
+    _refuse_public(server, parsed)
+    port = cfg.endpoints(parsed)["tcp"][0][1]
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    try:
+        c.request(
+            "POST",
+            f"/{NAME}/{op}",
+            json.dumps({k: v for k, v in (args or {}).items() if v is not None}).encode(),
+            {"Content-Type": "application/json", "X-Forge-Token": read_text(folder(server) / "token.txt").strip()},
+        )
+        r = c.getresponse()
+        status, body = r.status, r.read()
+    except ConnectionRefusedError:
+        raise ForgeError(f"no server answers on 127.0.0.1:{port}", "start it first", next=f"fivemforge server start {quote(server)}") from None
+    except (OSError, http.client.HTTPException) as e:
+        raise ForgeError(
+            f"the server on port {port} did not answer: {e}", "look at its log; a script may block it", next=f"fivemforge server logs {quote(server)}"
+        ) from e
+    finally:
+        c.close()
+    try:
+        d = json.loads(body)
+    except ValueError:
+        d = {}
+    if status == 404 and "error" not in d:
+        raise ForgeError(
+            f"the server on port {port} runs without {NAME}",
+            "restart it, or run `ensure forge-live` in its console",
+            next=f"fivemforge server restart {quote(server)}",
+        )
+    if status == 401:
+        raise ForgeError(
+            f"{NAME} runs with another token",
+            "it was installed again while it was running",
+            next=f"fivemforge server run ensure {NAME} --server {quote(server)}",
+        )
+    if status != 200:
+        raise ForgeError(
+            f"{NAME} refused: {d.get('error', f'HTTP {status}')}", "it works only on a development server that is not listed, up to 10 slots"
+        )
+    if not d.get("ok"):
+        text = str(d.get("error"))
+        first = text == "no player is connected"
+        raise ForgeError(
+            text,
+            "join the server first: F8 console of the game, connect 127.0.0.1:" + str(port) if first else "",
+            next=f"fivemforge live players {quote(server)}",
+        )
+    return d["result"]
+
+
+# ---- errors ------------------------------------------------------------------------------------------------------------------------
+
+
+def client_log() -> Path | None:
+    """The newest log of a FiveM client on this PC, if it was written in the last quarter of an hour."""
+    base = os.environ.get("LOCALAPPDATA")
+    found = sorted(Path(base).glob("FiveM/FiveM.app/logs/CitizenFX_log_*.log"), key=lambda p: p.stat().st_mtime) if base else []
+    return found[-1] if found and time.time() - found[-1].stat().st_mtime < 900 else None
+
+
+def _client_tail(mark: tuple[Path, int] | None) -> list[str]:
+    if not mark:
+        return []
+    with open(mark[0], "rb") as f:
+        f.seek(mark[1])
+        return f.read(4_000_000).decode("utf-8", "replace").splitlines()
+
+
+def client_mark() -> tuple[Path, int] | None:
+    p = client_log()
+    return (p, p.stat().st_size) if p else None
+
+
+def problems(server_lines: list[str], client_lines: list[str]) -> dict:
+    out: dict = {"ok": True}
+    for side, lines in (("server", server_lines), ("client", client_lines)):
+        found = logs.problems(lines, 12)
+        if found["items"]:
+            out["ok"] = out["ok"] and not found["errors"]
+            out[side] = found
+    return out
+
+
+def restart(server: Path, resource: str, seconds: float = 3) -> dict:
+    """Restart a resource the way a developer does, and report what both sides said about it."""
+    mark = client_mark()
+    r = call(server, "command", {"line": f"refresh\nensure {resource}", "seconds": seconds, "resource": resource}, timeout=seconds + 30)
+    if r.get("state") == "missing":
+        raise ForgeError(
+            f"the server knows no resource {resource}",
+            "the folder needs a fxmanifest.lua below resources/",
+            next=f"fivemforge survey {quote(server)}",
+        )
+    seen = problems(r["lines"], _client_tail(mark))
+    if r.get("state") != "started":
+        seen["ok"] = False
+    return {
+        **seen,
+        "resource": resource,
+        "state": r.get("state"),
+        "client_log": str(mark[0]) if mark else "no client log on this PC from the last 15 minutes",
+    }
+
+
+def errors(server: Path) -> dict:
+    """What went wrong since the last time this was asked."""
+    saved = load_state(server, "live")
+    up = call(server, "status")["uptime"]
+    fresh = up < saved.get("uptime", 0)  # the server was started again; its line count began anew
+    r = call(server, "log", {"cursor": 0 if fresh else saved.get("cursor", 0)})
+    log = client_log()
+    at = saved.get("client", {}).get(str(log), 0) if log else 0
+    seen = problems(r["lines"], _client_tail((log, at)) if log else [])
+    write_text(
+        state_dir(server) / "live.json", json.dumps({"cursor": r["cursor"], "uptime": up, "client": {str(log): log.stat().st_size} if log else {}})
+    )
+    return {**seen, "client_log": str(log) if log else "no client log on this PC from the last 15 minutes"}
+
+
+# ---- pictures and recordings -------------------------------------------------------------------------------------------------------------
+
+
+def shot(server: Path, player: int | None, out: Path | None, width: int) -> dict:
+    png = bool(out and out.suffix.lower() == ".png")
+    r = call(server, "shot", {"player": player, "width": width, "png": png, "quality": 0.85}, timeout=110)
+    head, _, data = r["image"].partition(",")
+    raw = base64.b64decode(data)
+    if raw[:3] != b"\xff\xd8\xff" and raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ForgeError(f"the client sent no picture ({head[:40]})", "")
+    path = Path(out).resolve() if out else state_dir(server) / "shots" / f"{time.strftime('%Y%m%d-%H%M%S')}.jpg"
+    write_bytes(path, raw)
+    return {
+        "file": str(path),
+        "width": r["width"],
+        "height": r["height"],
+        "bytes": len(raw),
+        "player": r["player"],
+        "pos": r["pos"],
+        "shows": "the game itself; the pages of resources, HUDs and menus are not in it",
+        "next": f"look at {quote(path)}",
+    }
+
+
+def record(server: Path, seconds: float, out: Path | None, edition: str) -> Path:
+    """Record the server's profiler and return the JSON file it wrote."""
+    ticks = max(20, int(seconds * 20))  # the main loop of the server runs 20 times a second
+    rel = f"forge-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    made = server / ("profiler" if edition == "enhanced" else "") / rel
+    start, save = (
+        (f"profiler record {int(seconds)}", f"profiler save {rel}")
+        if edition == "enhanced"
+        else (f"profiler record {ticks}", f"profiler saveJSON {rel}")
+    )
+    call(server, "command", {"line": start, "seconds": seconds + 1}, timeout=seconds + 30)
+    said = call(server, "command", {"line": save, "seconds": 2}, timeout=30)["lines"]
+    until = time.time() + 15
+    while time.time() < until:
+        if made.is_file():
+            try:
+                json.loads(made.read_bytes())
+                break
+            except ValueError:
+                pass  # still being written
+        time.sleep(0.3)
+    else:
+        raise ForgeError(
+            "the server wrote no recording",
+            " | ".join(logs.strip(x) for x in said[-4:]) or "its console said nothing about it",
+            next=f"fivemforge server logs {quote(server)}",
+        )
+    dest = Path(out).resolve() if out else state_dir(server) / "profiles" / rel
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(made, dest)
+    return dest

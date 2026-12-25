@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS {{ident}}_notes (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    owner VARCHAR(60) NOT NULL,
+    text VARCHAR(255) NOT NULL,
+    KEY idx_owner (owner)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

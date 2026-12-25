@@ -1,0 +1,19 @@
+{
+  "title": "Two sounds start, move and stop",
+  "callbacks": {"failed": {"reply": {}}},
+  "steps": [
+    {"send": {"action": "mix", "data": {"now": 1003, "list": [
+      {"id": "speaker:pier", "url": "music/tape.ogg", "since": 1000, "gain": 0.8, "pan": -0.4},
+      {"id": "vehicle:7", "url": "music/tape.ogg", "since": 900, "gain": 0.35, "pan": 0}]}}},
+    {"wait": 700},
+    {"js": "document.querySelectorAll('audio').length === 2"},
+    {"js": "[...document.querySelectorAll('audio')].every((a) => !a.paused && !a.error && a.loop)"},
+    {"js": "document.querySelector('audio').currentTime >= 3 && document.querySelector('audio').currentTime < 8", "note": "it had played for 3 seconds on the server"},
+    {"send": {"action": "mix", "data": {"now": 1004, "list": [{"id": "speaker:pier", "url": "music/tape.ogg", "since": 1000, "gain": 0.2, "pan": 0.4}]}}},
+    {"wait": 200},
+    {"js": "document.querySelectorAll('audio').length === 1"},
+    {"not_called": "failed"},
+    {"send": {"action": "mix", "data": {"now": 1006, "list": []}}},
+    {"js": "document.querySelectorAll('audio').length === 0"}
+  ]
+}

@@ -1,0 +1,11 @@
+#!/bin/sh
+# For Git Bash, WSL, Linux and macOS. Git Bash cannot pass quoted arguments through a .cmd in a folder with spaces.
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+src="$root/src"
+command -v cygpath >/dev/null 2>&1 && src=$(cygpath -w "$src")
+for py in "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python"; do
+  [ -x "$py" ] && break
+  py=
+done
+[ -n "$py" ] || { command -v python3 >/dev/null 2>&1 && ! command -v cygpath >/dev/null 2>&1 && py=python3; }
+PYTHONPATH="$src" exec "${py:-python}" -m fivemforge "$@"

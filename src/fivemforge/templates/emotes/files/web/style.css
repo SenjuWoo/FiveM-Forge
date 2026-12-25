@@ -1,0 +1,112 @@
+/* Sizes are in vh so the menu looks the same from 1080p to 4K. The page must stay transparent: it covers the game. */
+:root {
+  --surface: #14181f;
+  --raised: #1f2630;
+  --line: #2a313c;
+  --text: #eef1f5;
+  --muted: #a5afbd;
+  --accent: #4c8dff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  height: 100vh;
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  padding-right: max(3vh, calc(50vw - 85.9vh)); /* ultrawide: at the edge of the 16:9 middle, like the game's own HUD */
+  background: transparent;
+  color: var(--text);
+  font: 1.6vh/1.4 "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+
+/* On the right, so the player sees the character while choosing. */
+#menu {
+  width: 40vh;
+  height: 66vh;
+  display: flex;
+  flex-direction: column;
+  padding: 2vh 0 1vh;
+  border: 1px solid var(--line);
+  border-radius: 1vh;
+  background: var(--surface);
+}
+
+h1 {
+  padding: 0 2vh;
+  font-size: 2.2vh;
+  font-weight: 600;
+}
+
+#search {
+  margin: 1.2vh 2vh;
+  padding: 0.9vh 1.2vh;
+  border: 1px solid var(--line);
+  border-radius: 0.6vh;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+}
+
+#search:focus {
+  outline: 0.2vh solid var(--accent);
+  outline-offset: -1px;
+}
+
+#search::placeholder {
+  color: var(--muted);
+}
+
+#list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 1vh;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+h2 {
+  padding: 1.2vh 1vh 0.5vh;
+  color: var(--muted);
+  font-size: 1.4vh;
+  font-weight: 600;
+}
+
+[role="option"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5vh;
+  padding: 0.7vh 1vh;
+  border-radius: 0.5vh;
+}
+
+[role="option"][aria-selected="true"] {
+  background: var(--raised);
+  box-shadow: inset 0.3vh 0 var(--accent);
+}
+
+[role="option"].active span::after {
+  content: " \2713";
+  color: var(--accent);
+}
+
+kbd {
+  flex: none;
+  color: var(--muted);
+  font: 1.35vh Consolas, monospace;
+}
+
+#nothing {
+  padding: 2vh 1vh;
+  color: var(--muted);
+}

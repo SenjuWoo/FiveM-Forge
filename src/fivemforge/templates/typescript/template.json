@@ -1,0 +1,7 @@
+{
+  "title": "TypeScript script",
+  "group": "script",
+  "summary": "A resource in TypeScript: typed network events, checked input, tests on Node, built with esbuild; the built files are included",
+  "guide": "typescript",
+  "next": ["fivemforge check {path} --edition both", "cd {path} && npm ci && npm run check   (types, build and tests; needs Node 22.18 or newer)"]
+}

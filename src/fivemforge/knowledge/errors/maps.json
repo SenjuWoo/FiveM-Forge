@@ -1,0 +1,108 @@
+[
+ {
+  "match": "Fixed fwMapData contentFlags \\(missing 'interior' flag\\)",
+  "means": "a ymap places an interior, but its contentFlags lack the value 8; the client repaired it for this session",
+  "fix": "add 8 to contentFlags of the named ymap (73 for an interior ymap) and save it again; `fivemforge map check <resource>` finds it before the game does",
+  "where": "asset",
+  "guide": "mlo#what-every-interior-needs"
+ },
+ {
+  "match": "Fixed CMapData DistantLODLightsSOA",
+  "means": "the ymap says it has more street lights than it has light positions; the client repaired it",
+  "fix": "open the ymap in CodeWalker, recalculate the LOD lights and save it",
+  "where": "asset",
+  "guide": "maps"
+ },
+ {
+  "match": "can't register \\S+: no streaming module",
+  "means": "a file in stream/ is of a kind the game cannot stream, such as .meta, .xml, .png or .json",
+  "fix": "move it out of stream/. Data files go into the resource and into `files` and `data_file` of the manifest; an .xml of CodeWalker has to be converted first: `fivemforge asset`",
+  "where": "client",
+  "guide": "maps"
+ },
+ {
+  "match": "can't register \\S+: (?:it doesn't have an extension|it's an RPF)",
+  "means": "stream/ holds a packed archive or a file without extension",
+  "fix": "`fivemforge asset rpf extract <file.rpf> --out <folder>`, put the models in it into stream/; delete a file without extension",
+  "where": "client",
+  "guide": "maps"
+ },
+ {
+  "match": "failed to reg \\S+\\?",
+  "means": "the streamer refused the file, often because its name is taken",
+  "fix": "`fivemforge map merge <server>` lists files that two resources stream; rename yours with a prefix",
+  "where": "client",
+  "guide": "maps#several-maps-on-one-server"
+ },
+ {
+  "match": "Fixing manifest-required #typ dependency|Performing deferred RELOAD_MAP_STORE|Mounted gtxd parenting data|Preloading collisions",
+  "means": "normal: the client loads the files of a map resource",
+  "fix": "nothing to do. The cause of a problem stands in another line",
+  "where": "client",
+  "guide": "maps"
+ },
+ {
+  "match": "Keeping existing #typ \\S+ as it is in use",
+  "means": "a ytyp was replaced while something of it is placed near a player: the old definitions stay",
+  "fix": "reconnect. Restarting the resource does not load a changed ytyp or interior",
+  "where": "client",
+  "guide": "reload",
+  "reload": "interior"
+ },
+ {
+  "match": "Physics validation failed for asset|invalid octant data",
+  "means": "the collision file has broken polygon neighbours; the client repairs it in memory, others may crash on it. The line only shows with `developer 1`",
+  "fix": "export the .ybn again (Sollumz or CodeWalker recalculate it); `fivemforge map check <file>` for flags, materials and names",
+  "where": "asset",
+  "guide": "collision"
+ },
+ {
+  "match": "Asset \\S+ uses \\d+(?:\\.\\d+)? ?MiB of (?:physical|virtual) memory",
+  "means": "one file takes more than 16 MiB when loaded; from 48 MiB on it causes missing models for everybody near it. Physical is textures, virtual is geometry and collision",
+  "fix": "physical: smaller textures with DXT1 or DXT5, a shared ytd instead of the same texture in many files. Virtual: split the model by room or reduce it. `fivemforge map info <resource>` lists the sizes",
+  "where": "server",
+  "guide": "mlo#size"
+ },
+ {
+  "match": "Warning: LoadObjectsNow took \\d+",
+  "means": "the game stopped to load a model: it is heavy, or something needed it before it was requested",
+  "fix": "shrink the named asset; in scripts call RequestModel and wait for HasModelLoaded, never LoadAllObjectsNow",
+  "where": "client",
+  "guide": "props#budget"
+ },
+ {
+  "match": "Streamer crashed on requesting \\S+",
+  "means": "the named file is broken or too large, and the client stops there",
+  "fix": "convert or export that file again; if it belongs to an escrowed resource, only its author can. Without it the resource starts: move it out of stream/ to confirm",
+  "where": "asset",
+  "guide": "maps#it-does-not-show-up"
+ },
+ {
+  "match": "Failed to load pack file metadata for",
+  "means": "FiveM for GTAV Enhanced: `_manifest.ymf` or the pack is not in the format of this edition",
+  "fix": "build with `--edition both`, or convert the files with Alchemist and put them into stream_enhanced/",
+  "where": "client",
+  "guide": "mlo#enhanced"
+ },
+ {
+  "match": "Failed to register raw asset|Invalid streaming file \\S+",
+  "means": "FiveM for GTAV Enhanced got a file it cannot read, usually one made for Legacy",
+  "fix": "`map build` and `map prop` write the converted copies to stream_enhanced/ on their own; others are converted with `fivemforge asset` or Alchemist",
+  "where": "client",
+  "guide": "mlo#enhanced"
+ },
+ {
+  "match": "Asset file \\S+ has invalid symbols in its name",
+  "means": "FiveM for GTAV Enhanced refuses the file name",
+  "fix": "rename it to a-z, 0-9 and _, in the file name, in the ytyp and in every ymap that places it",
+  "where": "asset",
+  "guide": "maps"
+ },
+ {
+  "match": "Texture should have at least 1 MIP|\\[INVALID_POINTER\\] Invalid pointer",
+  "means": "Alchemist could not convert the file: a texture without mip levels, or a source file that is damaged",
+  "fix": "texture: write it again with mip levels. Pointer: export the source file again, then convert",
+  "where": "build",
+  "guide": "props"
+ }
+]

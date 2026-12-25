@@ -1,0 +1,85 @@
+# How the forge is built
+
+For people and agents who change the forge. Using it: `AGENTS.md`.
+
+## The idea
+
+An agent that works on FiveM fails in three ways: it remembers an API that changed, it cannot see whether its work runs, and it fills its context with documentation. So the forge
+
+1. answers from pinned data, with a short answer first (`plan`, `guide`, `native`, `api`, `data`, `search`, `explain`);
+2. runs the work without a game: FiveM's own Lua VM and scheduler with simulated players, a MySQL dialect and the real ESX, QBCore, Qbox and ox sources (`test`, `boot`), static rules (`check`, `audit`), a real asset converter with read-back (`asset`), a keyless run of the real server (`server scan`);
+3. starts every job from something that already passes those checks (`new`, `vehicle`, `map`, `clothing`, `weapon`, `audio`).
+
+Everything is a command that prints one JSON document. The MCP server is five tools over the same commands.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `src/fivemforge/registry.py`, `cli.py`, `util.py` | command and component registry, argument parsing, exit codes, shared helpers |
+| `src/fivemforge/commands/*.py` | thin command functions; loaded automatically |
+| `src/fivemforge/lint/*.py` | rules for `check`; loaded automatically |
+| `src/fivemforge/luaparse.py`, `resources.py` | CfxLua parser with scopes; manifest reader, globs, load order |
+| `src/fivemforge/survey.py`, `unknown.py`, `sqltables.py`, `constants.py`, `projectmap.py` | an existing server: its config and clashes; the core, tables, settings and buckets of a framework nobody documented; SQL by grammar; what an expression can be; the map file |
+| `src/fivemforge/sim/`, `simrun.py`, `simbuild.py`, `native/` | the offline engine: Lua side, plan builder, C++ host |
+| `src/fivemforge/flow.py`, `reach.py`, `taint.py`, `surface.py` | who can call what, also through a project's own register functions; where client values go and what is proven about them (interface in the header of `taint.py`); `check` and `surface` share it |
+| `src/fivemforge/jshtml.py`, `ownreads.py`, `stakes.py` | helpers of the rules: page values that become HTML, files a script reads itself, who gains from a state a client writes |
+| `src/fivemforge/realrun.py`, `server/hidden.py` | server scripts in the genuine FXServer in monitor mode, no key, on a desktop of its own |
+| `src/fivemforge/probe.py`, `golden.py`, `live/` | resources that measure assets in a running game; control of a development server |
+| `src/fivemforge/server/` | builds, start and scan of a server, update, backup, migrations, txAdmin recipes, database |
+| `src/fivemforge/rage.py`, `dotnet/rage/` | asset converter (CodeWalker.Core, built on this PC) and texture encoder |
+| `src/fivemforge/vanilla.py`, `place.py`, `clothing/body.py` | the installed game, only read: index of its archives; what stands at a place, single files into the cache; the freemode body |
+| `src/fivemforge/blend.py`, `blender/` | headless Blender with Sollumz in its own profile |
+| `src/fivemforge/packing.py`, `handover.py` | `package`: what ships and what is refused; the overview for several resources and what belongs into files of others |
+| `src/fivemforge/scaffold.py`, `templates/` | `new`: one folder per template; `_parts/` holds what several templates and recipes share |
+| `src/fivemforge/guides.py`, `knowledge/` | guides, planning intents, error table, native and data tables |
+| `.forge/` (ignored by git) | built tools, downloads, framework sources, test servers, caches |
+| `research/` (ignored by git) | the sourced dossiers the knowledge was made from |
+
+## Adding things
+
+Files are found, never listed: a new module, guide, intent file, error file, template or rule file works without touching another file. Two builders therefore never edit the same file.
+
+| To add | Write | Contract |
+|---|---|---|
+| a command | `commands/<area>.py` with `@command(...)` | header of `registry.py`; one that shortens its answer offers `--full` or `--limit` (tested) |
+| an optional tool | `component(id, unlocks, probe, size, needs)(install)` | pinned version and SHA-256, installed below `.forge/`, probe fast and offline, a row in `upstreams.json` |
+| a rule | `lint/<area>.py` | header of `lint/__init__.py`; silent on the framework sources; bad and good cases in `tests/fixtures/lint/` or beside its own test; every finding names a fix |
+| a template | `templates/<kind>/template.json` + `files/` | header of `scaffold.py`; every combination passes `check` and its own specs |
+| a recipe | `knowledge/recipes/<id>/recipe.json` + `files/` | header of `commands/recipes.py`; it comes with a spec that passes in an empty resource and inside a server with a character screen (`p:login()` before the player is moved) |
+| a finding about server.cfg | `RULES` in `server/cfg.py`, found by its `check` | `check <server>` shows it; `server/startup.py` has the order things start in, `server/libraries.py` the copies of libraries |
+| a framework | adapters in `templates/_parts/framework/`, helpers in `sim/shims/frameworks*.lua`, `CORES` in `frameworks.py`, calls in `knowledge/frameworks/*.json` | `new <template> --set framework=<name>`, `p:login()`, `api` and `port` take them from there |
+| a guide | `knowledge/guides/<topic>.md` | front matter in `guides.py`; under 9 KB or split into sections that stand alone |
+| a route for `plan` | `knowledge/intents/<area>.json` | phrases people type, then commands in order; `"lookup": true` marks a route that only answers a question |
+| an error | `knowledge/errors/<area>.json` | regex on the text the platform prints, meaning, fix; `reload` names a row of `knowledge/data/reload.json` when the fix changes files |
+| a data table | `knowledge/data/<table>.json` + the entry `data` needs | source, version and licence in the file |
+| a size limit | `knowledge/data/budgets.json`, read through `budgets.judge` | [median of the game, note above, warn above] per kind and measure |
+| what a change needs | `knowledge/data/reload.json`, read through `reload.note` | a command that writes game files answers with `after_a_change`; guide `reload` shows the same table |
+| a Blender job | `blender/<job>.py` run by `blend.run` | input from `args`, output through `done`; verify files, the exporter says FINISHED on failure |
+| a test | `tests/test_<area>.py` | helpers in `tests/support.py`; `@needs(...)` for optional components |
+
+## Rules for commands
+
+- One JSON document on stdout; nothing else. Exit 0 ok, 1 findings, 2 named failure, 3 forge bug.
+- Failure is `ForgeError(message, fix, next=command)`: what is wrong with *this* input, how to fix it, the exact next command.
+- A default answer stays below 8 KB: counts, the first rows and how to see the rest (`util.clip`). `--full` or `--limit` gives more.
+- The result says what was proven and what was not (`"checked"`, `"not_checked"`), and usually has a `next`.
+- No prompt, no window, no network unless the command is about the network. Paths in and out are the caller's.
+- Outputs are written only where the caller said; an existing file that the forge did not make is not overwritten without `--force`.
+- Help is short: one line per command and argument, two or three examples.
+
+## Rules for knowledge
+
+- Only what was verified: read in source at a commit, run, or stated in current official documentation. Anything else is marked "reported".
+- Written for an agent in the middle of a job: what to do, the exact call, the trap. No history, no marketing, no repetition of what a command can answer.
+- Every claim about an API names the version it was checked against. Legacy and Enhanced differences are stated where they matter.
+- Code in guides runs: it is either in a template with specs or tested by a snippet test.
+- Facts from licensed or unlicensed third parties are restated, not copied; bundled data keeps its source and licence in the file and in `THIRD-PARTY.md`.
+
+## Two editions
+
+FiveM for GTA V Legacy and FiveM for GTA V Enhanced are separate platforms: different server binary, Lua 5.4 against 5.5, Node 22 against 26, Mono against .NET 10, `stream/` against `stream_enhanced/`, other natives and stricter defaults. Commands that depend on it take `--edition legacy|enhanced|both` (default legacy). Code the forge writes uses the common subset.
+
+## Tests
+
+`python tests/run_tests.py` runs every module in parallel; `-k` and module names narrow it. Tests that need an optional component skip themselves when it is absent, so CI without Blender or .NET stays green and a full checkout tests everything. A bug fix starts with the failing test.

@@ -1,0 +1,78 @@
+[
+  {
+    "id": "world-population",
+    "title": "Less traffic, fewer peds, no police or wanted level",
+    "match": ["remove npc traffic", "remove npc cars", "disable ambient peds and cars", "no cops", "disable wanted level", "turn off police dispatch", "empty streets", "lower traffic density", "less traffic"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "another resource may already set the density; two of them fight"},
+      {"run": "fivemforge new script <name>"},
+      {"do": "one client loop with the density natives, dispatch switched off once per spawn"},
+      {"run": "fivemforge check <path>"},
+      {"run": "fivemforge boot <path>"}
+    ],
+    "guides": ["world#less-or-no-traffic-and-peds", "world#no-police-no-wanted-level"],
+    "ask": ["none at all, or less? For the whole server or one instance?"],
+    "watch": ["none for the whole server is a server.cfg line (onesync_population false), not a script", "a bucket without population is also locked against client-created entities"],
+    "done": ["one loop only, 0 errors in boot; how the streets look needs a game client"]
+  },
+  {
+    "id": "world-sky",
+    "title": "Synced clock and weather, blackout, snow",
+    "match": ["sync time and weather", "weather sync script", "freeze time", "always night", "blackout", "power outage", "snow on the server", "day night cycle length"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "frameworks bring a weather resource; replace it or use its exports, never run two"},
+      {"run": "fivemforge new script <name>"},
+      {"do": "server holds the value in GlobalState, clients apply it on change and on join"},
+      {"run": "fivemforge check <path>"},
+      {"run": "fivemforge boot <path>"}
+    ],
+    "guides": ["world#clock-and-weather-for-everyone"],
+    "watch": ["hours above 23 crash the game", "the admin command needs an ace"],
+    "done": ["a player who joins later gets the same sky"]
+  },
+  {
+    "id": "world-blips",
+    "title": "Map blips, markers, floating text",
+    "match": ["add a blip to the map", "blips for shops and gas stations", "marker where players press E", "map icon", "marker on the ground", "3d text", "floating text above", "gps route to a point"],
+    "steps": [
+      {"run": "fivemforge data blips", "why": "sprite and colour numbers"},
+      {"do": "create blips once at start; draw markers and text only near the player"},
+      {"run": "fivemforge check <path>"},
+      {"run": "fivemforge boot <path>"}
+    ],
+    "guides": ["world#blips", "world#markers-and-text-in-the-world"],
+    "watch": ["a drawing loop without a distance check costs every player frames"],
+    "done": ["0 errors in boot; the look on the map needs a game client"]
+  },
+  {
+    "id": "npc",
+    "title": "NPCs: shop keepers, guards, bodyguards, drivers",
+    "match": ["spawn an npc", "add a ped that sells", "spawn a dealer npc that sells drugs", "shopkeeper ped", "hostile guards", "bodyguard follows me", "ai enemies for a heist", "npc drives a car", "ped walks a route", "ped runs away"],
+    "steps": [
+      {"run": "fivemforge guide npcs#decide-this-first", "why": "the wrong side is the most common mistake here"},
+      {"run": "fivemforge new script <name>"},
+      {"run": "fivemforge data peds", "why": "real model names"},
+      {"run": "fivemforge check <path>"},
+      {"run": "fivemforge boot <path> --players 2"}
+    ],
+    "guides": ["npcs"],
+    "ask": ["does it only stand there, or does it fight, drive or die for everyone?"],
+    "watch": ["only the client that owns a ped can command it, and ownership moves", "rewards depend on what the server sees, never on a client saying they are dead"],
+    "done": ["created and removed without a leak in boot; walking and shooting need a game client"]
+  },
+  {
+    "id": "camera",
+    "title": "Cameras: previews, creators, intros, security cameras",
+    "match": ["scripted camera", "camera preview for a car", "character creator camera", "security camera", "cctv", "cinematic intro", "camera stuck", "camera fly over", "play a cutscene", "camera shots with skip", "skippable camera sequence", "cutscene with my ped"],
+    "steps": [
+      {"run": "fivemforge guide cameras"},
+      {"run": "fivemforge recipe scene --into <path>", "why": "for a list of shots or a cutscene: skip, loading and the way back are in it"},
+      {"do": "write the way back first and call it from every exit, also onResourceStop"},
+      {"run": "fivemforge check <path>"},
+      {"run": "fivemforge boot <path>"}
+    ],
+    "guides": ["cameras"],
+    "watch": ["the world loads around the player, not the camera", "every fade out needs a fade in on every path"],
+    "done": ["open, close and stop the resource while open: 0 errors; framing needs a game client"]
+  }
+]

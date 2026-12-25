@@ -1,0 +1,13 @@
+{
+  "title": "Staff commands",
+  "group": "server",
+  "summary": "/goto, /bring, /return, /freeze, /dv and /announce, each behind its own ACE line and written to the console log",
+  "words": ["admin", "staff", "teleport", "tp", "goto", "bring", "freeze", "delete vehicle", "dv", "announce", "command"],
+  "use": "/bring 12",
+  "setup": [
+    "server.cfg: add_ace group.admin command.goto allow   (the same for command.bring, command.return, command.freeze, command.dv, command.announce)",
+    "not needed when server.cfg already has: add_ace group.admin command allow"
+  ],
+  "watch": ["txAdmin's own menu already teleports, freezes and deletes vehicles: use this for commands it does not have, or without txAdmin",
+            "a command that another resource has already stays with it: QBCore and Qbox have /dv; the console says so at the start"]
+}

@@ -1,0 +1,67 @@
+[
+  {
+    "id": "server-backup",
+    "title": "Back up a server, restore it, make a copy of it",
+    "match": ["roll back", "roll back the server", "back up my server", "backup my server and database", "daily backup of my server", "automatic backups", "restore a backup", "restore my server from yesterday", "roll back the server to last night",
+              "i deleted a resource and need it back", "somebody wiped my database", "make a copy of my server to test on", "clone my server", "test server with the same data", "move my server to another machine", "move to a new vps",
+              "save the kvp data", "back up the database", "how do i get back if it breaks", "a way back when something breaks", "undo everything when it goes wrong", "restore the database of yesterday", "somebody deleted everything, get it back"],
+    "steps": [
+      {"run": "fivemforge server backup <server> --dry-run", "why": "what goes in, what cannot be saved while the server runs"},
+      {"run": "fivemforge server backup <server> --out <folder on another disk> --keep 14", "why": "files, database and txAdmin's data in one zip; the dump is loaded once before it counts"},
+      {"run": "fivemforge server restore <new folder> --from <zip>", "why": "the proof, and a copy to test on, with a database of its own"},
+      {"run": "fivemforge server restore <server> --from <zip> --dry-run", "why": "for the real one: what changes and what goes away; then without --dry-run, and --undo takes it back"},
+      {"do": "a person sets up the daily run: the schtasks line in the guide on Windows, `fivemforge server linux` on Linux"}
+    ],
+    "guides": ["production#back-up", "production#restore"],
+    "watch": ["what players did after the backup is lost in a restore", "the zip holds the licence key and the logins: never into Git, never shared", "never copy the files of a running database", "after an attack find the hole before you restore: fivemforge audit <server>, fivemforge surface <server>"],
+    "done": ["a restore into a new folder worked and has the rows of the server", "a copy lies on another machine"]
+  },
+  {
+    "id": "server-production",
+    "title": "Set up a machine that runs a server for players",
+    "match": ["run my server on linux", "host fivem on a vps", "rent a root server for fivem", "systemd service for fivem", "start the server automatically after a reboot", "which ports does fivem need", "which ports do i open", "firewall for my fivem server",
+              "folder layout for a production server", "from my pc to a real host", "run fivem in production", "fivem behind a proxy", "ddos protection for my server", "move my server from windows to a debian vps", "move the server from my pc to linux", "rent a linux box and put my server there"],
+    "steps": [
+      {"run": "fivemforge guide production", "why": "folders, key, firewall, ports, in order"},
+      {"run": "fivemforge check <server>", "why": "names that differ in capital letters work on Windows and not on Linux"},
+      {"run": "fivemforge server linux --out <folder>", "why": "systemd files for the server under txAdmin and a daily backup, with what a person does as root"},
+      {"run": "fivemforge server backup <server> --out <folder>", "why": "carries files and database to the new machine; `server restore` unpacks them there"}
+    ],
+    "guides": ["production", "server#before-it-goes-public", "txadmin"],
+    "ask": ["Windows or Linux"],
+    "watch": ["licence key, firewall and router are done by a person", "40120 and 3306 stay closed to the outside", "the Linux files were not run by the forge"],
+    "done": ["the server comes back after a reboot, somebody outside has joined, and one backup was restored as a test"]
+  },
+  {
+    "id": "txadmin-recipe",
+    "title": "Make, check or try a txAdmin recipe",
+    "match": ["txadmin recipe", "make a txadmin recipe for my server", "recipe yaml", "deployer recipe", "one click install for my server pack", "let others install my server with txadmin", "my txadmin recipe fails", "deployment failed in txadmin",
+              "recipe.yaml download_github", "remote url template", "publish my server as a template", "qbox recipe with my scripts"],
+    "steps": [
+      {"run": "fivemforge txrecipe make <server folder, or none, ox, esx, qbcore, qbox> --out recipe.yaml", "why": "downloads at fixed versions, cfg files with txAdmin's variables, no secrets"},
+      {"run": "fivemforge txrecipe check recipe.yaml", "why": "for one that exists: every fault with its line"},
+      {"run": "fivemforge txrecipe run recipe.yaml --out <new folder>", "why": "all steps without the network and without txAdmin, the SQL on a real database"},
+      {"run": "fivemforge server scan <new folder>"}
+    ],
+    "guides": ["txadmin#write-a-recipe"],
+    "ask": ["the public repository with resources of your own, when there are any"],
+    "watch": ["`fivemforge recipe` is something else: small parts of a script", "the run inside txAdmin needs a licence key and a person"],
+    "done": ["txrecipe run ends without an error, and the folder passes server scan"]
+  },
+  {
+    "id": "migrations",
+    "title": "Change the tables of a script that is in use",
+    "match": ["database migration", "migrations for my script", "add a column to my table", "alter table on update", "change my sql table after release", "update my database table with a new column", "change the table without losing data",
+              "rename a column", "version my database schema", "my update needs a new table", "run the sql files in order once", "customers have to import sql by hand after every update", "migration stopped halfway after a crash", "was changed since; put the change into a new file"],
+    "steps": [
+      {"run": "fivemforge recipe migrations --into <resource>", "why": "the runner: numbered .sql files, each once, safe after a crash; skip it when the script has one"},
+      {"run": "fivemforge migrate new <resource> <what it does> --sql \"ALTER TABLE ...\"", "why": "the next number, and its name in the list"},
+      {"run": "fivemforge migrate check <resource>", "why": "all files on an empty database, every table change also a second time"},
+      {"run": "fivemforge test <resource>"},
+      {"run": "fivemforge migrate status <resource> --server <server>", "why": "what a server ran, what waits, what was edited since"}
+    ],
+    "guides": ["migrations"],
+    "watch": ["never edit a file that was released: add the next one", "dropping a column is a release of its own, after nobody uses it", "back up a server with players first: fivemforge server backup"],
+    "done": ["migrate check is clean, the test passes, and a second start changes nothing"]
+  }
+]

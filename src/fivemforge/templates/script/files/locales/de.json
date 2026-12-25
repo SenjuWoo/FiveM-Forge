@@ -1,0 +1,31 @@
+{
+//@if ui=ox
+  "help": "[%s] Depot benutzen",
+//@else
+  "help": "Drücke %s, um das Depot zu benutzen",
+//@end
+//@if example=full&ui=none
+  "help_stop": "Drücke %s, um aufzuhören",
+//@end
+  "key_name": "Depot benutzen",
+//@if ui=nui
+  "page_use": "Vorräte nehmen",
+  "page_close": "Schließen",
+  "page_intro": "Vorräte für dich, ab und zu.",
+//@end
+//@if example=full&ui=ox
+  "searching": "Du suchst",
+//@end
+//@if example=full
+//@if ui=ox
+  "reset_help": "Wartezeiten eines Spielers zurücksetzen",
+  "reset_player": "Spieler-ID",
+//@end
+  "reset_done": "Wartezeiten zurückgesetzt.",
+//@end
+//@if framework!=standalone
+  "no_room": "So viel kannst du nicht tragen.",
+//@end
+  "cooldown": "Hier gibt es erst in %d Minuten wieder etwas.",
+  "claimed": "Du hast die Vorräte genommen."
+}

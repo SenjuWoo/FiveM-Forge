@@ -1,0 +1,9 @@
+{"table": "lod-levels", "source": "vanilla ymap files", "columns": ["id", "name", "use"], "rows": [
+[0, "LODTYPES_DEPTH_HD", "full detail with a LOD parent"],
+[1, "LODTYPES_DEPTH_LOD", "first LOD"],
+[2, "LODTYPES_DEPTH_SLOD1", "building blocks from afar"],
+[3, "LODTYPES_DEPTH_SLOD2", ""],
+[4, "LODTYPES_DEPTH_SLOD3", ""],
+[5, "LODTYPES_DEPTH_ORPHANHD", "full detail without a parent: every normal prop and everything inside an MLO"],
+[6, "LODTYPES_DEPTH_SLOD4", ""]
+]}

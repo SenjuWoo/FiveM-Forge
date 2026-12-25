@@ -1,0 +1,31 @@
+{
+//@if ui=ox
+  "help": "[%s] Use the depot",
+//@else
+  "help": "Press %s to use the depot",
+//@end
+//@if example=full&ui=none
+  "help_stop": "Press %s to stop",
+//@end
+  "key_name": "Use a depot",
+//@if ui=nui
+  "page_use": "Take supplies",
+  "page_close": "Close",
+  "page_intro": "Supplies for you, once in a while.",
+//@end
+//@if example=full&ui=ox
+  "searching": "Searching",
+//@end
+//@if example=full
+//@if ui=ox
+  "reset_help": "Reset the cooldowns of a player",
+  "reset_player": "Player id",
+//@end
+  "reset_done": "Cooldowns reset.",
+//@end
+//@if framework!=standalone
+  "no_room": "You cannot carry that much.",
+//@end
+  "cooldown": "Nothing here for another %d minutes.",
+  "claimed": "You took the supplies."
+}

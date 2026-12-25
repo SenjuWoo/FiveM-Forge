@@ -1,0 +1,16 @@
+{
+  "title": "Radio",
+  "title_on": "Radio, channel %d",
+  "channel": "Channel %d",
+  "other": "Another channel",
+  "number": "Channel %d to %d",
+  "volume": "Volume",
+  "switch_off": "Switch off",
+  "switched_off": "Radio off.",
+  "tuned": "You are on channel %d.",
+  "refused": "Nobody answers on this channel.",
+  "no_radio": "You have no radio.",
+  "lost": "You lost channel %d.",
+  "key_talk": "Radio: hold to talk",
+  "key_range": "Voice: whisper, normal, shout"
+}

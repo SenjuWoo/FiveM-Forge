@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>{{title}}</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main id="panel" role="dialog" aria-labelledby="title" hidden>
+      <h1 id="title"></h1>
+      <p id="message" role="status"></p>
+<!--@if example=full-->
+      <div id="progress" hidden><div id="bar"></div></div>
+<!--@end-->
+      <footer>
+        <button id="close" type="button"></button>
+        <button id="use" type="button" class="primary"></button>
+      </footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "protect-server",
+    "title": "Protect a whole server against cheaters: settings, lockdown, spawns",
+    "match": [
+      "stop cheaters on my server",
+      "stop modders spawning props",
+      "cheaters spawn cars and props everywhere",
+      "someone put cages around players",
+      "hackers spawn jets on my server",
+      "server settings against cheaters",
+      "turn on entity lockdown",
+      "entity lockdown breaks my scripts",
+      "which scripts break with entity lockdown",
+      "my cars disappear after i set entity lockdown",
+      "what does sv_entityLockdown do",
+      "sv_filterRequestControl",
+      "sv_protectServerEntities",
+      "cheaters delete vehicles of players",
+      "modder pulls people out of their cars",
+      "server gegen cheater schützen",
+      "protect the server from mod menus",
+      "make my server cheater proof",
+      "which script creates these props",
+      "see what clients create", "what is dangerous on my server", "make the whole server safe from cheaters"
+    ],
+    "steps": [
+      { "run": "fivemforge survey <server>", "why": "`protection` names the missing lines and the resources each one would break" },
+      { "do": "add the lines under `add` to server.cfg now", "why": "nothing found stands in their way" },
+      { "run": "fivemforge recipe entity-watch --into <resource>", "why": "lists what clients create, also from encrypted scripts; it refuses nothing" },
+      { "run": "fivemforge recipe spawner --into <resource>", "why": "the spawns move to the server, with limits" },
+      { "do": "set entity lockdown to relaxed, first in one routing bucket, then for all", "why": "`fivemforge guide protection` has the command for the test" },
+      { "run": "fivemforge surface <resource>", "why": "no setting stops an event that pays what the client asks for" }
+    ],
+    "guides": ["protection", "security"],
+    "watch": [
+      "a setting nobody announced breaks scripts in the evening: try it with one player first",
+      "Qbox sets lockdown itself: qbx:bucketlockdownmode"
+    ],
+    "done": ["survey shows no protection lines any more", "entitywatch stays empty for an evening"]
+  },
+  {
+    "id": "anticheat-exempt",
+    "title": "Keep an anticheat from punishing players for what your own scripts do",
+    "match": [
+      "anticheat bans my players when my script teleports them",
+      "anticheat false positive",
+      "false ban from the anticheat",
+      "my script gets players kicked by the anticheat",
+      "fiveguard bans for noclip of admins",
+      "electronac detects my heal",
+      "whitelist my script in the anticheat",
+      "tell the anticheat about a teleport",
+      "anticheat blocks my events",
+      "make my resource work with an anticheat",
+      "exempt a player from the anticheat for a moment"
+    ],
+    "steps": [
+      { "run": "fivemforge recipe exempt --into <resource>", "why": "announces a teleport, a heal or a weapon before it happens, on the server only" },
+      { "do": "write one handler of <resource>:exempt that makes the call your anticheat documents", "why": "every product has its own; the forge knows none of them" },
+      { "run": "fivemforge surface <resource>", "why": "the events and callbacks the anticheat has to let through" },
+      { "run": "fivemforge test <resource>" }
+    ],
+    "guides": ["protection#with-a-commercial-anticheat"],
+    "watch": ["no client may open an exemption: never register the event for the net"],
+    "done": ["the teleport is announced before it happens, and the window closes"]
+  },
+  {
+    "id": "detect-cheaters",
+    "title": "Notice teleports, speed, god mode and forbidden weapons on the server",
+    "match": [
+      "log speedhackers but do not ban them",
+      "speedhackers and teleporters",
+      "only log cheaters first",
+      "detect god mode",
+      "detect speed hacks",
+      "detect teleporting players",
+      "detect noclip",
+      "log players with too much health",
+      "blacklist weapons",
+      "kick players with a minigun",
+      "write my own anticheat",
+      "simple anticheat script",
+      "check players for cheats on the server",
+      "find out who is cheating"
+    ],
+    "steps": [
+      { "run": "fivemforge recipe sanity-checks --into <resource>", "why": "compares every two seconds what the server sees; writes a log, removes nobody" },
+      { "run": "fivemforge recipe exempt --into <resource>", "why": "your own teleports and heals announce themselves" },
+      { "do": "read the log for some days, repair the scripts that show up, then set KICK_AFTER if you want", "why": "the first names are nearly always honest players" },
+      { "run": "fivemforge test <resource>" }
+    ],
+    "guides": ["protection", "security"],
+    "watch": ["aimbots and wallhacks cannot be seen on the server", "a kick by mistake costs a player: leave bans to people"],
+    "done": ["an evening without a wrong line in the log"]
+  }
+]

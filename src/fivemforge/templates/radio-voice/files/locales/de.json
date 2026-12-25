@@ -1,0 +1,16 @@
+{
+  "title": "Funkgerät",
+  "title_on": "Funkgerät, Kanal %d",
+  "channel": "Kanal %d",
+  "other": "Anderer Kanal",
+  "number": "Kanal %d bis %d",
+  "volume": "Lautstärke",
+  "switch_off": "Ausschalten",
+  "switched_off": "Funkgerät aus.",
+  "tuned": "Du bist auf Kanal %d.",
+  "refused": "Auf diesem Kanal antwortet niemand.",
+  "no_radio": "Du hast kein Funkgerät.",
+  "lost": "Du hast Kanal %d verloren.",
+  "key_talk": "Funk: zum Sprechen halten",
+  "key_range": "Stimme: flüstern, normal, rufen"
+}

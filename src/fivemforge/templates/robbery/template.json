@@ -1,0 +1,14 @@
+{
+  "title": "Robbery",
+  "group": "script",
+  "summary": "Store robberies: enough police on duty, cooldowns that survive a restart, a server-side timer, an alert for the police (ox_lib)",
+  "guide": "quality",
+  "vars": {
+    "framework": {"help": "own: a core made with `new framework`; auto finds the running one at start", "default": "auto", "choices": ["auto", "ox", "esx", "qbcore", "qbox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {"server_files": "'server/main.lua',", "ui": "ox", "uses_job": "yes", "uses_money": "yes"},
+  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"},
+  "only": {"dot_fivemforge.json": "framework=auto"}
+}

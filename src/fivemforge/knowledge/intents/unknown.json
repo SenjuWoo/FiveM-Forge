@@ -1,0 +1,67 @@
+[
+  {
+    "id": "custom-framework",
+    "title": "Learn a framework nobody documented, then change it",
+    "match": [
+      "work on my friend's custom framework",
+      "own framework of a friend",
+      "understand this server",
+      "understand this codebase",
+      "somebody wrote his own core and there are no docs",
+      "unknown framework",
+      "framework without documentation",
+      "get the player object, the core is neither esx nor qbcore",
+      "private framework nobody documented",
+      "map of the project for the next agent",
+      "how do i get the player object in this framework",
+      "core is not esx and not qbcore, get the player",
+      "homemade core"
+    ],
+    "steps": [
+      {"do": "read AGENTS.md, README and docs/ of the server folder: the owner's rules come first; work on a copy"},
+      {"run": "fivemforge survey <server>", "why": "the core and the ways to it, whether a player object is a copy, settings, tables, routing buckets"},
+      {"run": "fivemforge survey <server> --map <server>/MAP.md", "why": "all of it in one file, with the questions that only reading answers"},
+      {"do": "read the import file and the functions for money, items and jobs from start to end, then one small resource completely"},
+      {"run": "fivemforge survey <server> --resource <name>", "why": "one resource: what it uses, who uses it, its tables"},
+      {"run": "fivemforge boot <server> --setup enter.lua", "why": "runs it with players who have a character; without the setup file the answer says what never ran"},
+      {"do": "answer the questions under Notes in MAP.md with file and line, and name the file in AGENTS.md"}
+    ],
+    "guides": ["custom-framework", "existing-server"],
+    "watch": [
+      "a name like GetPlayer or qb-core says nothing about what this core returns: read the function",
+      "a player object outside of the core is a copy; get it again after a wait or a payment",
+      "rows in a settings table can win over config.lua"
+    ],
+    "done": ["MAP.md says how to get the core, the player and his money, with file and line", "boot shows players with a character"]
+  },
+  {
+    "id": "hostile-values",
+    "title": "Stop NaN, fractions, negative and huge numbers, repeated entries and foreign tables from clients",
+    "match": [
+      "nan money exploit",
+      "player has nan money",
+      "balance is nan",
+      "negative amount gives money",
+      "validate input from clients",
+      "check numbers a client sends",
+      "someone bought half an item",
+      "buy 0.5 items",
+      "cart with the same item twice gets past the stock",
+      "infinite number freezes the server",
+      "sanitize event arguments"
+    ],
+    "steps": [
+      {"run": "fivemforge surface <resource>", "why": "every way in and which arguments are proven to be a number, whole, finite, limited"},
+      {"run": "fivemforge guide hostile-values", "why": "one function per kind to copy, and what each value does without it"},
+      {"do": "put one of the functions in front of each argument, and one check into the function that changes the balance"},
+      {"run": "fivemforge surface <resource> --spec", "why": "writes a spec that sends such values"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["hostile-values", "security"],
+    "watch": [
+      "every comparison with NaN is false: `amount > 0 and amount <= has` refuses it, `amount <= 0 or amount > has` does not",
+      "a balance that is NaN in the database stays NaN: repair the rows too"
+    ],
+    "done": ["the spec sends every value and the balance is what it was"]
+  }
+]

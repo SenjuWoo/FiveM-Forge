@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shop</title>
+  <style>
+    body { margin: 0; background: transparent; font: 16px sans-serif; color: #fff; }
+    #shop { position: absolute; inset: 30% 35%; padding: 24px; background: #1d232bee; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div id="shop" hidden>
+    <button id="buy">Buy bread</button>
+    <p id="last"></p>
+  </div>
+  <script>
+    const shop = document.getElementById('shop')
+    addEventListener('message', ({ data }) => {
+      if (data.action === 'open') shop.hidden = false
+      if (data.action === 'bought') document.getElementById('last').textContent = `${data.n} x ${data.item}`
+    })
+    document.getElementById('buy').onclick = () =>
+      fetch(`https://${GetParentResourceName()}/buy`, { method: 'POST', body: JSON.stringify({ item: 'bread', n: 1 }) })
+  </script>
+</body>
+</html>

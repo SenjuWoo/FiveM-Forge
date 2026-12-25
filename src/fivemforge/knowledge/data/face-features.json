@@ -1,0 +1,22 @@
+{"table": "face-features", "source": "native documentation", "note": "for SetPedFaceFeature, value -1.0 to 1.0; call SetPedHeadBlendData first", "columns": ["id", "feature", "at_minus_1", "at_plus_1"], "rows": [
+[0, "Nose width", "thin", "wide"],
+[1, "Nose peak", "up", "down"],
+[2, "Nose length", "long", "short"],
+[3, "Nose bone curve", "crooked", "curved"],
+[4, "Nose tip", "up", "down"],
+[5, "Nose bone twist", "left", "right"],
+[6, "Eyebrow height", "up", "down"],
+[7, "Eyebrow depth", "in", "out"],
+[8, "Cheekbone height", "up", "down"],
+[9, "Cheekbone width", "in", "out"],
+[10, "Cheek fullness", "puffed", "gaunt"],
+[11, "Eye opening", "wide", "squinted"],
+[12, "Lip thickness", "fat", "thin"],
+[13, "Jaw bone width", "narrow", "wide"],
+[14, "Jaw bone shape", "round", "square"],
+[15, "Chin height", "up", "down"],
+[16, "Chin depth", "in", "out"],
+[17, "Chin shape", "pointed", "square"],
+[18, "Chin hole", "", ""],
+[19, "Neck thickness", "thin", "thick"]
+]}

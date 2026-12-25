@@ -1,0 +1,51 @@
+[
+  {
+    "match": "Couldn't find handling for hash [0-9a-f]+ - returning ADDER|Couldn't find handling data for hash 0x[0-9a-f]+|ModifyHandlingForVehicles: [0-9a-f]+ is without handling",
+    "means": "a vehicle asks for a handling entry that is not loaded; the client uses the one of the Adder instead",
+    "fix": "`fivemforge vehicle check <resource>` compares handlingId in vehicles.meta with handlingName in handling.meta; the handling.meta also needs its data_file 'HANDLING_FILE' line",
+    "where": "asset",
+    "guide": "vehicles#when-it-does-not-work"
+  },
+  {
+    "match": "Loaded a NULL handling in \\S+ - skipping|Failed to load (?:DLC )?handling file",
+    "means": "the client could not read an entry of this handling.meta, or the whole file",
+    "fix": "`fivemforge vehicle check <resource>` names the line; most often a tag that is not closed or an entry without type=\"CHandlingData\"",
+    "where": "asset",
+    "guide": "vehicle-metas"
+  },
+  {
+    "match": "Failed to parse \\S+ in rage::parManager",
+    "means": "the file is not well-formed XML: a tag that is not closed, a bare & in a text, or characters before the first line. Everything in it is missing in the game",
+    "fix": "`fivemforge check <resource>` names line and tag; write &amp; for an &",
+    "where": "asset",
+    "guide": "vehicle-metas"
+  },
+  {
+    "match": "mod fragment crash triggered \\(debug name: ([^)]*)\\)",
+    "means": "the model of a tuning part is broken or missing; the client caught the crash it causes. The name in the message is the part",
+    "fix": "find the part in the kits of carcols.meta: `fivemforge vehicle check <resource>`; export its .yft again or take the item out of the kit",
+    "where": "asset",
+    "guide": "vehicle-metas#tuning-parts"
+  },
+  {
+    "match": "No such field (\\S+) during \\w*HANDLING\\w*",
+    "means": "a script reads or sets a handling field that this class does not have; nothing was changed",
+    "fix": "`fivemforge vehicle handling sultan <word>` finds the right spelling and tells when it belongs to a sub class such as CCarHandlingData",
+    "where": "client",
+    "guide": "handling#in-scripts"
+  },
+  {
+    "match": "No such handling name \\S+ in SET_HANDLING_FIELD",
+    "means": "SetHandlingField wants the handlingName of an entry, not the model name of a car",
+    "fix": "`fivemforge data vehicles <car>` shows the handling name of a game car, vehicles.meta has it as handlingId for an add-on",
+    "where": "client",
+    "guide": "handling#in-scripts"
+  },
+  {
+    "match": "\\w*HANDLING\\w*:? (?:does not support \\S+|this isn't a vehicle!)|does not support C\\w+HandlingData",
+    "means": "the handling native got an entity that is no vehicle, or a class that this vehicle or native does not know",
+    "fix": "check with IsEntityAVehicle first; the class is 'CHandlingData' or the sub handling the vehicle has: `fivemforge vehicle handling <car>` lists them",
+    "where": "client",
+    "guide": "handling#in-scripts"
+  }
+]

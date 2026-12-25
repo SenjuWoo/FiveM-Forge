@@ -1,0 +1,58 @@
+[
+  {
+    "id": "population-files",
+    "title": "Change what drives and walks: add-on cars in traffic, zones, hours, places where peds sit",
+    "match": ["add my addon car to npc traffic", "addon cars in traffic", "change npc cars in a zone", "npcs in other cars", "more npcs in one zone", "traffic by zone and hour", "popgroups.ymt", "popcycle.dat", "zonebind", "sp_manifest", "custom scenario points", "peds that sit on benches", "remove one car from npc traffic", "no parked cars at my garage", "disable parked cars at a place", "gangs in other zones", "different peds per zone", "supercars in vinewood traffic", "suppress a vehicle model", "ambient population per zone", "no police cars in traffic"],
+    "steps": [
+      {"run": "fivemforge population info <zone, model or group>", "why": "which schedule the zone uses, who shares it, how much is out at which hour, and the text for population.json"},
+      {"run": "fivemforge new population <name>", "why": "config.lua switches models, scenarios and parked cars off without any file; population.json is for the rest"},
+      {"do": "edit config.lua or population.json; an add-on car goes under vehicles.add"},
+      {"run": "fivemforge population build <name>", "why": "changed copies of the files of the installed game, with the manifest lines; not needed for config.lua alone"},
+      {"run": "fivemforge check <name>"},
+      {"run": "fivemforge test <name>"}
+    ],
+    "guides": ["population#pick-the-smallest-tool", "population#traps"],
+    "ask": ["the whole map or one zone? Which cars or peds?"],
+    "watch": ["one online schedule serves many zones: give the zone its own", "one sp_manifest.ymt per server, and none on Enhanced"],
+    "done": ["build reads back without findings, check is clean; what really drives there needs the game"]
+  },
+  {
+    "id": "reload-question",
+    "title": "What a change needs: ensure, leave, reconnect or restart",
+    "match": ["do i need to restart the server after a change", "change is not visible after ensure", "players still see the old texture after ensure", "restart or reconnect after changing a file", "hot reload assets", "do players have to reconnect", "ensure does not update my clothing", "handling change without restart", "refresh and ensure enough", "test assets without rejoining"],
+    "steps": [
+      {"run": "fivemforge check <resource>", "why": "after_a_change names it for the files in this resource"},
+      {"run": "fivemforge guide reload", "why": "the table for every kind of file, and the fast loop while you build"}
+    ],
+    "guides": ["reload"],
+    "watch": ["refresh first when fxmanifest.lua or the list of files changed", "never ensure a resource with cars or maps on a full server"],
+    "done": ["a second client that was connected during the change sees it too"]
+  },
+  {
+    "id": "asset-budget",
+    "title": "How heavy a model or texture may be",
+    "match": ["how many polygons can a car have", "how big can a ytd be", "how many mib can a ytd have", "texture budget", "triangle limit for props", "poly count for clothing", "how heavy is my vehicle", "is this model too heavy", "maximum size of a stream file", "asset exceeds 16 mib", "texture size limit"],
+    "steps": [
+      {"run": "fivemforge check <resource>", "why": "memory, triangles, draw calls and texture sides next to what the game's own files of that kind take"},
+      {"run": "fivemforge asset info <file>", "why": "one file in detail"},
+      {"run": "fivemforge asset optimize <resource> --max 1024", "why": "smaller textures into a copy, with what it saves"}
+    ],
+    "guides": ["streaming#size-and-number", "textures#save-memory"],
+    "watch": ["memory counts, not the size on disk", "a line is a sign: what it costs shows in the game with many players near"],
+    "done": ["check names nothing above its lines, and the smaller copy still looks right in a picture"]
+  },
+  {
+    "id": "game-names",
+    "title": "Find a name, model or texture in the files of the installed game",
+    "match": ["index my gta v folder", "search the game files", "which rpf is this model in", "find a model name in gta v", "find the ytd and rpf of a game texture", "name of a prop hash", "extract a file from the game", "list all archetypes of the game", "where is this texture in the game files", "which props and doors are at these coordinates", "ground height at coordinates", "find a door near coordinates", "find a real door in the city", "coordinates of a real alley door", "what stands at this place in the game"],
+    "steps": [
+      {"run": "fivemforge vanilla index", "why": "reads the installed GTA V Legacy once, about a minute on an SSD, only names, into the forge's own folder"},
+      {"run": "fivemforge vanilla find <words>", "why": "files, models, textures, cars, peds and weapons with their archive, and the command that takes the file out"},
+      {"run": "fivemforge vanilla at <x> <y> <z> <words>", "why": "what the game places there, with the ymap, the ground height and free room below"},
+      {"run": "fivemforge data hash <number>", "why": "from then on it knows the names of the game too"}
+    ],
+    "guides": ["lookups#hashes"],
+    "watch": ["the game's folder is only read; the index holds names, no files"],
+    "done": ["find names the archive and the file"]
+  }
+]

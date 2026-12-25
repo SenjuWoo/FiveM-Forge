@@ -1,0 +1,20 @@
+{
+  "key_name": "Talk to the contact",
+  "title": "Contact",
+  "talk": "Ask for work",
+  "go_to": "A truck stands at: %s. Bring it here within %d minutes.",
+  "guarded": "There it is. They will not give it away.",
+  "bring_back": "Now back to me. You have %d minutes left.",
+  "drop_off": "Drop-off",
+  "give_up": "Do you want to give up the job?",
+  "ended_done": "Good work. Here are $%d.",
+  "ended_time": "Too late. The buyer is gone.",
+  "ended_dead": "You did not make it. The job is over.",
+  "ended_lost": "The truck is gone. The job is over.",
+  "ended_cancelled": "Then somebody else does it.",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time.",
+  "running": "Finish the job you have.",
+  "no_work": "I have nothing right now. Come back later.",
+  "cooldown": "Lie low for a while. Come back in %d minutes."
+}

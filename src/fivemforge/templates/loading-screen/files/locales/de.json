@@ -1,0 +1,25 @@
+{
+  "loading": "Lädt",
+  "welcome": "Willkommen, %s",
+  "online": "%s von %s online",
+  "miles": "%s mi",
+  "here": "Ausfahrt",
+  "phase_start": "Spiel startet",
+  "phase_files": "Lädt die Dateien",
+  "phase_map": "Lädt die Karte",
+  "phase_world": "Baut die Welt auf",
+  "phase_session": "Betritt die Sitzung",
+  "phase_character": "Gleich geht es los",
+  "tip": "Gut zu wissen",
+  "tips": [
+    "Die Tasten dieses Servers stehen im Pausenmenü unter Einstellungen, Tastenbelegung, FiveM. Du kannst jede ändern.",
+    "Keiner hört dich? Wähle dein Mikrofon im Pausenmenü unter Einstellungen, Sprachchat.",
+    "Etwas sieht kaputt aus? Drück F8 und schick dem Team die letzten roten Zeilen.",
+    "Eine Regel ist unklar? Frag vorher. Das Team mag Fragen lieber als Meldungen."
+  ],
+  "music": "Musik",
+  "play": "Musik abspielen",
+  "pause": "Musik anhalten",
+  "next": "Nächstes Lied",
+  "volume": "Lautstärke"
+}

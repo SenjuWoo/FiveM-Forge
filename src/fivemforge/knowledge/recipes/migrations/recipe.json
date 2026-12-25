@@ -1,0 +1,14 @@
+{
+  "title": "Database tables that grow with the script",
+  "group": "data",
+  "parts": {"migrations": ""},
+  "summary": "Runs numbered .sql files once on every server, notices an edited one, and goes on after a crash where it stopped",
+  "words": ["sql", "migration", "schema", "table", "database", "alter", "column", "update", "install", "oxmysql"],
+  "use": "Migrate.await() -- in every other file, before its first query",
+  "watch": [
+    "the next change of a table: fivemforge migrate new <resource> <what>, and fivemforge migrate check <resource> before a release",
+    "never edit a file that was released: servers that ran it stop with a message",
+    "add a column first, drop the old one in a later release: then the old version still runs",
+    "one server at a time may start with a new version when two share the database"
+  ]
+}

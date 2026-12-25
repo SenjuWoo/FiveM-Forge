@@ -1,0 +1,21 @@
+{
+  "title": "Way onto the server",
+  "group": "server",
+  "summary": "Bans, whitelist (own list or Discord role), queue with priorities and reserved slots, checks of names and identifiers, staff commands; when the database or Discord fails it stays shut for all but staff (ox_lib, oxmysql)",
+  "guide": "joining",
+  "vars": {
+    "access": {"help": "who may join: open = everyone, list = people the staff adds, discord = people with a role on your Discord", "default": "open", "choices": ["open", "list", "discord"]},
+    "queue": {"help": "a queue with priorities and reserved slots for when the server is full", "default": "yes", "choices": ["yes", "no"]},
+    "rules": {"help": "yes shows a card with your rules that every new player has to accept", "default": "no", "choices": ["no", "yes"]}
+  },
+  "only": {
+    "server/whitelist.lua": "access=list",
+    "server/discord.lua": "access=discord",
+    "server/queue.lua": "queue=yes",
+    "server/rules.lua": "rules=yes",
+    "tests/whitelist_spec.lua": "access=list",
+    "tests/discord_spec.lua": "access=discord",
+    "tests/queue_spec.lua": "queue=yes",
+    "tests/rules_spec.lua": "rules=yes"
+  }
+}

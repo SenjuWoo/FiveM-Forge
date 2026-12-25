@@ -1,0 +1,51 @@
+[
+  {
+    "match": "Connection rejected by server: .{0,80}Unknown error|\\[[^\\]]+\\] Unknown error",
+    "means": "a script ended the deferral with done(nil). For Lua that is one argument, and one argument means refusal",
+    "fix": "in the resource named in front of the text: call `deferrals.done()` without any argument to let the player in, and `deferrals.done(reason)` only when reason is a text",
+    "where": "the playerConnecting handler of that resource",
+    "guide": "joining#a-deferral-that-holds"
+  },
+  {
+    "match": "stays off: \\S+ spawns the players of this server",
+    "means": "the selection made by `new characters` found a framework or basic-gamemode, which spawns players itself. It does nothing, so that nobody is spawned twice",
+    "fix": "remove basic-gamemode from server.cfg. On QBCore or Qbox make the resource again with `--set framework=qbcore` or `qbox`; on ESX and ox_core use the screen they bring",
+    "where": "server.cfg",
+    "guide": "characters"
+  },
+  {
+    "match": "stays off: q(?:b-multicharacter|bx_core) shows a selection too",
+    "means": "the selection of the framework is still on. The one made by `new characters` waits until it is off",
+    "fix": "QBCore: remove qb-multicharacter and qb-spawn from the resources. Qbox: `useExternalCharacters = true` in qbx_core/config/client.lua. Then restart the server",
+    "where": "the resources folder, or qbx_core/config/client.lua",
+    "guide": "characters"
+  },
+  {
+    "match": "qb-core did not delete \\S+\\. One of the tables",
+    "means": "qb-core deletes a character from a list of tables in one transaction and says nothing when that fails. One table of the list is not in the database, so nothing was deleted",
+    "fix": "compare `playertables` in qb-core/server/player.lua with the tables of the database, and remove the lines of scripts this server does not have",
+    "where": "qb-core/server/player.lua",
+    "guide": "characters"
+  },
+  {
+    "match": "qbx_idcard resource not found\\. Required to give an id_card",
+    "means": "a starter item of Qbox needs a resource that is not running. The character was made, but the callback failed: a built-in screen waits for the answer",
+    "fix": "start qbx_idcard before players join, or remove id_card and driver_license from starterItems in qbx_core/config/shared.lua",
+    "where": "qbx_core/config/shared.lua",
+    "guide": "characters"
+  },
+  {
+    "match": "\\[ESX\\] GetIdentifier failed: no identifier found for playerId",
+    "means": "the player showed no identifier of the kind in the convar esx:identifier, so ESX cannot tell who it is",
+    "fix": "leave esx:identifier on `license`, its default: steam and discord are missing for many players, xbl and live for everybody since April 2026. Changing it later separates players from their characters",
+    "where": "server.cfg",
+    "guide": "joining#identifiers"
+  },
+  {
+    "match": "No valid Config\\.DefaultSpawns for player|No valid player position or Config\\.DefaultSpawns",
+    "means": "a character without a saved place found no place to begin: the list in the config of ESX is empty or broken",
+    "fix": "put at least one entry with x, y, z and heading into Config.DefaultSpawns",
+    "where": "es_extended/shared/config/main.lua",
+    "guide": "characters#spawning-a-player"
+  }
+]

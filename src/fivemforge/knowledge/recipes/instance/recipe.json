@@ -1,0 +1,11 @@
+{
+  "title": "Private instances",
+  "group": "world",
+  "summary": "Put players into their own copy of the world: apartments, job interiors, races, character creation",
+  "words": ["instance", "routing bucket", "dimension", "apartment", "interior", "private", "solo", "session"],
+  "use": "Instance.enter(src, 'apartment:' .. charId, vector4(266.0, -1007.4, -101.0, 0.0))",
+  "watch": [
+    "a player who disconnects inside is saved inside by the framework: send them out again when they log in",
+    "voice, blips of others and server events do not stop at an instance; check Instance.of(src) where it matters"
+  ]
+}

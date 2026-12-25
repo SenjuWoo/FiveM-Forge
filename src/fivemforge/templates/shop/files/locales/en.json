@@ -1,0 +1,19 @@
+{
+  "key_name": "Use a shop",
+  "open": "Open %s",
+  "price": "$%d",
+  "price_stock": "$%d, %d left",
+  "sell": "Sell %s",
+  "amount": "Amount",
+  "pay_with": "Pay with",
+  "cash": "Cash",
+  "bank": "Bank card",
+  "bought": "Thank you, come again.",
+  "sold": "Here is your money.",
+  "refused": "You cannot use this shop.",
+  "slow_down": "One thing at a time.",
+  "sold_out": "There is not enough of that left.",
+  "no_room": "You cannot carry that much.",
+  "no_money": "You cannot pay that.",
+  "no_item": "You do not have that many."
+}

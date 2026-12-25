@@ -1,0 +1,193 @@
+[
+  {
+    "match": "A valid license check is required|Could not authenticate server license key",
+    "means": "the server has no licence key, or the key in secrets.cfg is not one the service accepts",
+    "fix": "a person copies the whole key (cfxk_...) from https://portal.cfx.re/servers/registration-keys into sv_licenseKey in secrets.cfg; the server also needs the internet at the start",
+    "where": "server",
+    "guide": "server#the-licence-key"
+  },
+  {
+    "match": "No such config file|Server config not found at",
+    "means": "exec or +exec names a file that is not there, seen from the folder the server was started in",
+    "fix": "start the server inside its own folder (`fivemforge server start` does); secrets.cfg is made by copying secrets.example.cfg",
+    "where": "server",
+    "guide": "server-cfg"
+  },
+  {
+    "match": "Error while executing a command from the config|Command not found \\(|Argument count mismatch \\(",
+    "means": "Enhanced refuses a line of server.cfg: the command does not exist there, or has too few or too many words",
+    "fix": "`fivemforge check <server> --edition enhanced` names the line; `fivemforge server setting <name>` says what the name is",
+    "where": "server",
+    "guide": "server-cfg#legacy-and-enhanced"
+  },
+  {
+    "match": "The config variable \\S+ could not be set",
+    "means": "the value has the wrong kind: text where a number or true/false is needed",
+    "fix": "`fivemforge server setting <name>` shows the values it takes",
+    "where": "server",
+    "guide": "server-cfg"
+  },
+  {
+    "match": "Could not bind on|EADDRINUSE|address already in use|is this address valid and not already in use",
+    "means": "another program holds the port, mostly the same server started a second time or a server that never ended",
+    "fix": "`fivemforge server stop`, or end the other program; txAdmin and a server started by hand cannot share a folder",
+    "where": "server",
+    "guide": "server#start-and-drive-it"
+  },
+  {
+    "match": "exists in more than one place|with name '[^']+' already exists \\(key",
+    "means": "two folders below resources/ have the same name; the server uses one of them and skips the other",
+    "fix": "delete the one you do not want. The message names both; `fivemforge check <server>` as well",
+    "where": "server"
+  },
+  {
+    "match": "is a category, but has a resource manifest|is in a category folder",
+    "means": "a folder in [brackets] only groups resources, but there is a fxmanifest.lua directly in it",
+    "fix": "take the brackets off the folder name, or move the manifest and its files into a folder of their own",
+    "where": "server"
+  },
+  {
+    "match": "does not have a resource manifest|File \"fxmanifest\\.lua\" not found",
+    "means": "a folder below resources/ holds files but no fxmanifest.lua in it, often because the download was unpacked one folder too deep",
+    "fix": "move the inner folder up so that fxmanifest.lua lies directly in the resource folder",
+    "where": "server"
+  },
+  {
+    "match": "has an outdated manifest|__resource\\.lua",
+    "means": "the resource still uses __resource.lua, which was replaced by fxmanifest.lua",
+    "fix": "write a fxmanifest.lua with fx_version 'cerulean', game 'gta5' and the same file lists, and delete __resource.lua",
+    "where": "server",
+    "guide": "manifest"
+  },
+  {
+    "match": "Unknown file in resource",
+    "means": "the manifest lists a file that does not exist: moved, misspelled, or different capital letters on Linux",
+    "fix": "`fivemforge check <resource>` names the line; fix the name or remove it",
+    "where": "server",
+    "guide": "manifest"
+  },
+  {
+    "match": "your license only allows up to \\d+ clients|uses more slots than allowed by the current subscription",
+    "means": "sv_maxClients is above what the plan of this licence key allows; 48 are free",
+    "fix": "sv_maxClients 48 or lower, or a plan from https://fivem.net/server-hosting",
+    "where": "server",
+    "guide": "server-cfg#current-settings"
+  },
+  {
+    "match": "sv_enforceGameBuild is used with an invalid value|requires a different game build|game build revision mismatch",
+    "means": "the server asks for game content that this edition or the client does not offer",
+    "fix": "remove sv_enforceGameBuild to use the newest build, or take one that `fivemforge check <server>` accepts, and restart the server",
+    "where": "server",
+    "guide": "server-cfg#current-settings"
+  },
+  {
+    "match": "not allowed to change size of pool|requested size increase \\d+ for pool|could not load pool size limits|Pool size increase validation failed",
+    "means": "an increase_pool_size line asks for a pool that may not grow, or for more than the official limit; clients stop connecting",
+    "fix": "`fivemforge data pools <name>` shows the limit per edition; the number in the line is what is added, not the total",
+    "where": "client",
+    "guide": "server-cfg#current-settings"
+  },
+  {
+    "match": "The server must set rcon_password",
+    "means": "rcon is off because no password is set",
+    "fix": "use `fivemforge server run <command>` or the console of txAdmin; an rcon password is only needed for other tools",
+    "where": "server"
+  },
+  {
+    "match": "ECONNREFUSED|Can't connect to (?:local |MySQL |MariaDB )?.*server",
+    "means": "no database runs at the address in mysql_connection_string",
+    "fix": "`fivemforge db start <server>` for a local one, or start the MariaDB or MySQL service; compare host and port",
+    "where": "server",
+    "guide": "database-server#when-it-does-not-work"
+  },
+  {
+    "match": "ER_ACCESS_DENIED_ERROR|ER_DBACCESS_DENIED_ERROR|Access denied for user",
+    "means": "the database runs but refuses this user: wrong password, a special character in it, or no rights on that database",
+    "fix": "in the mysql:// form write @ as %40, : as %3A, / as %2F, # as %23; then check the rights of the user",
+    "where": "server",
+    "guide": "database-server#the-connection-string"
+  },
+  {
+    "match": "ER_NOT_SUPPORTED_AUTH_MODE|does not support authentication protocol",
+    "means": "the user of a MySQL 8 server signs in with a method the client does not know",
+    "fix": "use MariaDB, or give the user a password with the older method of that MySQL version",
+    "where": "server",
+    "guide": "database-server"
+  },
+  {
+    "match": "ER_BAD_DB_ERROR|Unknown database",
+    "means": "the database named at the end of mysql_connection_string does not exist",
+    "fix": "create it, or correct the name; `fivemforge db start <server>` makes one for local work",
+    "where": "server",
+    "guide": "database-server#the-connection-string"
+  },
+  {
+    "match": "ER_DUP_ENTRY|Duplicate entry '",
+    "means": "a row with this unique value is already there",
+    "fix": "in a schema file use INSERT IGNORE; in a script use INSERT ... ON DUPLICATE KEY UPDATE, or tell the player that it is taken",
+    "where": "server"
+  },
+  {
+    "match": "ER_CANT_CREATE_TABLE|Foreign key constraint is incorrectly formed|errno: 150",
+    "means": "a foreign key points at a column of another type, length, collation or without an index, or the other table does not exist yet",
+    "fix": "give both columns exactly the same type and collation, import the framework first; `fivemforge db check <framework.sql> <yours.sql>` runs them together",
+    "where": "server",
+    "guide": "database-server#check-a-schema-first"
+  },
+  {
+    "match": "ER_NO_REFERENCED_ROW|ER_ROW_IS_REFERENCED|a foreign key constraint fails",
+    "means": "the row points at another row that does not exist, or a row is deleted that others still point at",
+    "fix": "insert the owner first; for cleaning up with the owner write ON DELETE CASCADE into the foreign key",
+    "where": "server"
+  },
+  {
+    "match": "ER_PARSE_ERROR|You have an error in your SQL syntax",
+    "means": "the SQL cannot be read; the fault stands directly before the quoted piece",
+    "fix": "`fivemforge db check <file.sql>` names the line; in Lua never build SQL with .. but pass values as ?",
+    "where": "server"
+  },
+  {
+    "match": "ER_DATA_TOO_LONG|Data too long for column",
+    "means": "the text is longer than the column, often JSON in a VARCHAR",
+    "fix": "limit the length of what players type before the query; make a JSON column LONGTEXT",
+    "where": "server"
+  },
+  {
+    "match": "Incorrect string value: '\\\\x",
+    "means": "a name or message holds an emoji and the table is utf8 with 3 bytes",
+    "fix": "ALTER TABLE <table> CONVERT TO CHARACTER SET utf8mb4",
+    "where": "server"
+  },
+  {
+    "match": "ER_NO_DEFAULT_FOR_FIELD|doesn't have a default value",
+    "means": "the INSERT leaves out a column that is NOT NULL and has no default",
+    "fix": "name the column in the INSERT, or give it a DEFAULT in the schema",
+    "where": "server"
+  },
+  {
+    "match": "PROTOCOL_CONNECTION_LOST|ER_CON_COUNT_ERROR|Too many connections",
+    "means": "the database closed the connection: it was restarted, is out of connections, or a query ran very long",
+    "fix": "look at the log of the database; find slow queries with set mysql_slow_query_warning 100",
+    "where": "server",
+    "guide": "database-server"
+  },
+  {
+    "match": "Connection used by transaction timed out",
+    "means": "a MySQL.startTransaction ran longer than 30 seconds",
+    "fix": "do the waiting and the HTTP calls before the transaction and only the queries in it",
+    "where": "server"
+  },
+  {
+    "match": "to access the `?(?:loopback|local|private)`? (?:address space|network)",
+    "means": "the browser of the Legacy client (Chromium 144) lets no page send requests to this PC or the home network, and FiveM denies the permission without asking",
+    "fix": "hand the data to Lua with a NUI callback and send it with TriggerLatentServerEvent, or use an address on the internet",
+    "where": "nui"
+  },
+  {
+    "match": "Unable to start Multicharacter",
+    "means": "esx_multicharacter cannot read mysql_connection_string: it is empty, written in a form without a database name, or locked with add_convar_permission",
+    "fix": "end the string with the database name, and add: add_convar_permission esx_multicharacter read mysql_connection_string",
+    "where": "server",
+    "guide": "permissions#lock-a-secret-to-the-resources-that-need-it"
+  }
+]

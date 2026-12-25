@@ -1,0 +1,26 @@
+[
+{
+"id": "ways-in",
+"title": "List every way a client gets into a server, also those a project registers with functions of its own",
+"match": [
+"every way a player can call the server", "list all events commands and callbacks of my server", "list who can use which command",
+"is every callback of my own core checked", "which callbacks lack a check", "what can a client reach in this framework",
+"my core has its own register callback function", "surface says it could not follow some registrations", "not_followed in surface", "attack surface of my server",
+"which usable items can be abused", "find events without a check of the right", "one event that calls all callbacks by name", "are my admin commands open to normal players",
+"events ohne prüfung finden", "wer darf welchen befehl"
+],
+"steps": [
+{"run": "fivemforge surface <resources folder>", "why": "take the whole folder: registrations are followed from the core into every script that uses it, and `registered_with` counts them"},
+{"run": "fivemforge surface <resources folder> --only command --full", "why": "one kind at a time; `who` says who gets as far as money, items, files or other players"},
+{"do": "look at `not_followed`: each line names a registration nobody could read, and why. Add the folder that is missing, or read those by hand"},
+{"run": "fivemforge check <resource> --level warning", "why": "the same problems with the change to make"},
+{"run": "fivemforge surface <resource> --spec", "why": "then `fivemforge test <resource>`: hostile calls through the project's own event"}
+],
+"guides": ["security#reading-surface", "security#checks-that-hold"],
+"watch": [
+"`who: everyone` is right for much of a server: a shop is open to all. Look at what it reaches and at the unchecked arguments",
+"a guard that is listed was found, not judged: a check of the wrong right still counts"
+],
+"done": ["every way that reaches money, items, files or other players has a guard you have read, and `not_followed` is empty or explained"]
+}
+]

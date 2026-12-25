@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m fivemforge setup sim libs esx qbcore qbox
+      - run: python tests/run_tests.py --offline
+      - name: Archive of the tracked files, notes from the changelog
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix=FiveM-Forge/ -o "dist/fivem-forge-${GITHUB_REF_NAME}.zip" HEAD
+          (cd dist && sha256sum *.zip > SHA256SUMS)
+          python - <<'EOF'
+          import os, pathlib, re
+          tag = os.environ["GITHUB_REF_NAME"].lstrip("v")
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^## {re.escape(tag)}\b.*?$(.*?)(?=^## |\Z)", text, re.M | re.S)
+          if not m:
+              raise SystemExit(f"CHANGELOG.md has no entry for {tag}")
+          install = "\n\n## Install\n\nUnpack the zip and run `START-HERE.bat` (Windows) or `./fivemforge setup` (Linux, macOS). `SHA256SUMS` holds the checksum.\n"
+          pathlib.Path("dist/NOTES.md").write_text(m.group(1).strip() + install, encoding="utf-8")
+          EOF
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS
+          body_path: dist/NOTES.md

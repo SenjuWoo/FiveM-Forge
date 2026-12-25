@@ -1,0 +1,4 @@
+{"table": "ymap-flags", "source": "vanilla ymap files", "note": "0 for a normal add-on map", "columns": ["bit", "value", "name"], "rows": [
+[0, 1, "Loaded by script: needs RequestIpl"],
+[1, 2, "Parent map: has LOD children"]
+]}

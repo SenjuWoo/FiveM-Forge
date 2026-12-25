@@ -1,0 +1,10 @@
+command_help = Bitte einen Spieler, zu dir zu kommen
+command_id = Server-ID des Spielers
+accept_key = Eine Einladung zum Treffen annehmen
+invited = {0} will dich treffen. Drücke {1}, um hinzugehen.
+sent = Deine Anfrage ist unterwegs.
+pending = Diesen Spieler hast du schon gefragt.
+nobody = Diesen Spieler gibt es nicht.
+slow_down = Nicht so schnell.
+coming = {0} ist auf dem Weg zu dir.
+marked = {0} ist auf deiner Karte markiert.

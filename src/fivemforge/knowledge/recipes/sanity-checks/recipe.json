@@ -1,0 +1,15 @@
+{
+  "title": "Can that be true? Checks on the server",
+  "group": "server",
+  "summary": "Every two seconds the server compares what it sees of each player: jumps across the map, running too fast, too much health or armour, god mode, forbidden weapons. It writes a log; it removes players only when you set a number",
+  "words": ["anticheat", "anti cheat", "cheater", "teleport", "speed hack", "god mode", "health", "armour", "weapon blacklist", "detect", "sanity check", "log"],
+  "use": "AddEventHandler('{{name}}:suspect', function(src, what, detail) end) -- your Discord log, for example",
+  "watch": [
+    "run it for some days with KICK_AFTER 0: every line that names an honest player is a script of yours that has to announce itself with the recipe exempt",
+    "a player may be moved for two minutes after joining and after a character of ESX, QBCore, Qbox or ox_core has loaded; on another core announce it at its own event. Who stays on a character screen for longer is written down once as godmode",
+    "without the recipe exempt in this resource, rename '{{name}}:exempt' to the event of the resource that has it",
+    "it sees what the player's own game reports. A careful cheater stays inside the limits; that they gain nothing is the job of your other server scripts",
+    "someone standing on a train or a moving car can look like a fast runner; the numbers at the top are a start, not measured on your server",
+    "keep bans in the hands of people: a check that errs once bans an honest player"
+  ]
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "join-queue",
+    "title": "A queue with priorities and reserved slots",
+    "match": ["queue system", "priority queue", "vip queue", "queue with priority for donators", "reserved slots for staff", "priority when the server is full", "connection queue", "discord role queue priority", "keep my place in the queue after a crash", "que system for fivem", "players cant join because full", "queue shows wrong position", "replace connectqueue"],
+    "steps": [
+      {"do": "on Qbox a queue is on already, with its settings in qbx_core/config/queue.lua: often that is enough"},
+      {"run": "fivemforge new connection <name> --set queue=yes --in <server>/resources", "why": "ranks, reserved slots, the place kept after a lost connection; bans and names checked on the way"},
+      {"do": "ranks and reserved slots are in config/server.lua, the lines for server.cfg in its README"},
+      {"run": "fivemforge check <server>", "why": "CONNECT-TWICE names a second queue or a second card"},
+      {"run": "fivemforge test <name>"}
+    ],
+    "guides": ["joining#who-else-stands-at-the-door"],
+    "ask": ["who stands in front: Discord roles, ACE groups, or both"],
+    "watch": ["two queues on one server count free slots twice", "hardcap refuses people before they reach a queue", "selling a place in the queue is a matter of the rules of Cfx.re: read them first"],
+    "done": ["check of the server names no second queue, tests pass; a full server with real clients is still to be tried"]
+  },
+  {
+    "id": "ban-players",
+    "title": "Ban players, for a time or for good",
+    "match": ["ban system", "ban a player permanently", "ban command with duration", "temp ban", "unban someone", "ban by hardware id", "hwid ban", "banned player comes back with a new account", "ban evasion", "ban offline player", "global ban list", "ban script with database", "bann system", "ban somebody by his discord", "ban list for my server"],
+    "steps": [
+      {"do": "txAdmin bans too, for a time and for good, with a history: enough for most servers"},
+      {"run": "fivemforge new connection <name> --set access=open --set queue=no --in <server>/resources", "why": "/ban and /unban that also work for people who are offline; a ban holds for every identifier and token the player ever showed"},
+      {"run": "fivemforge check <name>"},
+      {"run": "fivemforge test <name>"}
+    ],
+    "guides": ["joining#identifiers", "txadmin"],
+    "watch": ["a licence alone is not enough since June 2026, it changes for some players", "two people can share a Discord or a PC: give staff a way to undo a ban", "never store the IP address"],
+    "done": ["a banned player is refused with reason and end in the tests, also with a new licence on the same PC"]
+  },
+  {
+    "id": "lost-characters",
+    "title": "A player's characters are gone",
+    "match": ["player lost all his characters", "my character is gone after the update", "characters disappeared", "license identifier changed", "new license for the same player", "move characters to another license", "player starts from zero again", "transfer character to new account", "lost progress after rockstar account change", "character wiped", "caracter gone", "merge two accounts of one player"],
+    "steps": [
+      {"do": "one player or everybody? Everybody: the database, `fivemforge doctor` and the first red line of the server console. One: a changed licence, read on"},
+      {"run": "fivemforge guide joining#lost-characters", "why": "what the player can do in the client, and which rows to move on each framework"},
+      {"do": "back up the database, have the player offline, compare old and new identifiers, then move the rows in one transaction"}
+    ],
+    "guides": ["joining#lost-characters", "joining#identifiers"],
+    "ask": ["the framework, and the old and new licence from the log"],
+    "watch": ["a name or a Discord tag proves nothing: people ask for the characters of others this way", "on ESX the identifier is in many tables, not only in users"],
+    "done": ["the player sees the characters, and cars, houses and money came along"]
+  },
+  {
+    "id": "stuck-joining",
+    "title": "Players hang or are refused while they connect",
+    "match": ["players stuck on connecting", "stuck on checking license", "connecting never finishes", "unknown error when joining the server", "connection rejected by server", "deferrals not finishing", "whitelist card does not show", "player hangs at the door", "joining stops at a text", "kicked before the loading screen", "stuck at handshaking", "nobody can join since the update"],
+    "steps": [
+      {"do": "read the text the player sees: the word before the colon is the resource that holds or refuses them"},
+      {"run": "fivemforge explain \"<that text, or the red line of the server console>\""},
+      {"run": "fivemforge check <server>", "why": "deferrals without an end, two queues, two cards"},
+      {"do": "in a spec: sim:connect, then print p:connection(). Repeat it with sim:database(false)", "why": "shows a path that never calls done"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["joining#when-it-goes-wrong", "joining#a-deferral-that-holds"],
+    "watch": ["done(nil) refuses with 'Unknown error'", "checks for xbl: or live: refuse everybody since April 2026"],
+    "done": ["a spec shows entry and refusal with a reason, also with the database down"]
+  },
+  {
+    "id": "spawn-trouble",
+    "title": "Black, stuck or falling after the character was chosen",
+    "match": ["black screen after selecting character", "black screen on spawn", "stuck after choosing a character", "player falls through the map on spawn", "screen stays black after creating a character", "spawns under the map", "camera stuck after character selection", "naked after choosing a character", "hud does not load after spawning", "spawned but cant move", "nobody can see me after i spawn", "blackscreen when i join"],
+    "steps": [
+      {"do": "read F8 for the first error after the choice: a screen that stays black is mostly a script that failed between fade out and fade in"},
+      {"run": "fivemforge explain \"<that error>\""},
+      {"run": "fivemforge guide characters#black-screen-stuck-falling", "why": "what each of these pictures means"},
+      {"run": "fivemforge boot <server or resources folder> --players 2", "why": "runs the spawn scripts and shows what fails"},
+      {"do": "make one function for the way out of the scene, and call it on every path, also in onResourceStop"}
+    ],
+    "guides": ["characters#black-screen-stuck-falling", "characters#spawning-a-player"],
+    "watch": ["two resources that spawn players: the selection and spawnmanager or basic-gamemode"],
+    "done": ["boot without errors; the way into the world was seen in the game with two clients"]
+  },
+  {
+    "id": "spawn-place",
+    "title": "Where players spawn",
+    "match": ["change the spawn point", "change spawn location", "where do new players spawn", "spawn at the airport", "set default spawn", "spawn selector", "choose where to spawn", "spawn at last location", "players always spawn at the same place", "add a spawn location", "spawn menu with police station", "custom spawnpoint", "players do not respawn after death", "choose between airport and last location at spawn"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "names the framework and the resource that spawns players"},
+      {"do": "ESX: Config.DefaultSpawns in es_extended/shared/config/main.lua. ox_core: setr ox:spawnLocation. QBCore and Qbox: their spawn resource (qb-spawn, qbx_spawn)"},
+      {"run": "fivemforge new characters <name> --set framework=<standalone, qbcore or qbox>", "why": "an own selection with places, last place and places for a job, in config/server.lua"},
+      {"run": "fivemforge guide characters#spawning-a-player", "why": "for a script of your own"},
+      {"run": "fivemforge check <resource>"}
+    ],
+    "guides": ["characters#spawning-a-player", "characters#death"],
+    "ask": ["the framework, and whether players choose or everybody begins at one place"],
+    "watch": ["the client sends the name of a place, never coordinates"],
+    "done": ["check and test pass; the place itself was looked at in the game: ground, walls, traffic"]
+  }
+]

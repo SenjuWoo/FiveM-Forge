@@ -1,0 +1,13 @@
+.forge/
+.venv/
+research/
+/build/
+/dist/
+__pycache__/
+*.pyc
+*.egg-info/
+*.log
+node_modules/
+/dotnet/**/bin/
+/dotnet/**/obj/
+/lesson-inbox/

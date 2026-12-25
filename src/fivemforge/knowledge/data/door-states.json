@@ -1,0 +1,9 @@
+{"table": "door-states", "source": "native documentation", "note": "for DoorSystemSetDoorState; it works once DoorSystemGetIsPhysicsLoaded is true", "columns": ["id", "name"], "rows": [
+[0, "unlocked"],
+[1, "locked"],
+[2, "locked until everybody left the area"],
+[3, "unlocked, this frame only"],
+[4, "locked, this frame only"],
+[5, "open, this frame only"],
+[6, "closed, this frame only"]
+]}

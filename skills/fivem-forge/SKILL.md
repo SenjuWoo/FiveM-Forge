@@ -1,0 +1,17 @@
+---
+name: fivem-forge
+description: Use for anything FiveM or Cfx.re - making, editing, fixing, reviewing or converting server resources and whole servers. Lua, JS/TS and C# scripts, ESX, QBCore, Qbox, ox_lib, ox_inventory, jobs, items, shops, NUI and HUDs, loading screens, MLO, ymap, ytyp, props, add-on cars, handling.meta, vehicles.meta, liveries, sirens, EUP and add-on clothing, peds, tattoos, weapons, sounds, emotes, server.cfg, txAdmin, fxmanifest, OneSync, state bags, exploits, performance, and FiveM for GTA V Enhanced. Not for single-player GTA V mods (gta-forge).
+---
+# FiveM-Forge
+
+Use the `fivemforge` command, not memory: FiveM's platform and frameworks changed a lot in 2026.
+
+1. `fivemforge plan "<the request>"` gives the route, the guide and the traps. `fivemforge survey <folder>` first when the server or resource already exists.
+2. Look things up: `fivemforge native`, `api`, `data`, `search`, `guide`, `explain "<error text>"`.
+3. Start from what already passes: `fivemforge new --list`; cars, maps, clothes, weapons and sounds have their own commands.
+4. Prove it: `fivemforge check <path>`, `test`, `boot`, `ui`, `asset view`, and look at the pictures they write.
+5. Ship it: `fivemforge package <path>`.
+
+`fivemforge capabilities` lists all commands, `fivemforge capabilities <command>` the options. Output is JSON; a failure carries `fix` and `next`. Exit 1 means findings, 2 bad input. `fivemforge doctor` says what is not set up.
+
+If the command is not found, the launcher is in the forge's own folder (`fivemforge.cmd`); its `Install.ps1` puts it on the PATH.

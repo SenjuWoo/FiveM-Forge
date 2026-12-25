@@ -1,0 +1,52 @@
+{
+  "title": "Create, refuse, delete, choose a place, with the real scripts",
+//@if framework=qbcore
+  "live": {"framework": "qbcore"},
+//@else
+  "live": true,
+//@end
+  "steps": [
+    {"wait": 2500},
+    {"see": "text=Who are you today?"},
+    {"gone": "text=false"},
+    {"shot": "empty"},
+    {"click": "text=New character"},
+    {"focused": "[name=first_name]"},
+    {"type": "A", "into": "[name=first_name]"},
+    {"type": "Lee", "into": "[name=last_name]"},
+    {"js": "document.querySelector('[name=birth_date]').value = '1990-05-17'; true"},
+//@if framework=qbcore
+    {"type": "Irish", "into": "[name=nationality]"},
+//@end
+    {"click": "text=Female"},
+    {"click": "button.go"},
+    {"see": "text=Names have 2 to 20 letters"},
+    {"shot": "refused"},
+    {"type": "nn", "into": "[name=first_name]"},
+    {"click": "button.go"},
+    {"see": "text=Where do you wake up?"},
+    {"shot": "place"},
+    {"lua": "player:allow('command.relog')"},
+    {"click": "text=Sandy Shores"},
+    {"gone": "main"},
+    {"wait": 1500},
+    {"command": "relog"},
+    {"see": "text=Ann Lee"},
+    {"wait": 1000},
+    {"shot": "one"},
+    {"click": "text=New character"},
+    {"press": "Escape"},
+    {"see": "text=Ann Lee"},
+    {"click": "text=Delete"},
+    {"see": "text=Delete Ann Lee for good?"},
+    {"focused": ".actions .btn"},
+    {"shot": "delete"},
+    {"click": "text=Keep"},
+    {"click": "text=Play"},
+    {"see": "text=Where you were last"},
+    {"click": "text=Where you were last"},
+    {"gone": "main"},
+    {"wait": 3000},
+    {"lua": "assert(#(player:coords() - vec3(1839.4, 3672.7, 34.3)) < 2.0)"}
+  ]
+}

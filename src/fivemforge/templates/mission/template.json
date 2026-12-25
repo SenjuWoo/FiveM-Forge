@@ -1,0 +1,14 @@
+{
+  "title": "Mission",
+  "group": "script",
+  "summary": "A contact sends players to steal a guarded truck and bring it back in time: NPCs, vehicle and reward are run by the server (ox_lib)",
+  "guide": "quality",
+  "vars": {
+    "framework": {"help": "own: a core made with `new framework`; auto finds the running one at start", "default": "auto", "choices": ["auto", "ox", "esx", "qbcore", "qbox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {"server_files": "'server/main.lua',", "ui": "ox", "uses_money": "yes", "uses_npc": "yes"},
+  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"},
+  "only": {"dot_fivemforge.json": "framework=auto"}
+}

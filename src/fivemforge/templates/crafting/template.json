@@ -1,0 +1,15 @@
+{
+  "title": "Gathering and crafting",
+  "group": "script",
+  "summary": "Places where players gather materials that grow back, and benches where they turn them into items, timed by the server (ox_lib)",
+  "guide": "quality",
+  "vars": {
+    "framework": {"help": "own: a core made with `new framework`; auto finds the running one at start", "default": "auto", "choices": ["auto", "ox", "esx", "qbcore", "qbox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {"server_files": "'server/main.lua',", "ui": "ox", "uses_job": "yes", "uses_items": "yes", "uses_take": "yes"},
+  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"},
+  "only": {"dot_fivemforge.json": "framework=auto"},
+  "next": ["fivemforge check {path}", "fivemforge test {path}", "fivemforge add item <name> --server <server folder> --label \"<label>\" --weight 100   (for each item in config/shared.lua the server does not have)"]
+}

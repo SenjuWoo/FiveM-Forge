@@ -1,0 +1,12 @@
+{"table": "ymap-content-flags", "source": "vanilla ymap files, checked against their contents", "note": "props only 1 or 65, MLO instance 73 or 9, occlusion 32, grass 1088", "columns": ["bit", "value", "name"], "rows": [
+[0, 1, "HD or orphan HD entities; also on every MLO instance map"],
+[1, 2, "LOD or SLOD1 entities"],
+[2, 4, "SLOD2 entities or higher"],
+[3, 8, "an MLO instance"],
+[4, 16, "a filled block description"],
+[5, 32, "occluders"],
+[6, 64, "physicsDictionaries"],
+[7, 128, "LOD lights"],
+[8, 256, "distant LOD lights"],
+[10, 1024, "instanced grass"]
+]}

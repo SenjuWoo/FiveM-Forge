@@ -1,0 +1,12 @@
+{
+  "title": "Events at set times",
+  "group": "server",
+  "summary": "Run something daily, weekly or every n minutes, and make up for a run missed while the server was off",
+  "words": ["cron", "schedule", "timer", "daily", "weekly", "every", "hour", "clock", "wages", "event", "restart"],
+  "use": "Schedule.daily('wages', '18:00', function(due) payWages(due) end)",
+  "watch": [
+    "a missed run is made up for once, not once per missed day",
+    "times are the clock of the machine; a hosted server often runs on UTC",
+    "lib.cron of ox_lib is shorter, but forgets what it missed, and its weekday 1 is Sunday"
+  ]
+}

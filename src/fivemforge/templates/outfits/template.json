@@ -1,0 +1,15 @@
+{
+  "title": "Job outfits",
+  "group": "people",
+  "summary": "Uniforms per job and grade from lockers, stored by clothing collection so new packs never mix them up; staff save what they wear as a new outfit (ox_lib)",
+  "guide": "ped-appearance",
+  "vars": {
+    "framework": {"help": "own: a core made with `new framework`; auto finds the running one at start", "default": "auto", "choices": ["auto", "ox", "esx", "qbcore", "qbox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "job": {"help": "job of the first locker", "default": "police"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {"uses_job": "yes"},
+  "parts": {"guard": "", "framework": "", "world": "", "version": "repository!=none"},
+  "only": {"dot_fivemforge.json": "framework=auto"}
+}

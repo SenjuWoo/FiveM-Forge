@@ -1,0 +1,190 @@
+[
+  {
+    "id": "port-framework",
+    "title": "Move a script to another framework",
+    "match": ["convert this esx script to qbcore", "convert qbcore script to qbox", "port a script from esx to qbox", "make this qb script work on esx", "esx to qb", "qb to qbox", "qbcore to esx", "qbx version of this script",
+              "change the framework of a script", "translate an esx script", "this script is for esx but my server is qbox", "script only supports qbcore", "rewrite for qbox", "convert to ox_core", "migrate script to qbox",
+              "replace qb-core calls", "move my resource to esx legacy", "convrt esx to qbcore", "port to esx", "my script is for esx but i run qbox",
+              "convert this qbcore script to my custom framework", "port an esx script to our own core", "rewrite this qbcore script for our own framework", "convert esx_vehicleshop to qbox", "convert esx_policejob to qbox", "port qb-garages to esx", "convert a qb resource to my homemade core"],
+    "steps": [
+      {"run": "fivemforge port <resource> --to qbox", "why": "esx, qbcore, qbox or ox; writes a converted copy, then runs check, boot and the script's own tests on it"},
+      {"run": "fivemforge port <resource> --to own --core <core resource>", "why": "instead, to a core made with `new framework`; for any other core add --map calls.json: the first call writes it, you fill in the calls"},
+      {"do": "work through by_hand: each line names the place, the reason and the call to use", "why": "SQL on framework tables, item metadata and gangs have no exact equivalent"},
+      {"run": "fivemforge test <copy> --framework qbox", "why": "when it has no tests, write two or three first: they show that both versions behave the same"},
+      {"run": "fivemforge add item <name> --server <server>", "why": "for each name under `items` that the new server does not know; jobs with `add job`"}
+    ],
+    "guides": ["frameworks#moving-a-script-to-another-framework", "custom-framework#moving-scripts-to-it", "qbox", "esx", "qbcore"],
+    "ask": ["the framework the server runs, if it is not known: `fivemforge survey <server>` finds it"],
+    "watch": ["encrypted (escrowed) files are copied as they are and named; only their author can port them", "the menu, target and progress bar move to ox_lib and ox_target, so their look changes"],
+    "done": ["by_hand is empty or answered, check has no errors, the tests pass on the new framework"]
+  },
+  {
+    "id": "multi-framework",
+    "title": "One script that runs on several frameworks",
+    "match": ["script that works on esx and qb", "support esx and qbcore", "support all frameworks", "framework bridge", "multi framework script", "make my script work on every framework", "auto detect the framework", "esx qbcore qbox compatible", "standalone and esx version", "one version for esx qb and qbox", "framework independent script", "compatibility layer for frameworks", "write a bridge", "sell my script for all frameworks"],
+    "steps": [
+      {"run": "fivemforge new bridge <name> --in <resources folder>", "why": "money, items, job, notify; add --set licences=yes or --set vehicles=yes, leave out with --set items=no"},
+      {"run": "fivemforge recipe framework-layer --in <script>", "why": "instead of the bridge, for one script: the same calls as files of its own, with money, items, usable items, jobs and character id"},
+      {"do": "shared_script '@<name>/init.lua' and dependency '<name>' in the script; replace framework calls by Bridge.<function>"},
+      {"run": "fivemforge test <script> --framework esx --lib <folder with the bridge>", "why": "repeat with qbcore, qbox, ox and nd"}
+    ],
+    "guides": ["frameworks#one-script-for-several-frameworks", "frameworks#same-thing-different-shape"],
+    "watch": ["ask for qbx_core before qb-core: Qbox answers for both names", "for one server only, port the script instead: less code to carry"],
+    "done": ["the script's tests pass on every framework it promises"]
+  },
+  {
+    "id": "own-framework",
+    "title": "Write your own framework",
+    "match": ["own framework from scratch", "make my own framework", "write a core", "build a gamemode core", "roleplay base from zero", "standalone character system",
+              "own economy and character system", "create a new framework", "my own core with characters and money", "framwork from scratch", "core with jobs and accounts",
+              "own small framework",
+              "small framework of our own instead of a ready one",
+              "new server with our own framework",
+              "new roleplay server from nothing with an own small framework",
+              "own core for a new server"],
+    "steps": [
+      {"run": "fivemforge server create <server> --framework own", "why": "no server yet: a working core `core` with characters, money, groups, vehicles, public API and an example job, ox_inventory with its bridge, server.cfg"},
+      {"run": "fivemforge server add <server> oxmysql ox_lib", "why": "a server that exists: the core needs both"},
+      {"run": "fivemforge new framework <name> --in <server>/resources", "why": "then the same core in that server"},
+      {"run": "fivemforge server add <server> ox_inventory", "why": "then the inventory: copies the bridge of the core to its place"},
+      {"run": "fivemforge check <server>"},
+      {"run": "fivemforge test \"<server>/resources/[<name>]\"", "why": "more than 50 tests: parallel transfers, drops while loading, double select, database away, a changed licence"},
+      {"run": "fivemforge ui \"<server>/resources/[<name>]/<name>\"", "why": "pictures of the character selection"},
+      {"do": "read <name>/README.md: the lines for server.cfg and the whole API; then add features as resources of their own, like the example job"},
+      {"run": "fivemforge new shop <name> --set framework=own --set core=<core resource> --in <server>/resources", "why": "finished parts for this core: shop, job, crafting, delivery, robbery, mission, drugs, outfits, ui, script"}
+    ],
+    "guides": ["framework-design", "database#changing-a-table-later"],
+    "ask": ["whether ready-made scripts for ESX, QBCore or Qbox are planned: each one has to be moved with `fivemforge port --to own`"],
+    "watch": ["resources use the public API only, never the tables of the core"],
+    "done": ["check and test pass; login, relog and a restart with a real client are still to be tried"]
+  },
+  {
+    "id": "script-for-own-core",
+    "title": "A script for a framework of your own",
+    "match": ["script for my custom framework", "shop for our own framework", "make a shop for my own framework core", "a job for our own core", "garage for our custom core",
+              "write a script for a private framework", "new resource for our own core", "crafting for our custom framework", "own core: pay players on duty every few minutes", "feature for our own core"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "names the core, the ways to it and its player object"},
+      {"run": "fivemforge new shop <name> --set framework=own --set core=<core resource> --in <server>/resources", "why": "a core made with `new framework`; the same with job, crafting, delivery, robbery, mission, drugs, outfits, ui and script"},
+      {"do": "any other core: the same command, then put its calls into server/framework/own.lua of the new resource", "why": "that file is the only one that knows the core"},
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge test <resource>", "why": "inside the server folder its core is started with it"}
+    ],
+    "guides": ["framework-design#extending-it", "custom-framework"],
+    "ask": ["the server folder, or the files of the core"],
+    "watch": ["a script for ESX, QBCore or Qbox that exists already is moved, not written anew: fivemforge port <resource> --to own --core <core resource>",
+              "read what the functions of the core return when they fail before you trust them: many return nothing"],
+    "done": ["the tests of the resource pass together with the core of that server"]
+  },
+  {
+    "id": "framework-call",
+    "title": "Find the right function, export or event of a framework",
+    "match": ["give money to a player in qbcore", "remove money from a player esx", "how to get the player job in esx", "qbox export to get player data", "how do i add an ox_target zone", "set a player's job from a script", "get citizenid",
+              "get the identifier of a player", "check if a player is on duty", "count police online", "which event fires when the player is loaded", "player loaded event", "job changed event", "xplayer functions", "esx functions list",
+              "qbcore functions", "exports of qbx_core", "ox_lib progress bar", "ox_lib context menu", "ox_lib notify", "notify a player", "add money to society account",
+              "what replaces this qbcore function", "give vehicle keys", "revive a player from a script", "give an item in ox_inventory", "check if player has an item", "add an ox_target option to a ped", "whitelist by job in a script"],
+    "steps": [
+      {"run": "fivemforge api \"<the question in plain words>\"", "why": "the call per framework, from the pinned sources; name the framework to get only that one"},
+      {"run": "fivemforge api <function, export or event>", "why": "signature, side, and file and line in the source"},
+      {"run": "fivemforge check <resource>", "why": "names calls that do not exist, run on the wrong side or belong to another framework"}
+    ],
+    "guides": ["frameworks#same-thing-different-shape", "ox", "inventory"],
+    "watch": ["money, items and jobs change on the server only", "a dot, never a colon, on xPlayer, Player.Functions and ox players"],
+    "done": ["the call comes from the answer, not from memory, and the script passes check"]
+  },
+  {
+    "id": "choose-framework",
+    "title": "Choose a framework",
+    "match": ["which framework should i use", "esx or qbcore", "qbox vs qbcore", "best framework for roleplay", "difference between esx and qbcore", "is ox_core ready", "is qbcore dead", "should i use esx or qbox", "which framework is better", "help me pick a framework", "should i switch to qbox",
+              "compare frameworks", "standalone or framework", "framework for a serious server with 100 players"],
+    "steps": [
+      {"run": "fivemforge guide frameworks", "why": "when to take which, and how they differ"},
+      {"run": "fivemforge survey <server>", "why": "for a server that exists: what it runs already decides most of it"},
+      {"run": "fivemforge server create <name> --framework qbox", "why": "a server to try it on; esx, qbcore and ox work the same way"}
+    ],
+    "guides": ["frameworks"],
+    "ask": ["new server or an existing one, and which ready-made scripts it must run"],
+    "watch": ["vRP is nothing to start with; for a server that runs it: fivemforge guide vrp"],
+    "done": ["one framework is chosen, with the reason"]
+  },
+  {
+    "id": "characters",
+    "title": "Character selection and several characters",
+    "match": ["multicharacter", "character selection screen", "multiple characters per player", "character creator with name and birthday", "more character slots", "own multichar for qbcore", "new character screen", "pick a character when they join", "characters without a framework",
+              "players see each others characters", "delete character button", "change the character select ui", "multi char script", "charcter selection", "logout to character selection", "character creation", "characters with creation screen"],
+    "steps": [
+      {"run": "fivemforge guide characters", "why": "for each framework: a screen of your own, or the settings of the one it brings"},
+      {"run": "fivemforge new characters <name> --set framework=<standalone, qbcore or qbox> --in <server>/resources", "why": "selection, creation, look and place to begin, finished and tested. ESX and ox_core keep their own"},
+      {"run": "fivemforge new framework example --in <a scratch folder>", "why": "instead of it, without a framework: a core with money, jobs and vehicles that has its own selection"},
+      {"run": "fivemforge ui <resource>", "why": "pictures of the screen in four sizes"},
+      {"run": "fivemforge test <resource>", "why": "test the double click, the relog while loading, and a character id of somebody else"}
+    ],
+    "guides": ["characters", "frameworks#characters", "framework-design#the-rules-behind-it"],
+    "ask": ["the framework, and whether only the look changes or the flow too"],
+    "watch": ["a character id from the client is only a choice from the list the server read by licence"],
+    "done": ["tests pass for double select, relog and a foreign id; the spawn itself is still to be seen in the game"]
+  },
+  {
+    "id": "owned-vehicles",
+    "title": "Vehicles that belong to a character",
+    "match": ["give a player an owned car", "save a vehicle to the garage", "garage script", "garage system with owned cars", "make the car owned", "vehicle ownership", "sell a car to a player", "cars disappear after restart", "duplicated cars in the garage", "car dupe garage",
+              "transfer a vehicle to another player", "give car command that saves", "player_vehicles", "owned_vehicles", "check if the player owns this vehicle", "reward a car", "unique number plate", "change the plate of a vehicle"],
+    "steps": [
+      {"run": "fivemforge api vehicle.give", "why": "the export or the full statement per framework"},
+      {"run": "fivemforge api vehicle.keys"},
+      {"run": "fivemforge new garage <name> --in <resources folder>", "why": "when a garage is wanted: parking and taking out with the guarded step already in it"},
+      {"run": "fivemforge test <resource>", "why": "ask for the same car twice at once: only one may appear"}
+    ],
+    "guides": ["ownership", "frameworks#vehicles-a-character-owns", "database#never-read-compare-and-write"],
+    "ask": ["the framework, and the garage the car starts in"],
+    "watch": ["one UPDATE with the old state in its WHERE, spawn only when it changed one row", "Qbox keys want the vehicle entity, QBCore keys the plate"],
+    "done": ["the row is there, a second request at the same time gives nothing, and the car comes back after a restart"]
+  },
+  {
+    "id": "script-database",
+    "title": "Store data of a script in the database",
+    "match": ["save data for each player in the database", "store player data", "create a table from my script", "oxmysql query example", "mysql in a script",
+              "save playtime", "leaderboard stored in the database", "sql transaction", "mysql.update returns", "save settings per character", "persist data after restart", "how do i use oxmysql", "load data when the player joins", "run sql automatically at start",
+              "money lost when two requests at once", "data is lost after a restart"],
+    "steps": [
+      {"run": "fivemforge guide database", "why": "calls and results, tables, guarded updates, transactions"},
+      {"run": "fivemforge db check <file.sql>", "why": "runs the schema twice in the simulator and in MariaDB"},
+      {"run": "fivemforge test <resource>", "why": "a spec reads the tables with sim:sql and takes the database away with sim:database(false)"},
+      {"run": "fivemforge check <resource>", "why": "finds text glued into SQL, MySQL on the client and a missing import"}
+    ],
+    "guides": ["database", "database-server"],
+    "watch": ["key by the character id of the framework, never by the server id", "never read, compare and write: put the condition into the UPDATE", "tables that change in a later version: fivemforge recipe migrations"],
+    "done": ["the table is created at the first start, a second start changes nothing, and the data survives a restart in a test"]
+  },
+  {
+    "id": "inventory-script",
+    "title": "Use the inventory from a script",
+    "match": ["open a stash from a script", "item metadata", "item with durability", "ox_inventory hook", "stop players from moving an item", "usable item with a progress bar", "item opens a menu when used", "backpack item", "key item for a car", "switch from qb-inventory to ox_inventory", "ox_inventory with qbcore", "players have no inventory", "inventory does not open", "crafting bench items",
+              "usable item does nothing", "item info metadata", "open the trunk of a car", "trunk storage"],
+    "steps": [
+      {"run": "fivemforge guide inventory", "why": "give and take in the right order, usable items, stashes, metadata, hooks"},
+      {"run": "fivemforge api \"ox_inventory <word>\"", "why": "the exact export and its arguments; `api \"qb-inventory <word>\"` on QBCore"},
+      {"run": "fivemforge add item <name> --server <server>", "why": "the item must exist first"},
+      {"run": "fivemforge test <resource> --framework qbox"}
+    ],
+    "guides": ["inventory"],
+    "ask": ["the framework and the inventory of the server"],
+    "watch": ["ox_inventory does not support qb-core: such a server uses qb-inventory or moves to Qbox", "remove the item before the effect, on the server"],
+    "done": ["the test uses the item, the item is gone once, and the effect happened once"]
+  },
+  {
+    "id": "stale-framework",
+    "title": "Scripts broke or show old data after a framework update",
+    "match": ["scripts broke after updating qbcore", "hud shows old money", "money in the hud does not update", "playerdata does not update", "job does not update until relog", "qbcore update broke my scripts", "esx update broke my server",
+              "no such export getcoreobject", "attempt to index a nil value xplayer", "script waits forever after restart", "script only works after reconnect", "stale player data", "esx 1.16 update problems", "old qbcore script"],
+    "steps": [
+      {"run": "fivemforge check <resource>", "why": "FW findings name calls that are gone, old player data events and data that is only read at login"},
+      {"run": "fivemforge explain \"<the line from the console>\"", "why": "when there is an error text"},
+      {"run": "fivemforge guide qbcore#player-data-on-the-client", "why": "the change of May 2026 that makes old HUDs show old money"},
+      {"run": "fivemforge test <resource> --framework qbcore"}
+    ],
+    "guides": ["qbcore#player-data-on-the-client", "esx#what-changed-in-2026", "qbox#what-changed-in-2026", "frameworks#when-is-the-player-ready"],
+    "ask": ["framework and version, or the server folder"],
+    "done": ["check has no FW findings, and the value on screen follows a change without a reconnect"]
+  }
+]

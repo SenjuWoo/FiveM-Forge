@@ -1,0 +1,21 @@
+{"table": "special-attributes", "source": "vanilla ytyp files", "note": "the `specialAttribute` of an archetype; a door needs it and the archetype flags Dynamic and Enable Door Physics", "columns": ["id", "name"], "rows": [
+[0, "none"],
+[2, "ladder (set at run time)"],
+[3, "traffic light"],
+[5, "garage door"],
+[6, "MLO water level"],
+[7, "normal door"],
+[8, "sliding door"],
+[9, "barrier"],
+[10, "vertical sliding door"],
+[11, "noisy bush"],
+[12, "rail crossing door"],
+[13, "noisy and deformable bush"],
+[14, "single-axis rotation"],
+[15, "has a dynamic cover bound"],
+[16, "rumble on light collision with a vehicle"],
+[17, "rail crossing light"],
+[30, "clock"],
+[31, "tree (deprecated)"],
+[32, "street light"]
+]}

@@ -1,0 +1,74 @@
+---
+title: Testing on a running server and in the game
+summary: Drive a development server and the game of a connected person with commands: restart and read errors, run Lua, spawn, move, tune handling, take pictures, measure
+group: server
+keywords: live, test in game, F8, console, screenshot, resmon, profiler, performance, lag, hitch, debug, restart resource, teleport, spawn, handling, second client, developer mode
+---
+Go up this ladder and stop where the question is answered:
+
+| Step | Command | Needs |
+|---|---|---|
+| Files | `fivemforge check`, `fivemforge test`, `fivemforge boot` | nothing |
+| Server code of one resource in the genuine engine | `fivemforge real` | the server build |
+| The real server reads the folder | `fivemforge server scan` | the server build |
+| Server scripts run, with their dependencies | `fivemforge server start`, then `live restart`, `live errors`, `live lua` | the owner's licence key, no player |
+| Client scripts, models, UI in the game | `fivemforge live ...` | a person with the game, connected |
+| Every asset of a resource, measured in the game | `fivemforge probe`: `fivemforge guide proof probe` | a person with the game |
+
+There is no FiveM client without the game, so nobody can automate the last step. A person starts the game and joins with `connect 127.0.0.1` in F8; from there the forge works alone.
+
+## Set it up
+
+```
+fivemforge live install myserver
+fivemforge server start myserver
+fivemforge live players
+```
+
+`live install` puts the resource `forge-live` into `resources/[dev]` with a new random token and two lines into `server.cfg`. It runs any code it is given, so it refuses a server that others can reach, that is listed, or that has more than 10 slots. `fivemforge live remove myserver` takes everything out again; do that before the server is shared, copied or opened.
+
+## The loop
+
+`fivemforge live restart shop` rescans the manifest, restarts the resource, listens for 3 seconds and returns the errors of the server and, when the game runs on this PC, those of its log. `fivemforge live errors` gives what is new since the last time.
+
+| Question | Command |
+|---|---|
+| Where does the player stand? | `fivemforge live where` gives a `vector4` to paste |
+| What does this value hold? | `fivemforge live lua "GlobalState.weather"`, in the game: `--player 1` |
+| Which entities are around, who owns them? | `fivemforge live entities --kind vehicle --near 50`, then `live entity <net>` |
+| Go there | `fivemforge live tp 215.8 -810.1 30.7`, `live tp waypoint`, `live tp player 2` |
+| A vehicle, ped or object to try | `fivemforge live spawn sultan --enter`, `live clear` removes what was spawned |
+| How does it look? | `fivemforge live shot`, then look at the picture |
+| Does the car feel right? | `fivemforge live handling fInitialDriveForce=0.32`, drive, repeat |
+
+Lua given to `live lua` may be an expression or a block with `return`, and may use `Wait`. It runs inside `forge-live`: locals of your resource are not visible, exports, events and state are.
+
+A picture shows the game without the pages of resources. For those, `fivemforge ui <resource>` or the person looks. Handling changes last until the vehicle is gone, and some values are read only when a vehicle is created; put what feels right into `handling.meta`.
+
+Restarting a resource that streams a map while somebody stands in it can crash that game. Teleport away first. Changed `.ytyp` files need a reconnect.
+
+## Measure
+
+```
+fivemforge live perf --seconds 20
+fivemforge profile .fivemforge/profiles/<file>.json --resource shop
+fivemforge profile after.json --compare before.json
+```
+
+`live perf` records the profiler of the server and the frame times of the game. The table charges each resource for its own work, not for the exports of others it calls. Goals: 0.02 ms per frame or less when nothing happens, under 1 ms for a server handler. The server has 50 ms per tick. What to change: `fivemforge guide performance`.
+
+By hand, in the server console or in F8: `profiler record 500`, wait, `profiler saveJSON run.json`. On a server the file lands in the server folder. `resmon true` in F8 shows the same per resource, live.
+
+`server thread hitch warning` names a thread, not a resource. `svMain`: a script or a database callback, record a profile. `svSync`: too many entities. `svNetwork`: too much traffic or a slow line.
+
+## Developer mode of the client
+
+`resmon`, `strdbg`, `netgraph` and other commands answer `Access denied` until developer mode is on. Legacy: start the game with `FiveM.exe +set moo 31337`, or use a Beta or Latest client. Enhanced: `sv_devMode true` in server.cfg, which every new Enhanced server of the forge has.
+
+- UI: `nui_devtools` in F8, or http://localhost:13172 in a browser while the game runs.
+- Two players on one PC (Legacy): a second client with `FiveM.exe -cl2`. Both have the same identifiers.
+- Client log: `FiveM.app/logs/CitizenFX_log_*.log`. `fivemforge server logs --file <log>` explains it.
+
+## What to ask the person
+
+Write them a short list with one action and one question per line, for example: "Stand at the shop door and press E. Does the menu open, and can you close it with Escape?" Take pictures and errors yourself in between. What nobody has seen in the game, report as not tested.

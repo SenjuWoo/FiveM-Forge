@@ -1,0 +1,108 @@
+"""Run the suite: python tests/run_tests.py [-k TEXT] [--offline] [--report FILE] [module ...]
+
+Every test_*.py runs in its own process, several at a time, so one slow or broken module neither holds up nor hides the
+others. Prints one line per module, the full output only of failures, and every skipped test with its reason. --offline
+forbids the forge to download anything meanwhile. Exit 1 when anything failed.
+
+--report writes a JSON file that nobody's pipe can shorten: the exit code, every failure with its whole output, every
+skip with its reason, and the commit with the state of the tree before and after. A tree that changed meanwhile fails the
+run: its result would belong to no version.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def one(module: str, pattern: str | None, timeout: float) -> tuple[str, int, str, float]:
+    argv = [sys.executable, "-m", "unittest", "-v", *(["-k", pattern] if pattern else []), module]
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(HERE.parent / "src"), str(HERE)]), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    t = time.time()
+    try:
+        r = subprocess.run(argv, cwd=HERE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        code, out = r.returncode, r.stdout + r.stderr
+    except subprocess.TimeoutExpired as e:
+        code, out = 1, f"timed out after {timeout:.0f} s\n{(e.stdout or b'').decode('utf-8', 'replace')[-2000:]}"
+    return module, code, out, time.time() - t
+
+
+def skips(module: str, out: str) -> list[str]:
+    """`module test: reason` for each skipped test; unittest prints a test's docstring on a line of its own."""
+    found, test = [], ""
+    for line in out.splitlines():
+        if m := re.match(r"(\w+) \([\w.]+\)", line):
+            test = m[1]
+        if m := re.search(r"\.\.\. skipped (['\"])(.*)\1$", line):
+            found.append(f"  {module} {test}: {m[2]}")
+    return found
+
+
+def tree() -> dict:
+    """The commit, what differs from it, and one hash over the content of every file that is tracked or could be."""
+    def git(*argv):
+        return subprocess.run(["git", *argv], cwd=HERE.parent, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    h = hashlib.sha256()
+    for f in sorted(set(git("ls-files", "-z", "-c", "-o", "--exclude-standard").split("\0")) - {""}):
+        path = HERE.parent / f
+        h.update(f.encode() + b"\0" + (hashlib.sha256(path.read_bytes()).digest() if path.is_file() else b"gone"))
+    return {"commit": git("rev-parse", "HEAD").strip(), "changes": git("status", "--porcelain").splitlines(), "content": h.hexdigest()}
+
+
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("modules", nargs="*", help="test_sim, tests/test_sim.py ...; none = all")
+    p.add_argument("-k", dest="pattern", help="only tests whose name contains this")
+    p.add_argument("-j", type=int, default=max(2, min(8, (os.cpu_count() or 4) // 2)), help="modules at a time")
+    p.add_argument("--timeout", type=float, default=600)
+    p.add_argument("--offline", action="store_true", help="no downloads during the run (FIVEM_FORGE_OFFLINE=1)")
+    p.add_argument("--report", type=Path, help="write the whole result to this JSON file (outside the repository or ignored by it)")
+    a = p.parse_args()
+    if a.offline:
+        os.environ["FIVEM_FORGE_OFFLINE"] = "1"
+    before = tree() if a.report else None
+    names = [Path(m).stem for m in a.modules] or sorted(f.stem for f in HERE.glob("test_*.py"))
+    failed, reasons, rows, total, skipped, t0 = [], [], [], 0, 0, time.time()
+    with ThreadPoolExecutor(a.j) as pool:
+        for job in as_completed([pool.submit(one, n, a.pattern, a.timeout) for n in names]):
+            name, code, out, seconds = job.result()
+            ran = int((re.search(r"Ran (\d+) test", out) or [0, 0])[1])
+            skip = int((re.search(r"skipped=(\d+)", out) or [0, 0])[1])
+            total, skipped = total + ran, skipped + skip
+            reasons += skips(name, out)
+            if a.pattern and (code == 5 or code and "NO TESTS RAN" in out):  # -k matched nothing here
+                continue
+            rows.append({"module": name, "exit": code, "tests": ran, "skipped": skip, "seconds": round(seconds, 1), **({"output": out} if code else {})})
+            print(f"{'FAIL' if code else 'ok  '} {name}: {ran} tests{f', {skip} skipped' if skip else ''}, {seconds:.1f} s", flush=True)
+            if code:
+                failed.append(name)
+                print(out.strip() if len(out) < 6000 else f"[the last 6000 of {len(out)} characters; --report keeps all]\n{out.strip()[-6000:]}", flush=True)
+    if reasons:
+        print("\nskipped:\n" + "\n".join(sorted(reasons)))
+    print(f"\n{total} tests, {skipped} skipped, {len(failed)} failed modules{': ' + ', '.join(sorted(failed)) if failed else ''}, {time.time() - t0:.1f} s")
+    code = 1 if failed or not total else 0
+    if skipped != len(reasons):
+        print(f"{skipped} tests skipped, but {len(reasons)} reasons were read")
+        code = 1
+    if a.report:
+        after = tree()
+        if after != before:
+            print("the tree changed during the run: this result belongs to no version")
+            code = 1
+        a.report.parent.mkdir(parents=True, exist_ok=True)
+        a.report.write_text(json.dumps({"exit": code, "argv": sys.argv[1:], "tests": total, "skipped": skipped, "failed_modules": sorted(failed),
+                                        "skips": sorted(r.strip() for r in reasons), "tree_unchanged": after == before, "before": before, "after": after,
+                                        "modules": sorted(rows, key=lambda r: r["module"])}, indent=1), encoding="utf-8")
+    print(f"exit {code}")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <TargetName>$(AssemblyName).net</TargetName>
+    <DefineConstants>SERVER</DefineConstants>
+    <DebugType>portable</DebugType>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <PublishDir>../dist/server/</PublishDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CitizenFX.Core.Server" Version="1.0.38789" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

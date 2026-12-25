@@ -1,0 +1,44 @@
+[
+  {
+    "match": "tried to use NetworkRequestControlOfEntity .*but it was rejected",
+    "means": "sv_filterRequestControl refused a client that wanted control of an entity. The reason stands in the brackets. It is a cheater, or a script that moves or deletes a vehicle another player sits in",
+    "fix": "keep the filter on, although the message advises 0. Let the server do what the script wants (DeleteEntity, SetEntityCoords), or allow that one entity: SetEntityIgnoreRequestControlFilter(entity, true). `set sv_filterRequestControl 2` refuses without the message",
+    "where": "server",
+    "guide": "protection#what-surprises-people"
+  },
+  {
+    "match": "tried to use NetworkStartSynchronisedScene, but it was rejected",
+    "means": "a client started a synchronised scene with a ped or prop that another client owns; the server drops the whole scene",
+    "fix": "let the owner start the scene, or call SetEntityRemoteSyncedScenesAllowed(entity, true) on the server for as long as the scene needs it",
+    "where": "server",
+    "guide": "npcs#several-people-in-one-animation"
+  },
+  {
+    "match": "the server deleted the \\w+ this client created: entity lockdown is",
+    "means": "simulator: a client script created something networked, and entity lockdown does not allow that. On a real server it vanishes without a message",
+    "fix": "create it on the server (`fivemforge recipe spawner`, for cars `fivemforge recipe spawn-vehicle`), or pass isNetwork = false when only this player needs to see it",
+    "where": "server",
+    "guide": "protection"
+  },
+  {
+    "match": "is no entity lockdown mode here",
+    "means": "simulator: SetRoutingBucketEntityLockdownMode got a word this server does not know. A real server ignores the call without a message, so the bucket stays open",
+    "fix": "'inactive', 'relaxed' or 'strict'; 'full' on Enhanced only",
+    "where": "server",
+    "guide": "protection#what-surprises-people"
+  },
+  {
+    "match": "the server refused NetworkRequestControlOfEntity",
+    "means": "simulator: this client does not get control of the entity; the reason stands behind it. The real server says nothing",
+    "fix": "let the server do it, or the client that owns the entity: TriggerClientEvent(event, NetworkGetEntityOwner(entity), ...)",
+    "where": "client",
+    "guide": "protection"
+  },
+  {
+    "match": "the server drops the call without a message",
+    "means": "simulator: a server native that runs on the owner's client was called with something that is not there: 0, a deleted entity, or a player who left",
+    "fix": "check DoesEntityExist(entity) or DoesPlayerExist(src) before the call, again after every Wait",
+    "where": "server",
+    "guide": "natives#server-and-client-versions-of-one-name"
+  }
+]

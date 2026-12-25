@@ -1,0 +1,18 @@
+{
+  "title": "Job",
+  "group": "script",
+  "summary": "A company around one job: duty, invoices with commission, boss menu (staff, grades, hire, fire), company account (ox_lib, oxmysql)",
+  "guide": "quality",
+  "vars": {
+    "framework": {"help": "own: a core made with `new framework`; auto finds the running one at start", "default": "auto", "choices": ["auto", "ox", "esx", "qbcore", "qbox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "job": {"help": "the job name in the framework", "default": "mechanic"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {
+    "server_files": "'server/account.lua',\n    'server/main.lua',\n    'server/boss.lua',",
+    "ui": "ox", "uses_sql": "yes", "uses_name": "yes", "uses_job": "yes", "uses_duty": "yes", "uses_staff": "yes", "uses_money": "yes", "uses_pay": "yes"
+  },
+  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"},
+  "only": {"dot_fivemforge.json": "framework=auto"}
+}

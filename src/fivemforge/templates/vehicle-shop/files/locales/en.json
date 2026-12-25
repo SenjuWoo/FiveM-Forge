@@ -1,0 +1,18 @@
+{
+  "key_name": "Use a vehicle shop",
+  "open": "Open %s",
+  "price": "$%s",
+  "left": "%d left",
+  "buy": "Buy",
+  "back": "Back to the list",
+  "seconds": "%d seconds",
+  "nothing": "Nothing to show here.",
+  "test_drive": "Test drive",
+  "test_pause": "You just had a test drive. Come back later.",
+  "bought": "%s is yours. Drive safely.",
+  "bought_garage": "%s is yours. It waits in your garage.",
+  "no_money": "You cannot pay this.",
+  "sold_out": "Somebody else got the last one.",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time."
+}

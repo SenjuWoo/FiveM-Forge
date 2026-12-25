@@ -1,0 +1,9 @@
+{
+  "title": "Clothing migration",
+  "group": "people",
+  "summary": "Repairs saved clothes after a game update or a changed clothing pack: converts the drawable numbers in the database, with preview and undo (ox_lib, oxmysql)",
+  "guide": "ped-appearance",
+  "vars": {
+    "command": {"help": "the command that does it all", "default": "clothes"}
+  }
+}

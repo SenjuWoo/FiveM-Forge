@@ -1,0 +1,11 @@
+{
+  "title": "Skill check the server can rely on",
+  "group": "gameplay",
+  "summary": "Lockpicking, hacking and the like: the server starts the game, waits for the result and refuses answers that cannot be true",
+  "words": ["minigame", "mini game", "skill check", "skillcheck", "lockpick", "hack", "hacking", "puzzle", "progress"],
+  "use": "if Minigame.play(src, 'lockpick') then openDoor(src) end",
+  "watch": [
+    "the game itself runs on the player's computer: a cheater can always claim to have won. Make the attempt cost something (the lockpick) and limit how often it can be tried",
+    "check distance and items before the call and once more after it, seconds have passed"
+  ]
+}

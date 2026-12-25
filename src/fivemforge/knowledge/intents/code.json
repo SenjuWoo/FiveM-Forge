@@ -1,0 +1,262 @@
+[
+  {
+    "id": "review-script",
+    "title": "Review a script: what is broken, exploitable or slow",
+    "match": ["review my script", "check my resource for bugs", "is this code good", "is this lua ok", "find mistakes in my lua", "lint my resource", "code quality of this script", "find bugs in this resource",
+              "what is wrong with this script", "validate my resource before release", "look over my code", "check the whole resources folder", "is this script well made",
+              "does this script follow best practice", "clean up my code", "refactor this script", "revew my scirpt", "check my script for exploits and bugs"],
+    "steps": [
+      {"run": "fivemforge check <resource>", "why": "errors are facts: each names file, line and the repaired code; --level info shows everything"},
+      {"run": "fivemforge surface <resource>", "why": "what clients can send, what it reaches, which checks are there"},
+      {"run": "fivemforge boot <resource> --players 2", "why": "starts it with its dependencies and reports errors and idle cost"},
+      {"run": "fivemforge test <resource>", "why": "its own tests, if it has some; otherwise write one for each repaired fault"},
+      {"run": "fivemforge check --explain <RULE>", "why": "the reason behind a finding, when the message is not enough"}
+    ],
+    "guides": ["security", "performance", "lua"],
+    "watch": ["repair errors first, warnings with judgement; a finding you disagree with gets a reason, not a silent skip"],
+    "done": ["check has no errors, boot has no errors, every repaired fault has a test"]
+  },
+  {
+    "id": "secure-script",
+    "title": "Close a script against cheaters: money, items, events, SQL",
+    "match": ["is my script secure", "make my script safe", "players give themselves money", "someone is spawning items", "money dupe", "item duplication glitch", "fix an exploit",
+              "exploitable event", "cheaters trigger my events", "protect server events", "lua injector", "executor triggers events", "stop hackers", "anti cheat checks in my script", "sql injection",
+              "secure my server events", "add a rate limit", "add a cooldown on the server", "check the distance on the server", "validate what the client sends",
+              "how do i stop modders from triggering events", "players get free cash", "exploiters", "is this event safe", "dupe bug in my shop",
+              "fix the holes",
+              "close security holes", "script has to be cheater proof", "make it safe from cheaters", "which of my events are open and how do i close them", "someone keeps giving himself money, find out how", "cheater safe script", "close the holes an executor uses", "can players give themselves items through my event", "tell me if something is unsafe"],
+    "steps": [
+      {"run": "fivemforge surface <resource>", "why": "every way in with its checks, the riskiest first"},
+      {"run": "fivemforge check <resource> --level warning", "why": "CLIENT-, REWARD-, RACE and SQL findings are the open doors"},
+      {"do": "repair each one on the server: value from the own table, whole number in a range, distance, limit per time, payment before goods", "why": "`fivemforge guide security#checks-that-hold` has the functions ready"},
+      {"run": "fivemforge surface <resource> --spec", "why": "writes tests/surface_spec.lua, which sends hostile values"},
+      {"run": "fivemforge test <resource>", "why": "proves that money and items no longer move"}
+    ],
+    "guides": ["security", "events#an-event-a-client-may-send"],
+    "watch": ["a check in the client script does not count", "renaming or hiding an event closes nothing", "a type check says nothing about the size of a number"],
+    "done": ["check has no CLIENT-, REWARD-, RACE or SQL error, and the hostile tests pass"]
+  },
+  {
+    "id": "audit-download",
+    "title": "Look into foreign code before it runs: backdoors, malware, leaks",
+    "match": ["is this downloaded script safe", "check a leaked script for backdoors", "does this resource have a backdoor", "virus in a fivem script", "malware scan", "scan my server for backdoors",
+              "obfuscated code in a resource", "suspicious script", "is this script a virus", "check free script before installing", "cipher panel", "blum panel", "encrypted lua in my script",
+              "script loads code from the internet", "PerformHttpRequest load", "check resources for malware", "bakcdoor", "review a script before I buy it", "look into a script I bought"],
+    "steps": [
+      {"run": "fivemforge audit <folder>", "why": "reads only: known backdoors, hidden loaders, droppers, webhooks, changed txAdmin files, each with file and line"},
+      {"do": "open every place it names, and read small unreadable files and everything around load, PerformHttpRequest and ExecuteCommand", "why": "no pattern finds everything"},
+      {"run": "fivemforge surface <folder>", "why": "a door can also be a normal event that gives away too much"},
+      {"run": "fivemforge audit <server>/resources --baseline audit.json", "why": "remembers every file; the same line later lists what changed"}
+    ],
+    "guides": ["security#before-you-run-foreign-code"],
+    "watch": ["do not start the resource to see what it does", "a leaked paid resource is the usual carrier: get it from its author"],
+    "done": ["every suspect is explained or removed, and the baseline is saved"]
+  },
+  {
+    "id": "clean-backdoor",
+    "title": "The server was broken into, or a backdoor was found",
+    "match": ["my server got hacked", "server was hacked", "found a backdoor in my server", "unknown admin on my server", "somebody has admin without permission", "strange players with admin",
+              "resources change by themselves", "monitor files infected", "txadmin hacked", "how do I clean an infected server", "hacker deleted my database", "someone has access to my server",
+              "my webhook was leaked", "licence key leaked"],
+    "steps": [
+      {"do": "take the server offline and copy the folder and its logs", "why": "the copy shows how they came in"},
+      {"run": "fivemforge audit <server folder>", "why": "lists every infected place; such code copies itself into several resources"},
+      {"do": "follow the list of the guide: new artifact, clean resources, all secrets replaced, unknown admins removed", "why": "one remaining copy or one old password opens the server again"},
+      {"run": "fivemforge audit <server>/resources --baseline audit.json", "why": "after each start and update it names every file that changed"}
+    ],
+    "guides": ["security#after-a-backdoor"],
+    "watch": ["deleting one file is not enough", "keys and passwords are replaced by the owner, by hand"],
+    "done": ["audit has no suspects on the new folder, all secrets are new, the baseline is saved"]
+  },
+  {
+    "id": "format-code",
+    "title": "Give Lua files one clean style",
+    "match": ["format my lua files", "fix the indentation", "code formatter for lua", "stylua", "pretty print lua", "make the code readable", "messy indentation", "tabs or spaces",
+              "auto format my resource", "beautify lua"],
+    "steps": [
+      {"run": "fivemforge format <resource> --check", "why": "says which files would change"},
+      {"run": "fivemforge format <resource>", "why": "a file changes only when the result is provably the same program; files the formatter cannot read are named and stay"},
+      {"run": "fivemforge editor <resource>", "why": "writes the same style into stylua.toml and VS Code"}
+    ],
+    "guides": ["editor"],
+    "watch": ["format in a commit of its own, so real changes stay visible"],
+    "done": ["format --check changes nothing"]
+  },
+  {
+    "id": "faster",
+    "title": "Make a script cheaper: high resmon, idle loops, low fps from one resource",
+    "match": ["my script has high resmon", "optimize my script", "optimise resource", "resmon 0.5 ms", "fps drops near a place", "script uses too much cpu", "reduce ms", "improve performance",
+              "memory of a resource keeps growing", "script is slow", "laggs", "make my loop cheaper", "profiler", "resmon shows many ms on one script", "reduce the ms of my script",
+              "idle resmon should be 0.00", "my loop runs every frame", "Wait(0) loop"],
+    "steps": [
+      {"run": "fivemforge check <resources> --rule CLIENT-IDLE-LOOP --rule SERVER-FRAME-LOOP", "why": "loops that run every frame or tick without need"},
+      {"run": "fivemforge boot <resource> --players 2", "why": "native calls per tick while nobody does anything"},
+      {"do": "record the moment it lags: `profiler record 500`, `profiler saveJSON run.json` in F8 or the server console", "why": "a hitch warning names no resource, the recording does"},
+      {"run": "fivemforge profile run.json", "why": "time per resource, event and thread"},
+      {"run": "fivemforge profile after.json --compare run.json", "why": "shows whether the change helped"}
+    ],
+    "guides": ["performance"],
+    "ask": ["is it the fps of the players, or does the server react late?"],
+    "watch": ["measure first: the busiest looking script is often not the cause", "localizing functions gains nothing"],
+    "done": ["the same scene measured before and after"]
+  },
+  {
+    "id": "does-nothing",
+    "title": "A script does not work and shows no error",
+    "match": ["my script does nothing", "script not working no error", "nothing happens when I press E", "event does not trigger", "event is not firing", "command does not work",
+              "my client script doesnt run", "marker does not show", "server event not received", "callback returns nil", "export returns nil", "variable is nil",
+              "why is source nil", "script worked yesterday", "debug my script", "how to debug fivem script", "script doesnt load", "it just stopped working", "works alone but not with other players"],
+    "steps": [
+      {"run": "fivemforge check <resources folder>", "why": "names without a handler, wrong side, ignored manifest lines; give it the whole folder so it sees both ends"},
+      {"run": "fivemforge boot <resource> --players 2", "why": "runs it with players and shows every error and warning"},
+      {"do": "put a print into the first line of the file and of the handler", "why": "tells whether it loads and whether the message arrives"},
+      {"do": "write the fault as a test in tests/<name>_spec.lua, then repair it", "why": "`fivemforge guide debugging#repeat-it-without-the-game` shows one"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["debugging#nothing-happens-and-no-error", "events"],
+    "ask": ["what should happen, what happens instead, and is anything in F8 or the server console?"],
+    "done": ["the test that showed the fault passes"]
+  },
+  {
+    "id": "will-not-start",
+    "title": "A resource does not start, or its manifest is wrong",
+    "match": ["resource wont start", "couldn't find resource", "could not start resource", "resource not found", "write a fxmanifest", "fxmanifest for my script", "manifest error",
+              "convert __resource.lua to fxmanifest", "what goes into fxmanifest", "script is not loading", "ensure does not work", "dependency missing", "resource can't run",
+              "file not loaded by the manifest", "start order of resources", "how to install a script", "add a resource to my server", "lua54 yes", "node_version", "manifst"],
+    "steps": [
+      {"run": "fivemforge check <resource>", "why": "reads the manifest like the server and compares it with the files on disk"},
+      {"run": "fivemforge explain \"<the line from the console>\"", "why": "each start message has one meaning"},
+      {"run": "fivemforge boot <resource>", "why": "starts it with its dependencies"},
+      {"do": "in the server console: `refresh`, then `ensure <resource>`", "why": "a new folder or a changed manifest is only seen after refresh"}
+    ],
+    "guides": ["manifest"],
+    "watch": ["the folder name is the name of the resource", "keep backup copies outside resources/: a second folder with the same name can win"],
+    "done": ["boot reports the resource as started without warnings"]
+  },
+  {
+    "id": "client-server",
+    "title": "Let client and server talk: events, callbacks, exports",
+    "match": ["send data from client to server", "send data from server to client", "trigger server event", "get data from the server in a client script", "server callback", "lib.callback",
+              "create an export", "call a function of another resource", "use exports", "talk between two resources", "RegisterNetEvent", "TriggerClientEvent to all players", "how do events work",
+              "get player money on the client", "ask the server for something", "event was not safe for net", "latent event"],
+    "steps": [
+      {"run": "fivemforge guide events", "why": "which call goes where, with a complete example that runs"},
+      {"run": "fivemforge api \"<what you need>\"", "why": "the event, export or callback a framework already has"},
+      {"do": "write the handler: `local src = source` first, then check every value", "why": "anyone can send any registered event"},
+      {"run": "fivemforge check <resource>", "why": "finds names without a handler, late source and open payouts"},
+      {"run": "fivemforge surface <resource> --spec", "why": "starts the tests for it"}
+    ],
+    "guides": ["events", "security#checks-that-hold"],
+    "watch": ["the client sends what it wants, never price, amount of money, or place"],
+    "done": ["check is clean and a test sends the event once well and once badly"]
+  },
+  {
+    "id": "sync-state",
+    "title": "Keep a value the same for all players: state bags",
+    "match": ["sync a value between players", "state bags", "statebag", "sync vehicle locks", "synced door state", "all players should see the same value", "share a variable between clients",
+              "late joiners do not see it", "GlobalState", "LocalPlayer.state", "set a state on a vehicle", "sync fuel", "synchronize between all clients",
+              "other players do not see the changed value", "state bag not updating"],
+    "steps": [
+      {"run": "fivemforge guide state-bags", "why": "who may write, handlers, late joiners; with a complete example"},
+      {"do": "server writes the state, clients follow it with a handler and read it once at the start", "why": "the handler does not run for values from before"},
+      {"run": "fivemforge check <resource>", "why": "STATE- rules: local writes, changed copies, filters that never match, trust in client values"},
+      {"run": "fivemforge boot <resource> --players 2", "why": "two clients see whether it arrives"}
+    ],
+    "guides": ["state-bags"],
+    "watch": ["something that happens once is an event, something that is so is a state"],
+    "done": ["a player who joins later sees the same as the others"]
+  },
+  {
+    "id": "command-key",
+    "title": "Add a command or a key",
+    "match": ["add a command", "make a slash command", "admin command", "command only for admins", "bind a key", "keybind", "key mapping", "open menu with F6", "press E to interact",
+              "change the default key", "hold a key", "register command", "chat command with arguments", "restrict a command to police", "ace permission for a command", "hotkey"],
+    "steps": [
+      {"run": "fivemforge guide events#commands-and-keys", "why": "both with their traps: + and - commands, the key is only a proposal, permission on the server"},
+      {"run": "fivemforge data key-mapper <key>", "why": "the exact key names"},
+      {"do": "server command for anything with rights or money, client command for menus", "why": "a client can call its own commands at any time"},
+      {"run": "fivemforge check <resource>"}
+    ],
+    "guides": ["events#commands-and-keys"],
+    "watch": ["`E` near a place is a target or text prompt, not a key mapping", "with ox_lib: `fivemforge api lib.addCommand` and `lib.addKeybind`"],
+    "done": ["the command works for the right group and is refused for others in a test"]
+  },
+  {
+    "id": "to-enhanced",
+    "title": "Make a resource run on FiveM for GTAV Enhanced",
+    "match": ["port my resource to gta 5 enhanced", "does my script work on enhanced", "convert to enhanced", "gta v enhanced support", "make it work on gen9", "legacy and enhanced in one resource",
+              "move my server to enhanced", "differences between legacy and enhanced", "attempt to assign to const variable", "lua 5.5", "enhanced edition script", "script breaks on enhanced", "does my server work on the new enhanced version", "what do i have to change for enhanced", "get my scripts ready for enhanced", "are my scripts and cars ready for enhanced"],
+    "steps": [
+      {"run": "fivemforge check <resources> --edition both", "why": "names what does not compile or exist there"},
+      {"run": "fivemforge guide enhanced", "why": "the list of differences, and code that is right on both"},
+      {"do": "clean every table with a player id as key in playerDropped, and write states with state:set(key, value, true)", "why": "ids are reused at once, and nothing replicates by itself"},
+      {"do": "convert the assets into stream_enhanced/", "why": "models and textures need another format; `fivemforge plan \"convert my car for enhanced\"` has the way"},
+      {"run": "fivemforge ui <resource> --edition enhanced", "why": "the page in the older browser of that client"}
+    ],
+    "guides": ["enhanced"],
+    "ask": ["should it still run on Legacy?"],
+    "done": ["check --edition both has no errors, and it was started once on an Enhanced server"]
+  },
+  {
+    "id": "write-tests",
+    "title": "Write tests for a script",
+    "match": ["write tests for my script", "test my script without the game", "unit test lua", "simulate players", "test with two players", "automated tests for a resource", "test without fivem",
+              "spec file", "how do I test this offline", "mock natives", "regression test", "test my script without joining the server"],
+    "steps": [
+      {"run": "fivemforge surface <resource> --spec", "why": "a first file with a test for each way in, hostile values included"},
+      {"do": "add one test per promise of the script: what happens, for whom, and what must not happen", "why": "`fivemforge guide testing` has a pattern for each: hostile client, time, leaving, money, database, page"},
+      {"run": "fivemforge test <resource> --coverage", "why": "shows the lines no test reaches"}
+    ],
+    "guides": ["testing", "test-api"],
+    "watch": ["break the script on purpose once: a test that still passes proves nothing", "what it feels and looks like needs the game"],
+    "done": ["tests pass, and fail when the rule they guard is removed"]
+  },
+  {
+    "id": "change-script",
+    "title": "Change or extend a script that exists",
+    "match": ["add a feature to my script", "change this script", "edit an existing resource", "modify a script", "customize a script", "extend this resource", "add an option to the config", "add a setting to this script",
+              "make this script configurable", "change how the shop works", "add sounds to my existing script"],
+    "steps": [
+      {"run": "fivemforge survey <resource>", "why": "framework, dependencies, events and exports, who uses it"},
+      {"run": "fivemforge check <resource>", "why": "the state before the change, so new findings are yours"},
+      {"do": "find the right place: config first, then the server part, then the client", "why": "settings in config survive an update of the script, edits in its code do not"},
+      {"run": "fivemforge api \"<job>\"", "why": "the framework call you need, never from memory"},
+      {"run": "fivemforge test <resource>", "why": "with a new test for the new behaviour"},
+      {"run": "fivemforge check <resource>", "why": "no new findings"}
+    ],
+    "guides": ["events", "lua"],
+    "watch": ["for a script of somebody else: note every changed file, or build an own resource that uses its exports and events, so updates stay possible"],
+    "done": ["the new behaviour has a test, nothing that worked before broke"]
+  },
+  {
+    "id": "revive-old",
+    "title": "Get an old script running on today's FiveM",
+    "match": ["old script stopped working after an update", "update an old script", "script from 2019", "script broke after server update", "deprecated functions", "esx:getSharedObject",
+              "getSharedObject does not work", "table.getn", "unpack is nil", "old esx script", "script uses __resource.lua", "mysql-async to oxmysql", "script is outdated",
+              "script broken since the last update"],
+    "steps": [
+      {"run": "fivemforge check <resource>", "why": "names what is gone: old Lua functions, ignored manifest lines, blocked file access"},
+      {"run": "fivemforge explain \"<first error after the start>\""},
+      {"run": "fivemforge api \"<old call>\"", "why": "today's name in ESX, QBCore, Qbox or ox"},
+      {"run": "fivemforge boot <resource>", "why": "starts it with today's framework"},
+      {"run": "fivemforge surface <resource>", "why": "old scripts trust the client nearly everywhere"}
+    ],
+    "guides": ["manifest#lines-that-do-nothing-any-more", "lua#what-is-missing"],
+    "done": ["check and boot without errors, and its events have server checks"]
+  },
+  {
+    "id": "game-crash",
+    "title": "The game or server crashes",
+    "match": ["fivem crashes", "game crashes when joining", "crash when spawning a vehicle", "game crash near a building", "what does this crash name mean", "alpha carbon burger", "client crash dump",
+              "streaming memory crash", "server crashes randomly", "my game keeps crashing on this server", "crash after adding a resource", "gta5 has stopped working", "crashs at one place"],
+    "steps": [
+      {"run": "fivemforge check <resources folder>", "why": "broken, oversized and doubled streamed files and metas"},
+      {"run": "fivemforge explain <client log>", "why": "the last lines before the crash often name the file"},
+      {"do": "halve it: stop half of the asset resources, try, go on with the half that crashes", "why": "the crash name points to a place in the program, not to a cause"},
+      {"do": "repair or remove the file, then add the resources back one group at a time"}
+    ],
+    "guides": ["debugging#the-game-crashes"],
+    "ask": ["when: joining, at one place, with one vehicle or ped, or after some hours? one player or all?"],
+    "done": ["the action that crashed works ten times in a row"]
+  }
+]

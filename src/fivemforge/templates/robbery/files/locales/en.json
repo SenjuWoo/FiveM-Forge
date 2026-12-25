@@ -1,0 +1,13 @@
+{
+  "key_name": "Rob a register",
+  "rob": "Rob the register",
+  "robbing": "Emptying the register",
+  "got_money": "You got away with $%d.",
+  "stopped": "The robbery is over. You got nothing.",
+  "alert_title": "Robbery in progress",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time.",
+  "needs_weapon": "Nobody takes you seriously without a weapon.",
+  "no_police": "There is no money in the register right now.",
+  "cooldown": "The register is empty. Try again in %d minutes."
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Own prop",
+  "group": "map",
+  "summary": "A resource for a model of your own (glb, fbx, obj, blend): `map prop` converts it, a restricted command puts it in front of you for a look, scripts and maps use it by name",
+  "guide": "props",
+  "vars": {
+    "model": {"help": "name of the model; the default is a game prop, so the resource works before yours is in it", "default": "prop_table_03"}
+  },
+  "next": ["fivemforge map prop <model.glb> --name <model> --out {path}", "fivemforge map view {path} --out pictures", "fivemforge check {path}", "fivemforge test {path}"]
+}

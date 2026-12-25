@@ -1,0 +1,8 @@
+{
+  "title": "Radio",
+  "group": "audio",
+  "summary": "Radio stations from your own files or web streams, in vehicles and at places, heard by everyone near with volume and direction",
+  "guide": "audio",
+  "parts": {"guard": "", "locale": ""},
+  "next": ["fivemforge test {path}", "fivemforge ui {path}", "fivemforge check {path}"]
+}

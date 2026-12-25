@@ -1,0 +1,15 @@
+{"table": "ped-props", "source": "game ped files", "note": "prop ids for SetPedPropIndex; ClearPedProp takes one off", "columns": ["id", "file_prefix", "enum", "use"], "rows": [
+[0, "p_head", "ANCHOR_HEAD", "hats, helmets"],
+[1, "p_eyes", "ANCHOR_EYES", "glasses"],
+[2, "p_ears", "ANCHOR_EARS", "earrings"],
+[3, "p_mouth", "ANCHOR_MOUTH", ""],
+[4, "p_lhand", "ANCHOR_LEFT_HAND", ""],
+[5, "p_rhand", "ANCHOR_RIGHT_HAND", ""],
+[6, "p_lwrist", "ANCHOR_LEFT_WRIST", "watches"],
+[7, "p_rwrist", "ANCHOR_RIGHT_WRIST", "bracelets"],
+[8, "p_hip", "ANCHOR_HIP", ""],
+[9, "p_lfoot", "ANCHOR_LEFT_FOOT", ""],
+[10, "p_rfoot", "ANCHOR_RIGHT_FOOT", ""],
+[11, "ph_l_hand", "ANCHOR_PH_L_HAND", ""],
+[12, "ph_r_hand", "ANCHOR_PH_R_HAND", ""]
+]}

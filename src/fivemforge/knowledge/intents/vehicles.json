@@ -1,0 +1,160 @@
+[
+  {
+    "id": "vehicle-new",
+    "title": "Add a car of your own to the server",
+    "match": ["add a custom car to my server", "add an addon car", "make an add-on vehicle", "import a car", "install a car mod", "turn a gta5-mods car into a fivem resource", "gta5 mods car to fivem", "make a custom gta 5 car",
+              "convert dlc.rpf car to fivem", "single player car to fivem", "add on car dlc.rpf to fivem", "put a new vehicle on my server", "add a truck to the server", "custom motorcycle", "add a helicopter model",
+              "make a car resource", "create vehicles.meta", "write the metas for my car", "i have a yft and ytd what now", "addon vehicle resource", "replace car to addon car", "new car with own name",
+              "add whips to my server", "real life car pack for my server", "make a vehicle from nothing", "generate a car", "make a police car for my server", "custom ambulance", "replace the adder with my own model", "spawn name for my car", "fxmanifest for a car", "bmw from gta5-mods as addon car with liveries"],
+    "steps": [
+      {"run": "fivemforge vehicle new <name> <source> --like <similar game car> --label \"<name players see>\" --out <resources folder> --picture <name>.png", "why": "source: mesh, .yft, folder, zip or dlc.rpf; without one it makes a car, with --class emergency one with a light bar. Look at the picture"},
+      {"run": "fivemforge vehicle check <resource>", "why": "names, ids, sound, detail levels and textures"},
+      {"run": "fivemforge vehicle handling <resource> --style <style> --top-speed <km/h>", "why": "only when it shall drive differently from the car it starts from"},
+      {"run": "fivemforge add vehicle <name> --server <server> --label \"...\" --price <price> --category <category>", "why": "when it shall be sold in the car shop"}
+    ],
+    "guides": ["vehicles", "vehicle-model", "vehicle-metas"],
+    "ask": ["the model file, and which game car it should feel and sound like"],
+    "watch": ["the name is lower case and not a car of the game", "read scripts that came with a downloaded car before they run: fivemforge audit <folder>"],
+    "done": ["check without errors, the picture looks right; loading, doors and driving are tested by a person in the game"]
+  },
+  {
+    "id": "vehicle-model",
+    "title": "Turn a 3D model into a drivable car",
+    "match": ["3d model of a car from blender to fivem", "glb to yft", "convert car model to yft", "blender car to fivem", "sketchfab car into fivem", "fbx car to gta", "obj to yft", "make a yft for my car", "ai generated car model into the game",
+              "car bones", "vehicle skeleton", "wheels are in the wrong place", "doors do not open on my car model", "add lods to my car", "car model has too many polygons", "zmodeler alternative", "sollumz vehicle", "rig a car for gta",
+              "windows of my car do not break", "my car has no interior seats position", "make the car paintable"],
+    "steps": [
+      {"run": "fivemforge vehicle model <mesh>", "why": "which part it takes for what, size, front, wheels; writes nothing"},
+      {"run": "fivemforge vehicle new <name> <mesh> --like <similar game car> --picture <name>.png", "why": "bones, doors, glass, collision, detail levels, metas; correct guesses with --parts, --forward, --length, --paint"},
+      {"do": "look at the picture: doors, wheels, glass, collision, far model"},
+      {"run": "fivemforge vehicle check <resource>"}
+    ],
+    "guides": ["vehicle-model"],
+    "watch": ["a mesh in one piece gives a car whose doors stay shut", "body colours baked into a texture cannot be painted in the game"],
+    "done": ["read back without a difference, every part where it belongs in the picture"]
+  },
+  {
+    "id": "vehicle-handling",
+    "title": "Change how a car drives",
+    "match": ["make my car faster", "car that does 260 km/h", "drift handling for the elegy", "change the handling of a car", "handling.meta", "top speed of a car", "car is too slow", "car slides too much", "car has no grip", "make a drift car", "my car flips over",
+              "car rolls over in corners", "better brakes", "0-100 time", "acceleration of a vehicle", "awd to rwd", "rear wheel drive", "realistic handling", "race handling", "handling editor", "handling flags", "tune the suspension",
+              "lower the car", "drag car launch", "offroad handling", "truck feels too light", "wheelspin", "car understeers", "nerf the fastest cars", "balance car speeds on my server", "limit the top speed", "bike wheelies too much", "boat too slow",
+              "helicopter handling", "handling for all cars", "what does fInitialDriveForce do", "explain handling values", "nerf all supercars", "car with a top speed of 290 km/h"],
+    "steps": [
+      {"run": "fivemforge vehicle handling <game car or resource>", "why": "every value next to the middle of its class; add a word such as traction to see what fields mean"},
+      {"run": "fivemforge vehicle handling <resource> --style <drift|race|grip|offroad|drag|realistic|arcade|heavy>", "why": "or --top-speed 260 --zero-to-100 4.5 --drive rwd, or --set field=value; shows before, after and the predicted speed"},
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge new vehicle-lab lab", "why": "measures sprint, braking and grip in the game and tunes live"}
+    ],
+    "guides": ["handling"],
+    "ask": ["what shall change: top speed, sprint, grip, drift? For one car or for all?"],
+    "watch": ["for a car of the game add --out resources/<name>_handling: the game's own files cannot be changed", "a car that is already out keeps its old handling"],
+    "done": ["the predicted numbers fit the wish; the feel is judged by a driver"]
+  },
+  {
+    "id": "vehicle-fix",
+    "title": "Find out why a car does not work",
+    "match": ["my addon car has no collision", "car has wrong wheels", "my modded car crashes the game", "car does not spawn", "invalid vehicle model", "model does not exist when spawning my car", "car is invisible", "addon car not working",
+              "car falls through the ground", "cant get into my car", "cannot enter the vehicle", "car does not drive", "car name shows null", "carnotfound", "my car has no textures", "car is grey", "wheels are floating", "wheels sink into the ground",
+              "car disappears in the distance", "car looks broken up close", "vehicle has no sound and no handling", "failed loading vehicles.meta", "failed loading carcols.meta in data file mounter", "check my car pack for errors",
+              "car pack broken", "vehicle check", "car stays white", "cant change the color of my car", "game crashes when i restart the car resource", "without handling", "my addon car spawns without textures", "addon car spawns with no textures on it"],
+    "steps": [
+      {"run": "fivemforge vehicle check <resource>", "why": "metas against each other, the model and the other resources; finds most causes"},
+      {"run": "fivemforge vehicle model <resource> --picture car.png", "why": "bones, wheels, collision and detail levels of the model; look at the picture"},
+      {"run": "fivemforge explain \"<line from F8>\"", "why": "when the game or the server printed something"},
+      {"run": "fivemforge vehicle new <name> <the broken folder> --like <similar game car> --out <new folder>", "why": "when the metas are beyond repair: writes them again and keeps the model"}
+    ],
+    "guides": ["vehicles#when-it-does-not-work", "vehicle-metas"],
+    "ask": ["what happens exactly, for everyone or for one player?"],
+    "watch": ["delete spawned cars before the resource restarts", "escrowed models cannot be opened: ask their author"],
+    "done": ["vehicle check without errors"]
+  },
+  {
+    "id": "vehicle-pack",
+    "title": "Put many cars into one resource, or take a pack apart",
+    "match": ["merge 50 cars into one pack", "combine car resources", "combine all addon cars into one", "vehicle pack", "car pack from many cars", "split a car pack", "take one car out of a pack", "remove a car from a pack", "too many car resources",
+              "merge handling.meta files", "merge vehicles.meta files", "combine carcols", "put all addon cars in one folder", "clean up my car folder"],
+    "steps": [
+      {"run": "fivemforge audit <folder>", "why": "scripts inside downloaded cars; they are not merged"},
+      {"run": "fivemforge vehicle merge <folder with cars> --name <pack> --out <resources folder>", "why": "or: fivemforge vehicle split <pack> [vehicle ...] --out <folder>"},
+      {"run": "fivemforge vehicle check <pack>"},
+      {"do": "replace the old resources in server.cfg with the new one, then restart the server"}
+    ],
+    "guides": ["vehicles#packs"],
+    "watch": ["the old and the new resource must never run together", "the answer names scripts and equal textures: read it"],
+    "done": ["the number of vehicles is the same as before, check is clean"]
+  },
+  {
+    "id": "vehicle-ids",
+    "title": "Cars share a mod kit or siren id",
+    "match": ["mod kit id conflict", "modkit ids", "siren id conflict", "duplicate carcols id", "my new car changed all police lights", "ambulance siren changes the lights of other cars", "mod kit id above 1023", "tuning shows parts of another car", "wrong parts in the mod shop", "carcols ids", "free mod kit id",
+              "which siren ids are free", "two cars with the same kit id", "vehicle ids of the whole server", "reassign mod kits", "sirenSettings id already used", "police lights have the wrong colours since i added a second pack", "lights of all police cars changed after adding a car"],
+    "steps": [
+      {"run": "fivemforge vehicle ids <resources folder>", "why": "every kit, siren and light id with its owner and the clashes"},
+      {"run": "fivemforge vehicle ids <resources folder> --apply", "why": "gives the clashing ones free ids, in carcols and carvariations"},
+      {"run": "fivemforge vehicle check <resources folder>"}
+    ],
+    "guides": ["vehicles#ids"],
+    "watch": ["restart the server afterwards, cars that are out keep the old kit"],
+    "done": ["vehicle ids reports no conflicts"]
+  },
+  {
+    "id": "vehicle-livery",
+    "title": "Paint a livery for a car",
+    "match": ["livery for my police car", "make a livery", "car skin", "wrap for my car", "company logo on a van", "police livery template", "add a second livery", "liveries do not show", "livery is mirrored", "ems livery", "paint job texture for a vehicle",
+              "racing stripes on my car", "SetVehicleLivery", "how many liveries can a car have", "sheriff skin for the cruiser", "ambulance decals", "livery slot for a police car", "two liveries for my police car", "paint for the police version of a car"],
+    "steps": [
+      {"run": "fivemforge vehicle livery <resource> --template sheet.png", "why": "the sheet to paint on; adds a livery layer when the car has none"},
+      {"do": "paint on it or generate the picture: square, transparent where the paint shall show"},
+      {"run": "fivemforge vehicle livery <resource> <image> --picture car.png", "why": "adds it as the next livery, reads it back, draws the car"},
+      {"do": "look at the picture: text readable on both sides, nothing cut"}
+    ],
+    "guides": ["sirens-liveries"],
+    "watch": ["a car of the game needs its model files first: fivemforge guide vehicles", "liveries count from 0 in scripts"],
+    "done": ["the picture shows the livery on both sides"]
+  },
+  {
+    "id": "vehicle-siren",
+    "title": "Give a car emergency lights",
+    "match": ["els sirens for a police car", "add sirens to my car", "police lights on my addon car", "flashing lights", "light bar pattern", "siren pattern", "sirensettings", "make the ambulance lights blue", "change siren colours",
+              "amber lights for a tow truck", "lights do not flash", "siren lights not working", "wigwag headlights", "strobe lights for a police car", "undercover police lights", "firetruck lights", "non els police car", "blue lights on the roof", "siren setup for a police car", "blaulicht und sirene", "patrol cars with sirens"],
+    "steps": [
+      {"run": "fivemforge vehicle model <resource>", "why": "sirens has to be above 0: the lamps are bones siren1 to siren20 of the model"},
+      {"run": "fivemforge vehicle siren <resource> --pattern <alternate|double|triple|strobe|sweep|rotate> --colors red,blue", "why": "writes the setting with a free id and shows the rhythm of each lamp"},
+      {"run": "fivemforge vehicle check <resource>"}
+    ],
+    "guides": ["sirens-liveries#emergency-lights"],
+    "ask": ["colours left and right, and calm or hectic?"],
+    "watch": ["without siren bones no meta helps: name the lamps siren1, siren2 ... in the mesh and convert again"],
+    "done": ["the rhythm in the answer is the wanted one; a person looks at it in the game"]
+  },
+  {
+    "id": "vehicle-sound",
+    "title": "Give a car another engine sound",
+    "match": ["engine sound for my car", "car has no sound", "silent car", "change engine sound", "custom engine sound", "v8 sound", "audioNameHash", "engine swap sound", "electric car sound", "sound pack for cars", "exhaust sound", "horn of my car", "make the engine louder", "bike with a loud engine", "own horn sound for a truck"],
+    "steps": [
+      {"do": "set <audioNameHash> in vehicles.meta to a game car with a fitting engine", "why": "no files, works at once"},
+      {"run": "fivemforge audio engine <folder with idle, low, high .wav> --out resources/<name>_sound --like <game car>", "why": "only for a sound of your own"},
+      {"run": "fivemforge vehicle check <resource>", "why": "tells when no sound with this name exists"}
+    ],
+    "guides": ["engine-sound"],
+    "ask": ["borrow a sound of the game, or are there recordings?"],
+    "watch": ["the sound resource starts before the car in server.cfg"],
+    "done": ["check knows the sound name; somebody listens in the game"]
+  },
+  {
+    "id": "vehicle-parts",
+    "title": "Tuning parts and extras of a car",
+    "match": ["car tuning parts dont show", "mod shop shows no upgrades", "add a spoiler to my car", "tuning parts for my addon car", "body kit", "carcols.meta", "modkit for my car", "extras of a vehicle", "vehicle extras", "SetVehicleExtra", "toggle roof rack",
+              "no engine upgrades on my car", "custom bumper", "visiblemods", "liveries as mod parts", "los santos customs does not work with my car", "extra 10 does not work"],
+    "steps": [
+      {"run": "fivemforge vehicle check <resource>", "why": "kit named in carvariations, id free, part files there"},
+      {"run": "fivemforge vehicle ids <resources folder>", "why": "a shared kit id shows the parts of another car"},
+      {"do": "add the part as an own .yft and an item in the kit", "why": "the guide has the item and the rules"},
+      {"run": "fivemforge data mod-kits <game car>", "why": "how the game does it for a similar car"}
+    ],
+    "guides": ["vehicle-metas#tuning-parts", "vehicle-metas#extras"],
+    "watch": ["scripts call SetVehicleModKit(vehicle, 0) before anything else", "extra 10 is the bone extra_ten"],
+    "done": ["vehicle check is clean; GetNumVehicleMods(vehicle, 0) is above 0 in the game"]
+  }
+]

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Broken</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">
+  <link rel="stylesheet" href="extra.css">
+  <style>
+    body { margin: 0; font: 16px Inter, sans-serif; color: #999; }
+    #app { display: none; position: absolute; left: 100px; top: 100px; width: 500px; height: 500px; background: #aaa; }
+    #app.on { display: block; }
+    #cut { width: 90px; overflow: hidden; white-space: nowrap; }
+    #spill { width: 90px; background: #222; white-space: nowrap; }
+    #tiny { font-size: 8px; color: #000; }
+    #lid { position: absolute; left: 0; top: 250px; width: 200px; height: 60px; background: #333; }
+    #under { position: absolute; left: 20px; top: 260px; }
+    #edge { position: absolute; left: 2200px; top: 20px; white-space: nowrap; color: #000; }
+    #fake { cursor: pointer; width: 80px; background: #111; }
+    #radar { position: fixed; left: 40px; bottom: 60px; color: #fff; background: #000; }
+    #blur { position: absolute; inset: 320px 0 0 0; backdrop-filter: blur(8px); }
+    @keyframes pulse { to { width: 200px } }
+    #pulse { width: 10px; height: 10px; background: red; animation: pulse 1s infinite; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <p id="cut">This sentence is far too long for its box</p>
+    <p id="spill">This one sticks out of its box</p>
+    <p id="tiny">Nobody can read this</p>
+    <button id="under">Under the lid</button>
+    <div id="lid"></div>
+    <p id="edge">Past the right edge of the screen</p>
+    <div id="fake">Fake button</div>
+    <p id="radar">On the minimap</p>
+    <img src="photo.avif" alt=""><img src="missing.png" alt="">
+    <button id="icon"></button>
+    <button id="bad">Unknown callback</button>
+    <button id="quiet">cb without a value</button>
+    <button id="lost">never answered</button>
+    <button id="other">Another resource</button>
+    <div id="blur"></div>
+    <div id="pulse"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

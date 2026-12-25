@@ -1,0 +1,58 @@
+[
+  {
+    "id": "read-findings",
+    "title": "Work through what check found, or answer a finding that is wrong",
+    "match": [
+      "check says my code is wrong but it is fine",
+      "check reports a false alarm",
+      "check keeps telling me something is wrong that is not",
+      "false positive in check",
+      "too many warnings from check",
+      "which finding first", "check found hundreds of things in a bought pack, what matters",
+      "show all findings of check",
+      "full list of findings, check prints only a few",
+      "turn off a rule of check",
+      "ignore one warning",
+      "silence a finding",
+      "what does this rule mean",
+      "what does NUI-HTML mean", "fix the worst things first", "fix the 3 worst problems without breaking the rest"
+    ],
+    "steps": [
+      {"run": "fivemforge check <path> --level error", "why": "errors break something or open a hole: they come first"},
+      {"run": "fivemforge check --explain <RULE>", "why": "what the rule means and why it matters"},
+      {"run": "fivemforge check <path> --rule <RULE> --full", "why": "every place of one rule on a line of its own"},
+      {"do": "read the line it names and what calls it, then repair the cause"},
+      {"do": "only when the code is right as it is: `-- forge: ignore RULE` on that line, with the reason behind it"},
+      {"run": "fivemforge check <path>"}
+    ],
+    "guides": ["debugging", "security"],
+    "watch": [
+      "equal findings share one line with a count: `also` names the other files",
+      "a rule switched off in .fivemforge.json is off for the whole resource, for the next bug too"
+    ],
+    "done": ["check has no errors, and each silenced line says why"]
+  },
+  {
+    "id": "save-on-stop",
+    "title": "Data is lost when a resource or the server stops",
+    "match": [
+      "data is not saved when the resource stops",
+      "progress lost after restart",
+      "script forgets everything on restart",
+      "save before the server stops",
+      "onResourceStop saves only the first row",
+      "money rolls back after a restart",
+      "restart loses the last minutes"
+    ],
+    "steps": [
+      {"run": "fivemforge check <resource> --rule STOP-WAIT", "why": "finds work behind a wait in a stop handler: the resource is gone at the first one"},
+      {"do": "save when a value changes, and every few minutes; keep the stop handler for the rest"},
+      {"do": "in the stop handler send queries without waiting: MySQL.update, not MySQL.update.await, or MySQL.transaction for many rows"},
+      {"run": "fivemforge guide txadmin", "why": "the event before a scheduled restart gives time to save"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["txadmin", "database"],
+    "watch": ["a crash runs no handler at all: what only the stop handler saves is lost then"],
+    "done": ["a spec changes a value, stops the resource and finds the value saved"]
+  }
+]

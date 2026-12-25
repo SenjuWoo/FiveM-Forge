@@ -1,0 +1,12 @@
+{"table": "room-flags", "source": "vanilla ytyp files", "note": "96 for rooms with windows, 111 for closed rooms, 367 for underground rooms that never see outside", "columns": ["bit", "value", "name"], "rows": [
+[0, 1, "Freeze Vehicles"],
+[1, 2, "Freeze Peds"],
+[2, 4, "No Directional Light"],
+[3, 8, "No Exterior Lights"],
+[4, 16, "Force Freeze"],
+[5, 32, "Reduce Cars"],
+[6, 64, "Reduce Peds"],
+[7, 128, "Force Directional Light On"],
+[8, 256, "Dont Render Exterior"],
+[9, 512, "Mirror Potentially Visible"]
+]}

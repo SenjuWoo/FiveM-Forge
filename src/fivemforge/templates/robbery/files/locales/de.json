@@ -1,0 +1,13 @@
+{
+  "key_name": "Eine Kasse ausrauben",
+  "rob": "Kasse ausrauben",
+  "robbing": "Kasse wird geleert",
+  "got_money": "Du bist mit %d $ entkommen.",
+  "stopped": "Der Überfall ist vorbei. Du hast nichts bekommen.",
+  "alert_title": "Überfall gemeldet",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen.",
+  "needs_weapon": "Ohne Waffe nimmt dich niemand ernst.",
+  "no_police": "In der Kasse ist gerade kein Geld.",
+  "cooldown": "Die Kasse ist leer. Versuch es in %d Minuten wieder."
+}

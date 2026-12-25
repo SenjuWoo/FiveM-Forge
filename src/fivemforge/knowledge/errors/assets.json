@@ -1,0 +1,86 @@
+[
+  {
+    "match": "ignoring \\S+: it's a file for GTA V build \\d+ or above",
+    "means": "the file belongs to a newer game version than the server asks for, so the client leaves it out",
+    "fix": "raise sv_enforceGameBuild in server.cfg to that build or a newer one, or remove the file",
+    "where": "asset",
+    "guide": "streaming#what-the-client-says"
+  },
+  {
+    "match": "Texture \\S+ \\(in txd \\S+\\) was set to a compressed texture format",
+    "means": "textures called script_rt_* are painted by scripts and must be uncompressed; a tool compressed this one, which can crash clients",
+    "fix": "`fivemforge texture extract <file.ytd> <name> --png --out art`, then `fivemforge texture set <file.ytd> art --format RGBA --force`",
+    "where": "asset",
+    "guide": "textures#format-and-size"
+  },
+  {
+    "match": "Fixed CMapData DistantLODLightsSOA",
+    "means": "the client repaired a value in a ymap while loading it. It works, but the file is wrong",
+    "fix": "`fivemforge map check <resource>` names the value; correct it in the ymap",
+    "where": "asset",
+    "guide": "maps"
+  },
+  {
+    "match": "Duplicate Archetype '[^']*' \\([0-9A-Fa-f]+\\), seen in",
+    "means": "two ytyp files define a model with the same name; the size, textures and draw distance of one replace those of the other",
+    "fix": "rename the model in one of them: file, ytyp and every place that uses it",
+    "where": "asset",
+    "guide": "streaming#two-files-with-one-name"
+  },
+  {
+    "match": "page \\d+ in paged resource \\S+ is over 100 MB",
+    "means": "one block of a streamed file is too large for the game: the client closes. Usually one giant texture or an unsplit mesh",
+    "fix": "`fivemforge asset info <file>` shows the largest parts; `fivemforge asset optimize <resource> --max 1024` for textures, fewer triangles for a mesh",
+    "where": "asset",
+    "guide": "streaming#size-and-number"
+  },
+  {
+    "match": "Failed to call inflate\\(\\) for streaming file|Corrupted game files:",
+    "means": "a file arrived damaged: a broken download of the client, or damaged on the server already",
+    "fix": "`fivemforge asset check <resource>` tests the file on the server. When it is fine there, the player deletes the folder server-cache-priv of the client",
+    "where": "asset",
+    "guide": "reload"
+  },
+  {
+    "match": "Warning: LoadObjectsNow took \\d+ msec",
+    "means": "a script waited for a model in a way that freezes the game until it is loaded",
+    "fix": "RequestModel, then a loop with Wait until HasModelLoaded; `fivemforge check` finds blocking loads. When it is one heavy model: `fivemforge asset info <file>`",
+    "where": "client",
+    "guide": "performance"
+  },
+  {
+    "match": "Model \\S+ has \\d+ non-metadata dependencies over the limit",
+    "means": "Enhanced: the model needs more texture dictionaries and other files than the game can hold per model; the rest is ignored and textures are missing",
+    "fix": "put its textures into one ytd, or embed them",
+    "where": "asset",
+    "guide": "enhanced-assets"
+  },
+  {
+    "match": "Failed to load pack file metadata for",
+    "means": "Enhanced could not read a _manifest.ymf",
+    "fix": "write it again with `fivemforge map build` or `map mlo`; without the file the map still loads",
+    "where": "asset",
+    "guide": "enhanced-assets"
+  },
+  {
+    "match": "Failed to load data file .+ of type \\S+ for resource",
+    "means": "Enhanced found the file of a data_file line and refused its content: damaged, for another type, or the same file is loaded under two types",
+    "fix": "`fivemforge check <resource>` reads metas and maps; compare the type with `fivemforge data data-files <type>`",
+    "where": "asset",
+    "guide": "streaming#manifest-lines"
+  },
+  {
+    "match": "File entry wasn't a resource",
+    "means": "CodeWalker opened something that is no game file: mostly a Git LFS pointer of 130 bytes, an escrowed file, or XML with the name of a binary",
+    "fix": "`fivemforge asset info <file>` says what it is; for a pointer run `git lfs pull` or download the release",
+    "where": "asset",
+    "guide": "assets#files-that-cannot-be-read"
+  },
+  {
+    "match": "ERR_SYS_INVALIDRESOURCE_?\\d*",
+    "means": "the game was handed a file that is no valid resource: damaged, for the other edition, or taken out of an archive without its header",
+    "fix": "`fivemforge check <server folder>` finds damaged files and files of the wrong edition; when extracting use `fivemforge asset rpf extract`, which writes the header",
+    "where": "asset",
+    "guide": "assets#it-shows-wrong"
+  }
+]

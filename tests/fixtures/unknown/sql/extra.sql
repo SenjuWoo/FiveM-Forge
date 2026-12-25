@@ -1,0 +1,1 @@
+CREATE TABLE ember_votes (id INT PRIMARY KEY);

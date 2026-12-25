@@ -1,0 +1,373 @@
+{
+  "about": "How to talk to scripts that are not a framework. trust sure: the call was read in the script's source or its vendor's documentation, use it when that script is the only one of its kind that runs. trust ask: incomplete, or different between versions, ask the owner before writing code for it. date: when it was read, or the date of the commit.",
+  "schema": 1,
+  "kinds": {
+    "dispatch": {"title": "Police, ambulance and other emergency alerts", "bridge": true},
+    "phone": {"title": "Phones: number, notification, mail, message", "bridge": true},
+    "mdt": {"title": "Police computers: records, weapons, reports", "bridge": false},
+    "housing": {"title": "Houses and apartments: who owns one, who has a key", "bridge": false},
+    "banking": {"title": "Money of a job or company", "bridge": true},
+    "fuel": {"title": "Fuel level of a vehicle", "bridge": true},
+    "keys": {"title": "Vehicle keys", "bridge": true},
+    "clothing": {"title": "Clothing, outfits, skin", "bridge": true},
+    "notify": {"title": "Notifications", "bridge": true},
+    "clock": {"title": "Time of day and weather", "bridge": true}
+  },
+  "jobs": {
+    "dispatch.alert": {"title": "Send an alert to the police or another service", "words": "send alert police call cops ems ambulance dispatch 911 emergency robbery notify report shots"},
+    "dispatch.remove": {"title": "Change or remove an alert", "words": "remove delete update close dispatch alert call"},
+    "phone.number": {"title": "Phone number of a player", "words": "phone number get player"},
+    "phone.source": {"title": "Player who has a phone number", "words": "phone number source player from who"},
+    "phone.notify": {"title": "Show a notification on the phone", "words": "phone notification notify send show push"},
+    "phone.mail": {"title": "Send a mail to a phone", "words": "phone mail email send"},
+    "phone.message": {"title": "Send a text message", "words": "phone message sms text send"},
+    "phone.open": {"title": "Open, close or block the phone", "words": "phone open close block disable app visible"},
+    "phone.has": {"title": "Does the player carry a phone", "words": "phone has item carry"},
+    "mdt.open": {"title": "Open the police computer", "words": "mdt open close tablet police computer"},
+    "mdt.weapon": {"title": "Register a weapon in the police computer", "words": "mdt register weapon serial gun"},
+    "mdt.record": {"title": "Write a report or a jail time into the police computer", "words": "mdt report record jail criminal create profile"},
+    "mdt.felon": {"title": "Is the citizen a felon", "words": "mdt felon criminal record check"},
+    "housing.key": {"title": "Does a player have the key of a house", "words": "house housing key has access property apartment enter"},
+    "housing.list": {"title": "Houses of a player", "words": "house housing list owned property player properties apartment"},
+    "banking.balance": {"title": "Read the money of a job or company", "words": "society company business job account balance money get bank"},
+    "banking.add": {"title": "Pay money into the account of a job or company", "words": "society company business job account add deposit money pay bank"},
+    "banking.take": {"title": "Take money from the account of a job or company", "words": "society company business job account remove take withdraw money bank"},
+    "banking.create": {"title": "Create an account or a statement", "words": "society company business job account create statement transaction log bank"},
+    "fuel.get": {"title": "Read the fuel level", "words": "fuel get read level gas petrol vehicle car"},
+    "fuel.set": {"title": "Set the fuel level", "words": "fuel set fill refuel level gas petrol vehicle car tank"},
+    "keys.give": {"title": "Give the keys of a vehicle", "words": "key keys give add vehicle car"},
+    "keys.remove": {"title": "Take the keys of a vehicle away", "words": "key keys remove take vehicle car"},
+    "keys.has": {"title": "Does a player have the keys of a vehicle", "words": "key keys has check vehicle car access"},
+    "clothing.open": {"title": "Open the clothing shop or the character editor", "words": "clothing clothes shop open menu skin editor appearance customise barber tattoo"},
+    "clothing.outfits": {"title": "Open or load outfits", "words": "outfit outfits wardrobe open menu load change uniform clothes"},
+    "clothing.reload": {"title": "Put the saved look back on", "words": "reload skin refresh reset saved look appearance clothes ped after"},
+    "clothing.get": {"title": "Read the look of a player", "words": "get read appearance skin look clothes save"},
+    "clothing.set": {"title": "Set the look of a player or a ped", "words": "set apply appearance skin look clothes ped"},
+    "notify.send": {"title": "Show a notification", "words": "notify notification show message toast send"},
+    "clock.time": {"title": "Read the time of day in the game, on the server", "words": "time clock hour minute day night get read game"},
+    "clock.weather": {"title": "Read the weather, on the server", "words": "weather rain snow storm get read"},
+    "clock.set": {"title": "Change the time or the weather for everybody", "words": "set change time weather hour"}
+  },
+  "resources": {
+    "ps-dispatch": {
+      "kind": "dispatch", "source": "Project-Sloth/ps-dispatch d488316, server/main.lua and docs", "date": "2026-08-13", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "server", "call": "TriggerEvent('ps-dispatch:server:notify', data)",
+         "fields": {"message": "text, required, cut at 128", "jobs": "list of job types, required: { 'leo' }, { 'ems' }", "coords": "vector3, required", "codeName": "id of the alert", "code": "'10-90'", "icon": "'fas fa-store'", "priority": "1 red, 2 normal", "alert": "{ radius, sprite, color, scale, length } of the blip"},
+         "note": "jobs are job types (leo, ems), not job names. Triggered from a client it is limited per player."},
+        {"job": "dispatch.alert", "side": "client", "call": "exports['ps-dispatch']:CustomAlert(data)", "note": "Any client can send it. An alert that matters comes from the server."},
+        {"job": "dispatch.alert", "side": "server", "call": "exports['ps-dispatch']:SendTargetedAlert(targets, data)", "note": "Only these players."}
+      ]
+    },
+    "cd_dispatch": {
+      "kind": "dispatch", "paid": true, "source": "vendor documentation, docs.codesign.pro", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "client", "call": "TriggerServerEvent('cd_dispatch:AddNotification', data)",
+         "fields": {"job_table": "list of job names", "coords": "vector3", "title": "text", "message": "text", "flash": "0 or 1", "unique_id": "text", "sound": "number", "blip": "{ sprite, scale, colour, flashes, text, time, radius }"},
+         "note": "exports.cd_dispatch:GetPlayerInfo() gives coords, street, sex and unique_id on the client. The documented way in is the client only."}
+      ]
+    },
+    "rcore_dispatch": {
+      "kind": "dispatch", "paid": true, "source": "vendor documentation, documentation.rcore.cz", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "client or server", "call": "TriggerEvent('rcore_dispatch:server:sendAlert', data)",
+         "fields": {"code": "'10-64'", "default_priority": "'low', 'medium' or 'high'", "coords": "vector3", "job": "job name or list", "text": "text", "type": "'alerts'", "blip_time": "number", "blip": "{ sprite, colour, scale, text }"},
+         "note": "TriggerServerEvent from a client."}
+      ]
+    },
+    "lb-tablet": {
+      "kind": "dispatch", "also": ["mdt"], "paid": true, "source": "vendor documentation, docs.lbscripts.com/tablet", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "server", "call": "exports['lb-tablet']:AddDispatch(data)", "returns": "id",
+         "fields": {"priority": "'low', 'medium' or 'high'", "code": "text", "title": "text", "description": "text", "location": "{ label = text, coords = vec2(x, y) }", "time": "how long it stays, 300 in the example of the vendor", "job": "job name"}, "note": "mdt, sound, fields and blip are optional."},
+        {"job": "dispatch.remove", "side": "server", "call": "exports['lb-tablet']:RemoveDispatch(id)", "note": "UpdateDispatch(id, data) changes one."},
+        {"job": "mdt.weapon", "side": "server", "call": "exports['lb-tablet']:RegisterMDTWeapon(...)", "trust": "ask", "note": "Exists; read the parameters in the vendor's documentation of the installed version."},
+        {"job": "mdt.record", "side": "server", "call": "exports['lb-tablet']:CreateMDTReport(...), LogMDTJailed(...)", "trust": "ask", "note": "Exist; read the parameters in the vendor's documentation of the installed version."}
+      ]
+    },
+    "tk_dispatch": {
+      "kind": "dispatch", "paid": true, "source": "vendor documentation, docs.tkscripts.com", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "client or server", "call": "exports.tk_dispatch:addCall(data)",
+         "fields": {"title": "text, required", "jobs": "job name or list, required", "coords": "vector3, required", "code": "text", "priority": "'Priority 1'", "message": "text", "removeTime": "ms", "flash": "boolean", "playSound": "boolean", "blip": "{ sprite, scale, color }"}}
+      ]
+    },
+    "qs-dispatch": {
+      "kind": "dispatch", "paid": true, "source": "vendor documentation, docs.quasar-store.com", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "client or server", "call": "TriggerEvent('qs-dispatch:server:CreateDispatchCall', data)",
+         "fields": {"job": "job name or list", "callLocation": "vector3", "callCode": "{ code = text, snippet = text }", "message": "text", "flashes": "boolean", "blip": "{ sprite, scale, colour, text, time in ms }, all required; flashes"},
+         "note": "TriggerServerEvent from a client."}
+      ]
+    },
+    "ox_mdt": {
+      "kind": "mdt", "also": ["dispatch"], "source": "overextended/ox_mdt 7e8232e", "date": "2026-05-04", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "server", "call": "exports.ox_mdt:createCall(data)", "fields": {"offense": "text", "code": "text", "coords": "{ x, y }", "info": "{ plate, vehicle }", "blip": "number"}},
+        {"job": "dispatch.remove", "side": "server", "call": "exports.ox_mdt:updateCallCoords(id, coords)", "note": "Moves an alert."},
+        {"job": "mdt.open", "side": "client", "call": "exports.ox_mdt:openMDT()"}
+      ]
+    },
+    "qbx_police": {
+      "kind": "dispatch", "builtin": true, "source": "Qbox-project/qbx_police 183c327", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "client or server", "call": "TriggerEvent('police:server:policeAlert', text, nil, src)",
+         "note": "From a client: TriggerServerEvent('police:server:policeAlert', text). It uses the place of the player src. Every client can trigger it."}
+      ]
+    },
+    "qb-policejob": {
+      "kind": "dispatch", "builtin": true, "source": "qbcore-fivem/qb-policejob 3ad3d19", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "dispatch.alert", "side": "client", "call": "TriggerServerEvent('police:server:policeAlert', text)", "note": "Only from the client: the event reads the place of its sender. Every client can trigger it."}
+      ]
+    },
+    "lb-phone": {
+      "kind": "phone", "paid": true, "source": "vendor documentation, docs.lbscripts.com/phone", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "phone.number", "side": "server", "call": "exports['lb-phone']:GetEquippedPhoneNumber(src)", "returns": "number or nil", "note": "Takes a server id or the identifier of the character."},
+        {"job": "phone.source", "side": "server", "call": "exports['lb-phone']:GetSourceFromNumber(number)", "returns": "server id, false when the player is offline"},
+        {"job": "phone.notify", "side": "server", "call": "exports['lb-phone']:SendNotification(srcOrNumber, data)",
+         "fields": {"title": "text", "content": "text, up to 500", "app": "app id", "thumbnail": "picture address", "customData": "{ buttons = { { title, event, server, data, remove } } }"}},
+        {"job": "phone.mail", "side": "server", "call": "exports['lb-phone']:SendMail(data)", "returns": "success, id",
+         "fields": {"to": "exports['lb-phone']:GetEmailAddress(number)", "sender": "text", "subject": "text", "message": "text", "attachments": "list of picture addresses", "actions": "list of buttons"}},
+        {"job": "phone.message", "side": "server", "call": "exports['lb-phone']:SendMessage(from, to, message)", "note": "from and to are phone numbers."},
+        {"job": "phone.has", "side": "server", "call": "exports['lb-phone']:HasPhoneItem(src)", "returns": "boolean"}
+      ]
+    },
+    "npwd": {
+      "kind": "phone", "source": "project-error/npwd 0f08eeb and its documentation", "date": "2025-03-27", "trust": "sure",
+      "calls": [
+        {"job": "phone.number", "side": "server", "call": "exports.npwd:getPlayerData({ source = src })", "returns": "{ phoneNumber, firstName, lastName, name, identifier }", "note": "Also { identifier = id } or { phoneNumber = number }, one of them."},
+        {"job": "phone.message", "side": "server", "call": "exports.npwd:emitMessage(data)", "fields": {"senderNumber": "text", "targetNumber": "text", "message": "text", "embed": "{ type = 'location', coords, phoneNumber }, optional"}},
+        {"job": "phone.notify", "side": "client", "call": "exports.npwd:createNotification(data)", "trust": "ask", "note": "Client only. Read the fields at projecterror.dev/docs/npwd/api/client-exports."},
+        {"job": "phone.open", "side": "client", "call": "exports.npwd:setPhoneVisible(bool), openApp(id), setPhoneDisabled(bool), isPhoneVisible()"}
+      ]
+    },
+    "qb-phone": {
+      "kind": "phone", "source": "qbcore-fivem/qb-phone 333e813", "date": "2026-08-24", "trust": "sure",
+      "calls": [
+        {"job": "phone.number", "side": "server", "call": "Player.PlayerData.charinfo.phone", "returns": "number", "note": "The number belongs to the character, with or without the phone resource."},
+        {"job": "phone.mail", "side": "server", "call": "exports['qb-phone']:sendNewMailToOffline(citizenid, data)", "fields": {"sender": "text", "subject": "text", "message": "text", "button": "table, optional"}, "note": "Works for players who are online too."}
+      ]
+    },
+    "qs-smartphone": {
+      "kind": "phone", "paid": true, "source": "vendor documentation, docs.quasar-store.com", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "phone.number", "side": "server", "call": "exports['qs-smartphone']:GetCurrentPhoneNumber(src)", "returns": "number"},
+        {"job": "phone.notify", "side": "server", "call": "exports['qs-smartphone']:sendPhoneNotification(src, data)", "returns": "false and a code when it fails", "fields": {"appId": "app id", "title": "text", "text": "text", "closeTimeout": "ms"}},
+        {"job": "phone.mail", "side": "server", "call": "exports['qs-smartphone']:SendMail(target, subject, body, fromName)"},
+        {"job": "phone.message", "side": "server", "call": "exports['qs-smartphone']:SendNewMessageFromApp(target, appLabel, message)"}
+      ]
+    },
+    "ps-mdt": {
+      "kind": "mdt", "source": "Project-Sloth/ps-mdt 0be47ae, version 3", "date": "2026-07-16", "trust": "sure",
+      "calls": [
+        {"job": "mdt.open", "side": "client", "call": "exports['ps-mdt']:OpenMDT(), CloseMDT(), IsMDTOpen()"},
+        {"job": "mdt.weapon", "side": "server", "call": "exports['ps-mdt']:registerWeapon(citizenid, weaponName, serial, info)"},
+        {"job": "mdt.felon", "side": "server", "call": "exports['ps-mdt']:IsCidFelon(citizenid, cb)", "note": "The answer comes through cb."}
+      ]
+    },
+    "esx_property": {
+      "kind": "housing", "source": "esx-framework/esx_property", "date": "2026-12-24", "trust": "ask",
+      "calls": [
+        {"job": "housing.key", "side": "server", "call": "exports.esx_property:DoesPlayerHaveKeys(propertyId, identifier)"},
+        {"job": "housing.list", "side": "server", "call": "exports.esx_property:GetPlayerProperties(identifier)", "note": "GetProperties(), GetOwnedProperties(), GetPropertyKeys(propertyId) as well."}
+      ]
+    },
+    "qb-houses": {
+      "kind": "housing", "source": "qbcore-fivem/qb-houses 3f24785", "date": "2026-12-24", "trust": "ask",
+      "calls": [
+        {"job": "housing.key", "side": "server", "call": "exports['qb-houses']:hasKey(...)", "note": "Exists, with getKeyHolderData; on the client isNearHouses. Read the parameters in the installed version."}
+      ]
+    },
+    "ps-housing": {
+      "kind": "housing", "source": "Project-Sloth/ps-housing eaba693, archived 2026-02-06", "date": "2026-02-06", "trust": "ask",
+      "calls": [
+        {"job": "housing.key", "side": "server", "call": "exports['ps-housing']:IsOwner(src, propertyId)", "note": "Tells the owner, not who has a key."}
+      ]
+    },
+    "qbx_properties": {
+      "kind": "housing", "source": "Qbox-project/qbx_properties 9bbdb43, property.sql", "date": "2026-12-24", "trust": "ask",
+      "calls": [
+        {"job": "housing.list", "side": "server", "call": "MySQL.query.await('SELECT id, property_name, keyholders FROM properties WHERE owner = ?', { citizenid })", "note": "It has no exports; keyholders is JSON. Its stashes in ox_inventory are called qbx_properties_<name>."}
+      ]
+    },
+    "qb-banking": {
+      "kind": "banking", "source": "qbcore-fivem/qb-banking 2.0.0, server.lua", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "banking.balance", "side": "server", "call": "exports['qb-banking']:GetAccountBalance(name)", "returns": "number, 0 without an account", "note": "exports['qb-banking']:GetAccount(name) is nil when there is no account."},
+        {"job": "banking.add", "side": "server", "call": "exports['qb-banking']:AddMoney(name, amount, reason)", "returns": "false without an account"},
+        {"job": "banking.take", "side": "server", "call": "exports['qb-banking']:RemoveMoney(name, amount, reason)", "returns": "false without an account", "note": "It does not look at the balance: compare it first, or the account goes below zero."},
+        {"job": "banking.create", "side": "server", "call": "exports['qb-banking']:CreateJobAccount(name, balance)", "note": "CreateBankStatement(src, name, amount, reason, statementType, accountType) writes a line into the history."}
+      ]
+    },
+    "Renewed-Banking": {
+      "kind": "banking", "source": "Renewed-Scripts/Renewed-Banking e4c3c63f", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "banking.balance", "side": "server", "call": "exports['Renewed-Banking']:getAccountMoney(name)", "returns": "number, false without an account"},
+        {"job": "banking.add", "side": "server", "call": "exports['Renewed-Banking']:addAccountMoney(name, amount)", "returns": "boolean"},
+        {"job": "banking.take", "side": "server", "call": "exports['Renewed-Banking']:removeAccountMoney(name, amount)", "returns": "boolean, false when there is too little"},
+        {"job": "banking.create", "side": "server", "call": "exports['Renewed-Banking']:handleTransaction(name, title, amount, message, issuer, receiver, 'deposit' or 'withdraw')", "note": "Writes a line into the history, moves no money."}
+      ],
+      "note": "On ESX it opens esx_society:depositMoney and esx_society:withdrawMoney to clients: read who may call them before it goes on a public server."
+    },
+    "esx_addonaccount": {
+      "kind": "banking", "builtin": true, "source": "esx-framework/esx_addonaccount, server/main.lua", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "banking.balance", "side": "server", "call": "TriggerEvent('esx_addonaccount:getSharedAccount', 'society_police', function(account) end)", "returns": "account.money; account is nil for an unknown name"},
+        {"job": "banking.add", "side": "server", "call": "account.addMoney(amount)"},
+        {"job": "banking.take", "side": "server", "call": "account.removeMoney(amount)", "note": "New versions answer false below zero, old ones go below zero: compare account.money first."}
+      ]
+    },
+    "okokBanking": {
+      "kind": "banking", "paid": true, "source": "vendor documentation, docs.okokscripts.io", "date": "2026-12-24", "trust": "ask",
+      "calls": [
+        {"job": "banking.balance", "side": "server", "call": "exports['okokBanking']:GetAccount(society)", "note": "What it returns is not documented."},
+        {"job": "banking.add", "side": "server", "call": "exports['okokBanking']:AddMoney(society, value)"},
+        {"job": "banking.take", "side": "server", "call": "exports['okokBanking']:RemoveMoney(society, value)", "note": "Whether it refuses below zero is not documented."}
+      ]
+    },
+    "ox_fuel": {
+      "kind": "fuel", "source": "overextended/ox_fuel 84f93ba2, version 1.5.4", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "fuel.get", "side": "client or server", "call": "Entity(vehicle).state.fuel", "returns": "0 to 100, nil before somebody drove it"},
+        {"job": "fuel.set", "side": "client or server", "call": "Entity(vehicle).state:set('fuel', level, true)", "note": "It has no GetFuel or SetFuel export. Written on the server it also works with sv_stateBagStrictMode."}
+      ]
+    },
+    "LegacyFuel": {
+      "kind": "fuel", "source": "InZidiuZ/LegacyFuel, no longer maintained", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "fuel.get", "side": "client", "call": "exports['LegacyFuel']:GetFuel(vehicle)", "returns": "0 to 100"},
+        {"job": "fuel.set", "side": "client", "call": "exports['LegacyFuel']:SetFuel(vehicle, level)", "note": "qb-fuel and lc_fuel answer for this name too."}
+      ]
+    },
+    "qb-fuel": {
+      "kind": "fuel", "source": "qbcore-fivem/qb-fuel, client/exports.lua", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "fuel.get", "side": "client", "call": "exports['qb-fuel']:GetFuel(vehicle)", "returns": "0 to 100"},
+        {"job": "fuel.set", "side": "client", "call": "exports['qb-fuel']:SetFuel(vehicle, level)"}
+      ]
+    },
+    "cdn-fuel": {
+      "kind": "fuel", "source": "CodineDev/cdn-fuel, version 2.1.9", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "fuel.get", "side": "client", "call": "exports['cdn-fuel']:GetFuel(vehicle)", "returns": "0 to 100"},
+        {"job": "fuel.set", "side": "client", "call": "exports['cdn-fuel']:SetFuel(vehicle, level)", "note": "Ignores numbers outside of 0 to 100."}
+      ]
+    },
+    "lc_fuel": {
+      "kind": "fuel", "source": "LeonardoSoares98/lc_fuel, provides LegacyFuel", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "fuel.get", "side": "client", "call": "exports['lc_fuel']:GetFuel(vehicle)", "returns": "0 to 100"},
+        {"job": "fuel.set", "side": "client", "call": "exports['lc_fuel']:SetFuel(vehicle, level)"}
+      ]
+    },
+    "qbx_vehiclekeys": {
+      "kind": "keys", "source": "Qbox-project/qbx_vehiclekeys 898783c", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "keys.give", "side": "server", "call": "exports.qbx_vehiclekeys:GiveKeys(src, vehicle, skipNotification)", "returns": "true", "note": "vehicle is the entity, not the plate. It also answers for the name qb-vehiclekeys, still with the entity."},
+        {"job": "keys.remove", "side": "server", "call": "exports.qbx_vehiclekeys:RemoveKeys(src, vehicle, skipNotification)"},
+        {"job": "keys.has", "side": "server", "call": "exports.qbx_vehiclekeys:HasKeys(src, vehicle)", "returns": "boolean"}
+      ]
+    },
+    "qb-vehiclekeys": {
+      "kind": "keys", "source": "qbcore-fivem/qb-vehiclekeys, server.lua", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "keys.give", "side": "server", "call": "exports['qb-vehiclekeys']:GiveKeys(src, plate)", "returns": "nothing"},
+        {"job": "keys.remove", "side": "server", "call": "exports['qb-vehiclekeys']:RemoveKeys(src, plate)", "returns": "nothing"},
+        {"job": "keys.has", "side": "server", "call": "exports['qb-vehiclekeys']:HasKeys(src, plate)", "returns": "boolean", "note": "On the client HasKeys(plate)."}
+      ]
+    },
+    "wasabi_carlock": {
+      "kind": "keys", "paid": true, "source": "vendor documentation, docs.wasabiscripts.com, version 3", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "keys.give", "side": "server", "call": "exports.wasabi_carlock:GiveKeys(src, plate)", "returns": "success, reason", "note": "On the client GiveKeys(plate, target), other parameters under the same name."},
+        {"job": "keys.remove", "side": "server", "call": "exports.wasabi_carlock:RemoveKeys(src, plate)"},
+        {"job": "keys.has", "side": "server", "call": "exports.wasabi_carlock:HasKey(src, plate)", "returns": "boolean"}
+      ]
+    },
+    "qs-vehiclekeys": {
+      "kind": "keys", "paid": true, "source": "vendor documentation, docs.quasar-store.com", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "keys.give", "side": "server", "call": "exports['qs-vehiclekeys']:GiveKeys(src, plate, skipNotification)", "note": "Takes the plate or the entity. GiveServerKeys(src, plate, model, bypass) is the older form."},
+        {"job": "keys.remove", "side": "server", "call": "exports['qs-vehiclekeys']:RemoveKeys(src, plate, skipNotification)"},
+        {"job": "keys.has", "side": "server", "call": "exports['qs-vehiclekeys']:HasKeys(src, plate)", "returns": "boolean"}
+      ]
+    },
+    "illenium-appearance": {
+      "kind": "clothing", "source": "iLLeniumStudios/illenium-appearance main, client/client.lua", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "clothing.open", "side": "client", "call": "TriggerEvent('illenium-appearance:client:openClothingShopMenu')", "note": "From the server with TriggerClientEvent. openClothingShop is the one that costs money; OpenBarberShop, OpenTattooShop and OpenSurgeonShop open the others."},
+        {"job": "clothing.open", "side": "client", "call": "exports['illenium-appearance']:startPlayerCustomization(function(appearance) end, config)", "note": "The editor without a price; appearance is nil when the player cancels."},
+        {"job": "clothing.reload", "side": "client", "call": "TriggerEvent('illenium-appearance:client:reloadSkin', true)", "note": "true skips the waiting time between two reloads."},
+        {"job": "clothing.get", "side": "client", "call": "exports['illenium-appearance']:getPedAppearance(ped)", "returns": "table"},
+        {"job": "clothing.set", "side": "client", "call": "exports['illenium-appearance']:setPedAppearance(ped, appearance)", "note": "setPlayerAppearance(appearance) for the player, with the model."}
+      ]
+    },
+    "qb-clothing": {
+      "kind": "clothing", "source": "qbcore-fivem/qb-clothing, client.lua", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "clothing.open", "side": "client", "call": "TriggerEvent('qb-clothing:client:openMenu')"},
+        {"job": "clothing.outfits", "side": "client", "call": "TriggerEvent('qb-clothing:client:openOutfitMenu')", "note": "TriggerEvent('qb-clothing:client:loadOutfit', { outfitData = data }) puts one on."},
+        {"job": "clothing.reload", "side": "client", "call": "exports['qb-clothing']:reloadSkin(health)", "note": "health is what the ped has afterwards: GetEntityHealth(PlayerPedId())."}
+      ]
+    },
+    "esx_skin": {
+      "kind": "clothing", "source": "esx-framework/esx_core 03c3fc7, esx_skin and skinchanger", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "clothing.open", "side": "client", "call": "TriggerEvent('esx_skin:openSaveableMenu', submitCb, cancelCb)", "note": "openSaveableRestrictedMenu(submitCb, cancelCb, { 'tshirt_1', ... }) shows only these parts."},
+        {"job": "clothing.reload", "side": "client", "call": "ESX.TriggerServerCallback('esx_skin:getPlayerSkin', function(skin) TriggerEvent('skinchanger:loadSkin', skin) end)"},
+        {"job": "clothing.get", "side": "client", "call": "exports.skinchanger:GetSkin()", "returns": "table"},
+        {"job": "clothing.outfits", "side": "client", "call": "exports.skinchanger:LoadClothes(playerSkin, clothesSkin)", "note": "Uniforms: the clothes of one skin on the face of another."}
+      ]
+    },
+    "okokNotify": {
+      "kind": "notify", "paid": true, "source": "vendor documentation, docs.okokscripts.io", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "notify.send", "side": "server", "call": "TriggerClientEvent('okokNotify:Alert', src, title, message, ms, type, playSound)", "fields": {"type": "'success', 'info', 'warning' or 'error'", "playSound": "boolean"}},
+        {"job": "notify.send", "side": "client", "call": "exports['okokNotify']:Alert(title, message, ms, type, playSound)"}
+      ]
+    },
+    "vms_notify": {
+      "kind": "notify", "paid": true, "source": "vendor documentation", "date": "2026-12-24", "trust": "ask",
+      "calls": [
+        {"job": "notify.send", "side": "client", "call": "exports['vms_notify']:Notification(title, message, ms, color, icon)", "note": "color is a hex colour, icon a Font Awesome class."}
+      ]
+    },
+    "esx_notify": {
+      "kind": "notify", "builtin": true, "source": "esx-framework/esx_core 03c3fc7", "date": "2026-12-24", "trust": "sure",
+      "calls": [
+        {"job": "notify.send", "side": "server", "call": "TriggerClientEvent('ESX:Notify', src, type, ms, message, title)", "fields": {"type": "'success', 'info', 'warning' or 'error'"}},
+        {"job": "notify.send", "side": "client", "call": "exports.esx_notify:Notify(type, ms, message, title)"}
+      ]
+    },
+    "Renewed-Weathersync": {
+      "kind": "clock", "source": "Renewed-Scripts/Renewed-Weathersync d36bf7c, version 1.1.8", "date": "2026-12-25", "trust": "sure",
+      "note": "It also answers for the names qb-weathersync and cd_easytime.",
+      "calls": [
+        {"job": "clock.time", "side": "client or server", "call": "GlobalState.currentTime", "returns": "{ hour = 0 to 23, minute = 0 to 59 }, nil before the first tick", "note": "GlobalState.isNight is true at night."},
+        {"job": "clock.weather", "side": "client or server", "call": "GlobalState.weather", "returns": "{ weather = 'RAIN', time = minutes left }"},
+        {"job": "clock.set", "side": "server", "call": "exports['qb-weathersync']:setTime(hour, minute)", "note": "exports['qb-weathersync']:setWeather('RAIN') keeps that weather until it is set again."}
+      ]
+    },
+    "qb-weathersync": {
+      "kind": "clock", "source": "qbcore-fivem/qb-weathersync f7ae442, version 2.3.0, server.lua", "date": "2026-12-25", "trust": "sure",
+      "calls": [
+        {"job": "clock.time", "side": "server", "call": "local hour, minute = exports['qb-weathersync']:getTime()", "returns": "two numbers"},
+        {"job": "clock.weather", "side": "server", "call": "exports['qb-weathersync']:getWeatherState()", "returns": "'RAIN' and the like"},
+        {"job": "clock.set", "side": "server", "call": "exports['qb-weathersync']:setTime(hour, minute)", "note": "exports['qb-weathersync']:setWeather('RAIN')"}
+      ]
+    }
+  },
+  "not_read": {
+    "clock": ["cd_easytime", "vSync"],
+    "dispatch": ["core_dispatch", "codem-dispatch", "emergencydispatch", "origen_police", "cd_dispatch3d"],
+    "phone": ["yseries", "gksphone"],
+    "housing": ["qs-housing", "bcs_housing"],
+    "keys": ["Renewed-Vehiclekeys", "mk_vehiclekeys"],
+    "fuel": ["ps-fuel"],
+    "clothing": ["fivem-appearance", "bl_appearance", "rcore_clothing"],
+    "notify": ["mythic_notify", "ps-ui"],
+    "banking": ["esx_banking", "ox_banking"]
+  }
+}

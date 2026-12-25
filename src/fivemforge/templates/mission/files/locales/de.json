@@ -1,0 +1,20 @@
+{
+  "key_name": "Mit dem Kontakt reden",
+  "title": "Kontakt",
+  "talk": "Nach Arbeit fragen",
+  "go_to": "Ein Laster steht hier: %s. Bring ihn innerhalb von %d Minuten her.",
+  "guarded": "Da ist er. Freiwillig geben sie ihn nicht her.",
+  "bring_back": "Jetzt zurück zu mir. Du hast noch %d Minuten.",
+  "drop_off": "Abgabe",
+  "give_up": "Willst du den Auftrag aufgeben?",
+  "ended_done": "Gute Arbeit. Hier sind $%d.",
+  "ended_time": "Zu spät. Der Käufer ist weg.",
+  "ended_dead": "Du hast es nicht geschafft. Der Auftrag ist vorbei.",
+  "ended_lost": "Der Laster ist weg. Der Auftrag ist vorbei.",
+  "ended_cancelled": "Dann macht es jemand anders.",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen.",
+  "running": "Mach erst den Auftrag fertig, den du hast.",
+  "no_work": "Ich habe gerade nichts. Komm später wieder.",
+  "cooldown": "Halt dich eine Weile bedeckt. Komm in %d Minuten wieder."
+}

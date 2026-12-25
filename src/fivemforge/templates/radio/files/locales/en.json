@@ -1,0 +1,8 @@
+{
+  "key_name": "Radio: next station",
+  "on": "Radio: ~b~%s",
+  "off": "Radio off",
+  "volume": "Radio volume: %d%%",
+  "volume_help": "Your own radio volume",
+  "volume_value": "0 to 100"
+}

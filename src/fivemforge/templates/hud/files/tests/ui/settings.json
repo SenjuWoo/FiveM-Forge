@@ -1,0 +1,41 @@
+{
+  "title": "Choose what is shown, and move it",
+  "radar": true,
+  "callbacks": {
+    "ready": {"reply": {"sign": "green", "languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"},
+      "config": {"show": {"health": "always", "armour": "needed", "hunger": "needed", "thirst": "needed", "stress": "needed", "air": "needed", "voice": "always", "vehicle": "always", "compass": "always", "street": "always"}}}},
+    "settings": {"reply": {}},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "hud", "data": {"visible": true, "map": {"x": "$radar.x", "y": "$radar.y", "w": "$radar.w", "h": "$radar.h"}, "edge": 0.025, "health": 100, "armour": 0, "hunger": 71, "thirst": 64, "stress": 5, "air": false,
+      "heading": 90, "talking": false, "range": 2, "radio": false, "speed": false, "street": "Vinewood Blvd", "crossing": false, "area": "Vinewood"}}},
+    {"send": {"action": "open", "data": {}}},
+    {"see": "text=Your HUD"},
+    {"shot": "settings"},
+    {"focused": "text=Move the signs"},
+    {"js": "const s = document.querySelector('[data-item=compass]'); s.value = 'never'; s.dispatchEvent(new Event('change', {bubbles: true}))"},
+    {"called": "settings", "with": {"show": {"compass": "never"}}},
+    {"gone": ".compass"},
+    {"click": "text=Move the signs"},
+    {"see": ".vehicle"},
+    {"see": ".compass"},
+    {"focused": ".status"},
+    {"wait": 300},
+    {"drag": ".vehicle", "by": [-200, -120]},
+    {"called": "settings"},
+    {"focused": ".vehicle"},
+    {"press": "PageUp"},
+    {"focused": ".place"},
+    {"press": "ArrowDown", "times": 5},
+    {"send": {"action": "pad", "data": "left"}},
+    {"see": ".place.moved"},
+    {"shot": "arrange"},
+    {"press": "Escape"},
+    {"see": "text=Your HUD"},
+    {"click": "text=Put everything back"},
+    {"gone": ".moved"},
+    {"see": ".compass"}
+  ]
+}

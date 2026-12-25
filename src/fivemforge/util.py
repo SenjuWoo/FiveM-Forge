@@ -1,6 +1,7 @@
 """Shared helpers: errors, JSON output, paths, hashing, processes, downloads."""
 from __future__ import annotations
 
+import glob
 import gzip
 import hashlib
 import json
@@ -125,9 +126,9 @@ def read_text(path: Path) -> str:
         try:
             raw = path.read_bytes()
             break
-        except FileNotFoundError:  # on Windows a file is gone for an instant while another command replaces it
+        except FileNotFoundError:  # on Windows a file is gone for an instant while another command replaces it: write_bytes has its .tmp beside it
             missing += 1
-            if os.name != "nt" or missing > 2:
+            if os.name != "nt" or time.monotonic() > end or missing > 2 and not any(path.parent.glob(glob.escape(path.name) + ".*.tmp")):
                 raise
             time.sleep(0.01)
         except PermissionError:  # and refused before that

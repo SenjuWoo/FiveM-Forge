@@ -298,6 +298,7 @@ class Play:
         self.cost: dict = {}
         self.used: dict[str, int] = {}
         self.waiting: dict[int, tuple] = {}
+        self.answered: dict[str, list] = {}  # callback: [url, answers given at once]
         self.live, self.step, self.lost, self.escape = None, 0, [], None
         steps = [next(k for k in x if k in VERBS) for x in s["steps"]]
         self.focus = s.get("focus", any(v in ("click", "type", "press", "drag", "hover", "scroll") for v in steps))
@@ -364,11 +365,17 @@ class Play:
             call["resource"] = host
         self.calls.append(call)
         blocked = self.resource(host) is not self.res and (self.strict if res is None else self._strict(res))
-        if blocked:
-            call["status"] = 403 if self.edition != "legacy" else 404
-            return Reply(call["status"], b"")
-        if self.live and (res is self.res or res is None):
-            return self.ask_script(call)
+        reply = self.refuse(call) if blocked else self.ask_script(call) if self.live and (res is self.res or res is None) else self.scripted(call)
+        if not reply.after:
+            self.answered.setdefault(name, [r["url"], 0])[1] += 1
+        return reply
+
+    def refuse(self, call: dict) -> Reply:
+        call["status"] = 403 if self.edition != "legacy" else 404
+        return Reply(call["status"], b"")
+
+    def scripted(self, call: dict) -> Reply:
+        name = call["name"]
         rows = (self.s.get("callbacks") or {}).get(name)
         if rows is None:
             call["reply"] = "default {}"
@@ -386,6 +393,14 @@ class Play:
     def _strict(self, res: Resource) -> bool:
         own = (res.manifest.first("nui_callback_strict_mode") or "").lower()
         return own == "true" or (self.edition != "legacy" and own != "false")
+
+    def arrived(self, name: str) -> None:
+        """Let the page work through an answer that is on its way, so that the next step does not overtake it."""
+        url, n = self.answered.get(name, ("", 0))
+        if n:
+            code = f"performance.getEntriesByType('resource').filter(e => e.name === {json.dumps(url)}).length >= {n}"
+            self.tab.until(lambda: self.tab.eval(code, self.frame), 0.6, self.tick)
+            self.tab.eval("new Promise(r => setTimeout(r, 0))", self.frame)
 
     def ask_script(self, call: dict) -> Reply:
         r = self.live.ask({"op": "callback", "id": call["n"], "resource": self.res.name, "name": call["name"], "data": call["data"]})
@@ -551,6 +566,7 @@ class Play:
                 ),
                 within,
             )
+            self.arrived(v)
         elif verb == "not_called":
             tab.sleep(0.15, self.tick)
             if any(c["name"] == v for c in self.calls):

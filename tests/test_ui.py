@@ -240,7 +240,16 @@ class Page(Temp):
         )
         self.assertIn("overlap", rules(r))
 
-    def test_escape_may_leave_a_hud(self):
+    def test_the_step_after_a_call_finds_the_answer_in_the_page(self):
+        """On a slow PC the browser hands over the answer late: the next message must not overtake it."""
+        slow = uishot.Tab._fulfil
+
+        def later(tab, rid, r):
+            tab.wire.later(0.25, lambda: slow(tab, rid, r)) if b'"late"' in r.body else slow(tab, rid, r)
+        with mock.patch.object(uishot.Tab, "_fulfil", later):
+            self.test_escape_may_leave_a_hud({"late": 1})
+
+    def test_escape_may_leave_a_hud(self, answer=None):
         body = """<main><p>Speed 80</p></main><dialog style="border:0"><button id="x">Close settings</button></dialog><script>
             const dialog = document.querySelector('dialog'), close = () => fetch(`https://${GetParentResourceName()}/close`, { method: 'POST', body: '{}' }).then(() => dialog.close());
             addEventListener('message', ({ data }) => data.action === 'settings' && dialog.showModal());
@@ -256,7 +265,7 @@ class Page(Temp):
                     {"shot": "open"},
                 ],
                 client="RegisterNUICallback('close', function(_, cb) cb({}) end)",
-                callbacks={"close": {"reply": {}}},
+                callbacks={"close": {"reply": answer or {}}},
             ),
             *SMALL,
         )

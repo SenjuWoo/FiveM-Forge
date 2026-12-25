@@ -11,6 +11,7 @@ import types
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 from support import ROOT, Temp, needs, run
 
@@ -31,6 +32,37 @@ def cli(*args, cwd=None, home=None, timeout=180):
 
 def commands() -> list[dict]:
     return json.loads(cli("capabilities", "--full").stdout)["commands"]
+
+
+class OtherNames(Temp):
+    def test_a_server_behind_a_link(self):
+        """A linked folder, or the short name Windows gives a long one: files found inside have another beginning than the path that was given."""
+        real, link = self.dir / "real", self.dir / "link"
+        shop = real / "server/resources/[shops]/corner"
+        run("new", "shop", "corner", "--out", shop.parent, code=0)
+        (real / "server/server.cfg").write_text("ensure corner\n", encoding="utf-8")
+        if os.name == "nt":
+            import _winapi
+
+            _winapi.CreateJunction(str(real), str(link))
+            self.addCleanup(lambda: link.exists() and os.rmdir(link))  # only the link
+        else:
+            link.symlink_to(real, target_is_directory=True)
+        server = link / "server"
+        one = server / "resources/[shops]/corner"
+        out = self.dir / "out"
+        jobs = [("check", server), ("check", one), ("check", one / "server/main.lua"), ("audit", server), ("surface", one), ("survey", server),
+                ("survey", server, "--map", out / "map.md"), ("test", one), ("boot", one), ("server", "check", server), ("package", one, "--out", out),
+                ("package", server / "resources/[shops]", "--out", out), ("txrecipe", "make", server, "--out", out / "a.yaml"),
+                ("txrecipe", "make", "none", "--out", link / "b.yaml"), ("editor", one), ("port", one, "--to", "esx", "--out", out / "ported"),
+                ("migrate", one), ("asset", "check", one), ("vehicle", "ids", server / "resources"), ("format", one)]
+        with ThreadPoolExecutor(4) as pool:
+            for job, r in zip(jobs, pool.map(lambda j: cli(*map(str, j)), jobs)):
+                self.assertNotEqual(r.returncode, 3, f"{job}\n{r.stdout[-1500:]}")
+        (real / "temp").mkdir()
+        with mock.patch.dict(os.environ, dict.fromkeys(("TEMP", "TMP", "TMPDIR"), str(link / "temp"))):
+            r = cli("txrecipe", "make", "none", "--out", out / "c.yaml")
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:])
 
 
 class Contract(unittest.TestCase):

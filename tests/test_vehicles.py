@@ -541,6 +541,40 @@ def single_player(folder: Path, source: Path, sounds: dict | None = None) -> Pat
 
 
 @needs("rage", "blender", "texconv")
+class LiveryEdges(unittest.TestCase):
+    def test_a_rounded_corner_changes_sides_once(self):
+        """Where the picture changes from side to front, the edge has to run straight down the corner, not in a zigzag."""
+        import math
+        import random
+        from types import SimpleNamespace
+
+        from fivemforge.vehicles import livery
+
+        rnd, rows, index, wide, high = random.Random(5), [], [], 24, 8
+        for i in range(wide + 1):
+            for j in range(high + 1):
+                a = math.radians(90 * i / wide)
+                b = a + rnd.uniform(-0.3, 0.3)
+                rows.append([0.9 * math.cos(a), 1.6 + 0.8 * math.sin(a), 0.1 * j, math.cos(b), math.sin(b), 0.0])
+        for i in range(wide):
+            for j in range(high):
+                a, b = i * (high + 1) + j, (i + 1) * (high + 1) + j
+                index += [a, b, b + 1, a, b + 1, a + 1]
+        at = {"Position": 0, "Normal": 3}
+        mesh = SimpleNamespace(rows=rows, index=index, vec=lambda i, c, n=3: rows[i][at[c] : at[c] + n])
+        box = livery.Parcel((-1, -2.4, 0), (1, 2.4, 1.4))
+        alone = [box.face(*livery._triangle(mesh, t)) for t in range(0, len(index), 3)]
+        faces = livery._faces(mesh, box)
+
+        def zigzag(got):
+            cut = [sum(got[2 * (i * high + j)] == "passenger_side" for i in range(wide)) for j in range(high)]
+            return sum(abs(x - y) for x, y in zip(cut, cut[1:]))
+
+        self.assertGreater(zigzag(alone), 8, "the fixture shows the fault")
+        self.assertLessEqual(zigzag(faces), 2)
+        self.assertEqual(set(faces), {"front", "passenger_side"})
+
+
 class Models(unittest.TestCase):
     """One generated car, made once; every test works on its own copy."""
 

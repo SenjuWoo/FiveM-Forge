@@ -47,7 +47,7 @@ class Temp(unittest.TestCase):
     """A test case with an empty folder in self.dir."""
 
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp(prefix="forge-test-"))
+        self.dir = Path(tempfile.mkdtemp(prefix="forge-test-")).resolve()
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
 
     def write(self, rel: str, text: str) -> Path:

@@ -13,6 +13,7 @@ below them front and rear. The same picture fits every car that gets its layer t
 from __future__ import annotations
 
 import copy
+import math
 import re
 import tempfile
 import xml.etree.ElementTree as ET
@@ -126,6 +127,57 @@ class Parcel:
         return out
 
 
+AXES = {"driver_side": (-1, 0, 0), "passenger_side": (1, 0, 0), "top": (0, 0, 1), "front": (0, 1, 0), "rear": (0, -1, 0)}
+
+
+def _faces(m: Mesh, box: Parcel) -> list[str]:
+    """The picture of every triangle. Where a rounded corner could belong to two of them the neighbours decide, else the edge between
+    front and side runs in a zigzag and the stripes of a livery break there."""
+    near = [_triangle(m, t) for t in range(0, len(m.index) - 2, 3)]
+    spot = [tuple(round(x, 4) for x in m.vec(i, "Position")) for i in range(len(m.rows))]  # hard edges have double vertices
+    edges: dict[tuple, list[int]] = {}
+    for t in range(len(near)):
+        a, b, c = (spot[v] for v in m.index[3 * t : 3 * t + 3])
+        for e in ((a, b), (b, c), (c, a)):
+            edges.setdefault((min(e), max(e)), []).append(t)
+    beside: list[list[tuple[int, float]]] = [[] for _ in near]
+    for (a, b), users in edges.items():
+        for t in users if len(users) == 2 else ():
+            beside[t].append((users[users[0] == t], math.dist(a, b)))
+    way = [[x / (math.hypot(*n) or 1) for x in n] for _, n in near]
+    for _ in range(4):  # small bumps do not decide; a hard edge stays one
+        way = [_mean(n, [(way[o], d) for o, d in beside[t]]) for t, n in enumerate(way)]
+    out = [box.face(p, n) for (p, _), n in zip(near, way)]
+    for _ in range(12):
+        moved = 0
+        for t, n in enumerate(way):
+            around = {out[o] for o, _ in beside[t]} - {out[t]}
+            if not around:
+                continue
+            long = sum(d for _, d in beside[t]) or 1
+
+            def worth(face, t=t, n=n, long=long):
+                facing = sum(a * b for a, b in zip(AXES[face], n))
+                return facing + 0.6 * sum(d for o, d in beside[t] if out[o] == face) / long - (9 if facing < 0.3 else 0)
+
+            best = max(sorted(around), key=worth)
+            if worth(best) > worth(out[t]) + 1e-6:
+                out[t], moved = best, moved + 1
+        if not moved:
+            break
+    return out
+
+
+def _mean(n, others) -> list[float]:
+    long = sum(d for _, d in others) or 1
+    out = list(n)
+    for o, d in others:
+        like = max(0.0, sum(a * b for a, b in zip(n, o)) - 0.5) * 2 * d / long
+        out = [a + like * b for a, b in zip(out, o)]
+    size = math.hypot(*out) or 1
+    return [x / size for x in out]
+
+
 def _triangle(m: Mesh, i: int) -> tuple[list[float], list[float]]:
     ids = m.index[i : i + 3]
     p, n = [m.vec(v, "Position") for v in ids], [m.vec(v, "Normal") for v in ids]
@@ -142,8 +194,7 @@ def _unfold(m: Mesh, box: Parcel) -> None:
     dirt = m.at.get("TexCoord1", m.at["TexCoord0"])
     first, fresh = m.at["TexCoord0"], "TexCoord1" not in m.at
     rows, known, index = [], {}, []
-    for t in range(0, len(m.index) - 2, 3):
-        face = box.face(*_triangle(m, t))
+    for t, face in zip(range(0, len(m.index) - 2, 3), _faces(m, box)):
         for v in m.index[t : t + 3]:
             key = v, face
             if key not in known:
@@ -254,10 +305,10 @@ def template(yft: Path, target: Path, size: int = 2048) -> dict:
     img, box, level = images.blank(size, size, (70, 74, 80, 255)), Parcel(*_bounds(mine)), set(root.find("Drawable/DrawableModelsHigh").iter("Item"))
     shapes, ours = [], 0
     for m in [m for m in mine if m.node in level]:
-        for t in range(0, len(m.index) - 2, 3):
+        for t, face in zip(range(0, len(m.index) - 2, 3), _faces(m, box)):
             uv = [m.vec(v, "TexCoord1", 2) for v in m.index[t : t + 3]]
             shapes.append([(u * size, v * size) for u, v in uv])
-            want = box.at(box.face(*_triangle(m, t)), m.vec(m.index[t], "Position"))
+            want = box.at(face, m.vec(m.index[t], "Position"))
             ours += abs(want[0] - uv[0][0]) + abs(want[1] - uv[0][1]) < 0.002
     for s in shapes:
         _fill(img, s)

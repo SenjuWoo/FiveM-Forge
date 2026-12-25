@@ -1,52 +1,170 @@
+<div align="center">
+
+![A brick-walled bar at night: above the counter glows a neon sign that says FiveM Forge, make, check, ship, beside an anvil](docs/presentation/hero.jpg)
+
 # FiveM-Forge
 
-Make, check, test and ship anything for FiveM from the command line: scripts, frameworks, interfaces, maps and MLOs, vehicles and handling, clothing, weapons, sounds and whole servers. Built so that an AI agent can do the work without guessing, and just as usable by hand.
+**Make, check, test and ship anything for FiveM, from one command.**<br>
+Scripts, frameworks, interfaces, maps and MLOs, vehicles, clothing, weapons, sounds, whole servers.<br>
+Built so that an AI agent never has to guess, and just as usable by hand.
 
-- **It runs your scripts without the game.** Resources start in FiveM's own Lua VM and scheduler with simulated players, network events, state bags, a MySQL database and the genuine ESX, QBCore, Qbox and ox sources. Specs send hostile input, disconnect players mid-purchase and check what is left in the database. `real` runs a server script, also in JavaScript or C#, in the genuine FXServer without a licence key.
-- **It knows the platform as it is now.** Natives, framework functions, events, game data, console errors and guides, each checked against source or current documentation. Both editions: FiveM for GTA V Legacy and for GTA V Enhanced.
-- **It builds the game files.** YTYP, YMAP, YDR, YFT, YTD, YBN, YMT, AWC and the metas, through headless Blender and a converter, and reads back everything it wrote to prove that nothing was lost.
-- **It finds what will bite.** Exploitable events, wrong natives, missing files, duplicate ids, oversized textures, stale APIs, backdoors in downloaded resources. `surface` lists every way a client gets into a resource and which checks stand there.
-- **It reads servers it has never seen.** `survey` finds the core of an unknown framework, its player object, tables, settings, start order and clashes, and can write that down as a map for the next person or agent.
-- **It runs and looks after servers.** Create one from a recipe, start it, update its build, back it up and restore it, and drive a running development server.
+[![CI](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/codeql.yml/badge.svg)](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/SenjuWoo/FiveM-Forge?color=ff4f8b)](https://github.com/SenjuWoo/FiveM-Forge/releases)
+[![Python](https://img.shields.io/badge/python-3.10%2B-38c6ff)](pyproject.toml)
+[![Dependencies](https://img.shields.io/badge/python%20packages%20needed-0-ffb066)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-ff4f8b)](LICENSE)
 
-Every command prints one JSON document with what was proven, what was not, and the next step.
+**[Install](#install)** · **[Tour](#a-tour-in-five-commands)** · **[What it makes](#what-it-makes)** · **[What it catches](#what-it-catches)** · **[Commands](#commands)** · **[For AI agents](#for-ai-agents)** · **[Changelog](CHANGELOG.md)**
 
-## Install
+</div>
 
-Python 3.10 or newer. Nothing else is needed to start; compilers, Blender and data are fetched or found when a command needs them.
+> The bar above is an MLO this forge built from one JSON file: rooms, stairs, collision, lights, the neon sign. The picture was rendered from the finished game files, not taken in the game.
+
+## Why
+
+FiveM changed a lot in 2026, and most of what people and language models remember about it is out of date. Scripts call natives that do not exist, trust amounts sent by the client, and only fail once forty players are on the server.
+
+The forge answers from checked data, starts your resource **without the game**, sends simulated players at it, and says plainly what it could not prove.
 
 | | |
 |---|---|
-| Windows | run `START-HERE.bat`, or `powershell -ExecutionPolicy Bypass -File Install.ps1 -Setup` |
-| Linux, macOS | `./fivemforge setup` in this folder, then put the folder on your PATH |
+| **7,428** natives, client and server | with signature, side, traps and an example |
+| **87** guides | short, current, with the mistakes everybody makes |
+| **49** commands | one JSON answer each, with the next command in it |
+| **29** templates, **28** building blocks | every one passes its own tests |
+| **5** frameworks | ESX, QBCore, Qbox, ox_core and ND_Core, read from their own source |
+| **2** editions | FiveM for GTA V Legacy and for GTA V Enhanced |
 
-`fivemforge doctor` shows what works on your PC and the command that adds the rest. Tools, downloads and test servers stay in `.forge/` inside this folder. `Uninstall.ps1` removes the launcher and the agent skill.
+## A tour in five commands
 
-## First steps
+![Two terminals. Left: fivemforge plan turns 'a shop where players buy items, for qbox' into steps, and fivemforge new shop writes the resource. Right: check finds 0 errors, test passes 8 of 8 with the qbox framework, package writes tuner-1.0.0.zip](docs/presentation/screenshot-loop.png)
 
 ```
-fivemforge plan "a tuner job for qbox with a tablet"
-fivemforge new script tuner --set framework=qbox
+fivemforge plan "a shop where players buy items, for qbox"
+fivemforge new shop tuner --set framework=qbox
 fivemforge check tuner
 fivemforge test tuner
 fivemforge package tuner
 ```
 
-`plan` takes any wish in plain words and answers with the commands, the guide to read and the traps. `capabilities` lists every command.
+`plan` takes any wish in plain words and answers with the commands, the guide to read and the traps.
 
-On a server that already exists, begin with `fivemforge survey <server folder>`: framework, start order, who calls whom, which resources clash. Then `check` for what is broken and `surface` for what players can reach.
+Is there a server already? Begin with `fivemforge survey <server folder>`. It finds the core of a framework it has never seen, its player object, tables, settings, start order and clashes, and can write that down as a map for the next person or agent.
+
+## What it makes
+
+### Interiors and maps
+
+![Six pictures of one interior: the lounge with a lit bar and the neon sign, a floor plan from above, the stairs at the entrance, a green office with a desk, and the landing with a railing](docs/presentation/interior.jpg)
+
+Rooms, openings, stairs, materials, furniture, lamps and doors stand in one JSON file. The forge writes the YTYP, YMAP, YDR and YBN, reads them back, and draws every room and storey. It also edits interiors you already have, places props, and merges maps that clash.
+
+```
+fivemforge new mlo my_bar
+fivemforge map mlo my_bar/interior.json --out my_bar --force
+fivemforge map view my_bar --out pictures
+```
+
+### Vehicles
+
+![The same generated police car twice on a wet street at night, once with a blue police livery and once with a green sheriff livery, both with the light bar on](docs/presentation/vehicles.jpg)
+
+A mesh becomes a car with doors, seats, wheels, breakable glass, collision and five levels of detail. Handling, tuning parts, liveries, sirens and packs of many cars have commands of their own. This one came out of the generator, painted with two liveries.
+
+### Interfaces
+
+![Four interface templates: a loading screen with a motorway at night, a driving HUD with speed and map, a shop window with a basket, and a player list](docs/presentation/interfaces.jpg)
+
+`ui` opens a page the way FiveM does, plays it through at four screen sizes, checks contrast, keyboard focus and running cost, and takes the pictures. These four are templates, straight from `new`.
+
+### Clothing, weapons, sounds and the rest
+
+![Above: a contact sheet of the police car with open doors, its bones, its collision and its levels of detail. Below: a black hoodie from the front, side and back, with raised arms and in mid-step](docs/presentation/proof.jpg)
+
+Every asset command ends with a picture and a list of what survived the way into the game's format. Clothing is shown on the moving body, vehicles with collision and every level of detail. There are commands for weapons, native sounds, animations, add-on peds, tattoos, particles, traffic and the pause map too.
+
+## What it catches
+
+![Left: a server event that pays out whatever amount the client sends, and a client script with a native that does not exist. Right: fivemforge check names both with file and line, says that any player can send the event at any time, and gives a fix for each](docs/presentation/screenshot-check.png)
+
+- **`check`** finds what will not work or can be abused: open rewards, prices from the client, wrong natives, missing files, duplicate ids, oversized textures, stale APIs.
+- **`surface`** lists every way a client gets into a resource, what it reaches and which checks stand there. `--spec` writes the test that tries the holes.
+- **`audit`** searches downloaded resources for backdoors, droppers and hidden loaders.
+- **`test`** and **`boot`** run a resource in FiveM's own Lua VM and scheduler, with simulated players, network events, state bags, a database and the genuine framework sources. Specs send hostile input, disconnect players mid-purchase and look at what is left in the database.
+- **`real`** starts server scripts, also JavaScript and C#, in the genuine FXServer without a licence key.
+
+## Install
+
+Python 3.10 or newer. Nothing else is needed to start; compilers, Blender and data are fetched or found when a command needs them.
+
+**Windows:** download the zip from the [latest release](https://github.com/SenjuWoo/FiveM-Forge/releases/latest), unpack it and run `START-HERE.bat`. Or from a shell:
+
+```powershell
+git clone https://github.com/SenjuWoo/FiveM-Forge
+cd FiveM-Forge
+powershell -ExecutionPolicy Bypass -File Install.ps1 -Setup
+```
+
+**Linux, macOS:** the simulator, checks and server tools run on Linux in CI; macOS is untested.
+
+```bash
+git clone https://github.com/SenjuWoo/FiveM-Forge
+cd FiveM-Forge
+./fivemforge setup
+```
+
+`fivemforge doctor` shows what works on your PC and the command that adds the rest. Tools, downloads and test servers stay in `.forge/` inside this folder. `Uninstall.ps1` removes the launcher and the agent skill.
+
+## Commands
+
+`fivemforge capabilities` lists them all, `fivemforge capabilities <command>` shows the options of one.
+
+| Look up | Code | Game files | Servers |
+|---|---|---|---|
+| `plan` a wish into steps | `new` from a template | `map` maps, MLOs, props | `survey` an unknown server |
+| `native` signatures and traps | `recipe` tested parts | `vehicle` cars and handling | `server` create, start, update, back up |
+| `api` framework calls | `check` what breaks | `clothing` build and fit | `add` jobs, items, shops |
+| `data` models, ids, flags | `surface` what clients reach | `weapon` make and tune | `migrate` database steps |
+| `guide` how it is done today | `test` with players | `audio` native sounds | `db` a local MariaDB |
+| `explain` an error | `boot` a whole server offline | `anim` play and convert | `live` drive a running server |
+| `search` everything at once | `ui` play and photograph pages | `asset`, `texture` any game file | `profile` what costs time |
+| `vanilla` your installed game | `port` to another framework | `ped`, `tattoo`, `particle` | `convert-props` saved vehicles |
+| `sync` newer data | `audit` foreign code | `population`, `minimap` | `txrecipe` txAdmin recipes |
+| `capabilities` every option | `real` in the genuine server | `probe` prove it in the game | `package` ship it |
+
+And for the forge itself: `doctor`, `setup`, `config`; for your code: `format`, `editor`.
 
 ## For AI agents
 
-The contract is in `AGENTS.md`; the installer also copies a small skill for agents that load skills. Hosts that speak MCP can register `python forge_mcp.py` (stdio): five tools, `plan`, `capabilities`, `doctor`, `run` and `look`.
+The contract is [`AGENTS.md`](AGENTS.md); the installer also copies a small skill for agents that load skills. Hosts that speak MCP can register `python forge_mcp.py` (stdio) with five tools: `plan`, `capabilities`, `doctor`, `run` and `look`.
+
+```mermaid
+flowchart LR
+    wish([a wish in plain words]) --> plan
+    plan --> new[new · map · vehicle · clothing]
+    server([an existing server]) --> survey --> plan
+    new --> check
+    check -- findings with fixes --> new
+    check --> test[test · boot · ui]
+    test -- pictures and failures --> new
+    test --> package --> ship([a zip with its order of start])
+```
+
+- One JSON document on stdout, short by default, never a prompt or a window.
+- Exit codes mean something: 0 ok, 1 findings, 2 a named failure with its fix, 3 a forge bug.
+- Every failure carries `next`, the exact command to run.
+- What was not proven is said, so nobody reports it as done.
 
 ## What it does not do
 
 - It does not start the game. What only a client can show is reported as not tested; `live` connects to your own test server for that.
-- It does not contain game files, keys or licence keys, and it does not get around the platform's licence check. Your server key stays in your server's own `secrets.cfg`.
+- It does not contain game files or keys, and it does not get around the platform's licence check. Your server key stays in your server's own `secrets.cfg`.
 - The simulator with players runs Lua. JavaScript and C# are built, type-checked and started on the genuine server with `real`, but without players.
 - It covers FiveM. RedM resources are recognised and left alone.
 
 ## Credits
 
-The forge stands on work by the Cfx.re team, dexyfex (CodeWalker), the Sollumz team, the Overextended, ESX, QBCore and Qbox projects, and others. `THIRD-PARTY.md` lists what is bundled, what is downloaded at setup and under which terms. FiveM-Forge itself is MIT licensed and not affiliated with Rockstar Games, Take-Two or Cfx.re.
+The forge stands on work by the Cfx.re team, dexyfex (CodeWalker), the Sollumz team, the Overextended, ESX, QBCore and Qbox projects, and others. [`THIRD-PARTY.md`](THIRD-PARTY.md) lists what is bundled, what is downloaded at setup and under which terms.
+
+The pictures show files made with the forge and rendered in Blender or a browser. Furniture in the bar is GTA V's own, drawn from an installed game. FiveM-Forge is [MIT licensed](LICENSE) and not affiliated with Rockstar Games, Take-Two or Cfx.re.

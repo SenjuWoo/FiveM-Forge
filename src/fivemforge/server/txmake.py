@@ -144,7 +144,7 @@ def make(source: str, out: Path, repo: str | None = None, name: str | None = Non
     if source in create.LAYOUT and not Path(source).exists():
         with tempfile.TemporaryDirectory(prefix="forge-recipe-", ignore_cleanup_errors=True) as td:
             create.create(Path(td) / "server", source, edition, name or "FiveM server")
-            return _write(Path(td) / "server", out, repo, name or f"{create.TITLE[source].split(' with ')[0]} base", source)
+            return _write(Path(td).resolve() / "server", out, repo, name or f"{create.TITLE[source].split(' with ')[0]} base", source)
     server = Path(source).resolve()
     if not (server / "server.cfg").is_file():
         raise ForgeError(

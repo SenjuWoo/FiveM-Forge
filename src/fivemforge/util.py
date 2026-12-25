@@ -24,6 +24,10 @@ TEMPLATES = PKG / "templates"
 ROOT = PKG.parent.parent  # the checkout; only meaningful when is_checkout()
 UA = "fivemforge (offline toolkit)"
 
+# Windows gives accounts with long names a shortened temporary folder (six letters and ~1), macOS one behind a link. Files found in there
+# have the real name, and the two would not compare.
+tempfile.tempdir = os.path.realpath(tempfile.gettempdir())
+
 
 class ForgeError(Exception):
     """An expected failure with a named cause and a fix. `next` is the exact command to run next."""

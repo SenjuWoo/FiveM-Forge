@@ -272,7 +272,7 @@ def quick():
 @quick()
 def run(resources: list[Resource], others: list[Resource] = (), edition: str = "legacy", root: Path | None = None) -> Report:
     load()
-    rep = Report(resources, list(others), edition, root)
+    rep = Report(resources, list(others), edition, Path(root).resolve() if root else None)
     ctxs = [Ctx(rep, r) for r in resources]
     every = [(c, f) for c in ctxs for f in c.lua]
     bad = exact_syntax([f for _, f in every])

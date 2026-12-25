@@ -9,7 +9,7 @@ from ..registry import arg, command
 from ..util import ForgeError
 
 
-@command("new", "Create a resource, framework, map, vehicle pack, clothing pack or server from a tested template", "code",
+@command("new", "Create a resource, framework, map, vehicle, weapon, interface or server from a tested template", "code",
          args=[arg("kind", nargs="?", help="template; without a name it shows that template's options"),
                arg("name", nargs="?", help="folder and resource name, lower case"),
                arg("--in", dest="parent", default=".", metavar="DIR", help="where to create the folder (default: here)"),

@@ -22,7 +22,7 @@ from fivemforge.server.process import LOOPBACK, Child, argv_for, born, run_until
 PARITY = FIXTURES / "parity"
 JS_ANSWERS = """(function()
     local text
-    repeat Wait(100) text = LoadResourceFile(GetCurrentResourceName(), 'answers.json') until text
+    repeat Wait(100) text = LoadResourceFile(GetCurrentResourceName(), 'answers.json') until text and text:find('}%s*$')
     return text
 end)()"""
 CSC = Path(os.environ.get("SystemRoot", "C:/Windows")) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"

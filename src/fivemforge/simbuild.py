@@ -69,15 +69,17 @@ def require() -> Path:
     return exe()
 
 
-def compiler() -> tuple[list[str], list[str], str]:
-    """(C++ command, C command, name)."""
-    zig = which("zig")
+def compilers() -> list[tuple[list[str], list[str], str]]:
+    """(C++ command, C command, name) of every one on this PC. The first need not work: an older clang refuses the headers of a newer Visual Studio."""
+    zig, found = which("zig"), []
     if zig:
-        return [zig, "c++"], [zig, "cc"], "zig"
+        found.append(([zig, "c++"], [zig, "cc"], "zig"))
     for cxx, cc in (("clang++", "clang"), ("g++", "gcc")):
         a, b = which(cxx), which(cc)
         if a and b:
-            return [a], [b], cxx
+            found.append(([a], [b], cxx))
+    if found:
+        return found
     raise ForgeError("no C++ compiler found", "install one: `fivemforge setup zig` downloads the portable zig compiler", next="fivemforge setup zig")
 
 
@@ -114,9 +116,20 @@ def sources(root: Path) -> None:
 
 
 def install(**_) -> dict:
-    cxx, cc, name = compiler()
+    able = compilers()
     src = home() / "cache" / "sim-src"
     sources(src)
+    failed = []
+    for c in able:
+        try:
+            return _build(src, *c)
+        except ForgeError as e:
+            failed.append(e)
+    raise ForgeError("; ".join(str(e) for e in failed), "the portable zig compiler builds it on every PC. The first compiler said:\n" + str(failed[0].fix),
+                     next="fivemforge setup zig sim") from failed[0]
+
+
+def _build(src: Path, cxx: list[str], cc: list[str], name: str) -> dict:
     lua, nat = src / "lua", native_dir()
     inc = [lua, lua / "libs" / "glm-binding", src / "glm", src / "lua-cmsgpack" / "src", src / "lua-rapidjson" / "src",
            src / "msgpack-c" / "include", src / "rapidjson" / "include", src / "sqlite"]
@@ -151,7 +164,8 @@ def install(**_) -> dict:
         objects = list(pool.map(build, jobs))
     sim_dir().mkdir(parents=True, exist_ok=True)
     tmp = obj / exe().name
-    link = run_proc([*cxx, "-O2", *objects, "-o", tmp] + ([] if os.name == "nt" else ["-lm", "-lpthread", "-ldl"]), timeout=600)
+    own = (["-static"] if name == "g++" else []) if os.name == "nt" else ["-lm", "-lpthread", "-ldl"]     # gcc on Windows: without its DLLs
+    link = run_proc([*cxx, "-O2", *objects, "-o", tmp, *own], timeout=600)
     if link["code"] != 0:
         raise ForgeError("the test engine did not link", "\n".join(tail(link["stderr"], 15)))
     write_bytes(exe(), tmp.read_bytes())

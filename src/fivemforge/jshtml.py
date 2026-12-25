@@ -319,7 +319,7 @@ class Page:
         for rel, text in texts.items():
             s = self.scripts[rel] = Script(rel, text)
             blocks = (
-                [(m.start(1), m.end(1)) for m in re.finditer(r"<script\b[^>]*>(.*?)</script>", text, re.S | re.I)]
+                [(m.start(1), m.end(1)) for m in re.finditer(r"<script\b[^>]*>(.*?)</script\b[^>]*>", text, re.S | re.I)]
                 if rel.endswith((".html", ".htm"))
                 else [(0, len(text))]
             )

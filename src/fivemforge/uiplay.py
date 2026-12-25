@@ -653,6 +653,11 @@ class Play:
                     )
         self.tab.eval("nui.game('day')")
 
+    def idle(self) -> dict:
+        """A closed page costs nothing. On a busy PC its start still runs on, so a page that seems to work is measured a second time."""
+        first = self.measure()
+        return min(first, self.measure(), key=lambda c: c["script_ms"] + c["paints"] + c["layouts"]) if first["script_ms"] > 5 or first["paints"] > 2 else first
+
     def measure(self, seconds: float = 1.0) -> dict:
         """Work the page does while nothing happens."""
 
@@ -708,7 +713,7 @@ class Play:
             self.tab.sleep(0.15, self.tick)
             if self.first and not self.loading:
                 self.start_content = self.ask("content")
-                self.cost["closed"] = self.measure() if not self.start_content else None
+                self.cost["closed"] = self.idle() if not self.start_content else None
             for i, step in enumerate(self.s["steps"], 1):
                 self.step = i
                 self.do(step)

@@ -227,10 +227,8 @@ def _launch(data: Path, port: int, who: dict, grants: list[str], state: Path) ->
     fresh = not (data / "mysql").is_dir()
     if fresh:
         data.parent.mkdir(parents=True, exist_ok=True)
-        argv = [*tool("mariadb-install-db"), f"--datadir={data}"]
-        if not WINDOWS:
-            argv[1:1] = ["--no-defaults", f"--basedir={folder()}", "--auth-root-authentication-method=normal", "--skip-test-db"]
-        r = run_proc(argv, timeout=300)
+        more = [] if WINDOWS else ["--no-defaults", f"--basedir={folder()}", "--auth-root-authentication-method=normal", "--skip-test-db"]
+        r = run_proc([*tool("mariadb-install-db"), *more, f"--datadir={data}"], timeout=300)
         if r["code"] != 0 or not (data / "mysql").is_dir():
             raise ForgeError(f"MariaDB could not create its files: {_failed(r)}", f"the folder must be empty and writable: {data}")
     # accounts are set from a file the server reads before it accepts connections, so there is no moment with an open login

@@ -1,7 +1,41 @@
 """The offline test engine on our fixtures and on the genuine framework sources."""
+import time
 import unittest
+from unittest import mock
 
 from support import FIXTURES, FRAMEWORKS, Temp, needs, run
+
+from fivemforge import jsflow, simbuild
+from fivemforge.util import ForgeError
+
+
+class Building(unittest.TestCase):
+    ABLE = [(["a++"], ["a"], "clang++"), (["b++"], ["b"], "g++")]
+
+    def install(self, *answers):
+        with mock.patch.multiple(simbuild, compilers=lambda: self.ABLE, sources=mock.DEFAULT, _build=mock.DEFAULT) as m:
+            m["_build"].side_effect = answers
+            return simbuild.install()
+
+    def test_a_compiler_that_cannot_is_passed_over(self):
+        """GitHub's Windows machines have a clang that is too old for the headers of their Visual Studio."""
+        self.assertEqual({"compiler": "g++"}, self.install(ForgeError("clang++ says no", "STL1000"), {"compiler": "g++"}))
+
+    def test_when_none_can_zig_is_the_way_out(self):
+        with self.assertRaises(ForgeError) as e:
+            self.install(ForgeError("clang++ says no", "STL1000"), ForgeError("g++ says no"))
+        self.assertEqual("fivemforge setup zig sim", e.exception.next)
+        self.assertIn("STL1000", e.exception.fix)
+        self.assertIn("g++ says no", str(e.exception))
+
+
+class Patterns(unittest.TestCase):
+    def test_a_long_row_of_brackets_does_not_hang_the_reader(self):
+        began = time.process_time()
+        self.assertIsNone(jsflow.CALL.search("$['x']" + " $['x']" * 60))
+        self.assertLess(time.process_time() - began, 1)
+        for call in ("a['b'] . c(1)", "a?.b(1)", "a.b(2).c(1)"):
+            self.assertTrue(jsflow.CALL.search(call), call)
 
 
 @needs("sim")

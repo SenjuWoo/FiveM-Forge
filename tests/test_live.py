@@ -1,6 +1,7 @@
 """live: the resource in the simulator, and the commands against a stand-in server that answers like the resource."""
 import base64
 import json
+import os
 import re
 import shutil
 import sys
@@ -98,6 +99,7 @@ class Picture(unittest.TestCase):
         self.assertEqual((255, 0), (zlib.decompress(pixels)[1], zlib.decompress(pixels)[3]))  # orange, not an empty picture
 
     @needs("browser")
+    @unittest.skipUnless(os.name == "nt", "the game and its browser run on Windows only")
     def test_legacy(self):
         self.takes_a_picture("legacy")
         self.assertIn("no view of the game", self.shoot("legacy", "")["error"])

@@ -18,12 +18,25 @@ from .util import ForgeError, emit
 PROG = "fivemforge"
 
 
+MIXES = sys.version_info < (3, 13)     # before, `ui shop --out pics live` took the names for finished at the first option
+
+
 class _Parser(argparse.ArgumentParser):
     """argparse that raises, so bad usage is a JSON answer with the command to run next."""
 
     def __init__(self, *args, **options):
+        self._mixing = False
         super().__init__(*args, **options)
         self._negative_number_matcher = re.compile(r"-(?:[xyz]$|\.?\d)")  # `--up -y` and `--offset -0.1,0,0` are values, too
+
+    def parse_known_args(self, args=None, namespace=None):
+        if not MIXES or self._subparsers or self._mixing:
+            return super().parse_known_args(args, namespace)
+        self._mixing = True
+        try:
+            return self.parse_known_intermixed_args(args, namespace)
+        finally:
+            self._mixing = False
 
     def error(self, message):
         sub = self.prog.split(" ", 1)[1] if " " in self.prog else ""

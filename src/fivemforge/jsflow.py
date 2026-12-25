@@ -24,7 +24,7 @@ CHAIN = re.compile(r"(?<![.\w$])([A-Za-z_$][\w$]*)((?:\s*\??\.\s*[A-Za-z_$][\w$]
 KEEPS = re.compile(r"(?:^|\.)(?:Number|parseInt|parseFloat|String|BigInt|Math\.\w+|JSON\.(?:parse|stringify)|Object\.(?:values|keys|entries)|trim|toString|toLowerCase|toUpperCase|toFixed|slice|substring|concat|joaat|GetHashKey)$")
 ROUNDS = re.compile(r"(?:^|\.)(?:Math\.(?:floor|round|ceil|trunc)|parseInt)$")
 DECLARE = re.compile(r"\b(?:const|let|var)\s+(?:([A-Za-z_$][\w$]*)|([{\[]))|(?<![.\w$])([A-Za-z_$][\w$]*)\s*=(?![=>])")
-CALL = re.compile(r"(?<![\w$])((?:[A-Za-z_$][\w$]*(?:\([^()]*\))?\s*(?:\??\.\s*|\[\s*[\"'`][^\"'`]*[\"'`]\s*\]\s*\.?\s*))*[A-Za-z_$][\w$]*)\s*(?:<[^()\n]*>)?\s*\(")
+CALL = re.compile(r"(?<![\w$])((?:[A-Za-z_$][\w$]*(?:\([^()]*\))?\s*(?:\??\.\s*|\[\s*[\"'`][^\"'`]*[\"'`]\s*\]\s*(?:\.\s*)?))*[A-Za-z_$][\w$]*)\s*(?:<[^()\n]*>)?\s*\(")
 LUA = {"emitNet": "TriggerClientEvent", "fetch": "PerformHttpRequest", "axios.get": "PerformHttpRequest", "eval": "load"}
 COMPARE = re.compile(r"(.+?)(<=|>=|(?<![=!])==?=?|!==?|<|>)(.+)", re.S)
 WORDS = {"const", "let", "var", "await", "async", "function", "return", "new", "typeof", "if", "for", "while", "switch", "true", "false", "null", "undefined", "of", "in", "source", "src"}

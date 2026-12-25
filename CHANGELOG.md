@@ -15,6 +15,7 @@ First version. Both editions, FiveM for GTA V Legacy (default) and for GTA V Enh
 - `surface` lists every way a client gets in, also through a framework's own register functions, usable items and named actions: who may use it (home-made permission checks included), what it reaches, which checks stand there and what it could not follow. `--spec` writes the test that tries the holes in the simulator.
 - `audit` looks for backdoors. `port` moves a resource to another framework, `--to own` and `--map <file>` to one that is not known.
 - `boot` brings players past a character screen (`--login`, `--setup`, `--type`) and counts what never ran.
+- Windows and Linux, Python 3.10 to 3.14; the test engine builds with zig, clang or gcc and passes over a compiler that cannot.
 - `ui` opens a page the way each edition does, plays scenarios and takes pictures, also of ox_lib's menus and dialogs.
 
 **Game files**

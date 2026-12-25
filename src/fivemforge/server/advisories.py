@@ -100,7 +100,7 @@ def _comparators(text: str) -> list[tuple]:
             continue
         i += 1
         if not v:
-            if op not in ("", "=", "==") or re.search(r"[^\w.+-]", raw) or not re.search(r"[A-Za-wyzY-Z]", raw):
+            if op not in ("", "=", "==") or re.search(r"[^\w.+-]", raw) or not re.search(r"[A-Za-wyz]", raw):
                 raise ValueError(text)
             out.append(("text", raw))
             continue

@@ -267,6 +267,8 @@ def _busy(rows: dict) -> int | None:
             with socket.socket(fam, typ) as s:
                 if WINDOWS:
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                elif typ == socket.SOCK_STREAM:     # connections of the server that just ended linger a minute; a listening program still counts
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 try:
                     s.bind((host, port))
                 except OSError:

@@ -151,4 +151,7 @@ const EVENTS = {
     const fade = setInterval(() => (audio.volume > 0.02 ? (audio.volume -= 0.02) : clearInterval(fade)), 20);
   },
 };
-window.addEventListener("message", ({ data }) => EVENTS[data?.eventName]?.(data));
+window.addEventListener("message", ({ data }) => {
+  const heard = Object.hasOwn(EVENTS, data?.eventName) ? EVENTS[data.eventName] : null;
+  if (typeof heard === "function") heard(data);
+});

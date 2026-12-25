@@ -67,6 +67,26 @@
     "done": ["no findings, every picture looked at; walking through it needs the game"]
   },
   {
+    "id": "mlo-change",
+    "title": "Change an interior (MLO) that exists, also a foreign one",
+    "match": ["edit an existing mlo", "change an mlo i already have", "add a room to an mlo i already have", "put new furniture into an existing mlo", "change the walls of my mlo", "move a prop in our interior", "remove a prop from my mlo", "add a door to an existing interior", "cut a doorway into a wall of the mlo", "make a room of the mlo bigger", "replace the desk in the police station mlo", "edit the ytyp of an mlo", "redecorate the interior we bought", "change the light in one room of our mlo", "add an entity set to an existing mlo", "move the whole mlo to another place", "rework the hospital mlo on our server", "swap props in an mlo"],
+    "steps": [
+      {"run": "fivemforge map info <resource> --picture plan.png", "why": "rooms, portals, sets; locked files say so here"},
+      {"run": "fivemforge map info <resource> --room <name>", "why": "every object of a room with number, place and world coordinates"},
+      {"run": "fivemforge map view <resource> --out before", "why": "how it looks now"},
+      {"do": "write changes.json: add, move, remove, replace, room, set, place", "why": "fivemforge guide mlo-edit#objects-and-light"},
+      {"run": "fivemforge map edit <resource> changes.json", "why": "says what would happen, writes nothing"},
+      {"run": "fivemforge map edit <resource> changes.json --out <copy>"},
+      {"run": "fivemforge asset script <shell.ydr> <collision.ybn> --run cut.py --out <folder>", "why": "only for walls and floors: openings, boxes, any Blender Python"},
+      {"run": "fivemforge map view <copy> --out after", "why": "look at every changed room"},
+      {"run": "fivemforge check <copy>"}
+    ],
+    "guides": ["mlo-edit"],
+    "ask": ["which resource holds it, and whether a script locks its doors or uses its coordinates"],
+    "watch": ["escrowed interiors stay closed: their author has to change them", "a changed interior is seen after the players reconnect", "door locks, targets and stashes keep the old coordinates in their scripts"],
+    "done": ["no new findings, before and after looked at; walking through it needs the game"]
+  },
+  {
     "id": "mlo-fix",
     "title": "Find out what is wrong with an interior or map",
     "match": ["my mlo is invisible", "i fall through the floor of my mlo", "falling through the map", "walls see through from one side in my interior", "no light inside my interior", "interior is black", "map is not loading", "ymap not showing up", "invisible wall at my mlo", "mlo flickers", "interior disappears when i look around", "crash near my interior", "portals are broken", "check my map for errors", "rain inside my interior", "no collision in my map", "half of my map is missing in the game", "props of my map are missing ingame", "my mlo is dark inside", "i can see through the ceiling of my interior", "holes in the floor of my interior"],

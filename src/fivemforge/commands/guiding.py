@@ -96,7 +96,7 @@ def _hits(text: str, n: int = 6) -> list[dict]:
 def guide(a) -> dict:
     known = guides.guides()
     if not a.topic:
-        groups = {g: {t: short(m["summary"], 76) for t, m in known.items() if m["group"] == g} for g in guides.GUIDE_GROUPS}
+        groups = {g: {t: short(m["summary"], 72) for t, m in known.items() if m["group"] == g} for g in guides.GUIDE_GROUPS}
         return {"guides": {g: v for g, v in groups.items() if v}, "next": "fivemforge guide <topic>"}
     topic, _, sec = a.topic.partition("#")
     sec = sec or " ".join(a.section)

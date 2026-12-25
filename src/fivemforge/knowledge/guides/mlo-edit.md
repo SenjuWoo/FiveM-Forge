@@ -1,0 +1,114 @@
+---
+title: Change an interior that exists
+summary: Furniture, doors, light, entity sets, openings and new rooms in an MLO, also one from somebody else, without CodeWalker
+group: maps
+keywords: mlo edit, existing interior, foreign mlo, bought mlo, furniture, ytyp, move prop, remove prop, replace door, add room, cut wall, doorway, portal, sollumz, blender script
+---
+Two tools, both write a changed copy and compare it with the original. `map edit` changes what the ytyp and ymap say: objects, rooms, portals, sets, the place. `asset script` changes geometry: walls, floors, collision.
+
+Tried on 47 interiors and about 900 ymaps of other authors: what was not asked for came out as it went in. Loading in the game was not tested. Escrowed files (`FXAP`) cannot be opened; ask the author.
+
+## Order of work
+
+1. Work on a copy or commit first.
+2. `fivemforge map info <resource> --picture plan.png`: rooms, portals, sets. `--room <name>` lists the objects of one room: number, model, place in the interior (`at`), place in the world (`world`).
+3. `fivemforge map view <resource> --out before`.
+4. Write `changes.json`, run `fivemforge map edit <resource> changes.json`. Without `--out` it only tells what would happen.
+5. The same with `--out <copy>`. The answer lists findings that were not there before.
+6. `fivemforge map view <copy> --out after`, compare, `fivemforge check <copy>`.
+7. On the server: `ensure`, then reconnect. A restart alone does not show changed interiors.
+
+## Objects and light
+
+```json
+{"changes": [
+  {"do": "add", "model": "prop_table_03", "room": "lounge", "at": [2, 3], "heading": 45},
+  {"do": "move", "object": 41, "by": [0, 0.5, 0]},
+  {"do": "remove", "object": "prop_off_chair_01", "near": [4, 2, 0]},
+  {"do": "replace", "object": "v_ret_chair", "every": true, "model": "v_corp_offchair"},
+  {"do": "room", "room": "lounge", "timecycle": "int_extlight_large"},
+  {"do": "set", "set": "christmas", "on": false, "objects": [{"model": "prop_xmas_tree_int", "room": "lounge", "at": [6, 4]}]}
+]}
+```
+
+| Change | Fields |
+|---|---|
+| `add` | `model`, `at` or `world`, `heading` or `rot` [pitch, roll, yaw], `room`, `lod`, `tint`, `scale`, `dynamic`, `static`; `portal` hangs a door into an opening; `set` puts it into an entity set |
+| `move` | `object`, then `at`, `world` or `by`, `heading` or `rot`, `to_room` |
+| `remove`, `replace` | `object`; `replace` also `model`, `tint`, `lod` |
+| `room` | `timecycle`, `secondary`, `blend`, `flags` |
+| `portal` | `portal` (number), `flags`, `opacity`, `audio` |
+| `set` | `set`, `on` (default state), `objects`, `drop` |
+| `place` | `world`, `heading`: moves the whole interior |
+
+- `object` is the number from `map info --room`, or a model name together with `room`, `near`, `portal`, `set` or `"every": true`.
+- `at` with two numbers stands the object on the floor found in the collision. `world` takes the coordinates a player reads in the game.
+- Several interiors in one resource: `"interior": "<name>"` beside `changes`. A plain ymap: `"map": "<name>"`, then `at` counts in the world.
+- Numbers stay valid within one file of changes. After a removal list them again.
+- Your own mesh: `fivemforge map prop couch.glb --out <resource of its own>`, start that resource first, then `add` the model.
+- Another look of walls or furniture: `fivemforge texture set`, see `fivemforge guide textures`.
+
+## A doorway in a wall
+
+The wall exists up to three times: seen from inside, seen from outside, and in the collision. Name every file that has it.
+
+```python
+# cut.py: metres of the interior, as map info prints them
+cut([4.5, 5.8, 0.0], [5.6, 6.2, 2.2])
+```
+
+```
+fivemforge asset script stream/bar_shell.ydr stream/bar_ext.ydr stream/bar.ybn --run cut.py --out cut
+```
+
+Copy the results into `stream/`, then give the opening its portal. `between` is a box around the opening, its thinnest side is the wall:
+
+```json
+{"changes": [{"do": "opening", "from": "bar", "to": "outside", "between": [[4.5, 5.9, 0], [5.6, 6.1, 2.2]]}]}
+```
+
+Without a portal the room behind stays black. Between two rooms name both. A door follows with `add` and `portal`. If the game's own building stands around the interior, its wall is another one: `fivemforge guide maps`.
+
+## A new room
+
+```python
+look, solid = files["bar_shell.ydr"], files["bar.ybn"]
+cut([4.5, 5.8, 0.0], [5.6, 6.2, 2.2])
+rows = [("wood_floor", [4, 6.0, -0.1], [7, 9, 0]), ("plaster", [3.9, 6.1, 0], [4, 9, 2.8]), ("plaster", [7, 6.1, 0], [7.1, 9, 2.8]),
+        ("plaster", [3.9, 9, 0], [7.1, 9.1, 2.8]), ("plaster", [3.9, 6.1, 2.8], [7.1, 9.1, 2.9])]
+for texture, lo, hi in rows:
+    box(look, lo, hi, texture)       # a material by part of its or its texture's name
+    box(solid, lo, hi, 0, room=6)    # collision; 6 is the number the new room will get
+```
+
+```json
+{"changes": [
+  {"do": "fit", "model": "bar_shell"},
+  {"do": "new_room", "name": "bar_annex", "between": [[4, 6, 0], [7, 9, 2.8]]},
+  {"do": "opening", "from": "bar_bar", "to": "bar_annex", "between": [[4.5, 5.9, 0], [5.6, 6.1, 2.2]]},
+  {"do": "add", "model": "prop_table_03", "room": "bar_annex", "at": [5.5, 8]}
+]}
+```
+
+- The new room gets the next free number: rooms in `map info` plus one, limbo is 0. The floor carries that number, or everything vanishes while standing in it.
+- `fit` tells the ytyp the new size of a model that grew.
+- `fivemforge map check` finds a missing floor, a hole in the doorway and a wrong portal.
+- For larger additions build an interior of its own with `fivemforge map mlo` and let the two meet at a doorway to the outside.
+
+## More with the script
+
+It is Blender Python with Sollumz. `files` holds the opened files by name, `meshes(top)` their meshes, `say(text)` answers. A model that the interior places once stands in its place, others keep their own origin. Lights of a ydr are objects there too. The answer compares materials, textures, lights, bones and levels before and after; triangles without area and doubles are dropped by the export.
+
+```python
+for o in files["bar_shell.ydr"].children_recursive:
+    if o.type == "LIGHT":
+        o.data.energy *= 0.6
+        say(o.name)
+```
+
+## What stays behind
+
+- Coordinates in scripts: door locks, targets, stashes, shops, spawn points. Search the server for the old numbers.
+- Sound occlusion (`<number>.ymt`) belongs to the exact place and the exact portals. After `place` or `opening` it no longer fits: `fivemforge guide mlo`.
+- Collision that the author baked in for furniture: a removed table may still be solid. `cut` in the `.ybn` alone takes it away.
+- Files in `stream_enhanced/`: `map edit` changes identical twins too and names the others. After `asset script` convert again: `fivemforge asset convert <resource> --to enhanced`.

@@ -12,9 +12,11 @@ from ..util import ForgeError
 ACTIONS = {
     "build": "placements to a resource: build <map.json | Menyoo xml | ymap | Map Editor xml | lua, json or csv list> --out <resource>",
     "mlo": "a complete interior from a description of its rooms: mlo <interior.json> --out <resource>",
+    "edit": "change an interior or map that exists, also a foreign one: edit <resource> <changes.json> --out <copy>. Objects, doors, light of a "
+            "room, entity sets, new rooms and openings, its place; without --out it only says what would happen. Walls and floors are geometry: fivemforge guide mlo-edit",
     "prop": "a glb, gltf, fbx, obj or blend as a streamable prop with collision and LODs: prop <file> --out <resource>",
     "check": "what is wrong with ymap, ytyp and ybn files, binary or XML; a file, folder, resource or server",
-    "info": "what is in a map or interior: rooms, portals, models, sizes; --picture draws the plan",
+    "info": "what is in a map or interior: rooms, portals, models, sizes; --room lists the objects of a room, --picture draws the plan",
     "view": "pictures of a map, interior or prop from its game files: view <resource> --out <folder>",
     "merge": "maps of several resources that get in each other's way; with ymaps and --vanilla, one ymap with all edits",
     "export": "the props of a map as a json, lua, csv or Menyoo list: export <map> --out <file> --as lua",
@@ -31,7 +33,7 @@ def _q(p) -> str:
          args=[arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
                arg("paths", nargs="*", metavar="path", help="the file, resource or folder the action works on; merge takes several"),
                arg("--out", metavar="PATH",
-                   help="build, mlo, prop: resource folder (made when missing); view: folder; merge, export: folder or file"),
+                   help="build, mlo, prop: resource folder (made when missing); edit: the changed copy; view: folder; merge, export: folder or file"),
                arg("--name", metavar="NAME", help="prop: model name; build: map name. Lower case with your prefix; default: the file name"),
                arg("--edition", choices=["legacy", "both"], help="both adds Enhanced copies in stream_enhanced/. Default both, for mlo legacy"),
                arg("--model", metavar="MODEL", help="build, export: the model for lines that hold only coordinates"),
@@ -52,13 +54,14 @@ def _q(p) -> str:
                arg("--texture", type=int, metavar="PX", help="prop: largest texture side (1024)"),
                arg("--directx", action="store_true", help="prop: its normal maps are DirectX style already (green points down)"),
                arg("--picture", metavar="FILE", help="info: write the plan from above as a PNG"),
-               arg("--room", metavar="NAME", help="view: only this room"),
+               arg("--room", metavar="NAME", help="info: list its objects with number and place; view: only this room"),
                arg("--set", action="append", default=[], metavar="NAME", dest="sets", help="view: show this entity set as well; all for every one"),
                arg("--vanilla", metavar="FILE", help="merge: the game's own version of the ymap"),
                arg("--as", choices=sorted(set(SCRIPTED.values())), dest="kind", help="export: format; default by the file extension"),
                arg("--full", action="store_true", help="info, check, merge: everything instead of the first rows")],
          examples=["fivemforge map mlo bar.json --out resources/abc_bar", "fivemforge map info resources/abc_bar --picture plan.png",
                    "fivemforge map view resources/abc_bar --out pictures",
+                   "fivemforge map info resources/abc_bar --room office", "fivemforge map edit resources/abc_bar changes.json --out edited/abc_bar",
                    "fivemforge map build market.xml --out resources/abc_market",
                    "fivemforge map prop stall.glb --out resources/abc_stall --height 2.4 --material WOOD_SOLID_MEDIUM",
                    "fivemforge map merge server/resources"],
@@ -66,7 +69,7 @@ def _q(p) -> str:
                "Which of ymap, MLO, IPL or entity set: fivemforge guide maps")
 def map_(a) -> dict:
     return {"build": _build, "mlo": _mlo, "prop": _prop, "check": _check, "info": _info, "view": _view, "merge": _merge,
-            "export": _export}[a.action](a)
+            "edit": _edit, "export": _export}[a.action](a)
 
 
 def _one(a, what: str) -> Path:
@@ -123,6 +126,23 @@ def _mlo(a) -> dict:
     made = interior.generate(source, out, edition=a.edition or "legacy", keep_xml=a.xml, force=a.force)
     made["not_made"] = "audio occlusion (street noise inside) and navmesh (peds of scripts find no way): fivemforge guide mlo"
     return _finish(made, out, f"fivemforge map view {_q(out)} --out pictures")
+
+
+def _edit(a) -> dict:
+    from ..maps import edit
+    if len(a.paths) != 2:
+        raise ForgeError("map edit needs a resource and a file of changes", "; ".join(f"{k}: {v}" for k, v in edit.DOES.items()),
+                         next="fivemforge guide mlo-edit")
+    if not Path(a.paths[0]).exists():
+        raise ForgeError(f"no file or folder {a.paths[0]}", "check the path")
+    r = edit.run(*a.paths, a.out, force=a.force)
+    if not a.full and len(r["changes"]) > 25:
+        r |= {"changes": r["changes"][:25], "changes_not_shown": f"{len(r['changes']) - 25} more: --full"}
+    if not r["written"]:
+        return {**r, "next": f"fivemforge map edit {_q(a.paths[0])} {_q(a.paths[1])} --out <folder for the changed copy>"}
+    r["ok"] = r["new_findings"] == "none"
+    r["not_tested"] = "loading in the game"
+    return r | reload.note_of(a.out) | {"next": f"fivemforge map view {_q(a.out)} --out pictures"}
 
 
 def _prop(a) -> dict:
@@ -204,6 +224,9 @@ def _info(a) -> dict:
     if not (files.maps or files.types or files.bounds):
         raise ForgeError(f"no readable .ymap, .ytyp or .ybn in {path}",
                          "; ".join(f.message for f in files.findings[:3]) or "give a map resource or a file; XML from CodeWalker works too")
+    if a.room:
+        from ..maps import edit
+        return {**edit.listing(files, a.room, a.full), "next": f"fivemforge map edit {_q(path)} <changes.json>"}
     out = plan.info(files, a.full)
     if a.picture:
         made = plan.picture(files, a.picture)

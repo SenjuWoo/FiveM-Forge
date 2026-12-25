@@ -72,7 +72,7 @@ Materials are names with an optional colour (`brick #7a4030`), or your own image
 
 The build is repeatable: change the spec, run it again. It replaces its own files and leaves `client/` and `server/` alone, once written they are yours. To move the interior change `at`.
 
-For somebody else's interior: `fivemforge map info <resource> --picture plan.png` shows rooms, portals and sets, `fivemforge map check <resource>` what is wrong. Geometry is changed in Blender with Sollumz, placements in CodeWalker. A finer model can also replace a generated room: export it with the same file name, keep the origin.
+Somebody else's interior: `fivemforge guide mlo-edit`. Objects, light, sets, openings and rooms with `map edit`, walls and floors with `asset script`. A finer model can also replace a generated room: export it with the same file name, keep the origin.
 
 ## What every interior needs
 

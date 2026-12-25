@@ -30,7 +30,7 @@ The forge answers from checked data, starts your resource **without the game**, 
 | | |
 |---|---|
 | **7,428** natives, client and server | with signature, side, traps and an example |
-| **87** guides | short, current, with the mistakes everybody makes |
+| **88** guides | short, current, with the mistakes everybody makes |
 | **49** commands | one JSON answer each, with the next command in it |
 | **29** templates, **28** building blocks | every one passes its own tests |
 | **5** frameworks | ESX, QBCore, Qbox, ox_core and ND_Core, read from their own source |
@@ -58,7 +58,7 @@ Is there a server already? Begin with `fivemforge survey <server folder>`. It fi
 
 ![Six pictures of one interior: the lounge with a lit bar and the neon sign, a floor plan from above, the stairs at the entrance, a green office with a desk, and the landing with a railing](docs/presentation/interior.jpg)
 
-Rooms, openings, stairs, materials, furniture, lamps and doors stand in one JSON file. The forge writes the YTYP, YMAP, YDR and YBN, reads them back, and draws every room and storey. It also edits interiors you already have, places props, and merges maps that clash.
+Rooms, openings, stairs, materials, furniture, lamps and doors stand in one JSON file. The forge writes the YTYP, YMAP, YDR and YBN, reads them back, and draws every room and storey. `map edit` changes interiors you already have, also bought ones: furniture, doors, light, entity sets, new openings and whole rooms. Props are placed and clashing maps merged the same way.
 
 ```
 fivemforge new mlo my_bar

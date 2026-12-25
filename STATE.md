@@ -10,9 +10,9 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 |---|---|
 | Foundation: CLI, parser, simulator, converter, Blender runner, `check`, `new`, `plan`, `guide` | done; genuine ESX, QBCore and Qbox boot in the simulator |
 | Look-ups, rules, `surface`, `audit`, templates, `add`, `survey` | done |
-| Assets: maps and interiors, vehicles, clothing, weapons, audio | done; read back and looked at as pictures, never seen in the game |
+| Assets: maps and interiors (new ones and changes to existing ones), vehicles, clothing, weapons, audio | done; read back and looked at as pictures, never seen in the game |
 | Servers: create, start, update, back up, database, `live`, `real`, `probe` | done; no run with a licence key and players |
-| Acceptance: five fresh agents with real jobs and a critic | done; about 100 findings, most repaired with a test |
+| Acceptance: five fresh agents with real jobs and a critic, then interior, car, clothing, weapon, prop and map once more from nothing | done; about 100 findings, most repaired with a test |
 
 ## Resume here
 

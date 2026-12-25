@@ -540,7 +540,6 @@ def single_player(folder: Path, source: Path, sounds: dict | None = None) -> Pat
     return folder / "dlc.rpf"
 
 
-@needs("rage", "blender", "texconv")
 class LiveryEdges(unittest.TestCase):
     def test_a_rounded_corner_changes_sides_once(self):
         """Where the picture changes from side to front, the edge has to run straight down the corner, not in a zigzag."""
@@ -575,6 +574,7 @@ class LiveryEdges(unittest.TestCase):
         self.assertEqual(set(faces), {"front", "passenger_side"})
 
 
+@needs("rage", "blender", "texconv")
 class Models(unittest.TestCase):
     """One generated car, made once; every test works on its own copy."""
 

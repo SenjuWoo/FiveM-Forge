@@ -18,6 +18,8 @@ ACTIONS = {
     "check": "what will not load, shows wrong, falls through or costs too much",
     "view": "pictures from several sides, with wireframe and collision, without the game",
     "convert": "a file or a whole resource for the other edition of the game (--to)",
+    "script": "change the geometry of ydr and ybn files with a Python script in Blender: script <files> --run change.py --out <folder>; "
+    "cut() makes an opening in a wall, box() adds one (fivemforge guide mlo-edit)",
     "optimize": "smaller textures for a resource, written as a copy",
     "xml": "game files as CodeWalker XML with their textures",
     "bin": "CodeWalker XML back to game files, read back and compared",
@@ -34,6 +36,7 @@ ACTIONS = {
         arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
         arg("path", nargs="+", help="file, folder or resource (for rpf: list or extract, then the archive)"),
         arg("--out", metavar="PATH", help="where results go"),
+        arg("--run", metavar="FILE", help="script: the Python file"),
         arg("--to", choices=["enhanced", "legacy"], help="convert: the edition to make"),
         arg("--edition", choices=["legacy", "enhanced"], default="legacy", help="bin: which edition the file is for (default legacy)"),
         arg("--tex", metavar="DIR", help="bin: folder that holds <asset name>/*.dds (default: next to the XML)"),
@@ -54,14 +57,14 @@ ACTIONS = {
         "fivemforge asset optimize resources/[cars]/pack --max 1024",
         'fivemforge asset rpf extract dlc.rpf --match "*.yft|*.ytd|*.meta" --out unpacked',
     ],
-    notes="Needs `fivemforge setup rage`; view also needs `setup blender`. Archives of the game itself open with the keys of the GTA V on this PC; `fivemforge "
+    notes="Needs `fivemforge setup rage`; view and script also need `setup blender`. Archives of the game itself open with the keys of the GTA V on this PC; `fivemforge "
     "config gta=<folder>` when it is not found by itself.",
 )
 def asset(a) -> dict:
     sides(a)
     if a.action == "rpf":
         return archive(a)
-    if a.action not in ("info", "check", "xml", "bin", "repack") and len(a.path) > 1:
+    if a.action not in ("info", "check", "xml", "bin", "repack", "script") and len(a.path) > 1:
         raise ForgeError(f"{a.action} takes one path, got {len(a.path)}", "quote a path that contains spaces")
     return {
         "info": info,
@@ -71,6 +74,7 @@ def asset(a) -> dict:
         "repack": repack,
         "view": render,
         "convert": convert,
+        "script": reshaped,
         "optimize": lambda a: slim.optimize(a.path[0], a.out, a.max, a.force, a.limit) | reload.note_of(a.path[0]),
     }[a.action](a)
 
@@ -186,6 +190,15 @@ def render(a) -> dict:
 
 
 # ---- XML ---------------------------------------------------------------------------------------------------------------
+
+
+def reshaped(a) -> dict:
+    from ..assets import reshape
+
+    if not a.run or not a.out:
+        raise ForgeError("asset script needs --run <script.py> and --out <folder>", ACTIONS["script"], next="fivemforge guide mlo-edit")
+    r = reshape.run(a.path, a.run, a.out, a.force)
+    return {"ok": True, **r, "not_tested": "loading in the game", "next": f"fivemforge asset view {quoted(Path(a.out) / r['files'][0]['file'])}"}
 
 
 def to_xml(a) -> dict:

@@ -115,7 +115,15 @@ def save_json(path: Path, value, indent=None) -> None:
 
 def read_text(path: Path) -> str:
     """Text of a user file: UTF-8 (with or without BOM), else cp1252. Newlines become \\n."""
-    raw = Path(path).read_bytes()
+    path = Path(path)
+    for wait in (0.01, 0.02, 0.05, 0.1, 0.2, None):
+        try:
+            raw = path.read_bytes()
+            break
+        except PermissionError:  # Windows, while another command replaces the file
+            if wait is None or path.is_dir():
+                raise
+            time.sleep(wait)
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:

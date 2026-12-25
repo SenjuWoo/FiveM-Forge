@@ -17,6 +17,7 @@ from support import ROOT, Temp, needs, run
 
 from fivemforge import guides
 from fivemforge.registry import COMMANDS, load
+from fivemforge.util import read_text, write_text
 
 BRIDGE = ROOT / "forge_mcp.py"
 CEILING = 8 * 1024
@@ -303,6 +304,29 @@ class Boot(Temp):
         out = boot(Namespace(path=str(self.dir / "resources"), framework=None, lib=[], timeout=300, players=0, seconds=1, run=[], log=30))
         self.assertEqual((out["ok"], len(out["resources"]), len(out["log"])), (True, 60, 30))
         self.assertNotIn("not_shown", out)
+
+
+class SideBySide(Temp):
+    """Two agents on one server: a file that one replaces is read by the other."""
+
+    def test_reading_while_another_replaces_the_file(self):
+        file = self.dir / "fxmanifest.lua"
+        write_text(file, "a" * 5000)
+        code = (f"import sys, time\nsys.path.insert(0, {str(ROOT / 'src')!r})\nfrom fivemforge.util import write_text\nend = time.time() + 2.5\n"
+                "while time.time() < end:\n    write_text(sys.argv[1], 'b' * 5000)")
+        writers = [subprocess.Popen([sys.executable, "-c", code, str(file)]) for _ in range(2)]
+        while any(w.poll() is None for w in writers):
+            self.assertEqual(len(read_text(file)), 5000)
+        self.assertEqual([w.returncode for w in writers], [0, 0])
+
+    def test_a_file_that_stays_locked_is_still_an_error(self):
+        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError(13, "locked")) as read:
+            with self.assertRaises(PermissionError):
+                read_text(self.dir / "x.lua")
+        self.assertGreater(read.call_count, 1)
+        with mock.patch.object(Path, "read_bytes", side_effect=[PermissionError(13, "busy"), b"ok"]):
+            self.assertEqual(read_text(self.dir / "x.lua"), "ok")
+
 
 if __name__ == "__main__":
     unittest.main()

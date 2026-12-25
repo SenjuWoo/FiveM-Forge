@@ -114,18 +114,29 @@ def save_json(path: Path, value, indent=None) -> None:
     write_text(path, dumps(value, indent) + "\n")
 
 
+_patience = [3.0]
+
+
 def read_text(path: Path) -> str:
     """Text of a user file: UTF-8 (with or without BOM), else cp1252. Newlines become \\n."""
     path = Path(path)
-    for wait in (0.01, 0.02, 0.05, 0.1, 0.2, None):
+    end, missing = time.monotonic() + _patience[0], 0
+    while True:
         try:
             raw = path.read_bytes()
             break
-        except (PermissionError, FileNotFoundError) as e:  # Windows, while another command replaces the file: refused, or gone for an instant
-            gone = isinstance(e, FileNotFoundError)
-            if wait is None or gone and (os.name != "nt" or wait > 0.02) or path.is_dir():
+        except FileNotFoundError:  # on Windows a file is gone for an instant while another command replaces it
+            missing += 1
+            if os.name != "nt" or missing > 2:
                 raise
-            time.sleep(wait)
+            time.sleep(0.01)
+        except PermissionError:  # and refused before that
+            if path.is_dir():
+                raise
+            if time.monotonic() > end:
+                _patience[0] = 0.2  # a file that stays locked: the next ones do not cost as much
+                raise
+            time.sleep(random.uniform(0.002, 0.03))
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:

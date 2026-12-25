@@ -22,9 +22,13 @@ SAFE = 'endpoint_add_tcp "127.0.0.1:30120"\nendpoint_add_udp "127.0.0.1:30120"\n
 
 
 def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    """Free for tcp and udp: Windows can hold a block of one kind that is free for the other."""
+    while True:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        if not process._busy({kind: [("127.0.0.1", port)] for kind in ("tcp", "udp")}):
+            return port
 
 
 class ServerCfg(Temp):
@@ -436,6 +440,14 @@ class Processes(Temp):
         self.server()
         with socket.create_server(("127.0.0.1", self.port)):
             self.assertIn(f"port {self.port} is in use", run("server", "start", self.dir, code=2)["error"])
+
+    def test_a_port_that_windows_keeps_is_not_blamed_on_a_program(self):
+        self.server()
+        refused = type("Refused", (OSError,), {"winerror": 10013})()
+        with mock.patch.object(process.socket.socket, "bind", side_effect=refused):
+            r = run("server", "start", self.dir, code=2)
+        self.assertIn(f"Windows has reserved tcp port {self.port}", r["error"])
+        self.assertIn("excludedportrange tcp", r["fix"])
 
     def test_the_server_dies_with_its_keeper(self):
         self.server()

@@ -259,8 +259,8 @@ def ask(server: Path, op: str, timeout: float = 30, **values) -> dict:
         raise ForgeError(f"the server's keeper does not answer: {e}", "stop the server and start it again", next="fivemforge server stop") from e
 
 
-def _busy(rows: dict) -> int | None:
-    """The first endpoint port another program holds."""
+def _busy(rows: dict) -> tuple[int, str, bool] | None:
+    """The first endpoint port that cannot be had: port, tcp or udp, and whether Windows keeps it (WSAEACCES) or another program (WSAEADDRINUSE)."""
     for kind, typ in (("tcp", socket.SOCK_STREAM), ("udp", socket.SOCK_DGRAM)):
         for host, port in rows[kind]:
             fam = socket.AF_INET6 if ":" in host else socket.AF_INET
@@ -271,8 +271,8 @@ def _busy(rows: dict) -> int | None:
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 try:
                     s.bind((host, port))
-                except OSError:
-                    return port
+                except OSError as e:
+                    return port, kind, getattr(e, "winerror", None) == 10013
     return None
 
 
@@ -325,8 +325,12 @@ def start(server: Path, wait: float = 120, build: int | None = None, public: boo
         need_consent(server, parsed)
     need_key(server, parsed)
     ends = cfg.endpoints(parsed)
-    port = _busy(ends)
-    if port:
+    if held := _busy(ends):
+        port, kind, reserved = held
+        if reserved:
+            raise ForgeError(f"Windows has reserved {kind} port {port}, no program may open it",
+                             "another port in both endpoint_add lines of server.cfg. Hyper-V, WSL and Docker take blocks of ports, new ones after a "
+                             f"restart of the PC: `netsh int ipv4 show excludedportrange {kind}` lists them", port=port)
         raise ForgeError(f"port {port} is in use by another program", "stop that program, or change both endpoint_add lines in server.cfg", port=port)
     folder = state_dir(server)
     (folder / "server.json").unlink(missing_ok=True)

@@ -15,7 +15,7 @@ from unittest import mock
 
 from support import ROOT, Temp, needs, run
 
-from fivemforge import guides
+from fivemforge import guides, util
 from fivemforge.registry import COMMANDS, load
 from fivemforge.util import read_text, write_text
 
@@ -320,9 +320,10 @@ class SideBySide(Temp):
         self.assertEqual([w.returncode for w in writers], [0, 0])
 
     def test_a_file_that_stays_locked_is_still_an_error(self):
-        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError(13, "locked")) as read:
-            with self.assertRaises(PermissionError):
+        with mock.patch.object(util, "_patience", [0.3]):
+            with mock.patch.object(Path, "read_bytes", side_effect=PermissionError(13, "locked")) as read, self.assertRaises(PermissionError):
                 read_text(self.dir / "x.lua")
+            self.assertEqual(util._patience, [0.2])
         self.assertGreater(read.call_count, 1)
         with mock.patch.object(Path, "read_bytes", side_effect=[PermissionError(13, "busy"), b"ok"]):
             self.assertEqual(read_text(self.dir / "x.lua"), "ok")

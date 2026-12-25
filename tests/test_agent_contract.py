@@ -326,6 +326,9 @@ class SideBySide(Temp):
         self.assertGreater(read.call_count, 1)
         with mock.patch.object(Path, "read_bytes", side_effect=[PermissionError(13, "busy"), b"ok"]):
             self.assertEqual(read_text(self.dir / "x.lua"), "ok")
+        with mock.patch.object(Path, "read_bytes", side_effect=FileNotFoundError(2, "gone")) as read, self.assertRaises(FileNotFoundError):
+            read_text(self.dir / "x.lua")
+        self.assertLessEqual(read.call_count, 3)
 
 
 if __name__ == "__main__":

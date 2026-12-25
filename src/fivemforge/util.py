@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -120,8 +121,9 @@ def read_text(path: Path) -> str:
         try:
             raw = path.read_bytes()
             break
-        except PermissionError:  # Windows, while another command replaces the file
-            if wait is None or path.is_dir():
+        except (PermissionError, FileNotFoundError) as e:  # Windows, while another command replaces the file: refused, or gone for an instant
+            gone = isinstance(e, FileNotFoundError)
+            if wait is None or gone and (os.name != "nt" or wait > 0.02) or path.is_dir():
                 raise
             time.sleep(wait)
     try:
@@ -149,16 +151,17 @@ def write_bytes(path: Path, data: bytes) -> None:
         raise
 
 
-def replace_retry(src: Path, dst: Path, tries: int = 6, delay: float = 0.25) -> None:
-    """os.replace that waits out an indexer or antivirus holding a just-written file."""
-    for i in range(tries):
+def replace_retry(src: Path, dst: Path, seconds: float = 3.0) -> None:
+    """os.replace that waits out whoever has the file open: an indexer, an antivirus, another command. Short uneven waits find the gap."""
+    end = time.monotonic() + seconds
+    while True:
         try:
             os.replace(src, dst)
             return
         except PermissionError:
-            if i == tries - 1:
+            if time.monotonic() > end:
                 raise
-            time.sleep(delay)
+            time.sleep(random.uniform(0.002, 0.03))
 
 
 def clip(items, limit: int, how: str = "") -> dict:

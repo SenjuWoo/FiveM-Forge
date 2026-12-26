@@ -44,6 +44,17 @@ def place(out, name: str, force: bool = False) -> Path:
     return claim(path, force)
 
 
+def folder(out, names, force: bool = False) -> Path:
+    """The folder for several pictures; refused before the work when one of these names is somebody else's picture."""
+    path = Path(out).resolve()
+    if path.is_file() or path.suffix.lower() == ".png":
+        raise ForgeError(f"{path.name} is no folder", "--out <folder>: there are several pictures")
+    for n in names:
+        claim(path / f"{n}.png", force)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def sign(path) -> str:
     path = Path(path)
     raw = path.read_bytes()

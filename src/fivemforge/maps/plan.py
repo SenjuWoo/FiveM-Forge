@@ -10,7 +10,8 @@ from collections import Counter
 from . import bounds, geo, meta, models
 from .canvas import Canvas
 from .check import Loaded
-from ..util import ForgeError
+from .. import pictures
+from ..util import ForgeError, fitting
 
 ROOMS = [(205, 224, 247), (214, 238, 208), (252, 226, 200), (232, 214, 243), (253, 243, 190), (204, 236, 233), (248, 211, 220), (222, 222, 210)]
 INK, WALL, GRID, PROP, DOOR, GLASS, EXIT = (30, 34, 40), (52, 58, 66), (232, 234, 236), (120, 128, 138), (196, 84, 30), (32, 110, 200), (20, 140, 70)
@@ -32,14 +33,19 @@ def dims(files: Loaded, model: str) -> tuple | None:
 
 # ---- numbers -----------------------------------------------------------------------------------------------------------------
 
-def interior(a: dict, full: bool = False) -> dict:
+def _few(rows: list, full: bool, most: int, size: int) -> list:
+    return rows if full else rows[: fitting(rows, None, most, size)]
+
+
+def interior(a: dict, full: bool = False, size: int = 4200) -> dict:
     rooms = a["rooms"]
     name = [r["name"] for r in rooms]
     out = {"interior": a["name"], "entities": len(a["entities"]), "models": len({e["archetypeName"] for e in a["entities"]}),
            "rooms": [{"index": i, "name": r["name"], "size": _r(geo.sub(r["bbMax"], r["bbMin"]), 1), "floor_z": round(r["bbMin"][2], 2),
                       "entities": len(r["attachedObjects"]),
-                      "timecycle": r["timecycleName"], "flags": r["flags"]} for i, r in enumerate(rooms) if i][: None if full else 16], "portals": []}
-    for i, p in enumerate(a["portals"][: None if full else 24]):
+                      "timecycle": r["timecycleName"], "flags": r["flags"]} for i, r in enumerate(rooms) if i], "portals": []}
+    out["rooms"] = _few(out["rooms"], full, 16, size * 2 // 5)
+    for i, p in enumerate(a["portals"]):
         c = [q[:3] for q in p["corners"]]
         if len(c) != 4:
             continue
@@ -50,6 +56,7 @@ def interior(a: dict, full: bool = False) -> dict:
                                "flags": p["flags"],
                                **({"holds": [a["entities"][x]["archetypeName"] for x in p["attachedObjects"] if x < len(a["entities"])]}
                                   if p["attachedObjects"] else {})})
+    out["portals"] = _few(out["portals"], full, 24, size * 3 // 5)
     if a["entitySets"]:
         out["entity_sets"] = {s["name"]: len(s["entities"]) for s in a["entitySets"][: None if full else 20]}
     more = {"rooms": len(rooms) - 1 - len(out["rooms"]), "portals": len(a["portals"]) - len(out["portals"]),
@@ -80,29 +87,34 @@ def ymap(m: dict, full: bool = False) -> dict:
     return out
 
 
-def info(files: Loaded, full: bool = False) -> dict:
+def info(files: Loaded, full: bool = False, only: str | None = None) -> dict:
     out: dict = {}
     interiors = [a for _, m in files.types.values() for a in m["archetypes"] if a["_type"] == "CMloArchetypeDef"]
+    if only:
+        return {"interiors": [interior(pick_interior(interiors, only), full)]}
     if interiors:
-        out["interiors"] = [interior(a, full) for a in interiors[: None if full else 2]]
+        out["interiors"] = [interior(a, full, 3400 // min(len(interiors), 2)) for a in interiors[: None if full else 2]]
         if len(interiors) > 2 and not full:
             out["more_interiors"] = {"count": len(interiors) - 2, "names": [a["name"] for a in interiors[2:42]]}
     maps = [m for _, m in files.maps.values()]
     if maps:
-        out["ymaps"] = [ymap(m, full) for m in maps[: None if full else 6]]
-        if len(maps) > 6 and not full:
-            out["more_ymaps"] = {"count": len(maps) - 6, "names": [m["name"] for m in maps[6:40]]}
+        out["ymaps"] = _few([ymap(m, full) for m in maps], full, 6, 1300 if interiors else 3500)
+        if n := len(maps) - len(out["ymaps"]):
+            out["more_ymaps"] = {"count": n, "names": [m["name"] for m in maps[-n:][:20]]}
     own = [a for _, m in files.types.values() for a in m["archetypes"] if a["_type"] != "CMloArchetypeDef"]
     if own:
         out["models"] = [{"name": a["name"], "size": _r(geo.sub(a["bbMax"], a["bbMin"])), "lod": round(a["lodDist"]),
-                          **({"door": True} if a["flags"] & 1 << 26 else {})} for a in own[: None if full else 14]]
-        if len(own) > 14 and not full:
-            out["more_models"] = len(own) - 14
+                          **({"door": True} if a["flags"] & 1 << 26 else {})} for a in own]
+        out["models"] = _few(out["models"], full, 14, 1000)
+        if len(own) > len(out["models"]):
+            out["more_models"] = len(own) - len(out["models"])
     if files.bounds:
-        out["collision"] = [{"file": n, "parts": len(b["parts"]), "polygons": sum(p.polygons for p in b["parts"]),
+        out["collision"] = _few([{"file": n, "parts": len(b["parts"]), "polygons": sum(p.polygons for p in b["parts"]),
                              "size": _r(geo.sub(b["hi"], b["lo"]), 1),
                              "materials": sorted({s.material for p in b["parts"] for s in p.surfaces})[:10]}
-                            for n, (_, b) in list(files.bounds.items())[: None if full else 4]]
+                            for n, (_, b) in files.bounds.items()], full, 4, 800)
+        if len(files.bounds) > len(out["collision"]):
+            out["more_collision"] = len(files.bounds) - len(out["collision"])
     return out
 
 
@@ -203,6 +215,8 @@ def _interior(files: Loaded, a: dict, out, *, annotate: bool = False, refs: list
             parts = bounds.load(path)["parts"]
     floors = levels(a)
     points = [q for r in a["rooms"][1:] for q in (r["bbMin"], r["bbMax"])]
+    if not points:
+        raise ForgeError(f"{a['name']} has no room besides limbo, there is no plan of it", "fivemforge map view shows its models")
     lo, hi = geo.bounds(points)
     lo, hi = (lo[0] - 1, lo[1] - 1), (hi[0] + 1, hi[1] + 1)
     shown = floors[:4]
@@ -281,7 +295,7 @@ def _interior(files: Loaded, a: dict, out, *, annotate: bool = False, refs: list
             c.line((rx - 6, ry), (rx + 6, ry), (190, 24, 150), 2)
             c.line((rx, ry - 6), (rx, ry + 6), (190, 24, 150), 2)
             c.text(rx, ry - 11, f"{ref.get('resource', '')}:{ref.get('line', '')}"[:22], (140, 12, 110), 1, centred=True, paper=(255, 240, 252))
-    out_d = {"file": c.save(out), "scale": "north up, metres; thick lines are walls 1.2 m above the floor",
+    out_d = {"file": pictures.sign(c.save(out)), "scale": "north up, metres; thick lines are walls 1.2 m above the floor",
              "portals": "orange = holds a door, blue = window, green = open"}
     if annotate:
         out_d["annotated"] = "#N labels match object numbers in `map info --room`"
@@ -324,4 +338,4 @@ def _maps(files: Loaded, maps: list, out) -> dict:
         if len(placed) < 60 and not any(abs(x - u) < (wide + w) / 2 + 4 and abs(y - v) < 11 for u, v, w in placed):
             c.text(x, y, text, INK, 1, centred=True, paper=(255, 255, 255))
             placed.append((x, y, wide))
-    return {"file": c.save(out), "scale": "north up, world coordinates in metres; green arrows are parked cars"}
+    return {"file": pictures.sign(c.save(out)), "scale": "north up, world coordinates in metres; green arrows are parked cars"}

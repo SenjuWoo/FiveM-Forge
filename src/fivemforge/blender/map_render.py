@@ -1,7 +1,7 @@
 """Pictures of a map or interior from its game files: Sollumz imports the drawables, this places them and finds the cameras.
 
 args: folder with *.ydr.xml, textures (folder with *.dds), models {name: null | [lo, hi] | {points, faces}} (null = in the folder, a box = drawn as a box),
-entities [[name, [x, y, z], [x, y, z, w]]], rooms [[name, lo, hi]], levels [[name, floor, cut]] (from above, with everything over the cut
+entities [[name, [x, y, z], [x, y, z, w], [scale xy, scale z]]], rooms [[name, lo, hi]], levels [[name, floor, cut]] (from above, with everything over the cut
 taken away), frame [lo, hi] (what they show), around (bool: three more views per room), outside (bool), out, width, height
 """
 import math
@@ -34,18 +34,39 @@ for mat in bpy.data.materials:
                 node.image.colorspace_settings.name = "Non-Color"
         elif name:
             missing.add(name)
-            # Clear unresolved image nodes so EEVEE renders neutral concrete instead of hot magenta
             node.image = None
         elif node.image and not node.image.has_data:
             node.image = None
-    # If a Principled BSDF has an empty image texture linked to Base Color, fall back to neutral grey
-    if mat.node_tree:
-        for link in list(mat.node_tree.links):
-            from_node = link.from_node
-            if from_node.type == "TEX_IMAGE" and from_node.image is None and link.to_socket.name == "Base Color":
-                sock = link.to_socket
-                mat.node_tree.links.remove(link)
-                sock.default_value = (0.58, 0.59, 0.60, 1.0)
+    # a texture that is not here: concrete grey, a flat normal, opaque. An empty image node is black, also behind the mixers of terrain
+    for link in list(mat.node_tree.links) if mat.node_tree else ():
+        node, sock = link.from_node, link.to_socket
+        if node.type != "TEX_IMAGE" or node.image is not None:
+            continue
+        plate = "bump" in node.name.lower() or "normal" in node.name.lower()
+        value = 0.0 if link.from_socket.name == "Alpha" else 0.5  # a decal without its picture is better not there
+        mat.node_tree.links.remove(link)
+        if not hasattr(sock, "default_value"):
+            continue
+        if sock.type == "RGBA":
+            sock.default_value = (0.5, 0.5, 1.0, 1.0) if plate else (0.58, 0.59, 0.60, 1.0)
+        elif sock.type == "VECTOR":
+            sock.default_value = (0.5, 0.5, 1.0) if plate else (0.58, 0.59, 0.60)
+        elif sock.type == "VALUE":
+            sock.default_value = value
+
+
+
+def shader(mat) -> str:
+    return (getattr(getattr(mat, "shader_properties", None), "filename", "") or "").lower()
+
+
+for root in [o for o in bpy.data.objects if o.parent is None]:  # the bodies inside a tree that only throw its shadow
+    mats = {m for o in (root, *root.children_recursive) if o.type == "MESH" for m in o.data.materials if m and m.node_tree}
+    leaves = any(shader(m).startswith("trees_") for m in mats)
+    for mat in mats:
+        out = next((n for n in mat.node_tree.nodes if n.type == "OUTPUT_MATERIAL"), None)
+        if out and ("shadow_proxy" in shader(mat) or leaves and shader(mat) == "cpv_only.sps"):
+            mat.node_tree.links.new(mat.node_tree.nodes.new("ShaderNodeBsdfTransparent").outputs[0], out.inputs["Surface"])
 
 sources = {}
 for name, box in args["models"].items():
@@ -67,6 +88,24 @@ for name, box in args["models"].items():
         sources[name] = parts
         for o in family:
             bpy.data.objects.remove(o)
+    elif isinstance(box, dict) and "frame" in box:  # only its edges, so it hides nothing
+        a, b = box["frame"]
+        t = max(0.05, max(b[i] - a[i] for i in range(3)) * 0.002)
+        verts, faces = [], []
+        for axis in range(3):
+            i, j = [k for k in range(3) if k != axis]
+            for u in (a[i], b[i]):
+                for v in (a[j], b[j]):
+                    n = len(verts)
+                    for du, dv, w in ((-t, -t, a[axis]), (t, -t, a[axis]), (t, t, a[axis]), (-t, t, a[axis]), (-t, -t, b[axis]), (t, -t, b[axis]),
+                                      (t, t, b[axis]), (-t, t, b[axis])):
+                        p = [0.0, 0.0, 0.0]
+                        p[i], p[j], p[axis] = u + du, v + dv, w
+                        verts.append(p)
+                    faces += [[n + k for k in f] for f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 1, 2, 3), (4, 5, 6, 7))]
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(verts, [], faces)
+        sources[name] = [(mesh, Matrix.Identity(4))]
     elif isinstance(box, dict):
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(box["points"], [], box["faces"])
@@ -83,16 +122,22 @@ grey.use_nodes = True
 grey.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.35, 0.5, 1)
 plain = grey.copy()
 plain.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.6, 0.58, 0.54, 1)
+framed = grey.copy()
+framed.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.75, 0.05, 0.5, 1)
 points, lights = [], 0
-for name, pos, (x, y, z, w) in args["entities"]:
-    at = Matrix.Translation(pos) @ Quaternion((w, x, y, z)).to_matrix().to_4x4()
+of_entity: dict[int, list] = {}  # number in args["entities"]: its meshes
+for number, (name, pos, (x, y, z, w), *more) in enumerate(args["entities"]):
+    flat, up = more[0] if more else (1, 1)
+    at = Matrix.Translation(pos) @ Quaternion((w, x, y, z)).to_matrix().to_4x4() @ Matrix.Diagonal((flat, flat, up, 1))
     for data, m in sources.get(name, ()):
         o = bpy.data.objects.new(name, data)
         o.matrix_world = at @ m
         scene.collection.objects.link(o)
         if o.type == "MESH":
-            if args["models"][name] is not None and not data.materials:
-                data.materials.append(plain if isinstance(args["models"][name], dict) else grey)
+            of_entity.setdefault(number, []).append(o)
+            box = args["models"][name]
+            if box is not None and not data.materials:
+                data.materials.append(grey if isinstance(box, list) else framed if "frame" in box else plain)
             points += [o.matrix_world @ Vector(c) for c in o.bound_box]
         else:
             lights += 1
@@ -175,16 +220,18 @@ def _stamp_labels(path, eye, labels):
     # Draw nearest visible labels first, cap at 35 to keep the render readable
     candidates = []
     for item in labels:
-        pt = Vector(item["pos"])
+        own = of_entity.get(item["entity"])
+        if not own:
+            continue
+        lo, hi = extent(own)
+        pt = (lo + hi) / 2
         dist = (pt - eye_v).length
         if dist < 0.4 or dist > 26.0:
             continue
         ndc = world_to_camera_view(scene, camera, pt)
         if not (0.04 <= ndc.x <= 0.96 and 0.04 <= ndc.y <= 0.96 and ndc.z > 0.2):
             continue
-        way = (pt - eye_v).normalized()
-        hit_d, _ = reach(eye_v, way, dist + 0.5)
-        if hit_d < max(dist - 1.2, 0.2):
+        if not sees(eye_v, pt, own):
             continue
         candidates.append((dist, str(item["id"]), int(ndc.x * W), int(ndc.y * H)))
     candidates.sort(key=lambda r: r[0])
@@ -222,6 +269,42 @@ def reach(origin, way, far=60.0):
     return ((place - origin).length, normal) if hit else (far, None)
 
 
+def extent(objects):
+    pts = [o.matrix_world @ Vector(c) for o in objects for c in o.bound_box]
+    return Vector(min(p[i] for p in pts) for i in range(3)), Vector(max(p[i] for p in pts) for i in range(3))
+
+
+def sees(eye, point, own):
+    """Is the first thing on the way to this point one of these objects, or nothing at all?"""
+    way = point - eye
+    hit, place, _, _, thing, _ = scene.ray_cast(graph, eye, way.normalized(), distance=way.length + 0.1)
+    return not hit or thing.name in {o.name for o in own} or (place - eye).length > way.length - 0.05
+
+
+def best_side(own, room, fov):
+    """(eye, target, how much of the object it sees) of the best of 48 places around it, inside its room when it has one."""
+    lo, hi = extent(own)
+    mid, half = (lo + hi) / 2, (hi - lo) / 2
+    if room and not all(room[0][i] - 0.5 <= mid[i] <= room[1][i] + 0.5 for i in range(3)):
+        room = None  # some authors leave a box that does not fit the room
+    away = max(half.length / math.sin(math.radians(fov) * args["height"] / args["width"] / 2) * 1.1, 0.8)
+    marks = [mid, *(mid + Vector((half.x * a, half.y * b, half.z * c)) * 0.8 for a in (-1, 1) for b in (-1, 1) for c in (-1, 1))]
+    best = None
+    for far in (1.0, 0.7, 0.5):
+        for rise in (22, 40):
+            for k in range(12):
+                turn, up = math.radians(30 * k - 120), math.radians(rise)
+                eye = mid + Vector((math.cos(turn) * math.cos(up), math.sin(turn) * math.cos(up), math.sin(up))) * away * far
+                if room and not all(room[0][i] - 0.05 <= eye[i] <= room[1][i] + 0.05 for i in range(3)):
+                    continue
+                if reach(eye, Vector((0, 0, -1)), 0.15)[1] is not None:
+                    continue
+                score = sum(sees(eye, m, own) for m in marks) / len(marks) + 0.1 * far
+                if best is None or score > best[2] + 1e-6:
+                    best = (eye, mid, score)
+    return best
+
+
 def border(p, way, lo, hi):
     """Metres to the edge of the room's box."""
     return min((((hi[a] if way[a] > 0 else lo[a]) - p[a]) / way[a] for a in (0, 1) if abs(way[a]) > 1e-6), default=14)
@@ -254,9 +337,21 @@ def best_corner(lo, hi):
     return best
 
 
-made, blind = [], []
+made, blind, hidden = [], [], []
 annotate_labels = args["labels"] if args.get("annotate") and args.get("labels") else None
 for cam_spec in args.get("cameras") or ():
+    if "object" in cam_spec:
+        own = of_entity.get(cam_spec["object"])
+        spot = best_side(own, cam_spec.get("room"), cam_spec["fov"]) if own else None
+        if spot is None or spot[2] < 0.3:
+            hidden.append(cam_spec["name"])
+        if spot is None:
+            continue
+        cam_spec["eye"], cam_spec["target"] = spot[:2]
+    elif cam_spec.get("free"):
+        start, way = Vector(cam_spec["target"]), Vector(cam_spec["eye"]) - Vector(cam_spec["target"])
+        clear = 0.35 + reach(start + way.normalized() * 0.35, way.normalized(), way.length)[0] - 0.15
+        cam_spec["eye"] = start + way.normalized() * max(0.7, min(way.length, clear))
     made.append({
         "view": cam_spec["name"],
         "file": shoot(cam_spec["name"], cam_spec["eye"], cam_spec["target"], cam_spec.get("fov", 75),
@@ -298,5 +393,5 @@ if args["outside"] and points:
         up = way.cross(right)
         back = max(c.dot(way) + max(abs(c.dot(right)) / wide, abs(c.dot(up)) / high) for c in corners)
         made.append({"view": name, "file": shoot(name, mid + way * back * 1.06, mid, 50, 0.8, 0)})
-done({"pictures": made, "lights": lights, **({"no_standing_room": blind} if blind else {}), **({"blank": blank} if blank else {}),
+done({"pictures": made, "lights": lights, **({"hidden": hidden} if hidden else {}), **({"no_standing_room": blind} if blind else {}), **({"blank": blank} if blank else {}),
       **({"missing_textures": sorted(missing)[:20]} if missing else {})})

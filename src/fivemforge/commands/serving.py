@@ -8,7 +8,7 @@ from pathlib import Path
 from ..registry import arg, command, component
 from ..resources import find_resources
 from ..server import artifacts, cfg, database, is_server, locate_server, logs, process, quote, settings
-from ..util import ForgeError, clip, read_text, short
+from ..util import ForgeError, clip, fitting, read_text, short
 
 component("fxserver", "server scan and server start on FiveM Legacy: the official server", lambda: artifacts.probe("legacy"), size="67 MB")(
     lambda **_: artifacts.install("legacy"))
@@ -172,9 +172,12 @@ def _logs(a) -> dict:
         lines = [x for x in lines if a.grep.lower() in x.lower()]
     out: dict = {"log": where, "lines": len(lines)}
     if a.tail or a.grep:
-        out["text"] = [short(logs.strip(x), 300) for x in lines[-(a.tail or 60) :]]
+        text = [short(logs.strip(x), 300) for x in lines[-(a.tail or 60) :]]
+        out["text"] = text[-fitting(text[::-1], a.tail, 60) :]
         return out
-    found = logs.problems(lines, 10**6 if a.full else 20)
+    found = logs.problems(lines, 10**6)
+    if not a.full and (more := len(found["items"]) - (n := fitting(found["items"], None, 20, 5000))) > 0:
+        found |= {"items": found["items"][:n], "not_shown": more}
     return {"ok": not found["errors"], **out, **found, "last": [short(logs.strip(x), 200) for x in lines[-8:]]}
 
 

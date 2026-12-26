@@ -48,9 +48,9 @@ class BuildingInspector(unittest.TestCase):
     def test_merged_block_warning_and_fit(self):
         objs = [
             {"model": "dt1_block_strip", "kind": "prop", "away": 2.0, "at": [100.0, 200.0, 30.0], "heading": 15.0,
-             "size": [45.0, 18.0, 12.0], "ymap": "hei_dt1_01", "parent": ("hei_dt1_01_lod", 0)},
+             "size": [45.0, 18.0, 12.0], "_box": ((77.5, 191.0, 24.0), (122.5, 209.0, 36.0)), "ymap": "hei_dt1_01", "parent": ("hei_dt1_01_lod", 0)},
             {"model": "dt1_small_kiosk", "kind": "prop", "away": 5.0, "at": [110.0, 200.0, 30.0], "heading": 0.0,
-             "size": [8.0, 6.0, 4.0], "ymap": "hei_dt1_01", "parent": None},
+             "size": [8.0, 6.0, 4.0], "_box": ((106.0, 197.0, 28.0), (114.0, 203.0, 32.0)), "ymap": "hei_dt1_01", "parent": None},
         ]
         with mock.patch.object(place, "solid", return_value=([{"z": 30.0, "material": "CONCRETE", "ybn": "dt1_01"}], [])), \
                 mock.patch.object(place, "objects", return_value=objs), \
@@ -140,22 +140,28 @@ class PlacementChecks(unittest.TestCase):
     def test_portal_overlap_and_floating_warnings(self):
         portal = meta.new("CMloPortalDef", roomFrom=1, roomTo=0,
                           corners=[(4.5, 0.0, 0.0, 1.0), (5.5, 0.0, 0.0, 1.0), (5.5, 0.0, 2.2, 1.0), (4.5, 0.0, 2.2, 1.0)])
-        e0 = _entity("prop_off_chair_01", (2.0, 2.0, 0.0))
-        e1 = _entity("prop_off_chair_01", (5.0, 0.0, 0.0))  # blocks portal 0
-        e2 = _entity("prop_off_chair_01", (2.05, 2.05, 0.0))  # overlaps e0
-        e3 = _entity("prop_off_chair_01", (7.0, 5.0, 1.5))  # floats
-        mlo = _make_mlo_ytyp("test_mlo", "main", entities=[e0, e1, e2, e3], portals=[portal])["archetypes"][0]
+        window = meta.new("CMloPortalDef", roomFrom=1, roomTo=0,
+                          corners=[(0.0, 4.0, 1.0, 1.0), (0.0, 5.0, 1.0, 1.0), (0.0, 5.0, 2.2, 1.0), (0.0, 4.0, 2.2, 1.0)])
+        there = [(2.0, 2.0, 0.0), (8.0, 7.0, 2.0)]  # the second floated before anybody touched it
+        mlo = _make_mlo_ytyp("test_mlo", "main", entities=[_entity("prop_off_chair_01", p) for p in there], portals=[portal, window])["archetypes"][0]
         ground = [((0.0, 0.0, 0.0), (10.0, 0.0, 0.0), (10.0, 8.0, 0.0)),
                   ((0.0, 0.0, 0.0), (10.0, 8.0, 0.0), (0.0, 8.0, 0.0))]
-        work = edit.Work(mlo, None, {}, ground)
-        work.touched = {1, 2, 3}
-        fake_dims = {"lo": (-0.4, -0.4, 0.0), "hi": (0.4, 0.4, 1.0), "kind": "prop"}
+        wall = [((0.0, 0.0, 0.0), (0.0, 8.0, 0.0), (0.0, 8.0, 3.0)), ((0.0, 0.0, 0.0), (0.0, 8.0, 3.0), (0.0, 0.0, 3.0))]
+        ground += [tuple((x, y, 3.0) for x, y, _ in t) for t in ground]
+        work = edit.Work(mlo, None, {}, ground, wall)
+        fake_dims = {"lo": (-0.4, -0.4, 0.0), "hi": (0.4, 0.4, 1.0), "kind": "prop", "lod": 40}
         with mock.patch.object(edit.build, "dims", return_value=fake_dims):
+            for at in ((5.0, 0.0, 0.0), (2.05, 2.05, 0.0), (7.0, 5.0, 1.5),  # in the doorway, in object 0, in the air
+                       (0.45, 4.5, 1.2), (4.0, 6.0, 1.95), (2.0, 2.0, 1.0)):  # on the wall before the window, under the ceiling, on top of object 0
+                work.add({"do": "add", "model": "prop_off_chair_01", "at": list(at), "room": 1}, "t")
+            work.move({"do": "move", "object": 1, "by": [0, 0.1, 0]}, "t")
+            work.add({"do": "add", "model": "prop_off_chair_01", "at": [2.0, 2.0, 0.0], "room": 1, "set": "party"}, "t")
             warns = work.placement_warnings()
-        joined = "\n".join(warns)
-        self.assertIn("blocks portal 0", joined)
-        self.assertIn("overlaps object 0", joined)
-        self.assertIn("floats", joined)
+        self.assertEqual(["object 2 (prop_off_chair_01) blocks portal 0: 0.1 m stay free beside it",
+                          "object 3 (prop_off_chair_01) overlaps object 0 (prop_off_chair_01)",
+                          "object 4 (prop_off_chair_01) floats 1.50 m above what is below it",
+                          "prop_off_chair_01 of the set party overlaps object 0 (prop_off_chair_01)",
+                          "prop_off_chair_01 of the set party overlaps object 3 (prop_off_chair_01)"], warns)
 
 
 @needs("sim")

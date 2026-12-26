@@ -572,7 +572,12 @@ def mirrors(ix: Index, add) -> None:
 
 
 def scenarios(ix: Index, add) -> None:
-    known, seen = {str(r[0]).upper() for r in data.table("scenarios").rows}, set()
+    try:
+        table = data.table("scenarios")
+    except ForgeError:  # it belongs to the game data, which is not on this PC and could not be fetched
+        ix.notes.append("scenario names were not checked: fivemforge setup gamedata")
+        return
+    known, seen = {str(r[0]).upper() for r in table.rows}, set()
     for r, f, p in ix.scripts():
         src = "" if locked(p) else read_text(p)
         if not SCENARIO.search(src) or not re.search(r"(?i)scenario", src):
@@ -626,7 +631,7 @@ def run_catalog(path, kind: str = "summary", query: str = "", *, check_all: bool
         got = {**shown, "ok": not count["error"], "errors": count["error"], "warnings": count["warning"], "infos": count["info"]}
     elif kind == "maps":
         from .maps import refs
-        return refs.atlas(ix.server, query, limit=limit or 30, full=full)
+        return refs.atlas(ix.server, query, limit=limit, full=full)
     elif kind == "sounds":
         s = ix.sounds
         got = {"ok": True, **s, "missing_audio_refs": clip(_words(s["missing_audio_refs"], query), len(s["missing_audio_refs"]) if full else limit or 30)}

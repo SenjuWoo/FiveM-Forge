@@ -4,10 +4,10 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from .. import reload
+from .. import pictures, reload
 from ..registry import arg, command
 from ..resources import find_resources, is_resource
-from ..util import ForgeError
+from ..util import ForgeError, fitting
 
 ACTIONS = {
     "build": "placements/XML/list to a map resource",
@@ -61,10 +61,11 @@ def _q(p) -> str:
                arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: target for --camera (interior or world coords, space-separated)"),
                arg("--portal", type=int, metavar="ID", help="view: shoot both sides of portal ID"),
                arg("--object", type=int, metavar="ID", dest="object_id", help="view: zoom onto object ID"),
+               arg("--size", type=int, default=960, metavar="PX", help="view: picture width (960)"),
                arg("--near", nargs="+", type=float, metavar="N", help="refs/atlas: filter near x y [z]"),
-               arg("--radius", type=float, default=40.0, metavar="M", help="refs/atlas: search radius"),
+               arg("--radius", type=float, metavar="M", help="refs/atlas: search radius (40/200)"),
                arg("--resource", metavar="NAME", help="refs: limit to one resource"),
-               arg("--limit", type=int, default=40, metavar="N", help="refs/atlas: max rows"),
+               arg("--limit", type=int, metavar="N", help="refs/atlas: max rows"),
                arg("--set", action="append", default=[], metavar="NAME", dest="sets", help="view: show entity set (or all)"),
                arg("--vanilla", metavar="FILE", help="merge: vanilla ymap (auto-fetched if indexed)"),
                arg("--as", choices=sorted(set(SCRIPTED.values())), dest="kind", help="export: format"),
@@ -227,8 +228,9 @@ def _check(a) -> dict:
 def _info(a) -> dict:
     from ..maps import check, plan
     path = _one(a, "a map file, resource or folder")
-    if a.picture and Path(a.picture).suffix.lower() != ".png":
-        raise ForgeError(f"{a.picture} is no .png", "the plan is a PNG file")
+    target = pictures.place(a.picture, "plan.png", a.force) if a.picture else None
+    if (a.refs or a.annotate) and not target:
+        raise ForgeError(f"--{'refs' if a.refs else 'annotate'} draws into the plan", "add --picture plan.png", next=f"fivemforge map info {_q(path)} --picture plan.png")
     files = check.load(check.files(path), path if path.is_dir() else path.parent)
     if not (files.maps or files.types or files.bounds):
         raise ForgeError(f"no readable .ymap, .ytyp or .ybn in {path}",
@@ -236,8 +238,8 @@ def _info(a) -> dict:
     if a.room:
         from ..maps import edit
         return {**edit.listing(files, a.room, a.full, interior=a.interior), "next": f"fivemforge map edit {_q(path)} <changes.json>"}
-    out = plan.info(files, a.full)
-    if a.picture:
+    out = plan.info(files, a.full, a.interior)
+    if target:
         ref_hits = None
         if a.refs:
             from ..maps import refs as maprefs
@@ -249,8 +251,10 @@ def _info(a) -> dict:
                 inst = next((e for _, y in files.maps.values() for e in y["entities"]
                              if e["_type"] == "CMloInstanceDef" and meta.name_hash(e["archetypeName"]) == want_h), None)
                 ref_hits = maprefs.refs_for_interior(a.refs, chosen, inst)
-        made = plan.picture(files, a.picture, interior=a.interior, annotate=a.annotate, refs=ref_hits)
+        made = plan.picture(files, target, interior=a.interior, annotate=a.annotate, refs=ref_hits)
         out["picture"] = made or "nothing to draw: no interior and no placed entity"
+        if a.annotate and made and "annotated" not in made:
+            out["not_annotated"] = "a ymap has no object numbers for map edit; the plan names the models"
     if files.findings:
         out["unreadable"] = [f"{f.file}: {f.message}" for f in files.findings[:5]]
     if not a.picture and (files.maps or files.types):
@@ -263,7 +267,7 @@ def _view(a) -> dict:
     from ..maps import view
     path, out = _one(a, "a resource, folder or ydr"), _out(a, "folder for the pictures")
     r = view.render(path, out, room=a.room, sets=tuple(a.sets), interior=a.interior, annotate=a.annotate,
-                    camera=a.camera, look=a.look, portal=a.portal, object_id=a.object_id)
+                    camera=a.camera, look=a.look, portal=a.portal, object_id=a.object_id, size=max(200, min(a.size, 3840)), force=a.force)
     boxes = "" if "drawn_as_boxes" not in r else "blue boxes stand for props of the game, " + (
         "" if vanilla.ready() else "their models come from the installed one after `fivemforge vanilla index`, ")
     return {**r, "how": f"rendered in Blender from the game files; {boxes}light and materials in the game differ"}
@@ -280,9 +284,12 @@ def _merge(a) -> dict:
         return _merge_ymap(a)
     found = {n: x for n, (x, _) in _sets(a.paths).items()}
     rows = merge.conflicts(found)
-    out = {"ok": not rows, "compared": sum(1 for x in found.values() if x.maps or x.types or x.bounds), "conflicts": rows if a.full else rows[:15]}
-    if len(rows) > 15 and not a.full:
-        out["not_shown"] = f"{len(rows) - 15} more: --full"
+    out = {"ok": not rows, "compared": sum(1 for x in found.values() if x.maps or x.types or x.bounds), "conflicts": rows if a.full else _fewer(rows)}
+    n = len(rows) if a.full else fitting(out["conflicts"], None, 15, 6500)
+    out["conflicts"] = out["conflicts"][:n]
+    if len(rows) > n:
+        out["not_shown"] = f"{len(rows) - n} more: --full"
+        out["kinds"] = dict(Counter(r["kind"] for r in rows).most_common())
     return out
 
 
@@ -326,6 +333,17 @@ def _merge_ymap(a) -> dict:
             "do": f"delete {stem}.ymap from: {', '.join(edits)}. Else the versions still fight", "next": f"fivemforge map info {_q(out)}"}
 
 
+def _fewer(found: list) -> list:
+    """Conflicts with long lists of names cut: a stray copy of a pack clashes in every file."""
+    out = []
+    for row in found:
+        for k, v in row.items():
+            if isinstance(v, list) and len(v) > 6:
+                row = {**row, k: [*v[:6], f"{len(v) - 6} more"]}
+        out.append(row)
+    return out
+
+
 def _refs(a) -> dict:
     from ..maps import refs as maprefs
     path = _one(a, "a server folder, resources folder or resource")
@@ -338,8 +356,7 @@ def _atlas(a) -> dict:
     if not a.paths:
         raise ForgeError("map atlas needs a server or resources folder", "fivemforge map atlas <server> [query] [--picture atlas.png]")
     folder, query = a.paths[0], " ".join(a.paths[1:])
-    rad = a.radius if a.radius != 40.0 else 200.0
-    return maprefs.atlas(folder, query, near=a.near, radius=rad, picture=a.picture, limit=a.limit, full=a.full)
+    return maprefs.atlas(folder, query, near=a.near, radius=a.radius, picture=a.picture, limit=a.limit, full=a.full, force=a.force)
 
 
 def _export(a) -> dict:

@@ -21,12 +21,13 @@ ACTIONS = ("status", "index", "find", "at", "building", "view", "preview")
         arg("words", nargs="*", help="find: name/hash; at/building/view: x y [z] [words]; preview: model names (max 16)"),
         arg("--kind", help="find: only this kind (ytd, ydr, archetype, texture, vehicle, ped, weapon, sound)"),
         arg("--limit", type=int, default=20, help="names, or objects"),
-        arg("--radius", type=float, default=15.0, metavar="M", help="at/building/view: search radius in metres"),
+        arg("--radius", type=float, metavar="M", help="at (15), building/view (35): search radius in metres"),
         arg("--square", type=float, default=10.0, metavar="M", help="at: side of the square free below the ground"),
         arg("--server", metavar="DIR", help="building/view/preview: include custom maps, interiors or assets from this server"),
         arg("--out", metavar="PATH", help="view: output folder; preview: output .png path"),
-        arg("--size", type=int, default=960, metavar="PX", help="view: picture width (960); preview: tile size (384)"),
+        arg("--size", type=int, metavar="PX", help="view: picture width (960); preview: tile size (384)"),
         arg("--full", action="store_true", help="building: show every candidate"),
+        arg("--force", action="store_true", help="view/preview: write over pictures the forge did not make"),
         arg("--rebuild", action="store_true", help="index: read every archive again"),
     ],
     examples=[
@@ -35,7 +36,7 @@ ACTIONS = ("status", "index", "find", "at", "building", "view", "preview")
         "fivemforge vanilla at -52 -1294 29 door --radius 30",
         "fivemforge vanilla building 86.4 -227.1 56.6 --server .",
         "fivemforge vanilla view 86.4 -227.1 56.6 --out views --server .",
-        "fivemforge vanilla preview prop_desk_01a prop_off_chair_01 --out sheet.png",
+        "fivemforge vanilla preview prop_office_desk_01 prop_off_chair_01 --out sheet.png",
     ],
     notes="Reads GTA V Legacy without changing it (names, sizes, boxes cached locally). `data hash`, `check`, `map` and `clothing` use it.",
 )
@@ -86,36 +87,39 @@ def _coords(words: list[str], example: str) -> tuple[list[float], list[str]]:
 
 def _place(a) -> dict:
     spot, parts = _coords(a.words, "fivemforge vanilla at -52 -1294 29 door")
-    out = place.at(*spot[:2], spot[2] if len(spot) > 2 else None, a.radius, a.square, " ".join(parts), a.limit)
+    out = place.at(*spot[:2], spot[2] if len(spot) > 2 else None, 15.0 if a.radius is None else a.radius, a.square, " ".join(parts), a.limit)
     return {**out, "note": "from the map files of the installed game: the ground is terrain, buildings and interiors, not single props, and what a server adds is "
             "not in it. An interior far above or below a place is another place of the game"}
 
 
 def _building(a) -> dict:
     spot, _ = _coords(a.words, "fivemforge vanilla building 86.4 -227.1 56.6")
-    radius = a.radius if a.radius != 15.0 else 35.0
-    out = place.building(*spot[:2], spot[2] if len(spot) > 2 else None, radius, server=a.server, full=a.full)
-    return {**out, "next": f"fivemforge vanilla view {spot[0]:g} {spot[1]:g} --out views" + (f' --server "{a.server}"' if a.server else "")}
+    out = place.building(*spot[:2], spot[2] if len(spot) > 2 else None, a.radius, server=a.server, full=a.full)
+    return {**out, "next": f"fivemforge vanilla view {_words(spot, out, a)} --out views"}
+
+
+def _words(spot, out: dict, a) -> str:
+    """The same place again, with the height that was found."""
+    x, y, z = [*spot, out["place"][2]][:3]
+    return f"{x:g} {y:g} {z:g}" + (f" --radius {a.radius:g}" if a.radius is not None else "") + (f" --server {quoted(a.server)}" if a.server else "")
 
 
 def _view(a) -> dict:
     spot, _ = _coords(a.words, "fivemforge vanilla view 86.4 -227.1 56.6 --out views")
     if not a.out:
         raise ForgeError("vanilla view needs --out <folder>", "where to save site_plan.png and the street-level renders",
-                         next=f"fivemforge vanilla view {spot[0]:g} {spot[1]:g} --out views")
-    radius = a.radius if a.radius != 15.0 else 35.0
-    return place.view_place(*spot[:2], spot[2] if len(spot) > 2 else None, out=a.out, radius=radius, server=a.server, size=a.size)
+                         next=f"fivemforge vanilla view {' '.join(f'{c:g}' for c in spot)} --out views")
+    return place.view_place(*spot[:2], spot[2] if len(spot) > 2 else None, out=a.out, radius=a.radius, server=a.server, size=a.size, force=a.force)
 
 
 def _preview(a) -> dict:
     if not a.words:
         raise ForgeError("preview which models?", "give 1 to 16 model names or hashes",
-                         next="fivemforge vanilla preview prop_desk_01a prop_off_chair_01 --out sheet.png")
+                         next="fivemforge vanilla preview prop_office_desk_01 prop_off_chair_01 --out sheet.png")
     if not a.out:
         raise ForgeError("vanilla preview needs --out <file.png>", "where to save the contact sheet",
                          next="fivemforge vanilla preview " + " ".join(a.words[:3]) + " --out sheet.png")
-    tile = a.size if a.size != 960 else 384
-    return place.preview_models(a.words, a.out, size=tile, server=a.server)
+    return place.preview_models(a.words, a.out, size=a.size, server=a.server, force=a.force)
 
 
 def _status() -> dict:

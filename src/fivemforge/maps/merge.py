@@ -13,7 +13,7 @@ import math
 import tempfile
 from pathlib import Path
 
-from .. import rage
+from .. import rage, vanilla as game
 from ..util import ForgeError
 from . import meta, models
 
@@ -167,7 +167,7 @@ def conflicts(resources: dict) -> list[dict]:
             elif ext == "ymap":
                 files_ = " ".join(f'"{p}"' for _, p in rows[:4])
                 add("same game map edited", what, where, effect + "; props that the other removed come back",
-                    f"fivemforge map merge {files_} --vanilla <the game's {stem}.ymap> --out <folder>{others}")
+                    f"fivemforge map merge {files_} --vanilla {'auto' if game.ready() else f'<{stem}.ymap out of the game>'} --out <folder>{others}")
             else:
                 add("same game file edited", what, where, effect, f"keep one, or combine the changes by hand in CodeWalker{others}")
     owners: dict = {}

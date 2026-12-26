@@ -62,8 +62,10 @@ def _short(p, n=3) -> list:
 class Work:
     """One interior with its ymap, or one plain ymap, while it is being changed. Numbers of objects stay those of the file until the end."""
 
-    def __init__(self, a: dict | None, m: dict | None, own: dict, ground: list):
-        self.a, self.m, self.own, self.ground = a, m, own, ground
+    def __init__(self, a: dict | None, m: dict | None, own: dict, ground: list, walls: list = ()):
+        self.a, self.m, self.own, self.ground, self.walls = a, m, own, ground, walls
+        self.was = [dict(e) for e in a["entities"]] if a else []
+        self.furnished: list[tuple] = []  # (set, entity, room) of what was added to entity sets
         self.defined: list[dict] = []
         self.folder = Path()
         self.inst = next((e for e in (m or {}).get("entities", []) if a and e["_type"] == "CMloInstanceDef"
@@ -126,16 +128,15 @@ class Work:
         """Height of the highest floor below eye level at a spot of a room, from the collision."""
         r = self.a["rooms"][room]
         low, best = r["bbMin"][2], None
-        for p, q, s in self.ground:
-            d = (q[0] - p[0]) * (s[1] - p[1]) - (q[1] - p[1]) * (s[0] - p[0])
-            if abs(d) < 1e-9:
-                continue
-            u = ((x - p[0]) * (s[1] - p[1]) - (y - p[1]) * (s[0] - p[0])) / d
-            v = ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / d
-            if u >= -1e-4 and v >= -1e-4 and u + v <= 1.0001:
-                z = p[2] + u * (q[2] - p[2]) + v * (s[2] - p[2])
-                if low - 0.5 <= z <= min(low + 1.2, r["bbMax"][2]) and (best is None or abs(z - low) < abs(best - low)):
-                    best = z
+        found = [z for z in self.heights(x, y) if low - 0.5 <= z <= r["bbMax"][2]]
+        if found:  # boxes of rooms often reach far below the floor: where its furniture stands is the floor
+            feet = [b[0][2] for i in r["attachedObjects"] if i < len(self.was) and (b := self.box(self.was[i])) and max(b[1][k] - b[0][k] for k in (0, 1)) < 3]
+            stand = {z: sum(abs(z - f) < 0.06 for f in feet) for z in found}
+            if max(stand.values()) >= 3:
+                return max(found, key=lambda z: (stand[z], -abs(z - low)))
+        for z in found:
+            if low - 0.5 <= z <= min(low + 1.2, r["bbMax"][2]) and (best is None or abs(z - low) < abs(best - low)):
+                best = z
         if best is None:
             self.notes.append(f"no collision under {_short((x, y), 2)} in {r['name']}: its height is the lower edge of the room, look at the picture")
         return low if best is None else best
@@ -254,6 +255,7 @@ class Work:
             s = self.group(o["set"], where, make=True)
             s["entities"].append(e)
             s["locations"].append(room or 0)
+            self.furnished.append((s, e, room or 0))
             self.log.append({**entry, "set": s["name"], "room": self.a["rooms"][room or 0]["name"]})
             return
         n = len(self.a["entities"])
@@ -332,7 +334,7 @@ class Work:
             self.door(e["archetypeName"], where)
 
     def replace(self, o: dict, where: str):
-        rows, hits, _ = self.objects(o, where)
+        rows, hits, group = self.objects(o, where)
         model = places.model_name(o.get("model", ""))
         if not model:
             raise ForgeError(f"{where} names no new model", DOES["replace"])
@@ -342,7 +344,8 @@ class Work:
             e = rows[i]
             old = build.dims(e["archetypeName"], self.own)
             self.door(e["archetypeName"], where)
-            self.touched.add(i)
+            if group is None:
+                self.touched.add(i)
             self.log.append({"did": "replace", "object": i, "model": e["archetypeName"], "with": model, "at": _short(e["position"])})
             if old and new and abs(old["lo"][2] - new["lo"][2]) > 0.02 and abs(e["rotation"][0]) + abs(e["rotation"][1]) < 1e-3:
                 x, y, z = e["position"]
@@ -533,89 +536,108 @@ class Work:
         if self.gone and any(x["did"] in ("add", "move", "replace") for x in self.log):
             self.notes.append("objects were removed, so numbers above them have changed: list them again before the next edit")
 
+    # what the changes made worse
     def placement_warnings(self) -> list[str]:
-        """Check newly added or moved interior entities for portal blocking, heavy overlap, or floating."""
-        if not self.a or not self.touched:
+        """Changed objects that block a doorway, stand in another one or hang in the air, and did not before."""
+        if not self.a:
             return []
-        warnings: list[str] = []
-        entities = self.a["entities"]
-
-        def box_of(e: dict):
-            d = build.dims(e["archetypeName"], self.own)
-            if not d:
-                return None
-            return geo.world_box(d["lo"], d["hi"], e["position"], geo.world(e["rotation"]), e.get("scaleXY", 1.0), e.get("scaleZ", 1.0))
-
-        def overlap_vol(b1, b2) -> float:
-            ox = min(b1[1][0], b2[1][0]) - max(b1[0][0], b2[0][0])
-            oy = min(b1[1][1], b2[1][1]) - max(b1[0][1], b2[0][1])
-            oz = min(b1[1][2], b2[1][2]) - max(b1[0][2], b2[0][2])
-            return ox * oy * oz if ox > 0 and oy > 0 and oz > 0 else 0.0
-
-        def vol(b) -> float:
-            return max(0.0, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]) * (b[1][2] - b[0][2]))
-
-        live_boxes = {i: box_of(e) for i, e in enumerate(entities) if i not in self.gone}
+        rows, out = self.a["entities"], []
         for i in sorted(self.touched):
-            if i in self.gone or i >= len(entities):
+            if i in self.gone or i >= len(rows):
                 continue
-            e = entities[i]
-            b = live_boxes.get(i)
-            if not b:
-                continue
-            h = b[1][2] - b[0][2]
-            if h < 0.08:  # thin rug, mat or decal
-                continue
-            home = self.home(i)
-            # 1. Portal blocking (skip doors attached to that portal)
-            for p_idx, p in enumerate(self.a["portals"]):
-                if i in p["attachedObjects"] or len(p["corners"]) != 4:
-                    continue
-                p_lo, p_hi = geo.bounds([c[:3] for c in p["corners"]])
-                # thicken portal plane slightly so perpendicular props trigger
-                p_lo = (p_lo[0] - 0.15, p_lo[1] - 0.15, p_lo[2])
-                p_hi = (p_hi[0] + 0.15, p_hi[1] + 0.15, p_hi[2])
-                if overlap_vol(b, (p_lo, p_hi)) > 0.02:
-                    warnings.append(f"object {i} ({e['archetypeName']}) blocks portal {p_idx}")
-                    if len(warnings) >= 20:
-                        return warnings
-            # 2. Prop-on-prop overlap in same room (> 50% of smaller volume)
+            home, others = self.home(i), {}
             if home and home[0] == "room":
-                room_objs = self.a["rooms"][home[1]]["attachedObjects"]
-                bv = vol(b)
-                for j in room_objs:
-                    if j == i or j in self.gone or j >= len(entities):
-                        continue
-                    ob = live_boxes.get(j)
-                    if not ob or (ob[1][2] - ob[0][2]) < 0.08:
-                        continue
-                    # skip room shells (> 6m wide)
-                    if max(ob[1][0] - ob[0][0], ob[1][1] - ob[0][1]) > 6.0:
-                        continue
-                    small = min(bv, vol(ob))
-                    if small > 0.005 and overlap_vol(b, ob) > 0.5 * small:
-                        warnings.append(f"object {i} ({e['archetypeName']}) overlaps object {j} ({entities[j]['archetypeName']})")
-                        if len(warnings) >= 20:
-                            return warnings
-            # 3. Floating check (against collision floor when available, and not resting on another prop)
-            if self.ground and home and home[0] == "room":
-                mid_x, mid_y = (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2
-                fl_z = self.floor(mid_x, mid_y, home[1])
-                gap = b[0][2] - fl_z
-                if gap > 0.25:
-                    resting = any(
-                        j != i and (ob := live_boxes.get(j)) is not None
-                        and ob[0][0] - 0.1 <= mid_x <= ob[1][0] + 0.1
-                        and ob[0][1] - 0.1 <= mid_y <= ob[1][1] + 0.1
-                        and abs(b[0][2] - ob[1][2]) <= 0.15
-                        for j in self.a["rooms"][home[1]]["attachedObjects"]
-                        if j not in self.gone and j < len(entities)
-                    )
-                    if not resting:
-                        warnings.append(f"object {i} ({e['archetypeName']}) floats {gap:.2f} m above floor")
-                        if len(warnings) >= 20:
-                            return warnings
-        return warnings
+                others = {j: rows[j] for j in self.a["rooms"][home[1]]["attachedObjects"] if j != i and j not in self.gone and j < len(rows)}
+            before = self.trouble(self.was[i], home, {**others, **{j: self.was[j] for j in others if j < len(self.was)}}) if i < len(self.was) else {}
+            out += [f"object {i} ({rows[i]['archetypeName']}) {text}" for key, text in self.trouble(rows[i], home, others).items() if key not in before]
+        for s, e, room in self.furnished:
+            others = {j: rows[j] for j in self.a["rooms"][room]["attachedObjects"] if j not in self.gone and j < len(rows)}
+            others |= {f"{k} of {s['name']}": x for k, x in enumerate(s["entities"]) if x is not e and s["locations"][k] == room}
+            out += [f"{e['archetypeName']} of the set {s['name']} {text}" for text in self.trouble(e, ("room", room), others).values()]
+        return out[:20] + ([f"{len(out) - 20} more"] if len(out) > 20 else [])
+
+    def box(self, e: dict):
+        d = build.dims(e["archetypeName"], self.own)
+        return geo.world_box(d["lo"], d["hi"], e["position"], geo.world(e["rotation"]), e.get("scaleXY", 1.0), e.get("scaleZ", 1.0)) if d else None
+
+    def trouble(self, e: dict, home: tuple | None, others: dict) -> dict:
+        """{key: what is wrong with this object where it stands}."""
+        b = self.box(e)
+        if not b or b[1][2] - b[0][2] < 0.08 or max(b[1][k] - b[0][k] for k in (0, 1)) > 6.0:  # a rug, or the shell of a room
+            return {}
+        out = {}
+        for n, p in enumerate(self.a["portals"]):
+            if home != ("portal", n) and (free := self.squeezed(p, b)) is not None:
+                out["portal", n] = f"blocks portal {n}: {free:.1f} m stay free beside it"
+        if not home or home[0] != "room":
+            return out
+
+        def volume(lo, hi) -> float:
+            return math.prod(max(0.0, hi[k] - lo[k]) for k in range(3))
+        boxes = {j: x for j, o in others.items() if (x := self.box(o)) and x[1][2] - x[0][2] >= 0.08}
+        for j, x in boxes.items():
+            small, large = sorted((volume(*b), volume(*x)))
+            shared = volume([max(b[0][k], x[0][k]) for k in range(3)], [min(b[1][k], x[1][k]) for k in range(3)])
+            if small > 0.005 and small > 0.25 * large and shared > 0.6 * small:  # small things stand in shelves and on desks
+                out["overlap", j] = f"overlaps object {j} ({others[j]['archetypeName']})"
+        gap = self.air_below(b, boxes.values())
+        if gap is not None and gap > 0.25:
+            out["floats"] = f"floats {gap:.2f} m above what is below it"
+        return out
+
+    def squeezed(self, portal: dict, b) -> float | None:
+        """The free width left beside this box in a doorway people walk through, None when there is enough or it is no doorway."""
+        c = [q[:3] for q in portal["corners"]]
+        if len(c) != 4:
+            return None
+        lo, hi = geo.bounds(c)
+        floors = [r["bbMin"][2] for i in (portal["roomFrom"], portal["roomTo"]) if 0 < i < len(self.a["rooms"]) for r in [self.a["rooms"][i]]]
+        ends = max(((p, q) for p in c for q in c), key=lambda e: math.dist(e[0][:2], e[1][:2]))
+        wide = math.dist(ends[0][:2], ends[1][:2])
+        if hi[2] - lo[2] < 1.5 or wide < 0.6 or floors and min(abs(lo[2] - f) for f in floors) > 0.8:
+            return None  # a window, a hatch or a hole in the ceiling
+        if any(b[1][k] < lo[k] - 0.15 or b[0][k] > hi[k] + 0.15 for k in (0, 1)) or b[1][2] < lo[2] + 0.15 or b[0][2] > lo[2] + 1.9:
+            return None
+        way = [(ends[1][k] - ends[0][k]) / wide for k in (0, 1)]
+        at = [(x - ends[0][0]) * way[0] + (y - ends[0][1]) * way[1] for x in (b[0][0], b[1][0]) for y in (b[0][1], b[1][1])]
+        free = max(min(at), wide - max(at), 0.0)
+        return free if free < min(0.7, wide - 0.1) and max(at) > 0.05 and min(at) < wide - 0.05 else None
+
+    def air_below(self, b, boxes) -> float | None:
+        """Metres of air under a box, None when nothing is known or something holds it: a wall, a ceiling, another object."""
+        if not self.ground:
+            return None
+        lo, hi = b
+        x, y = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+        for p, q in boxes:  # it stands on it, in it (a shelf) or hangs from it
+            if p[0] - 0.1 <= x <= q[0] + 0.1 and p[1] - 0.1 <= y <= q[1] + 0.1 \
+                    and (abs(lo[2] - q[2]) <= 0.15 or p[2] - 0.15 <= lo[2] <= q[2] and max(q[0] - p[0], q[1] - p[1]) <= 6.0):  # larger is the shell of a room
+                return None
+        near = [c - 0.12 for c in lo], [c + 0.12 for c in hi]
+        for t in self.walls:
+            n = geo.unit(geo.cross(geo.sub(t[1], t[0]), geo.sub(t[2], t[0])))
+            if all(min(v[k] for v in t) <= near[1][k] and max(v[k] for v in t) >= near[0][k] for k in range(3)) \
+                    and abs(geo.dot(n, geo.sub((x, y, (lo[2] + hi[2]) / 2), t[0]))) <= sum(abs(n[k]) * (near[1][k] - near[0][k]) / 2 for k in range(3)):
+                return None
+        below = None
+        for px, py in ((x, y), *((u, v) for u in (0.8 * lo[0] + 0.2 * hi[0], 0.2 * lo[0] + 0.8 * hi[0]) for v in (0.8 * lo[1] + 0.2 * hi[1], 0.2 * lo[1] + 0.8 * hi[1]))):
+            for z in self.heights(px, py):
+                if hi[2] - 0.1 <= z <= hi[2] + 0.2:
+                    return None  # it hangs from a ceiling
+                if z <= lo[2] + 0.12 and (below is None or z > below):
+                    below = z
+        return None if below is None else lo[2] - below
+
+    def heights(self, x: float, y: float):
+        """Where the collision has something flat at a spot."""
+        for p, q, s in self.ground:
+            d = (q[0] - p[0]) * (s[1] - p[1]) - (q[1] - p[1]) * (s[0] - p[0])
+            if abs(d) < 1e-9:
+                continue
+            u = ((x - p[0]) * (s[1] - p[1]) - (y - p[1]) * (s[0] - p[0])) / d
+            v = ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / d
+            if u >= -1e-4 and v >= -1e-4 and u + v <= 1.0001:
+                yield p[2] + u * (q[2] - p[2]) + v * (s[2] - p[2])
 
 
 # ---- files ------------------------------------------------------------------------------------------------------------------
@@ -698,9 +720,9 @@ def _pick(files: check.Loaded, spec: dict) -> tuple:
     return stem, n, at[0] if at else None
 
 
-def _ground(files: check.Loaded, names: set) -> list:
-    """The flat triangles of the interior's collision, as three corners each."""
-    out = []
+def _ground(files: check.Loaded, names: set) -> tuple[list, list]:
+    """The flat and the steep triangles of the interior's collision, as three corners each."""
+    flat, steep = [], []
     for stem, (path, _) in files.bounds.items():
         if names and meta.name_hash(stem.removeprefix("hi@")) not in names:
             continue
@@ -708,9 +730,9 @@ def _ground(files: check.Loaded, names: set) -> list:
             for i, j, k, _ in part.triangles:
                 p, q, r = part.vertices[i], part.vertices[j], part.vertices[k]
                 n = geo.cross(geo.sub(q, p), geo.sub(r, p))
-                if abs(n[2]) > 0.8 * geo.length(n) > 0:
-                    out.append((p, q, r))
-    return out
+                if geo.length(n) > 0:
+                    (flat if abs(n[2]) > 0.8 * geo.length(n) else steep).append((p, q, r))
+    return flat, steep
 
 
 def read_changes(path) -> dict:
@@ -750,11 +772,13 @@ def run(source, changes, out=None, *, force: bool = False) -> dict:
         a = types["archetypes"][number] if types else None
         physics = {meta.name_hash(x) for x in [a["physicsDictionary"] if a else "", *(ymap or {}).get("physicsDictionaries", [])] if x}
         needs_ground = a and any(
-            isinstance(o.get("at"), list) and len(o["at"]) == 2 or o.get("do") in ("add", "move")
+            isinstance(o.get("at"), list) and len(o["at"]) == 2 or o.get("do") in ("add", "move", "replace")
             for c in spec["changes"] for o in [c, *(c.get("objects") or [])] if isinstance(o, dict)
         )
-        ground = (_ground(files, physics) or _ground(files, set())) if needs_ground else []
-        work = Work(a, ymap, build.resource_dims(base), ground)
+        ground, walls = _ground(files, physics) if needs_ground else ([], [])
+        if needs_ground and not ground:
+            ground, walls = _ground(files, set())
+        work = Work(a, ymap, build.resource_dims(base), ground, walls)
         work.defined, work.folder = (types or {}).get("archetypes", []), base
         was = {f: meta.to_xml(m) for f, m in ((stem, types), (place, ymap)) if m}
         acts = {"add": work.add, "move": work.move, "remove": work.remove, "replace": work.replace, "room": work.light, "portal": work.opening,

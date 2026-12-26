@@ -2,12 +2,13 @@
 blue boxes of their size."""
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .. import blend, place, rage, vanilla
+from .. import blend, pictures, place, rage, vanilla
 from ..util import ForgeError
 from . import bounds, check, geo, meta, models
 from .plan import pick_interior
@@ -92,18 +93,14 @@ def _targeted_cameras(mlo: dict | None, *, camera=None, look=None, portal: int |
         n = geo.unit(geo.cross(u, v))
         if geo.length(n) < 0.1:
             n = (0.0, 1.0, 0.0)
-        return [
-            {"name": f"portal_{portal}_a", "eye": list(geo.add(mid, geo.scale(n, 2.5))), "target": list(mid), "fov": 78, "sky": 0.4, "exposure": 0.55},
-            {"name": f"portal_{portal}_b", "eye": list(geo.sub(mid, geo.scale(n, 2.5))), "target": list(mid), "fov": 78, "sky": 0.4, "exposure": 0.55},
-        ]
+        return [  # "free": the renderer comes closer when a wall stands between
+            {"name": f"portal_{portal}_{side}", "eye": list(geo.add(mid, geo.scale(n, 2.5 * k))), "free": True, "target": list(mid), "fov": 78,
+             "sky": 0.4, "exposure": 0.55} for side, k in (("a", 1), ("b", -1))]
     if object_id is not None:
         if not mlo or not (0 <= object_id < len(mlo["entities"])):
             raise ForgeError(f"no object {object_id}", "check object indices with `map info <resource> --room <name>`")
-        e = mlo["entities"][object_id]
-        pos = tuple(e["position"])
-        target = (pos[0], pos[1], pos[2] + 0.5)
-        eye = (pos[0] - 2.0, pos[1] - 2.2, pos[2] + 1.45)
-        return [{"name": f"object_{object_id}", "eye": list(eye), "target": list(target), "fov": 68, "sky": 0.45, "exposure": 0.55}]
+        pos = mlo["entities"][object_id]["position"]  # from where it is seen best, only the renderer can tell
+        return [{"name": f"object_{object_id}", "target": [pos[0], pos[1], pos[2] + 0.5], "fov": 60, "sky": 0.45, "exposure": 0.55}]
     return []
 
 
@@ -125,10 +122,10 @@ def own_space(eye, look, lo, hi, base, turn) -> tuple[tuple, tuple | None, str]:
 def through(placed: list, own: int, sizes: dict, lo, hi) -> list[int]:
     """Stand-in boxes of large objects outside (index from `own` on) that reach into the interior: a solid block would hide the rooms."""
     out = []
-    for i, (n, p, q) in enumerate(placed[own:], own):
+    for i, (n, p, q, *size) in enumerate(placed[own:], own):
         box = sizes.get(n)
         if isinstance(box, list) and max(b - a for a, b in zip(*box)) > FURNITURE:
-            a, b = geo.world_box(*box, p, q)
+            a, b = geo.world_box(*box, p, q, *size)
             if all(a[k] < hi[k] and b[k] > lo[k] for k in range(3)):
                 out.append(i)
     return out
@@ -137,21 +134,45 @@ def through(placed: list, own: int, sizes: dict, lo, hi) -> list[int]:
 def around(eye, placed: list, sizes: dict) -> list[int]:
     """Which placed objects are stand-in boxes with the camera inside: they would fill the whole picture."""
     out = []
-    for i, (n, p, q) in enumerate(placed):
-        box = sizes.get(n)
-        if isinstance(box, list) and _gap(geo.rotate(geo.conj(q), geo.sub(eye, p)), *box) < 0.05:
+    for i, (n, p, q, *size) in enumerate(placed):
+        box, (flat, up) = sizes.get(n), size or (1.0, 1.0)
+        if isinstance(box, list) and _gap(geo.rotate(geo.conj(q), geo.sub(eye, p)), *([c[0] * flat, c[1] * flat, c[2] * up] for c in box)) < 0.05:
             out.append(i)
     return out
 
 
+def standing(maps: dict, mlo: dict, near=None) -> tuple[dict | None, int]:
+    """(the entity that places this interior, how many do). With several, the one next to a camera given in the world."""
+    h = meta.name_hash(mlo["name"])
+    rows = [e for m in maps.values() for e in m["entities"] if e["_type"] == "CMloInstanceDef" and meta.name_hash(e["archetypeName"]) == h]
+    return (min(rows, key=lambda e: geo.length(geo.sub(e["position"], near))) if near is not None and rows else rows[0] if rows else None), len(rows)
+
+
+def pick_rooms(mlo: dict, room: str) -> list[dict]:
+    """Rooms by number, name or part of a name."""
+    every, low = mlo["rooms"][1:], str(room).lower()
+    hits = [r for i, r in enumerate(every, 1) if low in (str(i), r["name"].lower())] or [r for r in every if low in r["name"].lower()]
+    if not hits:
+        raise ForgeError(f"no room {room!r}", "rooms: " + ", ".join(r["name"] for r in every))
+    return hits
+
+
+def _file_name(name: str) -> str:
+    return re.sub(r"[^\w.-]+", "_", name)
+
+
 def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 960,
            interior: str | None = None, annotate: bool = False, camera=None, look=None,
-           portal: int | None = None, object_id: int | None = None) -> dict:
+           portal: int | None = None, object_id: int | None = None, force: bool = False) -> dict:
+    if look is not None and camera is None:
+        raise ForgeError("--look without --camera", "--camera <x> <y> <z> says where to stand, --look at what")
+    if sum(x is not None for x in (camera, portal, object_id)) > 1:
+        raise ForgeError("one of --camera, --portal and --object at a time", "each picks its own point of view")
     found, frame = check.files(path), None
     drawables = {meta.name_hash(n): (n, f) for n, f in found.get("ydr", {}).items()}
     names = {h: n for h, (n, _) in drawables.items()}
     entities, rooms, levels, note = [], [], [], None
-    labels: list[dict] = []
+    labels: list[tuple] = []
     made = interiors(found)
     mlo = None
     if made:
@@ -169,22 +190,26 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
                 entities += [(e, True, None) for e in s["entities"]]
         if annotate:
             for idx, e in enumerate(mlo["entities"]):
-                labels.append({"id": f"#{idx}", "pos": [e["position"][0], e["position"][1], e["position"][2] + 0.4]})
-        rooms = [(r["name"], r["bbMin"], r["bbMax"]) for r in mlo["rooms"][1:] if not room or room in r["name"]]
-        if room and not rooms:
-            raise ForgeError(f"no room {room!r}", "rooms: " + ", ".join(r["name"] for r in mlo["rooms"][1:]))
+                labels.append((f"#{idx}", e["position"]))
+        rooms = [(_file_name(r["name"]), r["bbMin"], r["bbMax"]) for r in (pick_rooms(mlo, room) if room else mlo["rooms"][1:])]
         if not room:
             levels = storeys(mlo["rooms"][1:])
         base, turn = (0.0, 0.0, 0.0), geo.IDENTITY
-    outer, far, space, mid = [], 0, None, (0.0, 0.0, 0.0)
-    for f in found.get("ymap", {}).values():
-        m = meta.load(f, names)
-        for e in m["entities"]:
-            if e["_type"] == "CMloInstanceDef":
-                base, turn = e["position"], e["rotation"]
-            else:
-                outer.append(e)
-    placed = [(e["archetypeName"], e["position"], geo.world(e["rotation"])) for e, _, _ in entities]
+    elif room or portal is not None or object_id is not None:
+        raise ForgeError(f"no interior in {path}", "--room, --portal and --object are for interiors (.ytyp); --camera works on maps too")
+    far, space, mid = 0, None, (0.0, 0.0, 0.0)
+    maps = {n: meta.load(f, names) for n, f in found.get("ymap", {}).items()}
+    outer = [e for m in maps.values() for e in m["entities"] if e["_type"] != "CMloInstanceDef"]
+
+    def grown(e):
+        return e["scaleXY"], e["scaleZ"]
+    if made:
+        here, copies = standing(maps, mlo, camera)
+        if here:
+            base, turn = here["position"], here["rotation"]
+        if copies > 1:
+            note = (note + ". " if note else "") + f"{mlo['name']} stands at {copies} places, this is the one at {[round(c, 1) for c in base]}"
+    placed = [(e["archetypeName"], e["position"], geo.world(e["rotation"]), *grown(e)) for e, _, _ in entities]
     if made:  # the building around it, seen in the space of the interior
         back = geo.conj(turn)
         lo, hi = geo.bounds(p for r in mlo["rooms"][1:] or mlo["rooms"] for p in (r["bbMin"], r["bbMax"]))
@@ -194,16 +219,16 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
             if any(at[i] < lo[i] - AROUND or at[i] > hi[i] + AROUND for i in (0, 1)):
                 far += 1
             else:
-                placed.append((e["archetypeName"], at, geo.mul(back, geo.world(e["rotation"]))))
+                placed.append((e["archetypeName"], at, geo.mul(back, geo.world(e["rotation"])), *grown(e)))
     else:
-        placed = [(e["archetypeName"], e["position"], geo.world(e["rotation"])) for e in outer]
+        placed = [(e["archetypeName"], e["position"], geo.world(e["rotation"]), *grown(e)) for e in outer]
         if placed:
-            mid = geo.scale(geo.add(*geo.bounds(p for _, p, _ in placed)), 0.5)
-            placed = [(n, geo.sub(p, mid), q) for n, p, q in placed]
+            mid = geo.scale(geo.add(*geo.bounds(p for _, p, *_ in placed)), 0.5)
+            placed = [(n, geo.sub(p, mid), *more) for n, p, *more in placed]
     if not placed:  # single models side by side
         x = 0.0
         for n, f in list(found.get("ydr", {}).items())[:20]:
-            placed.append((n, (x, 0.0, 0.0), geo.IDENTITY))
+            placed.append((n, (x, 0.0, 0.0), geo.IDENTITY, 1.0, 1.0))
             x += 3.0
     if not placed:
         raise ForgeError(f"nothing to draw in {path}", "a ymap, a ytyp with an interior, or ydr files")
@@ -215,11 +240,14 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
     cameras = _targeted_cameras(mlo, camera=camera, look=look, portal=portal, object_id=object_id)
     if cameras:
         rooms, levels = [], []
+    outside = not room and not cameras and bool(outer or not made or not rooms)
+    out = pictures.folder(out, [*(c["name"] for c in cameras), *(r[0] for r in rooms), *(v[0] for v in levels),
+                                *(("outside_south_west", "outside_north_east", "top") if outside else ())], force)
     skipped = max(0, len(placed) - LIMIT)
     placed, wanted, unknown, locked = placed[:LIMIT], {}, set(), {}
     with tempfile.TemporaryDirectory(prefix="forge-view-") as td:
         tmp, jobs = Path(td), []
-        for n in {n for n, _, _ in placed}:
+        for n in {n for n, *_ in placed}:
             h = meta.name_hash(n)
             if h in drawables and check.escrowed(drawables[h][1]):
                 locked[drawables[h][0]] = drawables[h][1]
@@ -235,7 +263,7 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         # only REAL kinds of props are fetched: the ones of the interior first, and of those the ones next to what the picture shows
         goal = cameras[0]["target"] if cameras else geo.scale(geo.add(*geo.bounds(p for b in rooms for p in b[1:])), 0.5) if rooms else (0.0, 0.0, 0.0)
         rank: dict[str, tuple] = {}
-        for i, (n, p, _) in enumerate(placed):
+        for i, (n, p, *_) in enumerate(placed):
             here = (i >= len(entities), geo.length(geo.sub(p, goal)))
             rank[n] = min(rank.get(n, here), here)
         boxes = sorted((n for n, box in wanted.items() if box), key=lambda n: (rank[n], n))
@@ -246,10 +274,18 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         instead, walls = stand_ins(found, locked, made) if locked else ({}, [])
         wanted.update(instead)
         if SOLID in instead:
-            placed.append((SOLID, (0.0, 0.0, 0.0), geo.IDENTITY))
-        inside = around(cameras[0]["eye"], placed, wanted) if cameras else []
+            placed.append((SOLID, (0.0, 0.0, 0.0), geo.IDENTITY, 1.0, 1.0))
+        inside = {i for c in cameras if "eye" in c for i in around(c["eye"], placed, wanted)}
         blocks = through(placed, len(entities), wanted, lo, hi) if made else []
-        placed = [e for i, e in enumerate(placed) if i not in inside and i not in blocks]
+        placed = [e for i, e in enumerate(placed) if i not in inside and i not in blocks and e[0] not in unknown]
+        number = {id(p): i for i, (_, p, *_) in enumerate(placed)}  # the places are the very objects of the interior
+        if object_id is not None:
+            e = mlo["entities"][object_id]
+            if id(e["position"]) not in number:
+                raise ForgeError(f"object {object_id} ({e['archetypeName']}) cannot be drawn: its model is not here",
+                                 "fivemforge vanilla index brings the models of the game" if not vanilla.ready() else "the resource does not hold it")
+            cameras[0] |= {"object": number[id(e["position"])],
+                           "room": next(([list(r["bbMin"]), list(r["bbMax"])] for r in mlo["rooms"][1:] if object_id in r["attachedObjects"]), None)}
         jobs += game.items()
         textures = tmp / "textures"
         textures.mkdir()
@@ -265,17 +301,26 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
             list(pool.map(export, jobs))
             list(pool.map(lambda f: rage.to_xml(f, textures / f"{f.stem}.ytd.xml"), [f for f in found.get("ytd", {}).values() if f.suffix != ".xml" and not check.escrowed(f)]))
             list(pool.map(lambda f: rage.to_xml(f, tmp / "game" / f"{f.stem}.ytd.xml"), books))
+            if vanilla.ready():
+                list(pool.map(lambda f: rage.to_xml(f, tmp / "game" / f"{f.stem}.ytd.xml"), place.more_books(tmp, tmp)))
         for d in sorted(tmp.rglob("*.dds"), key=lambda d: "game" in d.parts or d.parent.name in game):  # a texture of the resource wins
             if textures not in d.parents and not (textures / d.name).exists():
                 shutil.copyfile(d, textures / d.name)
-        out = Path(out).resolve()
-        out.mkdir(parents=True, exist_ok=True)
         r = blend.run("map_render.py", {
             "folder": str(tmp), "textures": str(textures), "models": wanted, "rooms": rooms, "levels": levels, "frame": frame, "around": bool(room),
-            "outside": not room and not cameras and bool(outer or not made), "out": str(out), "width": size,
-            "height": round(size * 0.62), "cameras": cameras, "annotate": bool(annotate), "labels": labels,
-            "entities": [(drawables[h][0] if (h := meta.name_hash(n)) in drawables else n, p, q) for n, p, q in placed if n not in unknown]})
+            "outside": outside, "out": str(out), "width": size,
+            "height": round(size * 0.62), "cameras": cameras, "annotate": bool(annotate),
+            "labels": [{"id": tag, "entity": number[id(p)]} for tag, p in labels if id(p) in number],
+            "entities": [(drawables[h][0] if (h := meta.name_hash(n)) in drawables else n, p, q, s) for n, p, q, *s in placed]})
+    for shot in r["pictures"]:
+        pictures.sign(shot["file"])
+    if not r["pictures"]:
+        r |= {"ok": False, "error": "no picture: no room has a place to stand", "fix": "--camera <x> <y> <z> --look <x> <y> <z>"}
+    if annotate and not made:
+        r["not_annotated"] = "a ymap has no object numbers for map edit"
     r.pop("blender_warnings", None)
+    if hidden := r.pop("hidden", None):
+        r["warning"] = f"no clear view of {', '.join(hidden)}: something stands around it. Try --camera, or --room <name>"
     r["drawn"] = len(placed)
     if skipped:
         r["not_drawn"] = skipped

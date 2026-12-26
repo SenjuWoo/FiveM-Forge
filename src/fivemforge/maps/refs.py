@@ -6,115 +6,82 @@ import math
 import re
 from pathlib import Path
 
-from ..resources import find_resources, is_resource
-from ..util import KNOWLEDGE, ForgeError, read_text
+from .. import jslite, pictures
+from ..server import scope
+from ..util import KNOWLEDGE, ForgeError, fitting, read_text
 from . import check as mapcheck, geo, meta
 from .canvas import Canvas
 
-NUM = r"-?\d+(?:\.\d+)?"
-_VEC_RX = re.compile(rf"\b(?:vector|vec)[234]\s*\(\s*({NUM})\s*,\s*({NUM})(?:\s*,\s*({NUM}))?(?:\s*,\s*({NUM}))?\s*\)")
-_LUA_TBL_RX = re.compile(rf"\{{\s*x\s*=\s*({NUM})\s*,\s*y\s*=\s*({NUM})(?:\s*,\s*z\s*=\s*({NUM}))?(?:[^{{}}]*?)\}}")
-_JSON_XYZ_RX = re.compile(rf'"x"\s*:\s*({NUM})\s*,\s*"y"\s*:\s*({NUM})(?:\s*,\s*"z"\s*=\s*({NUM})|\s*,\s*"z"\s*:\s*({NUM}))?')
+NUM = r"-?\d+(?:\.\d*)?"
+_VEC = re.compile(rf"\b(?:vec|vector)[234](?:\.create)?\s*\(\s*({NUM})\s*,\s*({NUM})(?:\s*,\s*({NUM}))?(?:\s*,\s*{NUM})?\s*,?\s*\)", re.I)
+_TABLE = re.compile(r"\{[^{}]*\}")
+_FIELD = re.compile(rf"""(?<![\w.])\[?["']?([xyzXYZ])["']?\]?\s*[=:]\s*({NUM})""")
+_ROW = re.compile(r"(?:[{\[(]|\([^(),{}\[\]]*,)\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)")  # {x, y, z, h}, [x, y, z], SetEntityCoords(ped, x, y, z)
+_NO_PLACE = re.compile(r"(?:size|rot\w*|scale|offs\w*|dim\w*|colou?r|rgb\w*|dir\w*|bounds?|extent\w*)[\"']?\]?\s*[=:]\s*(?:new\s+)?$", re.I)
+_LUA = re.compile(r"""--\[(=*)\[.*?(?:\]\1\]|\Z)|--[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\[(=*)\[.*?(?:\]\2\]|\Z)""", re.S)
 _SCRIPT_EXTS = {".lua", ".js", ".ts", ".json"}
-_SKIP_DIRS = {".git", "node_modules", ".forge", "stream", "stream_enhanced"}
-
-
-def _root_dir(path) -> Path:
-    p = Path(path)
-    if not p.exists():
-        raise ForgeError(f"no folder {p}", "give a server folder, resources folder or resource")
-    if (p / "resources").is_dir() and not is_resource(p):
-        return p / "resources"
-    return p
-
-
-def _strip_lua_comment(line: str) -> str:
-    idx = line.find("--")
-    if idx < 0:
-        return line
-    if line[idx:idx + 4] == "--[[":
-        return line[:idx]
-    before = line[:idx]
-    if before.count("'") % 2 == 0 and before.count('"') % 2 == 0:
-        return before
-    return line
+_SKIP_DIRS = {".git", "node_modules", ".forge", "stream", "stream_enhanced", "cache", "backups"}
+MOST = 2_000_000  # bytes of one script; larger ones are bundles or data dumps, and are named in the answer
 
 
 def _is_world_coord(x: float, y: float, z: float | None) -> bool:
-    if abs(x) > 10000 or abs(y) > 10000:
+    if abs(x) > 10000 or abs(y) > 10000 or x == y == 0:
         return False
-    if x == 0.0 and y == 0.0 and (z is None or z == 0.0):
+    if abs(x) <= 5 and abs(y) <= 5 and (z is None or abs(z) <= 10):  # a scale, an offset, a colour: the ground at the map's zero is near 70 m
         return False
-    # Filter obvious scale/color/UI vectors
-    if abs(x) < 1.0 and abs(y) < 1.0 and (z is None or abs(z) < 5.0):
-        return False
-    if z is not None and (z < -250.0 or z > 2000.0):
-        return False
-    return True
+    return z is None or -250.0 <= z <= 2000.0
+
+
+def _numbers(text: str):
+    """(start, x, y, z or None) of everything in a script that is written like a place."""
+    taken: list[tuple[int, int]] = []
+    for m in _VEC.finditer(text):
+        taken.append(m.span())
+        yield m.start(), *(float(g) if g else None for g in m.groups())
+    for m in _TABLE.finditer(text):
+        got = {k.lower(): float(v) for k, v in _FIELD.findall(m[0])}
+        if "x" in got and "y" in got:
+            taken.append(m.span())
+            yield m.start(), got["x"], got["y"], got.get("z")
+    taken.sort()
+    i = 0
+    for m in _ROW.finditer(text):
+        while i < len(taken) and taken[i][1] <= m.start(1):
+            i += 1
+        x, y, z = map(float, m.groups())
+        angles = x % 5 == y % 5 == 0 or min(abs(x), abs(y)) < 1 or max(abs(x), abs(y)) < 20
+        if not angles and (i == len(taken) or m.start(1) < taken[i][0]):
+            yield m.start(1), x, y, z
 
 
 def _extract_file(path: Path, resource: str, base: Path) -> list[dict]:
-    ext = path.suffix.lower()
-    text = read_text(path)
-    if not text or len(text) > 2_000_000:
-        return []
-    rel = path.relative_to(base).as_posix()
-    hits = []
-    in_block = False
-    for lineno, raw in enumerate(text.splitlines(), 1):
-        line = raw
-        if ext == ".lua":
-            if in_block:
-                end = line.find("]]")
-                if end < 0:
-                    continue
-                line = line[end + 2:]
-                in_block = False
-            if "--[[" in line:
-                start = line.find("--[[")
-                end = line.find("]]", start + 4)
-                if end < 0:
-                    line = line[:start]
-                    in_block = True
-                else:
-                    line = line[:start] + line[end + 2:]
-            line = _strip_lua_comment(line)
-        elif ext in (".js", ".ts"):
-            s = line.lstrip()
-            if s.startswith("//"):
-                continue
-        found_spans = set()
-        for rx in (_VEC_RX, _LUA_TBL_RX, _JSON_XYZ_RX):
-            for m in rx.finditer(line):
-                span = m.span()
-                if any(a <= span[0] and span[1] <= b for a, b in found_spans):
-                    continue
-                found_spans.add(span)
-                try:
-                    x, y = float(m.group(1)), float(m.group(2))
-                    z_raw = m.group(3) if len(m.groups()) >= 3 else None
-                    if z_raw is None and rx is _JSON_XYZ_RX and len(m.groups()) >= 4:
-                        z_raw = m.group(4)
-                    z = float(z_raw) if z_raw is not None else None
-                except (TypeError, ValueError):
-                    continue
-                if not _is_world_coord(x, y, z):
-                    continue
-                hits.append({
-                    "resource": resource,
-                    "file": rel,
-                    "line": lineno,
-                    "pos": [round(x, 2), round(y, 2), round(z, 2) if z is not None else None],
-                    "snippet": raw.strip()[:120],
-                })
+    text = whole = (read_text(path) or "").replace("\r\n", "\n")
+    if path.suffix.lower() == ".lua":
+        text = _LUA.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith("--") else m[0], text)
+    elif path.suffix.lower() != ".json":
+        text = jslite.strip_comments(text)
+    lines, starts = whole.split("\n"), [0, *(m.end() for m in re.finditer(r"\n", text))]
+    hits, line = [], 0
+    for at, x, y, z in sorted(_numbers(text), key=lambda r: r[0]):
+        if not _is_world_coord(x, y, z) or _NO_PLACE.search(text[max(0, at - 40) : at]):
+            continue
+        while line + 1 < len(starts) and starts[line + 1] <= at:
+            line += 1
+        hits.append({
+            "resource": resource,
+            "file": path.relative_to(base).as_posix(),
+            "line": line + 1,
+            "pos": [round(x, 2), round(y, 2), round(z, 2) if z is not None else None],
+            "snippet": lines[line].strip()[:100] if line < len(lines) else "",
+        })
     return hits
 
 
-def _load_interiors(root: Path) -> list[dict]:
-    """Load all custom interiors placed by .ymap + .ytyp under root."""
+def _load_interiors(resources) -> list[dict]:
+    """All interiors that a .ytyp of these resources describes and a .ymap places."""
     mlos_by_hash: dict[int, tuple[str, bool, dict]] = {}
     instances: list[tuple[str, dict]] = []
-    for res in find_resources(root):
+    for res in resources:
         if not (res.path / "stream").is_dir():
             continue
         raw = mapcheck.files(res.path)
@@ -166,77 +133,87 @@ def _load_interiors(root: Path) -> list[dict]:
 
 
 def _match_interior(hit: dict, interiors: list[dict], margin: float = 2.0) -> dict | None:
+    """The smallest room around the place; rooms overlap at doors and in stairwells. Only when none is, the nearest within the margin."""
     px, py, pz = hit["pos"]
-    z = pz if pz is not None else None
+    axes = (0, 1) if pz is None else (0, 1, 2)
+    rows = []
     for mlo in interiors:
+        world = (px, py, pz if pz is not None else mlo["origin"][2])
         blo, bhi = mlo["box"]
-        if not (blo[0] - margin <= px <= bhi[0] + margin and blo[1] - margin <= py <= bhi[1] + margin):
+        if not all(blo[k] - margin <= world[k] <= bhi[k] + margin for k in axes):
             continue
-        if z is not None and not (blo[2] - margin <= z <= bhi[2] + margin):
-            continue
-        world_pt = (px, py, z if z is not None else mlo["origin"][2])
-        local = geo.rotate(mlo["q_inv"], geo.sub(world_pt, mlo["origin"]))
-        room_name = ""
-        for _, rname, rlo, rhi in mlo["rooms"]:
-            if all(rlo[k] - margin <= local[k] <= rhi[k] + margin for k in range(3) if (k < 2 or z is not None)):
-                room_name = rname
-                break
-        return {"interior": mlo["interior"], "room": room_name, "local": [round(c, 2) for c in local], "owner": mlo["resource"]}
-    return None
+        local = geo.rotate(mlo["q_inv"], geo.sub(world, mlo["origin"]))
+        for _, name, lo, hi in mlo["rooms"]:
+            gap = max(0.0, *(max(lo[k] - local[k], local[k] - hi[k]) for k in axes))
+            if gap <= margin:
+                rows.append((round(gap, 2), round(math.prod(hi[k] - lo[k] for k in range(3)), 1), len(rows), mlo, name, local))
+    if not rows:
+        return None
+    gap, size, _, mlo, name, local = min(rows, key=lambda r: r[:3])
+    same = [f"{m['interior']}/{n}" for g, v, _, m, n, _ in rows if (g, v) == (gap, size) and (m["interior"], n) != (mlo["interior"], name)]
+    return {
+        "interior": mlo["interior"],
+        "room": name,
+        "local": [round(c, 2) if k in axes else None for k, c in enumerate(local)],
+        "owner": mlo["resource"],
+        **({"beside_the_room_m": gap} if gap else {}),
+        **({"or": same[:4]} if same else {}),
+    }
 
 
-def _iter_scripts(root: Path, only_resource: str | None = None):
-    for res in find_resources(root):
-        if only_resource and res.name.lower() != only_resource.lower():
-            continue
+def _scripts(resources, unread: list | None = None):
+    for res in resources:
         for f in res.files:
             p = res.path / f
-            parts = set(p.relative_to(res.path).parts)
-            if parts & _SKIP_DIRS or p.suffix.lower() not in _SCRIPT_EXTS:
+            if set(p.relative_to(res.path).parts) & _SKIP_DIRS or p.suffix.lower() not in _SCRIPT_EXTS:
                 continue
-            if p.suffix.lower() == ".lua":
-                try:
-                    if p.read_bytes()[:4] == b"FXAP":
-                        continue
-                except OSError:
-                    continue
-            yield res.name, res.path, p
+            try:
+                with p.open("rb") as h:
+                    locked, large = h.read(4) == b"FXAP", p.stat().st_size > MOST
+            except OSError:
+                continue
+            if not locked and not large:
+                yield res.name, res.path, p
+            elif unread is not None:
+                unread.append(f"{res.name}/{f}: " + ("encrypted (FXAP)" if locked else f"{p.stat().st_size / 1e6:.1f} MB, no script written by hand"))
 
 
-def scan_refs(path, *, near=None, radius: float = 40.0, interior: str | None = None,
-              resource: str | None = None, limit: int = 40, full: bool = False) -> dict:
+def _spot(near) -> None:
+    if near is not None and len(near) not in (2, 3):
+        raise ForgeError(f"--near with {len(near)} number{'s' * (len(near) != 1)}", "--near <x> <y> [z], in metres")
+
+
+def scan_refs(path, *, near=None, radius: float | None = None, interior: str | None = None,
+              resource: str | None = None, limit: int | None = None, full: bool = False) -> dict:
     """Scan scripts for coordinates and cross-reference them with server MLO interiors and rooms."""
-    root = _root_dir(path)
-    interiors = _load_interiors(root)
+    _spot(near)
+    radius = 40.0 if radius is None else radius
+    s = scope.of(path)
+    interiors, names = _load_interiors(s.resources), None
     if interior:
         low = interior.lower()
         chosen = [m for m in interiors if m["interior"].lower() == low] or [m for m in interiors if low in m["interior"].lower()]
         if not chosen:
-            raise ForgeError(f"no interior {interior!r} found under {root}", "run `map atlas` to list interiors")
-        interiors_filter = {m["interior"] for m in chosen}
-    else:
-        interiors_filter = None
-
-    results = []
-    for res_name, res_path, file_path in _iter_scripts(root, resource):
+            raise ForgeError(f"no interior {interior!r} is placed by a map in {path}", "fivemforge map atlas <server> lists them")
+        names = {m["interior"] for m in chosen}
+    asked = [r for r in s.resources if not resource or r.name.lower() == resource.lower()]
+    if not asked:
+        raise ForgeError(f"no resource {resource!r} in {path}" if resource else f"no resource in {path}", "the name of its folder")
+    results, unread = [], []
+    for res_name, res_path, file_path in _scripts(asked, unread):
         for hit in _extract_file(file_path, res_name, res_path):
-            if near is not None:
-                dx, dy = hit["pos"][0] - near[0], hit["pos"][1] - near[1]
-                if math.hypot(dx, dy) > radius:
-                    continue
-                if len(near) >= 3 and hit["pos"][2] is not None and abs(hit["pos"][2] - near[2]) > radius:
-                    continue
-            matched = _match_interior(hit, interiors)
-            if interiors_filter is not None and (not matched or matched["interior"] not in interiors_filter):
+            x, y, z = hit["pos"]
+            if near is not None and (math.hypot(x - near[0], y - near[1]) > radius or len(near) > 2 and z is not None and abs(z - near[2]) > radius):
                 continue
-            if matched:
-                hit.update(matched)
-            results.append(hit)
-
-    shown = results if full else results[:max(1, limit)]
-    out: dict = {"ok": True, "total": len(results), "refs": shown}
-    if len(results) > len(shown):
-        out["not_shown"] = f"{len(results) - len(shown)} more: --full or --limit"
+            matched = _match_interior(hit, interiors)
+            if names is None or matched and matched["interior"] in names:
+                results.append(hit | (matched or {}))
+    n = len(results) if full else fitting(results, limit, 40, 6000)
+    out: dict = {"ok": True, "total": len(results), "refs": results[:n]}
+    if len(results) > n:
+        out["not_shown"] = f"{len(results) - n} more: --full, --limit, or fewer places with --near, --interior, --resource"
+    if unread:
+        out["unread"] = unread[:5] + ([f"{len(unread) - 5} more"] if len(unread) > 5 else [])
     return out
 
 
@@ -244,7 +221,6 @@ def refs_for_interior(path, a: dict, inst: dict | None) -> list[dict]:
     """Local-space script references falling inside one interior, for annotating `map info --picture --refs`."""
     if not inst:
         return []
-    root = _root_dir(path)
     q = geo.world(inst["rotation"], mlo=True)
     q_inv = geo.conj(q)
     origin = inst["position"]
@@ -253,7 +229,7 @@ def refs_for_interior(path, a: dict, inst: dict | None) -> list[dict]:
         return []
     blo, bhi = geo.world_box(*geo.bounds(pts), origin, q)
     out = []
-    for res_name, res_path, file_path in _iter_scripts(root):
+    for res_name, res_path, file_path in _scripts(scope.of(path).resources):
         for hit in _extract_file(file_path, res_name, res_path):
             px, py, pz = hit["pos"]
             if not (blo[0] - 2 <= px <= bhi[0] + 2 and blo[1] - 2 <= py <= bhi[1] + 2):
@@ -308,13 +284,16 @@ def _atlas_picture(entries: list[dict], out_file) -> str:
         if not any(abs(px - lx) < (tw + w) / 2 + 4 and abs(py - ly) < 11 for lx, ly, w in placed_labels):
             c.text(px, py - 12, label, (25, 30, 38), 1, centred=True, paper=(255, 255, 255))
             placed_labels.append((px, py, tw))
-    return c.save(out_file)
+    return pictures.sign(c.save(out_file))
 
 
-def atlas(path, query: str = "", *, near=None, radius: float = 200.0, picture=None, limit: int = 30, full: bool = False) -> dict:
-    """Unified searchable atlas of server MLOs, vanilla interiors and script reference counts."""
-    root = _root_dir(path)
-    server_mlos = _load_interiors(root)
+def atlas(path, query: str = "", *, near=None, radius: float | None = None, picture=None, limit: int | None = None, full: bool = False,
+          force: bool = False) -> dict:
+    """Searchable atlas of the interiors of a server and of the game."""
+    _spot(near)
+    radius = 200.0 if radius is None else radius
+    target = pictures.place(picture, "atlas.png", force) if picture else None
+    server_mlos = _load_interiors(scope.of(path).resources)
     entries = []
     for m in server_mlos:
         entries.append({
@@ -340,19 +319,18 @@ def atlas(path, query: str = "", *, near=None, radius: float = 200.0, picture=No
     else:
         entries.sort(key=lambda e: (e["kind"] != "server_mlo", e["name"].lower()))
 
-    shown = entries if full else entries[:max(1, limit)]
-    out: dict = {"ok": True, "total": len(entries), "places": shown}
+    n = len(entries) if full else fitting(entries, limit, 40, 6000)
+    out: dict = {"ok": True, "total": len(entries), "places": entries[:n]}
     zones = _zone_names()
     if q_words and zones:
         matched_zones = [f"{code}: {name}" for code, name in zones.items() if all(w in f"{code} {name}".lower() for w in q_words)]
         if matched_zones:
             out["zones"] = matched_zones[:10]
-    if len(entries) > len(shown):
-        out["not_shown"] = f"{len(entries) - len(shown)} more: --full or --limit"
-    if picture:
-        if Path(picture).suffix.lower() != ".png":
-            raise ForgeError(f"{picture} is not a .png", "atlas picture is saved as PNG")
-        saved = _atlas_picture(entries[:200], picture)
-        if saved:
-            out["picture"] = saved
+    if len(entries) > n:
+        out["not_shown"] = f"{len(entries) - n} more: --full or --limit"
+    if target:
+        saved = _atlas_picture(entries[:200], target)
+        out["picture"] = saved or "nothing to draw: no place found"
+        if saved and len(entries) > 200:
+            out["picture_shows"] = f"the first 200 of {len(entries)}"
     return out

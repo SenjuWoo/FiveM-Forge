@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 - 2026-12-25
+## 0.1.1 - 2026-12-25
 
-First version. Both editions, FiveM for GTA V Legacy (default) and for GTA V Enhanced.
+First release. 0.1.0 is only a tag: after `Install.ps1` its Windows launcher did not find the program. Both editions, FiveM for GTA V Legacy (default) and for GTA V Enhanced.
 
 **Look up**
 - `plan` routes a wish in plain words to commands, guides and traps, takes a request with several parts apart and understands "not"; `guide`, `native`, `api`, `data`, `search`, `explain` and `vanilla` answer from pinned data and from the game installed on the PC: `vanilla at <x> <y>` tells what stands at a place, its doors, ground height and free room.

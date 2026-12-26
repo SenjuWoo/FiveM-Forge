@@ -2,7 +2,7 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.1.0
+Version: 0.1.1
 Commit: 4fea69dc63d23b5f413d9b9e988ed7f372fffb76 (the tested code; the release adds only this file)
 Date: 2026-12-25
 Assessor: claude-opus-5-6 as integrator, from the reports of five fresh agents with real jobs, a claude-fable-5-2 critic, an independent verifier that was cut off by a reboot, and the test runs on the final tree

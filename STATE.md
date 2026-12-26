@@ -1,6 +1,6 @@
 # State
 
-Version: **0.1.0**. Updated 2026-12-25. Results of the last full test run: `QUALITY.md`.
+Version: **0.1.1**. Updated 2026-12-25. Results of the last full test run: `QUALITY.md`.
 
 What it is for: give an AI agent every tool and fact it needs to make or edit anything for FiveM, easy to use, without filling its context. Say what a check is: the simulator, the headless browser and reading files back are not the game.
 

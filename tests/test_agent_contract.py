@@ -156,6 +156,24 @@ class Contract(unittest.TestCase):
         r = subprocess.run([cmd, "/c", str(ROOT / "fivemforge.cmd"), "nope"], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 2)
 
+    @unittest.skipUnless(os.name == "nt", "the launcher of Windows")
+    def test_launcher_after_the_installer_made_its_environment(self):
+        """Install.ps1 leaves a .venv beside it, which the launcher then prefers. A checkout has none, so this path needs a test of its own."""
+        with tempfile.TemporaryDirectory(prefix="forge test ") as d:
+            home, elsewhere = Path(d) / "FiveM Forge", Path(d) / "elsewhere"
+            (elsewhere / "fivemforge").mkdir(parents=True)  # a folder of the caller must not win
+            (elsewhere / "fivemforge/__init__.py").write_text("raise SystemExit('the wrong package')", encoding="utf-8")
+            shutil.copytree(ROOT / "src", home / "src", ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copy2(ROOT / "fivemforge.cmd", home)
+            subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(home / ".venv")], check=True, timeout=120)
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+            for bin_ in (home / ".venv", home / "none"):
+                if bin_.name == "none":
+                    (home / ".venv").rename(bin_)
+                r = subprocess.run([os.environ.get("COMSPEC", "cmd.exe"), "/c", str(home / "fivemforge.cmd"), "--version"], cwd=elsewhere, env=env,
+                                   capture_output=True, text=True, timeout=60)
+                self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$", r.stderr)
+
 
 class Documents(unittest.TestCase):
     """Commands and options that the documents name exist."""

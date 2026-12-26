@@ -88,7 +88,7 @@
   {
     "id": "server-copy",
     "title": "Copy a server to work on it locally",
-    "match": ["devcopy", "dev copy of the server", "copy my server to test locally", "local copy of my server", "clone my server", "test environment for my server", "staging server", "development server from the live one", "work on my server without players",
+    "match": ["devcopy", "dev copy of the server", "copy my server to test locally", "local copy of my server", "clone my server", "test environment for my server", "staging server", "development server from the live one",
               "run my live server on my pc", "second server for testing", "localhost copy of the server"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "what is in it, before anything is copied"},

@@ -14,8 +14,8 @@ One command, `fivemforge`, that makes, checks, tests and ships anything for Five
 
 | Step | Command |
 |---|---|
-| Look up, never guess | `native`, `api`, `data`, `search`, `guide <topic>`, `vanilla` (`building`, `view`, `preview`) |
-| Start from something that already passes | `new <template> <name>`, `vehicle`, `map` (`refs`, `atlas`, `merge`), `clothing`, `weapon`, `audio` |
+| Look up, never guess | `native`, `api`, `data`, `search`, `guide <topic>`, `vanilla` (`building`, `view`, `preview`), `catalog` |
+| Start from something that already passes | `new <template> <name>`, `vehicle`, `map` (`refs`, `atlas`, `merge`), `clothing` (`id`, `catalog`), `weapon`, `audio` |
 | Find what is wrong | `check <path>`, `audit <path>` for foreign code, `surface <path>` for what clients can reach |
 | Run it without the game | `boot <path>` with players, `test <path>` for `tests/*_spec.lua`, `ui <path>` for screenshots |
 | Look at it | the pictures `ui`, `asset view` and `map info` write |

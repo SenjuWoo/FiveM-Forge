@@ -299,6 +299,121 @@ def pins(server: Path, clear: bool = False, out_dir: Path | None = None) -> dict
     return {"ok": True, "total": len(items), "cleared": bool(r.get("cleared")), "folder": str(dest), "pins": items}
 
 
+# ---- live in-game NUI inspection via FiveM CEF DevTools -------------------------------------------------------------------------------
+
+
+def _cdp_targets(port: int) -> list[dict]:
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        c.request("GET", "/json/list")
+        resp = c.getresponse()
+        body = resp.read()
+    except (OSError, http.client.HTTPException):
+        raise ForgeError(
+            f"no FiveM CEF DevTools answering on 127.0.0.1:{port}",
+            "launch FiveM in developer mode: `FiveM.exe +set moo 31337` (Legacy) or `sv_devMode true` (Enhanced)",
+        ) from None
+    finally:
+        c.close()
+    try:
+        data = json.loads(body)
+        return data if isinstance(data, list) else []
+    except ValueError:
+        return []
+
+
+def _cdp_call(sock, method: str, params: dict | None = None, req_id: int = 1, timeout: float = 15.0) -> dict:
+    sock.send(json.dumps({"id": req_id, "method": method, "params": params or {}}))
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        raw = sock.recv(max(0.2, end - time.monotonic()))
+        if not raw:
+            break
+        try:
+            msg = json.loads(raw)
+        except ValueError:
+            continue
+        if msg.get("id") == req_id:
+            if msg.get("error"):
+                raise ForgeError(f"CDP {method} failed: {msg['error']}", "")
+            return msg.get("result") or {}
+    raise ForgeError(f"CDP {method} timed out", "")
+
+
+def ui(action: str = "list", *, page: str = "", code: str = "", port: int = 13172,
+       out: Path | None = None, seconds: float = 2.0) -> dict:
+    """Inspect a running FiveM client's live NUI pages over local CEF DevTools (list, shot, eval, errors)."""
+    from urllib.parse import urlparse
+    from .. import uishot
+
+    if action not in ("list", "shot", "eval", "errors"):
+        raise ForgeError(f"unknown ui action {action!r}", "use list, shot, eval or errors")
+    targets = _cdp_targets(port)
+    if action == "list":
+        return {
+            "ok": True,
+            "port": port,
+            "targets": [{"id": t.get("id"), "title": t.get("title"), "url": t.get("url"), "type": t.get("type")} for t in targets],
+        }
+    pages = [t for t in targets if t.get("webSocketDebuggerUrl")]
+    if page:
+        chosen = next((t for t in pages if page.lower() in f"{t.get('url', '')} {t.get('title', '')}".lower()), None)
+    else:
+        chosen = next((t for t in pages if "cfx-nui-" in str(t.get("url", ""))), pages[0] if pages else None)
+    if not chosen:
+        raise ForgeError(
+            f"no matching NUI target for {page or '(any)'}",
+            "run `fivemforge live ui list` to see available targets",
+        )
+    ws_url = urlparse(chosen["webSocketDebuggerUrl"])
+    ws_path = ws_url.path + (f"?{ws_url.query}" if ws_url.query else "")
+    sock = uishot.Socket(ws_url.port or port, ws_path)
+    try:
+        if action == "shot":
+            res = _cdp_call(sock, "Page.captureScreenshot", {"format": "png"}, req_id=1, timeout=20.0)
+            raw = base64.b64decode(res.get("data") or "")
+            if raw[:8] != b"\x89PNG\r\n\x1a\n":
+                raise ForgeError("CEF returned no PNG data", "")
+            path = Path(out).resolve() if out else Path.cwd() / ".fivemforge" / "shots" / f"nui-{time.strftime('%Y%m%d-%H%M%S')}.png"
+            write_bytes(path, raw)
+            return {"ok": True, "url": chosen.get("url"), "file": str(path), "bytes": len(raw)}
+        if action == "eval":
+            if not code:
+                raise ForgeError("live ui eval needs JavaScript code", 'fivemforge live ui eval "document.title"')
+            res = _cdp_call(sock, "Runtime.evaluate", {"expression": code, "returnByValue": True, "awaitPromise": True}, req_id=1, timeout=20.0)
+            if res.get("exceptionDetails"):
+                return {"ok": False, "url": chosen.get("url"), "exception": res["exceptionDetails"]}
+            return {"ok": True, "url": chosen.get("url"), "value": (res.get("result") or {}).get("value")}
+        # errors
+        _cdp_call(sock, "Log.enable", req_id=1, timeout=5.0)
+        _cdp_call(sock, "Runtime.enable", req_id=2, timeout=5.0)
+        wait_s = max(0.5, min(float(seconds), 15.0))
+        end = time.monotonic() + wait_s
+        events = []
+        while time.monotonic() < end:
+            raw = sock.recv(max(0.1, end - time.monotonic()))
+            if not raw:
+                break
+            try:
+                msg = json.loads(raw)
+            except ValueError:
+                continue
+            method = msg.get("method")
+            params = msg.get("params") or {}
+            if method == "Runtime.exceptionThrown":
+                events.append({"kind": "exception", "text": str((params.get("exceptionDetails") or {}).get("text", ""))})
+            elif method == "Log.entryAdded":
+                entry = params.get("entry") or {}
+                if entry.get("level") in ("error", "warning"):
+                    events.append({"kind": entry.get("level"), "text": str(entry.get("text", "")), "url": entry.get("url")})
+            elif method == "Runtime.consoleAPICalled" and params.get("type") in ("error", "warning"):
+                args = " ".join(str(x.get("value", x.get("description", ""))) for x in params.get("args") or ())
+                events.append({"kind": params.get("type"), "text": args[:400]})
+        return {"ok": not any(e["kind"] in ("error", "exception") for e in events), "url": chosen.get("url"), "events": events[:40]}
+    finally:
+        sock.sock.close()
+
+
 def record(server: Path, seconds: float, out: Path | None, edition: str) -> Path:
     """Record the server's profiler and return the JSON file it wrote."""
     ticks = max(20, int(seconds * 20))  # the main loop of the server runs 20 times a second

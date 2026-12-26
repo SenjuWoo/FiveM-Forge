@@ -1,0 +1,43 @@
+"""catalog: unified server index (items, vehicles, weapons, jobs, gangs, emotes, sounds, clothing, maps) and consistency doctor."""
+from __future__ import annotations
+
+from .. import catalog as cat
+from ..registry import arg, command
+
+KINDS = ("summary", "items", "vehicles", "weapons", "jobs", "gangs", "emotes", "clothing", "maps", "sounds", "all")
+
+
+@command(
+    "catalog",
+    "Index a server's items, vehicles, weapons, jobs, emotes, clothing, maps, sounds and check links",
+    "server",
+    args=[
+        arg("path", nargs="?", default=".", help="server or resources folder"),
+        arg("kind", nargs="?", default="summary", choices=list(KINDS), help="what to list (default summary)"),
+        arg("query", nargs="*", help="optional search words"),
+        arg("--check", action="store_true", help="run cross-resource consistency checks"),
+        arg("--out", metavar="PNG", help="items: save a labeled icon contact sheet"),
+        arg("--range", dest="item_range", metavar="A-B", help="items sheet slice (max 48)"),
+        arg("--limit", type=int, default=30, metavar="N", help="max rows (default 30)"),
+        arg("--full", action="store_true", help="show all rows or findings"),
+    ],
+    examples=[
+        "fivemforge catalog .",
+        "fivemforge catalog . items lockpick",
+        "fivemforge catalog . items --range 0-39 --out items.png",
+        "fivemforge catalog . vehicles missing",
+        "fivemforge catalog . --check",
+    ],
+    notes="Reads optional server-root .fivemforge.json for custom catalog paths, mirrors and build number.",
+)
+def catalog_command(a) -> dict:
+    return cat.run_catalog(
+        a.path,
+        kind=a.kind,
+        query=" ".join(a.query or ()),
+        check=a.check,
+        out=a.out,
+        item_range=a.item_range,
+        limit=a.limit,
+        full=a.full,
+    )

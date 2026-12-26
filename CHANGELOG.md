@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 - 2026-12-26
+
+Server-wide clothing ID mapping and contact sheets, unified server catalog and consistency doctor, live in-game NUI inspection, and one-command dev cloning / safe deploy staging.
+
+**Clothing ID mapping & sheets**
+- `clothing id <query> --server <dir>` resolves global drawable IDs to collection/local (and back) across official DLCs, custom packs, and split-meta packs (where `.ymt` lives separately from `.ydd`/`.ytd` assets).
+- `clothing catalog <server> [--ped male|female] [--slot <slot>] [--pack <name>] [--range A-B] [--out sheet.png]` lists global ID ranges, escrow state, thumbnail coverage, and renders numbered PNG contact sheets (decoding `.webp` thumbnails via `ffmpeg` or falling back to open `.ytd` swatches).
+
+**Unified server catalog & consistency doctor**
+- `catalog <server> [summary|items|vehicles|weapons|jobs|gangs|emotes|clothing|maps|sounds] [query]` indexes every major server table and asset type in one command, with labeled item-icon sheets (`catalog . items --out items.png`).
+- `catalog <server> --check` runs six cross-resource checks: `ITEM-NO-IMAGE`, `ITEM-UNKNOWN`, `VEH-UNKNOWN`, `RES-DUPLICATE`, `STREAM-CORRUPT` (missing `RSC7`/`FXAP`/XML headers on `.ycd`/`.ymap`/`.ytyp`/`.ybn`), and `MIRROR-DRIFT` (copied modules listed in `.fivemforge.json` `"mirrors"`).
+
+**Live NUI inspection & server workflows**
+- `live ui list|shot|eval|errors [--page <text>] [--port 13172]` inspects a running FiveM client's live NUI pages over local CEF DevTools using the built-in WebSocket client.
+- `server devcopy <src> --out <dest> [--link-streams] [--keep-encrypted]` creates a ready loopback dev server clone (skipping `.fxap` packs by default) with `forge-live` pre-installed.
+- `server deploy-plan [repo] --since <ref|working> [--out <stage>]` groups git changes by resource, blocks `server_owned` files from staging, flags full restarts and client reconnects, and writes `DEPLOY.json`.
+
 ## 0.2.0 - 2026-12-26
 
 World and building vision, multi-interior annotated MLO inspection, world-to-script cross-referencing, auto-vanilla ymap merges, server profiles, and hands-off in-game inspection.

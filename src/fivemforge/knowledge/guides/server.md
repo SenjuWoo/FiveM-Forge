@@ -34,6 +34,8 @@ An agent never asks for the key, never types it and never prints it. `secrets.cf
 | `fivemforge server run ensure shop` | any console command, with what the server printed after it |
 | `fivemforge server logs --tail 50` | the log; `--grep shop` filters, `--file <log>` reads one from txAdmin or a hoster |
 | `fivemforge server restart`, `server stop` | ends only the program the forge started |
+| `fivemforge server devcopy <src> --out <dest> [--link-streams]` | loopback dev clone with `forge-live`, skipping `.fxap` packs by default |
+| `fivemforge server deploy-plan [repo] --since <ref> [--out <stage>]` | changed files grouped by resource, blocking `server_owned` files |
 
 The server of the folder you are in is used, otherwise the one started last. `--server <folder>` names another.
 

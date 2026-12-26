@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.2.0
+Version: 0.3.0
 Commit: pending (updated after full gate)
 Date: 2026-12-26
-Assessor: release gate run on 0.2.0 additions (world vision, MLO annotations/cameras/placement checks, refs/atlas, ymt/auto-vanilla merge, server profiles, live look/orbit/pins)
+Assessor: release gate run on 0.3.0 additions (server clothing ID mapper & sheets, unified catalog & consistency doctor, live ui CDP, server devcopy & deploy-plan)
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
@@ -17,9 +17,9 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Finding holes in foreign code | 3 | compare: 217 errors on a large unknown framework, all right; careful readers still find about as many again that need the meaning of a game rule |
 | Own framework and whole servers | 3 | run: a server with characters, jobs, bank, garage, radio and whitelist was built, checked, backed up and restored; the genuine FXServer read its files, without players |
 | Maps and interiors | 4 | seen: real GTA V Legacy `vanilla building`, `vanilla view` (street N/S/E/W, overview, top ortho, two-pass labeled site plan with neutral grey fallback for missing shared textures) and `vanilla preview` (+Y forward arrow contact sheet); run: `map info`/`view` `--interior`/`--annotate`/`--refs`/`--camera`/`--portal`/`--object`, `map edit` placement checks, `map refs`, `map atlas`, `.ymt` clash detection and auto-vanilla `map merge` |
-| Vehicles, clothing, weapons, sounds | 3 | seen: two cars, a hoodie on both bodies, a melee weapon and five sounds, opened as pictures and read back; fit, sirens and damage never seen in the game |
-| Agent contract | 4 | run: about 1,100 calls of five strangers, one JSON document each, errors with the next command; a few answers were longer than they should be |
-| Tests | 4 | run: offline full suite on 0.2.0: 1214 tests, 0 skipped, 1 failed before a 1-line `.fivemforge.json` framework-precedence fix (`test_whole_server`), re-verified clean on `test_whole_server` (10/10) and `test_world_vision` (7/7), plus CI-parity minimal `FIVEM_FORGE_HOME` checks and `forge_mcp.py --check` green |
+| Vehicles, clothing, weapons, sounds | 4 | seen: two cars, a hoodie on both bodies, a melee weapon and five sounds, opened as pictures and read back; `clothing id --server` + `clothing catalog` split-meta resolution and PNG contact sheets verified against real custom packs and thumbnails (6×4 and 6×3 grids read visually); fit, sirens and damage never seen in the game |
+| Agent contract | 4 | run: about 1,100 calls of five strangers, one JSON document each, errors with the next command; `test_agent_contract` (27/27) green on all 50 commands including `catalog`, `clothing catalog`, `live ui`, `server devcopy`, `server deploy-plan`; a few answers were longer than they should be |
+| Tests | 4 | run: offline full suite on 0.3.0: 1221 tests, 0 skipped, 0 failed modules in 326.2 s; `forge_mcp.py --check` green (50 commands, version 0.3.0) |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

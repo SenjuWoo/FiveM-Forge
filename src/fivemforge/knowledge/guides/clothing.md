@@ -11,6 +11,8 @@ fivemforge clothing model hoodie.glb --slot tops --ped male --out work        # 
 fivemforge clothing build work --out resources/street                         # loose files -> add-on resource
 fivemforge clothing view resources/street --item street_m/jbib_000            # look at it before anybody joins
 fivemforge clothing check resources                                           # also finds packs that collide with each other
+fivemforge clothing catalog server --ped male --slot jbib --range 0-23 --out tops.png  # numbered sheet of global IDs
+fivemforge clothing id "m/jbib 450" --server server                           # resolve global ID <-> collection/local on custom packs
 ```
 
 Tested here: files are written, read back, compared with the game's own and rendered. Not tested: how it moves in the game.

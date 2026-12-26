@@ -35,7 +35,7 @@ def _server(a, words: list[str]) -> Path:
     "server",
     args=[
         arg("action", choices=["create", "add", "scan", "start", "stop", "restart", "status", "run", "logs", "setting", "advisories", "artifacts",
-                               "update", "backup", "restore", "linux"]),
+                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan"]),
         arg(
             "words",
             nargs="*",
@@ -65,7 +65,11 @@ def _server(a, words: list[str]) -> Path:
         arg("--daily", metavar="HH:MM", help="backup: make none now, write the script for it and the line that lets Windows run it every day"),
         arg("--undo", action="store_true", help="update, restore: back to what was there before"),
         arg("--dry-run", action="store_true", help="add, update, backup, restore: only say what would happen"),
-        arg("--full", action="store_true", help="scan, logs, restore: every finding, every file"),
+        arg("--link-streams", action="store_true", help="devcopy: link pure stream packs instead of copying"),
+        arg("--keep-encrypted", action="store_true", help="devcopy: keep .fxap resources"),
+        arg("--since", default="HEAD~1", metavar="REF", help="deploy-plan: git ref or 'working'"),
+        arg("--force", action="store_true", help="devcopy: overwrite non-empty output folder"),
+        arg("--full", action="store_true", help="scan, logs, restore, deploy-plan: every row"),
     ],
     examples=[
         "fivemforge server create myserver --framework qbox",
@@ -82,7 +86,7 @@ def _server(a, words: list[str]) -> Path:
     "never prints it. start uses the endpoints of server.cfg: 127.0.0.1 is this PC alone, anything else lets others in and needs --public.",
 )
 def server(a) -> dict:
-    return globals()["_" + a.action](a)
+    return globals()["_" + a.action.replace("-", "_")](a)
 
 
 def _create(a) -> dict:
@@ -255,6 +259,21 @@ def _linux(a) -> dict:
     return host.linux(a.out)
 
 
+def _devcopy(a) -> dict:
+    from ..server import devcopy as dc
+
+    if not a.words or not a.out:
+        raise ForgeError("server devcopy needs <source> and --out <folder>", "fivemforge server devcopy <src> --out <dest> [--link-streams]")
+    return dc.devcopy(a.words[0], a.out, link_streams=a.link_streams, keep_encrypted=a.keep_encrypted, port=a.port, force=a.force)
+
+
+def _deploy_plan(a) -> dict:
+    from ..server import devcopy as dc
+
+    repo = a.words[0] if a.words else "."
+    return dc.deploy_plan(repo, since=a.since, out=a.out, full=a.full)
+
+
 def _folder(a, example: str) -> str:
     """One folder that may hold something else than a server, or nothing yet."""
     if len(a.words) > 1:
@@ -333,7 +352,7 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
             choices=[
                 "install", "remove", "status", "players", "lua", "restart", "errors",
                 "where", "look", "entities", "entity", "tp", "spawn", "clear",
-                "handling", "shot", "orbit", "pins", "perf",
+                "handling", "shot", "orbit", "pins", "ui", "perf",
             ],
         ),
         arg(
@@ -353,6 +372,8 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
         arg("--radius", type=float, default=12.0, metavar="M", help="orbit: camera distance (12)"),
         arg("--height", type=float, default=2.5, metavar="M", help="orbit: height above target (2.5)"),
         arg("--clear", action="store_true", help="pins: clear stored pins after fetching"),
+        arg("--page", default="", metavar="TEXT", help="ui: NUI page URL/title filter"),
+        arg("--port", type=int, default=13172, metavar="N", help="ui: CEF DevTools port (13172)"),
         arg("--enter", action="store_true", help="spawn: seat player in vehicle"),
         arg("--seconds", type=float, metavar="S", help="restart (3), perf (10), lua (15)"),
         arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit: width (1600)"),
@@ -373,6 +394,8 @@ def live(a) -> dict:
     from ..server import live as link
 
     words = list(a.words)
+    if a.action == "ui":
+        return _live_ui(link, a, words)
     if a.action in ("install", "remove", "status", "players", "errors"):
         folder = _server(a, words)
         if a.action in ("install", "remove"):
@@ -588,6 +611,13 @@ def _live_orbit(link, folder, a, words) -> dict:
 def _live_pins(link, folder, a, words) -> dict:
     out_dir = Path(a.out) if a.out else None
     return link.pins(folder, clear=a.clear, out_dir=out_dir)
+
+
+def _live_ui(link, a, words) -> dict:
+    sub = words[0] if words else "list"
+    code = " ".join(words[1:]) if sub == "eval" else ""
+    out = Path(a.out) if a.out else None
+    return link.ui(sub, page=a.page, code=code, port=a.port, out=out, seconds=a.seconds or 2.0)
 
 
 def _live_perf(link, folder, a, words) -> dict:

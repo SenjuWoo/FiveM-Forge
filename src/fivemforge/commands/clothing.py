@@ -11,18 +11,19 @@ from ..registry import arg, command
 from ..util import ForgeError, clip, rel, save_json
 
 ACTIONS = {
-    "build": "a folder of .ydd files with .ytd or image textures (or its clothing.json) -> add-on resource",
-    "model": "a garment mesh (glb, fbx, obj, blend) -> .ydd on the ped's skeleton with LODs, ready for build",
-    "texture": "new colours, pictures or a logo for a .ydd, .ytd, image or an --item of a pack; --template writes the UV map",
-    "body": "what a garment has to fit: joints, measures and arms of --ped; --out body.obj writes the bare body to model on, from the installed game",
-    "view": "picture of a .ydd or an --item of a pack: front, side, back, two poses and every colour",
-    "info": "what a pack holds, or what is in one .ydd, .ytd or .ymt",
-    "check": "names, limits, metadata, models and textures of packs, loose folders or a whole server",
-    "merge": "several packs -> one with as few collections as possible, plus the table old number -> new number",
-    "split": "one pack -> several, --by ped, slot or a number of items",
-    "replace": "show your model in place of an item of the game: replace <file.ydd> --as m/jbib_003",
-    "before": "for the clothing-migrate template: the numbers of an older game build from its data/after.json, when nobody learned them in time",
-    "id": "global number <-> collection and local index of the game's own items: id m/jbib 312, id m/mp_m_heist3/jbib_000",
+    "build": "loose .ydd/.ytd/images -> add-on resource",
+    "model": "garment mesh -> .ydd on ped skeleton with LODs",
+    "texture": "recolour, image, logo or --template UV map",
+    "body": "ped joints, measures, arms, --out body.obj",
+    "view": "render front/side/back/poses of a .ydd or --item",
+    "info": "inspect a pack, .ydd, .ytd or .ymt",
+    "check": "check clothing packs, folders or a server",
+    "merge": "merge packs + old->new remap table",
+    "split": "split a pack by ped, slot or count",
+    "replace": "replace a vanilla item (--as m/jbib_003)",
+    "before": "older game build table for clothing-migrate",
+    "id": "global id <-> collection/local (--server for custom packs)",
+    "catalog": "server clothing ranges and visual PNG contact sheets",
 }
 SLOTS = (
     "a server with more than 10 slots streams clothing only with a paid plan on its key (policy subdir_file_mapping); without it the "
@@ -90,7 +91,11 @@ UNPROVEN = "how it looks and moves in the game: nothing here loads a game client
         arg("--size", type=int, default=1024, metavar="PX", help="model: side of the textures"),
         arg("--as", dest="target", metavar="ITEM", help='replace: m/jbib_003, m/mp_m_2023_02/jbib_004 or "m/jbib 312"'),
         arg("--by", default="ped", metavar="HOW", help="split: ped, slot or a number"),
-        arg("--build", type=int, default=3889, metavar="N", help="id, before: the server's sv_enforceGameBuild"),
+        arg("--build", type=int, default=3889, metavar="N", help="id, before, catalog: sv_enforceGameBuild"),
+        arg("--server", metavar="DIR", help="id: resolve custom packs on this server too"),
+        arg("--pack", metavar="NAME", help="catalog: filter by collection name"),
+        arg("--range", dest="item_range", metavar="A-B", help="catalog: slice of items for PNG sheet (max 48)"),
+        arg("--thumbs", metavar="DIR", help="catalog, id: explicit thumbnails folder"),
         arg(
             "--format",
             choices=["auto", "BC1", "BC3", "BC7"],
@@ -127,6 +132,7 @@ def clothing(a) -> dict:
         "replace": _replace,
         "before": _before,
         "id": _id,
+        "catalog": _catalog,
     }[a.action](a)
 
 
@@ -275,14 +281,29 @@ def _replace(a) -> dict:
 
 
 def _id(a) -> dict:
-    from ..clothing import names, numbers, work
+    from ..clothing import catalog, names, numbers
 
     text, edition = " ".join(a.what), "enhanced" if a.edition == "enhanced" else "legacy"
     if not text:
+        if a.server:
+            return catalog.catalog_summary(a.server, ped=a.ped, slot=a.slot, edition=edition, build=a.build, thumbs=a.thumbs, full=a.full)
         rows = {ped: numbers.totals(ped, edition, a.build) for ped in names.PEDS.values()}
         return {"build": a.build, "first_custom_number": rows, "next": 'fivemforge clothing id "m/jbib 312"'}
-    ped, slot, item = work.target(text, edition, a.build)
-    return {"ped": ped, "slot": slot, "build": a.build, "edition": edition, **item}
+    return catalog.resolve_id(text, server=a.server, edition=edition, build=a.build, thumbs=a.thumbs)
+
+
+def _catalog(a) -> dict:
+    from ..clothing import catalog
+
+    server = a.what[0] if a.what else a.server
+    if not server:
+        raise ForgeError("clothing catalog needs a server or resources folder", "fivemforge clothing catalog <server> [--ped male --slot jbib --out sheet.png]")
+    edition = "enhanced" if a.edition == "enhanced" else "legacy"
+    return catalog.catalog_summary(
+        server, ped=a.ped, slot=a.slot, pack=a.pack, edition=edition,
+        build=a.build if a.build != 3889 else None, thumbs=a.thumbs,
+        out=a.out, item_range=a.item_range, full=a.full,
+    )
 
 
 def _before(a) -> dict:

@@ -334,6 +334,7 @@ class Check(Built):
         self.assertEqual(1, len(rows(80)))
         self.assertIn("80 archetypes", rows(80)[0])
         self.assertIn("abc_gone0", rows(80)[0])
+        self.assertIn("abc_gone0.ydr", rows(80)[0])  # the file to add, not only who asks for it
 
     def test_textures(self):
         y = self.ytd(self.dir / "t.ytd", ("raw", 256, 256, None, "RGBA"), ("script_rt_tv", 256, 256, 1, "DXT1"), ("fine", 256, 256, None, "DXT1"))

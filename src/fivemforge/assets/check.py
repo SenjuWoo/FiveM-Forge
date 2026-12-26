@@ -384,7 +384,9 @@ class Checker:
                 self.interior(path, x)
         fix = "add the file, or remove the archetype"
         if len(lost) > 3:  # a pack can name a hundred: one line, not one each
-            self.say("error", path, f"{len(lost)} archetypes need models that are neither here nor in the game: {some([n for n, _ in lost])}", fix)
+            files = some(list(dict.fromkeys(what for _, what in lost)), 3)
+            names = some([n for n, _ in lost])
+            self.say("error", path, f"{len(lost)} archetypes need models that are neither here nor in the game: {names}. Missing: {files}", fix)
         else:
             for name, what in lost:
                 self.say("error", path, f"archetype {name} needs {what}, which is neither here nor in the game", fix)

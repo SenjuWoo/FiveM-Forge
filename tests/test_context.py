@@ -94,6 +94,36 @@ exports('cfxk_' .. random, fn)
         self.assertEqual(d["skipped"], {"excluded_resources": 1, "outside": 1})
         self.assertEqual([r["name"] for r in d["matches"]["items"]], ["inside"])
 
+    def test_a_linked_resource_is_scanned(self):
+        import os
+        import subprocess
+
+        target = self.dir / "elsewhere" / "linked"
+        self.resource("elsewhere/linked", {"server.lua": "RegisterNetEvent('job:start', fn)"})
+        self.resource("server/resources/caller", {"client.lua": "TriggerServerEvent('job:start')"})
+        link = self.dir / "server" / "resources" / "linked"
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True)
+        else:
+            os.symlink(target, link, target_is_directory=True)
+        d = run("context", self.dir / "server", "job:start", "--full", code=0)
+        self.assertEqual(sorted(r["role"] for r in d["matches"]["items"]), ["call", "define"])
+        self.assertEqual(run("context", self.dir / "server", "--resource", "linked", code=0)["scanned"]["resources"], 1)
+        link.rmdir() if os.name == "nt" else link.unlink()
+
+    def test_methods_of_other_objects_are_no_events(self):
+        self.resource("web", {"server.js": "req.on('data', f); process.on('exit', f); stream.emit('end'); module.exports.util.format('x')\n"
+                                           "on('real', f); global.exports['other'].Thing()",
+                              "client.lua": "exports.other:Str 'x'\nexports.other:Table{ a = 1 }\nAddEventHandler 'noparen'"},
+                      "server_script 'server.js'")
+        d = run("context", self.dir, "--full", code=0)
+        self.assertEqual(sorted(r["name"] for r in d["matches"]["items"]), ["Str", "Table", "Thing", "noparen", "real"])
+
+    def test_jquery_post_calls_a_nui_route(self):
+        self.resource("page", {"web/a.js": "$.post(`https://${GetParentResourceName()}/close`, data)"}, "file 'web/a.js'")
+        d = run("context", self.dir, "close", code=0)
+        self.assertEqual([r["kind"] for r in d["matches"]["items"]], ["nui"])
+
     def test_omits_key_shaped_names_and_arguments(self):
         fake = "cfxk_" + "abcdefgh1234_000000"
         self.resource("example", {"server.lua": f"RegisterNetEvent('{fake}', fn)\nTriggerEvent('ready', '{fake}')"})

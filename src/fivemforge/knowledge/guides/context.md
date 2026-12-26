@@ -1,6 +1,6 @@
 ---
-title: Find callers and definitions across resources
-summary: Trace events, callbacks, exports, NUI, commands and manifest dependencies before changing code
+title: Who calls what
+summary: Callers and definitions across resources
 group: code
 keywords: context, callers, providers, references, change impact, exports, events, NUI
 ---

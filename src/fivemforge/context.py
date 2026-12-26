@@ -8,6 +8,7 @@ from __future__ import annotations
 import fnmatch
 import re
 from collections import Counter, defaultdict
+from pathlib import Path
 
 from . import jslite, leaks
 from .resources import locate
@@ -29,9 +30,9 @@ _APIS = {
 _API = {name: pair for pair, names in _APIS.items() for name in names.split()}
 _NAME = r"[\w.:+/-]{1,160}"
 _CALL = re.compile(
-    rf"""\b(?:(?P<api>{'|'.join(map(re.escape, _API))})\s*\(\s*(?P<q>['"`])(?P<name>{_NAME})(?P<args>[ ][^'"`\n]*)?(?P=q)\s*(?=[,)])
+    rf"""\b(?:(?P<api>{'|'.join(map(re.escape, _API))})(?:\s*(?P<paren>\()\s*|\s*(?=['"]))(?P<q>['"`])(?P<name>{_NAME})(?P<args>[ ][^'"`\n]*)?(?P=q)(?(paren)\s*(?=[,)]))
         |exports\s*(?:\.\s*(?P<dot>[\w]+)|\[\s*['"](?P<bracket>[\w.-]+)['"]\s*\])\s*
-            (?:[.:]\s*(?P<method>[\w]+)|\[\s*['"](?P<key>[\w.-]+)['"]\s*\])\s*\()""", re.VERBOSE,
+            (?:[.:]\s*(?P<method>[\w]+)|\[\s*['"](?P<key>[\w.-]+)['"]\s*\])\s*(?=[({{'"]))""", re.VERBOSE,
 )
 _LUA = re.compile(r"""--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`\n]*`""", re.DOTALL)
 _HINT = re.compile(r"\b(?:exports|Register\w*|Add\w*Handler|Trigger\w*|ExecuteCommand|Callback|lib|Commands|Create\w*Callback|"
@@ -46,13 +47,13 @@ _FORWARD = re.compile(
         (?:`https://\$\{{\s*({_PARENT})\s*\}}/\$\{{\s*([\w$]+)\s*\}}`
           |["']https://["']\s*\+\s*({_PARENT})\s*\+\s*['"]/['"]\s*\+\s*([\w$]+))\s*(?=[,)])""", re.VERBOSE)
 _WEB_CALL = re.compile(
-    r"""(?<![\w$.])(?:(?:window\.)?fetch\s*\(\s*(?:`https://\$\{GetParentResourceName\(\)\}/([\w.-]+)`
+    r"""(?<![\w$.])(?:(?:(?:window\.)?fetch|\$\.post)\s*\(\s*(?:`https://\$\{GetParentResourceName\(\)\}/([\w.-]+)`
          |["'`]https://([\w-]+)/([\w.-]+)["'`])|([\w$]+)\s*\(\s*(['"`])([\w.:-]{1,160})\5)\s*(?=[,)])""", re.VERBOSE)
 
 
 def _web_calls(text):
     """Accept local helpers only when their first parameter is the NUI URL path in a real fetch."""
-    if "fetch" not in text:
+    if "fetch" not in text and "$.post" not in text:
         return
     code = jslite.strip(text)
     wrappers = set()
@@ -107,6 +108,11 @@ def _calls(text, lua, side):
                 continue
         elif code[m.start()].isspace():
             continue
+        before = text[max(0, m.start() - 16):m.start()].rstrip()
+        if before.endswith(".") and (m["api"] in ("on", "emit", "onNet", "emitNet") or (not m["api"] and not before.endswith(("global.", "globalThis.")))):
+            continue  # req.on('end'), stream.emit('end') and module.exports are not the game's
+        if lua and m["api"] and not m["paren"] and m["api"] in ("on", "emit"):
+            continue
         line += text.count("\n", pos, m.start())
         pos = m.start()
         if not m["api"]:
@@ -127,6 +133,14 @@ def _calls(text, lua, side):
             elif api == "on" and name.startswith("__cfx_nui:"):
                 kind, name = "nui", name[10:]
             yield kind, role, name, line, None, dest
+
+
+def _where(res, root):
+    """The folder as it is named below `root`. A linked folder (junction, symlink) lies elsewhere on disk."""
+    for top in (root, (root / "resources").resolve()):
+        if res.path.is_relative_to(top):
+            return res.path.relative_to(top) if top == root else Path("resources") / res.path.relative_to(top)
+    return Path(res.name)
 
 
 def _ignored(res, base, profile):
@@ -176,7 +190,7 @@ def _files(res, skipped):
 
 
 def _sites(res, root, scanned, skipped, needle):
-    folder = res.path.relative_to(root)
+    folder = _where(res, root)
     manifest = res.manifest
     if manifest.problems or manifest.odd:
         skipped["partial_manifest"] += 1
@@ -233,7 +247,7 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
     for res in found:
         if resource and res.name != resource:
             continue
-        if not res.path.is_relative_to(root) or _ignored(res, base or root, profile) or (res.path / ".fxap").is_file():
+        if _ignored(res, base or root, profile) or (res.path / ".fxap").is_file():
             skipped["excluded_resources"] += 1
             continue
         if not res.manifest_path or not res.manifest_path.resolve().is_relative_to(res.path):

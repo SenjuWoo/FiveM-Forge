@@ -138,6 +138,12 @@ def call(server: Path, op: str, args: dict | None = None, timeout: float = 45) -
             "it was installed again while it was running",
             next=f"fivemforge server run ensure {NAME} --server {quote(server)}",
         )
+    if status == 404 and d.get("error") == "unknown operation":
+        raise ForgeError(
+            f"{NAME} on this server is older than the forge and does not know `{op}`",
+            "install it again, then restart the server",
+            next=f"fivemforge live install {quote(server)}",
+        )
     if status != 200:
         raise ForgeError(
             f"{NAME} refused: {d.get('error', f'HTTP {status}')}", "it works only on a development server that is not listed, up to 10 slots"

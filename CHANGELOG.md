@@ -44,6 +44,7 @@ Server-side graphics and colour grading, model LODs, an optimization scorecard, 
 
 **Audit: everything**
 - A picture the forge did not make is only replaced with `--force`, in every command that draws, takes a screenshot or writes a sheet to paint on. Pictures carry a mark that says who made them.
+- Sheets of icons show PNG files without ffmpeg and texconv too, so also on Linux.
 - `check` on one resource no longer fails when a value ends up in an export of a resource that was not asked for: it is reported at the call, with the place in the other resource.
 - `check` on large servers is faster, and answers of the new commands stay below 8 KB.
 - `CLIENT-NAN` accepts a guard in a dispatcher only when it really covers the value, the first and the last argument included (`nanguard.py`).

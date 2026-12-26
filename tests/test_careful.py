@@ -1,9 +1,11 @@
 """What an independent reading of 0.5.0 found: pictures of somebody else, wrong heights, names nobody looked for, old code without its neighbours."""
 import json
 import shutil
+import struct
 import subprocess
 import sys
 import unittest
+import zlib
 from unittest import mock
 
 from support import ROOT, Temp, needs, run
@@ -51,6 +53,40 @@ class Pictures(Temp):
             self.assertRaises(ForgeError, uireport.play, res, [], [{"name": "shop"}], [], self.dir)
             start.assert_not_called()
         self.assertEqual(2, len(list(self.dir.glob("*.png"))))
+
+    def test_a_png_without_any_program(self):
+        """Every filter and kind, as an icon folder on Linux without ffmpeg brings them."""
+        def png(kind, depth, w, h, lines, *more):
+            def chunk(name, body):
+                return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
+            head = chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, depth, kind, 0, 0, 0))
+            return pictures.HEAD + head + b"".join(chunk(*m) for m in more) + chunk(b"IDAT", zlib.compress(lines)) + chunk(b"IEND", b"")
+
+        def filtered(rows, step):
+            out, up = b"", bytes(len(rows[0]))
+            for y, row in enumerate(rows):
+                how, line = y % 5, bytearray()
+                for i, v in enumerate(row):
+                    a, b, c = (row[i - step] if i >= step else 0), up[i], (up[i - step] if i >= step else 0)
+                    paeth = min((abs(b - c), 0, a), (abs(a - c), 1, b), (abs(a + b - 2 * c), 2, c))[2]
+                    line.append((v - (0, a, b, (a + b) // 2, paeth)[how]) & 255)
+                out, up = out + bytes([how]) + line, row
+            return out
+
+        rows = [bytes((x * 37 + y * 11 + c * 5) % 256 for x in range(7) for c in range(4)) for y in range(10)]
+        self.assertEqual((7, 10, b"".join(rows)), pictures.read_png(png(6, 8, 7, 10, filtered(rows, 4))))
+        rgb = [bytes(v for i, v in enumerate(r) if i % 4 != 3) for r in rows]
+        solid = b"".join(r[i : i + 3] + b"\xff" for r in rgb for i in range(0, 21, 3))
+        self.assertEqual(solid, pictures.read_png(png(2, 8, 7, 10, filtered(rgb, 3)))[2])
+        two = pictures.read_png(png(3, 1, 9, 1, b"\0\xaa\x80", (b"PLTE", b"\x01\x02\x03\x0a\x0b\x0c"), (b"tRNS", b"\0")))[2]
+        self.assertEqual(b"\x0a\x0b\x0c\xff\x01\x02\x03\0", two[:8])
+        for raw in (b"", png(6, 8, 7, 10, b"\0" * 9), png(6, 8, 60000, 60000, b""), PNG):
+            self.assertRaises(ValueError, pictures.read_png, raw)
+        p = self.dir / "icon.png"
+        p.write_bytes(png(2, 8, 4, 2, (b"\0" + b"\xc8\x32\x32" * 4) * 2))
+        with mock.patch("fivemforge.util.which", return_value=None):
+            flat = pictures.tile(p, 16, 16)
+        self.assertEqual((bytes(pictures.TILE), b"\xc8\x32\x32"), (flat[:3], flat[(8 * 16 + 8) * 3 :][:3]))
 
     def test_a_sheet_to_paint_on(self):
         p = self.dir / "uv.png"

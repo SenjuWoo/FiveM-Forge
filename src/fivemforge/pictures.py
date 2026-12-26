@@ -87,6 +87,90 @@ def sign(path) -> str:
 TILE, LABEL, PAPER = (0x25, 0x29, 0x32), (18, 20, 26), (28, 31, 38)
 
 
+def read_png(raw: bytes) -> tuple[int, int, bytes]:
+    """(width, height, RGBA) of a PNG with 8 bits or a palette, without any program; ValueError for what this does not read."""
+    if not raw.startswith(HEAD) or raw[12:16] != b"IHDR" or len(raw) < 33:
+        raise ValueError("no PNG")
+    w, h, depth, kind, _, _, laced = struct.unpack(">IIBBBBB", raw[16:29])
+    per = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(kind)
+    if per is None or laced or not 0 < w * h <= 1 << 24 or depth != 8 and not (kind in (0, 3) and depth in (1, 2, 4)):
+        raise ValueError("a kind of PNG this does not read")
+    at, packed, palette, clear = 8, [], b"", b""
+    while at + 8 <= len(raw):
+        size, name = struct.unpack(">I4s", raw[at : at + 8])
+        body = raw[at + 8 : at + 8 + size]
+        if name == b"IDAT":
+            packed.append(body)
+        elif name == b"PLTE":
+            palette = body
+        elif name == b"tRNS":
+            clear = body
+        at += size + 12
+    line, step = (w * per * depth + 7) // 8, max(1, per * depth // 8)
+    try:
+        flat = zlib.decompressobj().decompress(b"".join(packed), (line + 1) * h)
+    except zlib.error as e:
+        raise ValueError("damaged") from e
+    if len(flat) < (line + 1) * h:
+        raise ValueError("cut off")
+    rows, up = bytearray(), bytearray(line)
+    for y in range(h):
+        how, row = flat[y * (line + 1)], bytearray(flat[y * (line + 1) + 1 : (y + 1) * (line + 1)])
+        if how == 2:
+            row = bytearray((a + b) & 255 for a, b in zip(row, up))
+        elif how in (1, 3, 4):
+            for i in range(line):
+                a, b, c = (row[i - step], up[i], up[i - step]) if i >= step else (0, up[i], 0)
+                if how == 4:
+                    p = a + b - c
+                    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                    guess = a if pa <= pb and pa <= pc else b if pb <= pc else c
+                else:
+                    guess = a if how == 1 else (a + b) // 2
+                row[i] = (row[i] + guess) & 255
+        elif how:
+            raise ValueError("damaged")
+        up = row
+        if depth < 8:
+            row = bytearray(row[i * depth // 8] >> (8 - depth - i * depth % 8) & ((1 << depth) - 1) for i in range(w))
+        rows += row
+    if kind == 6:
+        return w, h, bytes(rows)
+    out = bytearray(b"\xff" * (w * h * 4))
+    if kind == 3:
+        for c in range(3):
+            out[c::4] = rows.translate(bytes((palette[i * 3 + c] if i * 3 + c < len(palette) else 0) for i in range(256)))
+        out[3::4] = rows.translate((clear + b"\xff" * 256)[:256])
+    elif kind == 2:
+        for c in range(3):
+            out[c::4] = rows[c::3]
+    else:
+        grey = rows[::per] if depth == 8 else bytes(v * 255 // ((1 << depth) - 1) for v in rows)
+        for c in range(3):
+            out[c::4] = grey
+        if kind == 4:
+            out[3::4] = rows[1::2]
+    return w, h, bytes(out)
+
+
+def _fitted(w: int, h: int, rgba: bytes, width: int, height: int) -> bytes:
+    """Scaled into the tile and laid on its colour; a smaller tile takes the mean of up to 4 x 4 points."""
+    k = min(width / w, height / h)
+    wide, high = max(1, round(w * k)), max(1, round(h * k))
+    left, top, out = (width - wide) // 2, (height - high) // 2, bytearray(bytes(TILE) * (width * height))
+    n = max(1, min(4, round(1 / k)))
+    for y in range(high):
+        ys = [min(h - 1, int((y + (j + 0.5) / n) * h / high)) * w for j in range(n)]
+        for x in range(wide):
+            xs = [min(w - 1, int((x + (i + 0.5) / n) * w / wide)) for i in range(n)]
+            spots = [(a + b) * 4 for a in ys for b in xs]
+            alpha = sum(rgba[p + 3] for p in spots)
+            to = ((top + y) * width + left + x) * 3
+            for c in range(3):
+                out[to + c] = (sum(rgba[p + c] * rgba[p + 3] for p in spots) + TILE[c] * (255 * n * n - alpha)) // (255 * n * n)
+    return bytes(out)
+
+
 def tile(path, width: int, height: int) -> bytes | None:
     """Any picture or .ytd as width x height RGB, fitted and laid on the tile colour; None when nothing can read it."""
     from .clothing import images
@@ -102,6 +186,11 @@ def tile(path, width: int, height: int) -> bytes | None:
                       "-filter_complex", fit, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", str(raw)], timeout=30)
             if raw.is_file() and raw.stat().st_size == width * height * 3:
                 return raw.read_bytes()
+    if path.suffix.lower() == ".png":
+        try:
+            return _fitted(*read_png(path.read_bytes()), width, height)
+        except (ValueError, OSError):
+            pass  # texconv knows more kinds, on Windows
     try:
         img = images.load(path, (width, height))
     except (ForgeError, OSError, StopIteration, struct.error):

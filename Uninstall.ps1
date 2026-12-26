@@ -1,12 +1,12 @@
 [CmdletBinding()]
-param([switch]$RemoveCache, [switch]$KeepSkill)
+param([switch]$RemoveCache, [switch]$KeepSkill, [switch]$NoPath)
 # Removes the launcher, its PATH entry and the skill copies. -RemoveCache also deletes .forge\ (tools, downloads, test servers).
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $home_ = Join-Path $env:LOCALAPPDATA 'FiveMForge'
 $binDir = Join-Path $home_ 'bin'
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if ($userPath) {
+if ($userPath -and -not $NoPath) {
   $parts = $userPath -split ';' | Where-Object { $_ -and ($_ -ne $binDir) }
   [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')
 }

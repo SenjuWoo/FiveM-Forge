@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .. import simbuild
-from ..util import NO_WINDOW, PKG, ForgeError, download, extract, home, read_text, replace_retry, run_proc, save_json, tail, tools_dir, write_text
+from ..util import NO_WINDOW, PKG, ForgeError, download, extract, home, on_path, read_text, replace_retry, run_proc, save_json, tail, tools_dir, write_text
 from . import cfg, load_state, quote, save_settings, settings, state_dir
 from .process import born, kill_tree
 
@@ -79,7 +79,7 @@ def install() -> dict:
 def tool(name: str) -> list[str]:
     """The command line of one MariaDB program."""
     if not probe()["ready"]:
-        if name in CLIENTS and (own := shutil.which(name)):  # a machine with a database of its own, such as a rented Linux server
+        if name in CLIENTS and (own := on_path(name)):  # a machine with a database of its own, such as a rented Linux server
             return [own]
         raise ForgeError(
             "MariaDB is not installed",

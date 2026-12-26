@@ -91,7 +91,7 @@ def doctor(a) -> dict:
             warnings.append({"what": f"{c.id} is not set up", "unlocks": c.unlocks, "size": c.size,
                              "fix": r.get("fix") or f"fivemforge setup {c.id}"})
     skills = skill_drift()
-    warnings += [{"what": f"installed skill differs from this checkout: {s['path']}", "fix": "run Install.ps1 -SkipTests"}
+    warnings += [{"what": f"installed skill differs from this checkout: {s['path']}", "fix": "run Install.ps1"}
                  for s in skills if s["state"] != "match"]
     for name, path in (config().get("tools") or {}).items():
         if not Path(path).exists():

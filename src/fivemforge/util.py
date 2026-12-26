@@ -253,6 +253,11 @@ def run_proc(argv, cwd=None, timeout: float = 600, env: dict | None = None, inpu
     if isinstance(input, str):
         input = input.encode("utf-8")
     argv = [str(a) for a in argv]
+    if not os.path.dirname(argv[0]):  # Windows would take one from the current folder
+        found = which(argv[0])
+        if not found:
+            raise ForgeError(f"{argv[0]} is not installed", "fivemforge doctor lists what is missing and how to get it", next="fivemforge doctor")
+        argv[0] = found
     t = time.time()
     kw = {"input": input} if input is not None else {"stdin": subprocess.DEVNULL}
     try:
@@ -283,7 +288,24 @@ def which(name: str) -> str | None:
         for p in (tools_dir() / name / (name + s), tools_dir() / "bin" / (name + s)):
             if p.is_file():
                 return str(p)
-    return shutil.which(name)
+    return on_path(name)
+
+
+def on_path(name: str) -> str | None:
+    """A program from the absolute folders of PATH. shutil.which and Windows itself look into the current folder first, and that is often a
+    resource somebody downloaded."""
+    folders, endings = [f.strip('"') for f in os.environ.get("PATH", os.defpath).split(os.pathsep)], [""]
+    if os.name == "nt":
+        folders.append(os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32"))
+        known = [e for e in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";") if e]
+        if not name.lower().endswith(tuple(e.lower() for e in known)):
+            endings = known
+    for f in folders:
+        for e in endings if os.path.isabs(f) else ():
+            p = os.path.join(f, name + e)
+            if os.path.isfile(p) and os.access(p, os.X_OK):
+                return p
+    return None
 
 
 # ---- downloads ---------------------------------------------------------------------------------------

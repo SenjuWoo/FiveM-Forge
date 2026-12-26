@@ -173,6 +173,43 @@ class Contract(unittest.TestCase):
                     r = subprocess.run([*call, "--version"], cwd=d, env=env, capture_output=True, text=True, timeout=60)
                     self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$", r.stderr)
 
+    def test_programs_of_the_folder_are_never_run(self):
+        """Windows looks for a program in the current folder first: a git.bat in a downloaded resource would run."""
+        names = ("git", "ffmpeg", "taskkill", "stylua")
+        with tempfile.TemporaryDirectory(prefix="forge test ") as d:
+            home, folder = Path(d) / "forge", Path(d) / "resource"
+            folder.mkdir()
+            for name in (*names, "python"):
+                f = folder / (name + (".bat" if os.name == "nt" else ""))
+                f.write_text("@echo off\necho PLANTED\n" if os.name == "nt" else "#!/bin/sh\necho PLANTED\n", encoding="utf-8")
+                f.chmod(0o755)
+            env = {k: v for k, v in os.environ.items() if k.upper() not in ("NODEFAULTCURRENTDIRECTORYINEXEPATH", "PYTHONPATH")}
+            env["PATH"] = os.pathsep.join([".", "", env["PATH"]])
+            code = ("import sys; sys.path.insert(0, sys.argv[1]); from fivemforge.util import ForgeError, run_proc, which\n"
+                    f"for n in {names}:\n"
+                    "    print('found', which(n))\n"
+                    "    try: print(run_proc([n, '--version'])['stdout'])\n"
+                    "    except ForgeError: pass\n")
+            r = subprocess.run([sys.executable, "-I", "-c", code, str(ROOT / "src")], cwd=folder, env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(0, r.returncode, r.stderr)
+            self.assertNotIn("PLANTED", r.stdout)
+            self.assertNotRegex(r.stdout, r"(?m)^found \.")
+            if os.name == "nt":  # a copy without .venv: the launcher itself has to find Python
+                shutil.copytree(ROOT / "src", home / "src", ignore=shutil.ignore_patterns("__pycache__"))
+                shutil.copy2(ROOT / "fivemforge.cmd", home)
+                env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), os.environ["PATH"]])
+                r = subprocess.run([os.environ.get("COMSPEC", "cmd.exe"), "/c", str(home / "fivemforge.cmd"), "--version"], cwd=folder, env=env,
+                                   capture_output=True, text=True, timeout=60)
+                self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$", r.stderr)
+
+    def test_no_program_is_started_by_its_bare_name(self):
+        """run_proc and which leave the current folder out; subprocess with a bare name, shutil.which and python -m do not."""
+        bad = []
+        for f in (ROOT / "src/fivemforge").rglob("*.py"):
+            text = f.read_text(encoding="utf-8")
+            bad += [f"{f.name}: {m[0]}" for m in re.finditer(r"""subprocess\.\w+\(\s*\[\s*["'][^"']+|\bshutil\.which\(|sys\.executable, "-m\"""", text)]
+        self.assertEqual([], bad)
+
     @unittest.skipUnless(os.name == "nt", "the launcher of Windows")
     def test_launcher_after_the_installer_made_its_environment(self):
         """Install.ps1 leaves a .venv beside it, which the launcher then prefers. A checkout has none, so this path needs a test of its own."""

@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tokenize
 import unittest
 from pathlib import Path
@@ -153,6 +154,43 @@ class Installer(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("nothing will be changed", r.stdout)
         self.assertTrue(Path(re.search(r"^base python: (.+)$", r.stdout, re.M)[1].strip()).is_file())
+
+    @unittest.skipUnless(os.name == "nt" and shutil.which("powershell.exe") and shutil.which("python"), "Windows PowerShell 5.1")
+    def test_install_use_uninstall(self):
+        """The whole way of a new user, in folders of its own; only the user PATH stays out of it."""
+        with tempfile.TemporaryDirectory(prefix="forge test ") as d:
+            base = Path(d)
+            home, local, user = base / "FiveM Forge \u00fc", base / "local", base / "user"
+            for folder in (home, local, user / ".claude/skills", base / "elsewhere"):
+                folder.mkdir(parents=True)
+            for name in ("src", "skills"):
+                shutil.copytree(ROOT / name, home / name, ignore=shutil.ignore_patterns("__pycache__"))
+            for name in ("Install.ps1", "Uninstall.ps1", "fivemforge.cmd", "fivemforge"):
+                shutil.copy2(ROOT / name, home)
+            env = {k: v for k, v in os.environ.items() if k.upper() not in ("PSMODULEPATH", "PYTHONPATH", "PYTHONSAFEPATH")}
+            env.update(LOCALAPPDATA=str(local), USERPROFILE=str(user))
+
+            def ps(script):
+                return subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(home / script), "-NoPath"],
+                                      capture_output=True, text=True, errors="replace", timeout=300, env=env, cwd=base)
+
+            launcher, skill = local / "FiveMForge/bin/fivemforge.cmd", user / ".claude/skills/fivem-forge/SKILL.md"
+            for _ in range(2):  # a second run is an update
+                r = ps("Install.ps1")
+                self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+                r = subprocess.run([os.environ.get("COMSPEC", "cmd.exe"), "/c", str(launcher), "--version"], capture_output=True, text=True, timeout=60,
+                                   env=env, cwd=base / "elsewhere")
+                self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$", r.stderr)
+                self.assertTrue(skill.is_file())
+            self.assertFalse((user / ".agents").exists())
+            (home / "src/start.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+            r = ps("Install.ps1")
+            self.assertNotEqual(0, r.returncode)  # an install that does not work says so
+            self.assertIn("does not work", " ".join((r.stdout + r.stderr).split()))
+            r = ps("Uninstall.ps1")
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+            self.assertFalse(launcher.parent.exists() or skill.parent.exists())
+            self.assertTrue((home / "src").is_dir())
 
 
 if __name__ == "__main__":

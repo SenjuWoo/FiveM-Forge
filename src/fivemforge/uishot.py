@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from .util import NO_WINDOW, ForgeError, config, download, extract, home, run_proc, tools_dir
+from .util import NO_WINDOW, ForgeError, config, download, extract, home, on_path, run_proc, tools_dir
 
 # The clients' own: vendor/cef/cef_build_name.txt in citizenfx/fivem says 144.0.7559.264, Enhanced ships products/libcef/v103 (103.0.5060.134).
 CLIENT_CHROMIUM = {"legacy": 144, "enhanced": 103}
@@ -126,7 +126,7 @@ def installed() -> list[Path]:
             Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
         ]
     else:
-        out += [Path(p) for n in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge") if (p := shutil.which(n))]
+        out += [Path(p) for n in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge") if (p := on_path(n))]
     return [p for p in out if p.is_file()]
 
 

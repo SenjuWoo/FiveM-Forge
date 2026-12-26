@@ -1,11 +1,13 @@
 [CmdletBinding()]
 param(
-  [switch]$SkipTests,
+  [switch]$Test,
   [switch]$DryRun,
+  [switch]$NoPath,
   [switch]$NoAgentIntegration,
   [switch]$Setup
 )
 # Installs the launcher (on the user PATH) and the agent skill. Tools and caches stay in this folder's .forge\.
+# -Test also runs the whole test suite (minutes). -NoPath leaves the user PATH alone.
 # -Setup also downloads and builds the default components (test engine, framework libraries, data).
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -23,7 +25,7 @@ Write-Host '== FiveM-Forge install =='
 Write-Host "root: $root"
 
 $py = Get-Command python -ErrorAction SilentlyContinue
-if (-not $py) { throw 'python not found on PATH (3.10 or newer)' }
+if (-not $py) { throw 'python not found on PATH. Install Python 3.10 or newer from https://www.python.org/downloads/, open a new shell and run this again.' }
 # Outer double, inner single quotes: Windows PowerShell 5.1 strips inner double quotes from native arguments.
 $probe = & $py.Source -c "import sys; print(getattr(sys, '_base_executable', sys.executable)); print(int(sys.version_info >= (3, 10)))"
 if ($LASTEXITCODE -ne 0 -or -not $probe) { throw "python probe failed with $($py.Source) (exit $LASTEXITCODE)" }
@@ -42,11 +44,6 @@ if ($DryRun) {
 
 & $basePy -m venv --without-pip (Join-Path $root '.venv')
 if ($LASTEXITCODE -ne 0) { throw 'could not create the virtual environment' }
-$venvPy = Join-Path $root '.venv\Scripts\python.exe'
-if (-not $SkipTests) {
-  & $venvPy (Join-Path $root 'tests\run_tests.py')
-  if ($LASTEXITCODE -ne 0) { throw 'tests failed' }
-}
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
 $ascii = [Text.Encoding]::ASCII
 $cmdText = "@echo off`r`ncall `"$root\fivemforge.cmd`" %*`r`nexit /b %ERRORLEVEL%`r`n"
@@ -55,8 +52,13 @@ if ($root -match '[^\x00-\x7F]') { $cmdText = "@echo off`r`nchcp 65001 >nul`r`nc
 # Git Bash cannot pass quoted arguments through a .cmd, so it gets the shell launcher.
 $shText = "#!/bin/sh`nexec sh '" + $root.Replace('\', '/').Replace("'", "'\''") + "/fivemforge' " + '"$@"' + "`n"
 [IO.File]::WriteAllText($shLauncher, $shText, (New-Object Text.UTF8Encoding($false)))
+# What was just made has to answer, called from a folder that is not this one.
+Push-Location $binDir
+try { $answer = & $launcher --version } finally { Pop-Location }
+if ($LASTEXITCODE -ne 0 -or "$answer" -notmatch '^\d+\.\d+\.\d+') { throw "the installed launcher does not work: $launcher" }
+Write-Host "launcher works: $answer"
 $userPath = [string][Environment]::GetEnvironmentVariable('Path', 'User')
-if (($userPath -split ';') -notcontains $binDir) {
+if (-not $NoPath -and ($userPath -split ';') -notcontains $binDir) {
   [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $binDir).TrimStart(';'), 'User')
   Write-Host "added $binDir to the user PATH (restart the shell)"
 }
@@ -77,5 +79,9 @@ if (-not $NoAgentIntegration) {
 if ($Setup) {
   & (Join-Path $root 'fivemforge.cmd') setup
   if ($LASTEXITCODE -ne 0) { Write-Host 'some components are not ready; see: fivemforge doctor' }
+}
+if ($Test) {
+  & (Join-Path $root '.venv\Scripts\python.exe') (Join-Path $root 'tests\run_tests.py')
+  if ($LASTEXITCODE -ne 0) { throw 'installed, but tests failed' }
 }
 Write-Host 'done. Open a new shell, then: fivemforge doctor'

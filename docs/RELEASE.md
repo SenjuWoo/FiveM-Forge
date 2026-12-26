@@ -9,7 +9,7 @@ The one release path. The archive is `git archive` of the tagged tree, so every 
 5. Before the tag, try what a stranger gets: unpack `git archive HEAD` into an empty folder with a space in its name, `python -m venv --without-pip .venv` in it as the installer does, and run `fivemforge.cmd --version`, `new`, `check` and `test` from another folder. (0.1.0 passed every test in the checkout and failed there.)
 6. Local release: commit, then tag `vX.Y.Z`. Publishing needs the owner's word; then push `main`, wait for CI and CodeQL on that exact commit, check that Dependabot, code scanning and secret scanning have no open alerts, and only then push the tag. `.github/workflows/release.yml` builds the archive. A published tag never moves and a published file is never replaced; a mistake gets a new patch version.
 7. After publishing, download the archive and check `SHA256SUMS`. Record commit, runs and digest in `STATE.md`.
-8. Install on this PC under Windows PowerShell 5.1: `powershell -ExecutionPolicy Bypass -File Install.ps1 -SkipTests`. Then `fivemforge --version` prints X.Y.Z and `fivemforge doctor --full` shows every skill copy as `match`.
+8. Install on this PC under Windows PowerShell 5.1: `powershell -ExecutionPolicy Bypass -File Install.ps1`. Then `fivemforge --version` prints X.Y.Z and `fivemforge doctor --full` shows every skill copy as `match`.
 
 ## What a push starts
 

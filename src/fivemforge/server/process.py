@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from ..util import NO_WINDOW, PKG, ForgeError, set_config
+from ..util import NO_WINDOW, PKG, ForgeError, run_proc, set_config
 from . import artifacts, cfg, hidden, load_state, logs, quote, settings, state_dir
 
 WINDOWS = os.name == "nt"
@@ -68,7 +68,7 @@ def kill_tree(pid: int, since: int | None) -> bool:
     if born(pid) is None or since is None or born(pid) != since:
         return False
     if WINDOWS:
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
+        run_proc(["taskkill", "/PID", pid, "/T", "/F"], timeout=30)
     else:
         try:
             os.killpg(os.getpgid(pid), signal.SIGKILL)
@@ -346,8 +346,10 @@ def start(server: Path, wait: float = 120, build: int | None = None, public: boo
         "public": cfg.is_public(parsed),
     }
     flags = {"creationflags": NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {"start_new_session": True}
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(PKG.parent), os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep), PYTHONUTF8="1")
-    argv = [sys.executable, "-m", "fivemforge.server.keeper"]
+    env = dict(os.environ, PYTHONUTF8="1")
+    # not -m: that looks for modules in its cwd first, and this one is a folder of the server
+    code = f"import sys; sys.path = [{str(PKG.parent)!r}, *filter(None, sys.path)]; from fivemforge.server.keeper import main; main()"
+    argv = [sys.executable, "-c", code]
     kw = {"cwd": str(folder), "env": env, "stdin": subprocess.PIPE, "stdout": subprocess.DEVNULL, "stderr": open(folder / "keeper.err", "wb")}
     with kw["stderr"]:
         try:  # outlive a host that ends its whole job when the command returns

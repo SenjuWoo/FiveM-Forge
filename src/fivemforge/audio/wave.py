@@ -129,12 +129,13 @@ _NOTE = b"INFOISFT" + struct.pack("<I", 12) + b"FiveM-Forge\0"
 
 
 def write(path: Path, s: Sound, loop: bool = False) -> None:
-    """A WAV file that says who made it, and, for a loop, that its end runs into its start."""
+    """A WAV file that says who made it, and, for a loop, that its end runs into its start. The notes stand behind the samples: simple
+    readers, the one that packs the sounds for the game among them, take the samples from byte 44 on."""
     raw = s.data.tobytes()
-    chunks = [(b"fmt ", struct.pack("<HHIIHH", 1, 1, s.rate, s.rate * 2, 2, 16)), (b"LIST", _NOTE)]
+    chunks = [(b"fmt ", struct.pack("<HHIIHH", 1, 1, s.rate, s.rate * 2, 2, 16)), (b"data", raw)]
     if loop:
         chunks.append((b"smpl", struct.pack("<9I", 0, 0, 1000000000 // s.rate, 60, 0, 0, 0, 1, 0) + struct.pack("<6I", 0, 0, 0, len(s.data) - 1, 0, 0)))
-    body = b"WAVE" + b"".join(tag + struct.pack("<I", len(b)) + b for tag, b in [*chunks, (b"data", raw)])
+    body = b"WAVE" + b"".join(tag + struct.pack("<I", len(b)) + b for tag, b in [*chunks, (b"LIST", _NOTE)])
     write_bytes(path, b"RIFF" + struct.pack("<I", len(body)) + body)
 
 
@@ -142,7 +143,8 @@ def ours(path: Path) -> bool:
     """Whether the forge wrote this file, so that it may write it again."""
     try:
         with open(path, "rb") as f:
-            return _NOTE in f.read(400)
+            f.seek(max(0, path.stat().st_size - 200))
+            return _NOTE in f.read()
     except OSError:
         return False
 

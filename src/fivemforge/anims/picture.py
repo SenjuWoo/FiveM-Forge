@@ -72,11 +72,30 @@ def _moment(parts: list, middle: float, scale: float) -> Image:
     return img
 
 
-def strip(clip: Clip, path: Path, moments: int = 8) -> dict:
-    """Writes the picture; returns the seconds shown from left to right."""
+def _placed(parts: list, place: tuple, heading: float, view: float) -> list:
+    """The parts of a second figure, seen as `_seen` sees them, where it stands beside the first one."""
+    spin, own = turn(UP, view), turn(UP, heading)
+    out = []
+    for *ends, radius, colour in parts:
+        moved = []
+        for x, up, near in ends:  # back out of the eye (made with view 0), then turned, moved and seen
+            p = rotate(own, (-x, near, up))
+            p = rotate(spin, tuple(a + b for a, b in zip(p, place)))
+            moved.append((-p[0], p[2], p[1]))
+        out.append((*moved, radius, tuple(int(c * 0.72) for c in colour)))
+    return out
+
+
+def strip(clip: Clip, path: Path, moments: int = 8, partner: tuple | None = None) -> dict:
+    """Writes the picture; returns the seconds shown from left to right. A partner is (clip, metres to the right, metres in front, heading)."""
     times = [clip.seconds * i / (moments - 1) for i in range(moments)]
     w, h = CELL
     views = [[_seen(clip.pose(t), view) for t in times] for view in VIEWS]
+    if partner:
+        other, right, front, heading = partner
+        for row, view in zip(views, VIEWS):
+            for i, t in enumerate(times):
+                row[i] = row[i] + _placed(_seen(other.pose(t), 0), (right, front, 0.0), heading, view)
     sides = [[p[0] + sign * r for parts in view for *ends, r, _ in parts for p in ends for sign in (-1, 1)] for view in views]
     top = max(p[1] + r for view in views for parts in view for *ends, r, _ in parts for p in ends) - GROUND
     scale = min((h - FLOOR - 8) / max(top, 1.6), *((w - 8) / (max(x) - min(x)) for x in sides))
@@ -85,4 +104,4 @@ def strip(clip: Clip, path: Path, moments: int = 8) -> dict:
         for i, parts in enumerate(view):
             sheet.paste(_moment(parts, (max(x) + min(x)) / 2, scale), i * w, row * h)
     sheet.save(path)
-    return {"picture": str(path), "seconds": [round(t, 2) for t in times], "rows": ["from the front", "its right side"]}
+    return {"picture": str(path), "seconds": [round(t, 2) for t in times], "rows": ["from the front", "its right side"], **({"darker": "the partner"} if partner else {})}

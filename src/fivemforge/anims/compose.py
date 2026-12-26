@@ -391,6 +391,7 @@ class Other:
     body: Body
     place: tuple
     spin: tuple
+    before: Body | None = None  # the partner when the key that is being left ended: a hand that lets go does not follow it
 
     def point(self, p: tuple) -> tuple:
         return _add(rotate(self.spin, p), self.place)
@@ -447,19 +448,21 @@ def _reach(body: Body, hand: dict, sign: float, other: Other | None) -> tuple[tu
     rest_along, rest_flat = _palm(sign)
     was = _frame(rest_along, rest_flat)
     default = (0.5 * sign, -0.35, -1.0) if hand["to"] != "rest" else (0.15 * sign, -1.0, 0.0)
-    pole = rotate(root, hand["elbow"]) if hand["elbow"] else rotate(chest, default)
-    flat = rotate(root, hand["palm"]) if hand["palm"] else _by(out, -1) if out and how != "fist" else None
+    facing = body.facing  # type: ignore[attr-defined]  # down is down, also for somebody who lies
+    pole = rotate(facing, hand["elbow"]) if hand["elbow"] else rotate(chest, default)
+    flat = rotate(facing, hand["palm"]) if hand["palm"] else _by(out, -1) if out and how != "fist" else None
     if hand["to"] == "rest" and not flat:
         flat = rotate(root, (-sign, 0.1, 0.0))
     wrist, spin = point, NONE
     trial = Body({**body.delta}, {**body.place})
+    trial.facing = facing  # type: ignore[attr-defined]
     upper, lower, end = (f"SKEL_{letter}_{b}" for b in ("UpperArm", "Forearm", "Hand"))
     forward, side = TOUCH[how]
     for _ in range(6):
         _limb(trial, upper, lower, end, wrist, pole, (0.0, -1.0, 0.0))
         line = pose._unit(pose._minus(trial.place[end], trial.place[lower]))
         if hand["fingers"]:
-            along = rotate(root, hand["fingers"])
+            along = rotate(facing, hand["fingers"])
         elif flat:  # as straight on from the forearm as a palm on that surface allows
             along = _across(line, flat) if abs(_dot(line, flat)) < 0.985 else _across(rotate(chest, UP), flat)
         else:
@@ -490,7 +493,7 @@ def _arm(body: Body, row: list, t: float, side: str, other: Other | None, notes:
     collar = body.delta[f"SKEL_{letter}_Clavicle"]
     body.set(upper, chest)
     a, b, w = _at(row, t)
-    one = _reach(body, a, sign, other)
+    one = _reach(body, a, sign, Other(other.before, other.place, other.spin) if other and other.before and b is not a else other)
     wrist, spin, pole = one
     if b is not a and w > 0:
         two = _reach(body, b, sign, other)
@@ -512,6 +515,8 @@ def _arm(body: Body, row: list, t: float, side: str, other: Other | None, notes:
     twist = math.degrees(math.atan2(_dot(pose._cross(neutral, flat), line), _dot(neutral, flat)))
     body.delta[lower] = chain(turn(line, twist * 0.55), body.delta[lower])  # the forearm turns with the hand, or the wrist looks wrung
     body.delta[end] = spin
+    if 0.03 < w < 0.97:
+        return  # on the way; what counts is where it goes to
     if missing > 0.02:
         notes.append(("reach", side, t, missing * 100))
     bent = math.degrees(math.acos(max(-1.0, min(1.0, _dot(along, line)))))
@@ -532,9 +537,9 @@ def _leg(body: Body, row: list, t: float, side: str, notes: list) -> None:
         out = turn(UP, -sign * foot["turn"])
         flat = chain(out, turn(RIGHT, -foot["pitch"]))
         ball = pose._minus(_rest(toe), _rest(end))  # the foot rolls over the ball, not over the ankle
-        lift = pose._minus(rotate(out, ball), rotate(flat, ball)) if foot["pitch"] > 0 else (0.0, 0.0, 0.0)
+        lift = pose._minus(rotate(out, ball), rotate(flat, ball)) if foot["pitch"] > 0 and foot["from"] == "ground" else (0.0, 0.0, 0.0)
         ankle = _add((foot["to"][0], foot["to"][1] - 0.03, foot["to"][2] + _rest(end)[2]), lift)
-        knee = foot["knee"] or rotate(out, (0.12 * sign, 1.0, 0.0))
+        knee = foot["knee"] or rotate(out, (0.12 * sign, 1.0, 0.35))
         toes = out if foot["pitch"] > 0 and foot["to"][2] < 0.03 else flat
         if foot["from"] == "body":
             return _add(body.place["SKEL_ROOT"], rotate(root, pose._minus(ankle, _rest("SKEL_ROOT")))), chain(root, flat), chain(root, flat), rotate(root, knee)
@@ -548,6 +553,9 @@ def _leg(body: Body, row: list, t: float, side: str, notes: list) -> None:
             lift = 0.07 * math.sin(math.pi * w)  # a foot that changes its place is lifted
         ankle = _add(tuple(x + (y - x) * w for x, y in zip(ankle, two[0])), (0.0, 0.0, lift))
         spin, tip, pole = slerp(spin, two[1], w), slerp(tip, two[2], w), tuple(x + (y - x) * w for x, y in zip(pole, two[3]))
+    if a["from"] == b["from"] == "ground":
+        ball = rotate(spin, pose._minus(_rest(toe), _rest(end)))
+        ankle = (ankle[0], ankle[1], max(ankle[2], GROUND + 0.045, GROUND + 0.03 - ball[2]))
     missing = _limb(body, upper, lower, end, ankle, pole, FRONT)
     body.delta[end] = spin
     body.set(toe, tip)
@@ -636,6 +644,10 @@ def _problems(frames: list[Body], notes: list) -> list[dict]:
             if deep > worst.get((what, side), (0, 0))[0]:
                 worst[(what, side)] = (deep, i / FPS)
         for side, (letter, _) in SIDES.items():
+            for what, bone, size in (("hand", "Finger20", 0.0), ("elbow", "Forearm", 0.0), ("knee", "Calf", 0.0), ("foot", "Foot", 0.0)):
+                deep = GROUND + size - body.place[f"SKEL_{letter}_{bone}"][2]
+                if deep > max(0.01, worst.get((f"{what} is below the ground", side), (0, 0))[0] / 100):
+                    worst[(f"{what} is below the ground", side)] = (deep * 100, i / FPS)
             if i:
                 speed = math.dist(body.place[f"SKEL_{letter}_Hand"], frames[i - 1].place[f"SKEL_{letter}_Hand"]) * FPS
                 if speed > 9 and speed > worst.get(("fast", side), (0, 0))[0]:
@@ -647,7 +659,7 @@ def _problems(frames: list[Body], notes: list) -> list[dict]:
             "fast": ("the {s} hand moves at {n:.0f} m/s", "more time between the two keys")}
     out = []
     for (kind, side), (size, t) in sorted(worst.items(), key=lambda x: x[1][1]):
-        what, fix = text.get(kind, (f"the {{s}} {kind}, {{n:.0f}} cm deep", "another elbow, or an offset away from the body"))
+        what, fix = text.get(kind, (f"the {{s}} {kind}, {{n:.0f}} cm deep", "raise the hips or the target" if "ground" in kind else "another elbow, or an offset away from the body"))
         out.append({"at": round(t, 2), "what": what.format(s=side, n=size), "fix": fix})
     return out
 
@@ -692,11 +704,17 @@ def make(data: dict, name: str = "clip") -> list[Made]:
         spin = turn(UP, float(second.get("heading", 180.0)))
         back = inverse(spin)
         views = [(stands, spin), (_by(rotate(back, stands), -1), back)]
+    def left(ch: dict, k: int) -> int:
+        """The frame in which the keys of the hands that are being left ended."""
+        t = times[k]
+        ends = [t0 for side in SIDES for (t0, _, _), (t1, _, _) in zip(ch[f"{side}_hand"], ch[f"{side}_hand"][1:]) if t0 < t <= t1]
+        return round(max(ends) * FPS) if ends else k
     out, first = [], None
     for i, ch in enumerate(channels):
         notes, frames = [], []
         for k, t in enumerate(times):
-            seen = Other((first or trunks[1])[k] if i else trunks[1][k], *views[i]) if second is not None else None
+            whole = first if i else trunks[-1]
+            seen = Other(whole[k], *views[i], whole[left(ch, k)]) if second is not None else None
             frames.append(_solve(ch, t, trunks[i][k], seen, notes))
         first = first or frames
         if loop:

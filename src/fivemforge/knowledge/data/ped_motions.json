@@ -3,16 +3,16 @@
   "poses": {
     "stand": {"about": "upright, arms hanging"},
     "sit": {"about": "on a chair 45 cm high, hands on the thighs", "hips": [0, 0, -0.41], "lean": -4, "bend": 8, "feet": {"to": [0.13, 0.42, 0]}, "hands": "thigh"},
-    "sit_ground": {"about": "on the ground, knees up, hands on the knees", "hips": [0, 0, -0.85], "lean": -14, "bend": 32, "feet": {"to": [0.13, 0.52, 0]}, "hands": "knee", "head": {"nod": 8}},
+    "sit_ground": {"about": "on the ground, knees up, hands on the knees", "hips": [0, 0, -0.85], "lean": -14, "bend": 32, "feet": {"to": [0.13, 0.52, 0]}, "hands": {"to": [0.13, 0.42, 0.52], "with": "wrist", "palm": "down", "fingers": "front-down", "elbow": "down-out"}, "head": {"nod": 8}},
     "kneel": {"about": "on both knees", "hips": [0, 0, -0.44], "feet": {"to": [0.12, -0.7, 0.06], "pitch": 170, "turn": 0}},
     "kneel_one": {"about": "on the right knee, left foot in front", "hips": [0, 0, -0.44], "lean": 6, "right_foot": {"to": [0.12, -0.5, 0], "pitch": 62, "turn": 0}, "left_foot": {"to": [-0.13, 0.42, 0]}, "left_hand": "knee"},
     "squat": {"about": "low, on both feet, elbows on the knees", "hips": [0, -0.16, -0.58], "lean": 24, "bend": 14, "feet": {"to": [0.17, 0.0, 0], "turn": 20}, "hands": {"to": [0.1, 0.42, 0.55]}, "head": {"nod": -22}},
-    "lie": {"about": "on the back", "hips": [0, 0, -0.86], "lean": -90, "feet": {"from": "body", "to": [0.12, 0, 0], "pitch": 25}, "hands": {"to": [0.36, 0.02, 0.06], "palm": "down", "with": "palm"}},
+    "lie": {"about": "on the back", "hips": [0, 0, -0.86], "lean": -90, "feet": {"from": "body", "to": [0.12, 0, 0], "pitch": 25}, "hands": {"to": [0.36, 0.0, 0.03], "palm": "down", "with": "palm", "elbow": "up-out"}},
     "lie_front": {"about": "face down, hands beside the head", "hips": [0, 0, -0.85], "lean": 90, "feet": {"from": "body", "to": [0.13, 0, 0], "pitch": 62}, "head": {"turn": 70, "nod": -8}, "hands": {"to": [0.34, 0.62, 0.05], "palm": "down", "elbow": "out"}},
-    "lean_back": {"about": "against a wall 25 cm behind, arms folded", "hips": [0, -0.08, -0.03], "lean": -7, "feet": {"to": [0.1, 0.16, 0]}, "right_hand": {"to": "other_elbow"}, "left_hand": {"to": "armpit", "with": "palm"}},
-    "plank": {"about": "the top of a push-up", "hips": [0, 0, -0.44], "lean": 73, "feet": {"to": [0.12, -0.93, 0], "pitch": 72, "turn": 0}, "hands": {"to": [0.27, 0.47, 0.02], "with": "palm", "palm": "down", "fingers": "front", "elbow": "back-out"}, "fingers": "flat", "head": {"nod": -40}},
+    "lean_back": {"about": "against a wall 25 cm behind, arms folded", "hips": [0, -0.08, -0.03], "lean": -7, "feet": {"to": [0.1, 0.16, 0]}, "right_hand": {"to": [-0.1, 0.1, 1.19], "with": "wrist", "palm": "back", "fingers": "left", "elbow": "down-out"}, "left_hand": {"to": [0.08, 0.14, 1.24], "with": "wrist", "palm": "back", "fingers": "right", "elbow": "down-out"}},
+    "plank": {"about": "the top of a push-up", "hips": [0, 0, -0.572], "lean": 76.6, "feet": {"to": [0.12, -0.99, 0], "pitch": 72, "turn": 0}, "hands": {"to": [0.27, 0.54, 0.015], "with": "palm", "palm": "down", "fingers": "front", "elbow": "back-out"}, "fingers": "flat", "head": {"nod": -40}},
     "hands_up": {"about": "both hands beside the head, palms to the front", "hands": {"to": [0.36, 0.12, 1.72], "palm": "front", "fingers": "up", "elbow": "down-out", "with": "wrist"}, "fingers": "open"},
-    "arms_folded": {"about": "arms across the chest", "right_hand": {"to": "other_elbow"}, "left_hand": {"to": "armpit", "with": "palm"}}},
+    "arms_folded": {"about": "arms across the chest", "right_hand": {"to": [-0.1, 0.23, 1.2], "with": "wrist", "palm": "back", "fingers": "left", "elbow": "down-out"}, "left_hand": {"to": [0.08, 0.27, 1.25], "with": "wrist", "palm": "back", "fingers": "right", "elbow": "down-out"}}},
   "motions": {
     "drink": {
       "about": "lifts a bottle, drinks, lowers it",
@@ -106,7 +106,7 @@
       "words": "there show accuse",
       "seconds": 2.4,
       "keys": [
-        {"at": 0.4, "ease": "soft", "right_hand": {"to": [0.14, 0.72, 1.42], "palm": "down", "fingers": "front", "elbow": "down-out"}, "right_fingers": "point", "twist": 10, "hold": 1.2},
+        {"at": 0.4, "ease": "soft", "right_hand": {"to": [0.17, 0.7, 1.44], "with": "fingers", "palm": "down", "fingers": "front", "elbow": "down-out"}, "right_fingers": "point", "twist": 10, "hold": 1.2},
         {"at": 2.1, "right_hand": "rest", "right_fingers": "relaxed", "twist": 0}]},
     "arms_folded": {
       "about": "stands with folded arms and looks around",
@@ -139,18 +139,18 @@
         {"at": 1.6, "bend": 4, "head": {"nod": 4}},
         {"at": 2.3, "right_hand": "rest", "right_fingers": "relaxed", "bend": 0, "head": {}}]},
     "knock_door": {
-      "about": "knocks three times on a door 65 cm in front",
+      "about": "knocks three times on a door 60 cm in front",
       "words": "door police house visit",
       "seconds": 2.4,
       "cues": [{"at": 0.6, "sound": "door-knock"}],
       "keys": [
-        {"at": 0.5, "right_hand": {"to": [0.16, 0.45, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}, "right_fingers": "fist"},
-        {"at": 0.6, "ease": "hit", "right_hand": {"to": [0.16, 0.6, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
-        {"at": 0.72, "right_hand": {"to": [0.16, 0.47, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
-        {"at": 0.81, "ease": "hit", "right_hand": {"to": [0.16, 0.6, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
-        {"at": 0.94, "right_hand": {"to": [0.16, 0.47, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
-        {"at": 1.03, "ease": "hit", "right_hand": {"to": [0.16, 0.6, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
-        {"at": 1.3, "right_hand": {"to": [0.16, 0.45, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
+        {"at": 0.5, "right_hand": {"to": [0.16, 0.42, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}, "right_fingers": "fist"},
+        {"at": 0.6, "ease": "hit", "right_hand": {"to": [0.16, 0.55, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
+        {"at": 0.72, "right_hand": {"to": [0.16, 0.43, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
+        {"at": 0.81, "ease": "hit", "right_hand": {"to": [0.16, 0.55, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
+        {"at": 0.94, "right_hand": {"to": [0.16, 0.43, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
+        {"at": 1.03, "ease": "hit", "right_hand": {"to": [0.16, 0.55, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
+        {"at": 1.3, "right_hand": {"to": [0.16, 0.42, 1.42], "with": "fist", "palm": "left", "fingers": "up-front", "elbow": "down-out"}},
         {"at": 2.0, "right_hand": "rest", "right_fingers": "relaxed"}]},
     "surrender": {
       "about": "hands up, then down on both knees",
@@ -160,8 +160,8 @@
       "flag": "hold",
       "keys": [
         {"at": 0.6, "hands": {"to": [0.36, 0.12, 1.72], "palm": "front", "fingers": "up", "elbow": "down-out", "with": "wrist"}, "fingers": "open"},
-        {"at": 1.0, "hips": [0, 0, 0]},
-        {"at": 1.7, "hips": [0, 0.0, -0.32], "lean": 6, "right_foot": {"to": [0.12, -0.5, 0], "pitch": 60, "turn": 0}, "hands": {"to": [0.34, 0.14, 1.4], "palm": "front", "fingers": "up", "elbow": "down-out", "with": "wrist"}},
+        {"at": 1.0, "hips": [0, 0, 0], "lean": 0, "feet": {"to": [0.115, 0, 0]}},
+        {"at": 1.7, "hips": [0, 0.0, -0.32], "lean": 6, "right_foot": {"to": [0.12, -0.5, 0], "pitch": 60, "turn": 0}, "left_foot": {"to": [-0.12, 0.1, 0]}, "hands": {"to": [0.34, 0.14, 1.4], "palm": "front", "fingers": "up", "elbow": "down-out", "with": "wrist"}},
         {"at": 2.5, "pose": "kneel", "hands": {"to": "behind_head", "elbow": "out"}, "fingers": "relaxed", "head": {"nod": 6}}]},
     "pray": {
       "about": "on the knees, palms together",
@@ -180,7 +180,7 @@
       "cues": [{"at": 1.05, "sound": "grunt"}],
       "keys": [
         {"at": 0, "pose": "plank"},
-        {"at": 0.9, "hips": [0, 0, -0.65], "lean": 82, "hands": {"to": [0.27, 0.47, 0.02], "with": "palm", "palm": "down", "fingers": "front", "elbow": "back-out"}, "hold": 0.1}]},
+        {"at": 0.9, "hips": [0, 0.015, -0.76], "lean": 88.7, "hands": {"to": [0.27, 0.54, 0.015], "with": "palm", "palm": "down", "fingers": "front", "elbow": "back-out"}, "hold": 0.1}]},
     "cpr": {
       "about": "chest compressions on someone who lies in front",
       "words": "medic ems revive heart ambulance reanimate",
@@ -188,25 +188,25 @@
       "loop": true,
       "alive": 0,
       "cues": [{"at": 0.2, "sound": "cloth"}],
-      "partner": {"right": -0.3, "front": 0.66, "heading": -90, "base": "lie", "keys": [
+      "partner": {"right": 0.33, "front": 0.46, "heading": -90, "base": "lie", "keys": [
         {"at": 0, "head": {"nod": -12}}]},
       "keys": [
-        {"at": 0, "pose": "kneel", "lean": 34, "hips": [0, 0.0, -0.44], "bend": 16, "right_hand": {"to": [0.0, 0.62, 0.3], "palm": "down", "fingers": "left-front", "with": "palm", "elbow": "out"}, "left_hand": {"to": [0.0, 0.62, 0.34], "palm": "down", "fingers": "right-front", "with": "palm", "elbow": "out"}, "head": {"nod": 10}},
-        {"at": 0.22, "ease": "hit", "bend": 20, "right_hand": {"to": [0.0, 0.62, 0.24], "palm": "down", "fingers": "left-front", "with": "palm", "elbow": "out"}, "left_hand": {"to": [0.0, 0.62, 0.28], "palm": "down", "fingers": "right-front", "with": "palm", "elbow": "out"}}]},
+        {"at": 0, "pose": "kneel", "lean": 46, "hips": [0, -0.04, -0.44], "bend": 20, "right_hand": {"to": [0.0, 0.46, 0.27], "palm": "down", "fingers": "left-front", "with": "palm", "elbow": "out"}, "left_hand": {"to": [0.0, 0.46, 0.31], "palm": "down", "fingers": "right-front", "with": "palm", "elbow": "out"}, "head": {"nod": 10}},
+        {"at": 0.22, "ease": "hit", "bend": 30, "lean": 50, "right_hand": {"to": [0.0, 0.46, 0.21], "palm": "down", "fingers": "left-front", "with": "palm", "elbow": "out"}, "left_hand": {"to": [0.0, 0.46, 0.25], "palm": "down", "fingers": "right-front", "with": "palm", "elbow": "out"}}]},
     "handshake": {
       "about": "two people shake hands",
       "words": "greet deal agree two",
       "seconds": 3.0,
       "cues": [{"at": 0.6, "sound": "clap"}, {"at": 0.4, "sound": "cloth"}],
-      "partner": {"right": 0, "front": 1.0, "heading": 180, "keys": [
+      "partner": {"right": 0, "front": 0.86, "heading": 180, "keys": [
         {"at": 0.6, "right_hand": {"to": "other.right_hand", "fingers": "front-left", "elbow": "down-back"}, "right_fingers": "grip", "bend": 5, "hold": 1.2},
         {"at": 2.6, "right_hand": "rest", "right_fingers": "relaxed", "bend": 0}]},
       "keys": [
-        {"at": 0.6, "right_hand": {"to": [0.02, 0.5, 1.08], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}, "right_fingers": "grip", "bend": 5},
-        {"at": 0.85, "right_hand": {"to": [0.02, 0.5, 1.14], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}},
-        {"at": 1.1, "right_hand": {"to": [0.02, 0.5, 1.03], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}},
-        {"at": 1.35, "right_hand": {"to": [0.02, 0.5, 1.13], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}},
-        {"at": 1.6, "right_hand": {"to": [0.02, 0.5, 1.05], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}, "hold": 0.2},
+        {"at": 0.6, "right_hand": {"to": [0.02, 0.43, 1.12], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}, "right_fingers": "grip", "bend": 5},
+        {"at": 0.85, "right_hand": {"to": [0.02, 0.43, 1.18], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}},
+        {"at": 1.1, "right_hand": {"to": [0.02, 0.43, 1.09], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}},
+        {"at": 1.35, "right_hand": {"to": [0.02, 0.43, 1.17], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}},
+        {"at": 1.6, "right_hand": {"to": [0.02, 0.43, 1.12], "palm": "left", "fingers": "front-left", "with": "palm", "elbow": "down-back"}, "hold": 0.2},
         {"at": 2.6, "right_hand": "rest", "right_fingers": "relaxed", "bend": 0}]},
     "high_five": {
       "about": "two people clap their right hands together",
@@ -226,11 +226,11 @@
       "words": "comfort love friend embrace two",
       "seconds": 4.0,
       "cues": [{"at": 0.8, "sound": "cloth"}],
-      "partner": {"right": 0.03, "front": 0.42, "heading": 180, "keys": [
-        {"at": 0.9, "right_hand": {"to": "other.back", "offset": [0, 0, 0.18], "elbow": "out"}, "left_hand": {"to": "other.back", "offset": [0, 0, 0.04], "elbow": "out"}, "fingers": "flat", "bend": 8, "head": {"tilt": -14}, "hold": 1.9},
+      "partner": {"right": 0.04, "front": 0.33, "heading": 180, "keys": [
+        {"at": 0.9, "right_hand": {"to": "other.back", "offset": [0.04, 0, 0.2], "elbow": "out"}, "left_hand": {"to": "other.back", "offset": [-0.04, 0, 0.08], "elbow": "out"}, "fingers": "flat", "bend": 8, "head": {"tilt": -14}, "hold": 1.9},
         {"at": 3.6, "hands": "rest", "bend": 0, "head": {}, "fingers": "relaxed"}]},
       "keys": [
-        {"at": 0.9, "right_hand": {"to": "other.back", "offset": [0, 0, 0.18], "elbow": "out"}, "left_hand": {"to": "other.back", "offset": [0, 0, 0.04], "elbow": "out"}, "fingers": "flat", "bend": 8, "head": {"tilt": -14}, "hold": 1.9},
+        {"at": 0.9, "right_hand": {"to": "other.back", "offset": [0.04, 0, 0.2], "elbow": "out"}, "left_hand": {"to": "other.back", "offset": [-0.04, 0, 0.08], "elbow": "out"}, "fingers": "flat", "bend": 8, "head": {"tilt": -14}, "hold": 1.9},
         {"at": 3.6, "hands": "rest", "bend": 0, "head": {}, "fingers": "relaxed"}]},
     "cry": {
       "about": "both hands over the face, shoulders shake",
@@ -266,9 +266,9 @@
       "prop": "prop_tool_hammer:right",
       "cues": [{"at": 0.4, "sound": "hammer"}],
       "keys": [
-        {"at": 0, "right_hand": {"to": [0.26, 0.3, 1.5], "with": "grip", "palm": "left", "fingers": "front-up", "elbow": "down-out"}, "right_fingers": "grip", "left_hand": {"to": [-0.12, 0.5, 0.96], "palm": "right-down"}, "left_fingers": "grip", "bend": 8, "head": {"nod": 16}, "feet": {"to": [0.15, 0, 0]}},
-        {"at": 0.4, "ease": "hit", "right_hand": {"to": [0.16, 0.52, 1.02], "with": "grip", "palm": "left", "fingers": "front", "elbow": "down-out"}, "bend": 14},
-        {"at": 0.5, "right_hand": {"to": [0.16, 0.52, 1.02], "with": "grip", "palm": "left", "fingers": "front", "elbow": "down-out"}}]},
+        {"at": 0, "right_hand": {"to": [0.26, 0.3, 1.5], "with": "grip", "palm": "left", "fingers": "front-up", "elbow": "down-out"}, "right_fingers": "grip", "left_hand": {"to": [-0.1, 0.42, 1.0], "palm": "right-down"}, "left_fingers": "grip", "bend": 8, "head": {"nod": 16}, "feet": {"to": [0.15, 0, 0]}},
+        {"at": 0.4, "ease": "hit", "right_hand": {"to": [0.12, 0.45, 1.07], "with": "grip", "palm": "left", "fingers": "front", "elbow": "down-out"}, "bend": 14},
+        {"at": 0.5, "right_hand": {"to": [0.12, 0.45, 1.07], "with": "grip", "palm": "left", "fingers": "front", "elbow": "down-out"}}]},
     "write": {
       "about": "writes on a pad",
       "words": "note ticket police clipboard",
@@ -289,9 +289,9 @@
       "loop": true,
       "cues": [{"at": 0.3, "sound": "cloth"}],
       "keys": [
-        {"at": 0, "pose": "squat", "right_hand": {"to": [0.14, 0.5, 0.06], "palm": "down", "with": "fingers"}, "left_hand": "knee", "head": {"nod": 20}},
-        {"at": 0.8, "right_hand": {"to": [0.28, 0.42, 0.06], "palm": "down", "with": "fingers"}},
-        {"at": 1.6, "right_hand": {"to": [0.02, 0.48, 0.06], "palm": "down", "with": "fingers"}, "twist": 8}]},
+        {"at": 0, "pose": "squat", "lean": 38, "bend": 30, "right_hand": {"to": [0.14, 0.4, 0.08], "palm": "down", "with": "fingers"}, "left_hand": {"to": [-0.2, 0.36, 0.5], "with": "wrist", "palm": "down", "elbow": "out-down"}, "head": {"nod": 20}},
+        {"at": 0.8, "right_hand": {"to": [0.24, 0.36, 0.08], "palm": "down", "with": "fingers"}},
+        {"at": 1.6, "right_hand": {"to": [0.06, 0.4, 0.08], "palm": "down", "with": "fingers"}, "twist": 8}]},
     "sleep": {
       "about": "lies on the back and breathes slowly",
       "words": "bed rest unconscious lie dead",

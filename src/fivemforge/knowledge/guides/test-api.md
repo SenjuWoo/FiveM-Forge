@@ -59,6 +59,7 @@ Examples: `fivemforge guide testing`. `sim` is a world from `Sim.new`, `p` a pla
 |---|---|
 | `sim:mock(native, value or function, side)` | what a native returns. A function gets the arguments; side is `server` or `client`, default both |
 | `sim:watch(native)` | a list that fills with the calls |
+| `sim:clip(dict, clip, seconds)` | how long an animation lasts for `GetEntityAnimCurrentTime` and `GetAnimDuration`; 2 s otherwise |
 | `sim:spawn('vehicle', 'sultan', vec3(...), fields)` | an entity that no script made; `population = 5` makes a pedestrian of the game |
 | `sim:entities('vehicle')` | all, with `pos`, `heading`, `health`, `modelName`, `props`, `createdBy`, `net` |
 | `sim:global(key, value)`, `sim:convar(name, value)`, `sim:replicated(name, value)` | reads, or sets when a value is given: GlobalState, convar, convar clients see |

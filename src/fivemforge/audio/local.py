@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ..util import KNOWLEDGE, ForgeError, home, load_json, run_proc, tail, which, write_text
-from . import wave
+from . import effects, wave
 
 RUNTIMES = {"audio-sfx": "sfx", "audio-voice": "speech"}
 SPEAKERS = {"qwen3-tts": "Qwen3-TTS", "dia": "Dia", "kokoro": "Kokoro"}
@@ -31,6 +31,7 @@ class Wish:
     voice: str = ""
     language: str = "English"
     single: bool = False
+    deep: bool = False  # what lies below 70 Hz belongs to it
 
     def asked(self) -> int:
         """Lengths are rounded up, so that sounds share a run: starting the model takes longer than making a sound."""
@@ -118,19 +119,30 @@ def _ask(exe: str, recipe: str, wishes: list[Wish]) -> None:
             write_text(store / f"{w.key()}_{i}.json", json.dumps({"text": w.text, "judged": judged.get("status") or ("PASS" if t.get("usable") else ""), "detail": judged.get("detail", "")}, ensure_ascii=False))
 
 
+def clean(s: wave.Sound, deep: bool) -> wave.Sound | None:
+    """Without the rumble the models put under everything; None when little else was in it."""
+    c = effects.opened(s)
+    before = sum(v * v for v in c.x)
+    low = 35 if deep else 70
+    x = effects.filtered(effects.filtered(c.x, "high", low, c.rate), "high", low, c.rate)
+    if not before or sum(v * v for v in x) < before * 0.01:
+        return None
+    return effects.closed(effects.Clip(c.rate, x))
+
+
 def first_event(s: wave.Sound) -> wave.Sound:
-    """Only the first blow of a sound: up to where it has died away, before the next one starts."""
+    """Only the first blow of a sound: it begins with the blow, so that it can be timed, and ends where it has died away."""
     n = max(1, s.rate // 200)
     level = [max(map(abs, s.data[i:i + n])) for i in range(0, len(s.data), n)]
     top = max(level, default=0)
     start = next((i for i, v in enumerate(level) if v > top * 0.18), 0)
     peak = max(level[start:start + 30] or [top])
-    quiet = 0
+    quiet, first = 0, max(0, start - 2) * n
     for i in range(start, len(level)):
         quiet = quiet + 1 if level[i] < peak * 0.035 else 0
         if quiet >= 12:  # 60 ms of silence
-            return wave.Sound(s.rate, s.data[:(i + 1) * n])
-    return s
+            return wave.Sound(s.rate, s.data[first:(i + 1) * n])
+    return wave.Sound(s.rate, s.data[first:])
 
 
 def make(wishes: list[Wish]) -> dict[str, list[tuple[wave.Sound, dict]]]:
@@ -150,13 +162,15 @@ def make(wishes: list[Wish]) -> dict[str, list[tuple[wave.Sound, dict]]]:
     for w in wishes:
         rows = []
         for path in _kept(w):
-            s, _ = wave.read(path)
+            s = clean(wave.read(path)[0], w.deep)
+            if s is None:
+                continue
             s = wave.trimmed(s, wave.stats(s))
             s = first_event(s) if w.single else s
             note = path.with_suffix(".json")
             known = load_json(note) if note.is_file() else {}
             rows.append((s, {"made_by": SPEAKERS.get(w.speaker, "MOSS-SoundEffect") + " on this computer", **({"judged": known["judged"]} if known.get("judged") else {})}))
         if not rows:
-            raise ForgeError(f"the local model made nothing for {w.name}", "other words, or --engine synth for a ready sound")
+            raise ForgeError(f"the local model made nothing usable for {w.name}", "another --seed, more --takes, other words, or --engine synth for a ready sound")
         out[w.name] = rows
     return out

@@ -1,0 +1,20 @@
+{
+  "title": "Sounds in step with animations",
+  "group": "gameplay",
+  "summary": "Claps, steps, knocks and loops heard at the right moment of an animation, whoever plays it: players and other peds, from any emote menu or script, without network traffic",
+  "words": ["emote sound", "animation sound", "anim sound", "sound sync", "synced sound", "timed sound", "foley", "clap sound", "in step", "cue", "rpemotes sound"],
+  "vars": {
+    "sounds": {"help": "resource with the sounds, made by fivemforge audio sounds", "default": "emote_sounds"}
+  },
+  "parts": {"cues": ""},
+  "use": "Cues.add('dictionary', 'clip', { { at = 0.45, name = 'clap' } })",
+  "setup": [
+    "the moments of a clip: fivemforge anim timing dictionary:clip, and together with its sounds: fivemforge anim preview dictionary:clip --sound clap@1.2 --out look.mp4",
+    "no sounds yet: fivemforge audio make clap door-knock --out wav, then fivemforge audio sounds wav --out resources/{{sounds}} --distance 15",
+    "server.cfg: ensure {{sounds}} as well; the order does not matter"
+  ],
+  "watch": [
+    "the dictionary and the clip have to be the ones that really play: an emote menu may use another clip than its name says",
+    "animations of the game can bring sounds of their own: listen once before adding one"
+  ]
+}

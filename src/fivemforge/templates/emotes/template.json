@@ -5,11 +5,17 @@
   "guide": "animations",
   "vars": {
     "format": {"help": "own = a complete emote resource, rpemotes = only the emotes, registered in a running rpemotes-reborn", "default": "own", "choices": ["own", "rpemotes"]},
-    "menu": {"help": "own: nui = its own page with search, ox = ox_lib menus", "default": "nui", "choices": ["nui", "ox"]}
+    "menu": {"help": "own: nui = its own page with search, ox = ox_lib menus", "default": "nui", "choices": ["nui", "ox"]},
+    "sounds": {"help": "resource with sounds (fivemforge audio sounds): emotes with a sounds line are then heard in step, by everybody near", "default": ""}
   },
-  "parts": {"guard": "format=own", "locale": "format=own"},
+  "parts": {"guard": "format=own", "locale": "format=own", "cues": "sounds!="},
   "only": {
-    "client/": "format=own",
+    "client/main.lua": "format=own",
+    "client/menu.lua": "format=own",
+    "client/props.lua": "format=own",
+    "client/walk.lua": "format=own",
+    "client/sounds.lua": "sounds!=",
+    "tests/sounds_spec.lua": "sounds!=",
     "server/": "format=own",
     "locales/": "format=own",
     "web/": "format=own&menu=nui",

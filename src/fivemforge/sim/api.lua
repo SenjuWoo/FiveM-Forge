@@ -487,6 +487,12 @@ function Sim:watch(native)
   return list
 end
 -- Answer HTTP: sim:http('api%.example%.com', { status = 200, body = {...} }) or function(request) ... end
+-- How long a clip lasts, for GetAnimDuration and GetEntityAnimCurrentTime; two seconds otherwise.
+function Sim:clip(dict, name, seconds)
+  self.world.clips = self.world.clips or {}
+  self.world.clips[dict .. ' ' .. name] = seconds
+  return self
+end
 function Sim:http(pattern, reply) table.insert(self.world.http, 1, { pattern = pattern, reply = reply }) return self end
 -- Requests so far: { url, method, data, headers, resource }. A pattern picks those whose address matches.
 function Sim:requests(pattern)

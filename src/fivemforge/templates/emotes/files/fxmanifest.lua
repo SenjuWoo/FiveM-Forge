@@ -25,6 +25,10 @@ client_scripts {
     'client/props.lua',
     'client/walk.lua',
     'client/menu.lua',
+--@if sounds!=
+    'client/cues.lua',
+    'client/sounds.lua',
+--@end
 }
 
 server_scripts {
@@ -48,6 +52,13 @@ dependency '/onesync'
 dependency 'ox_lib'
 --@end
 --@else
+--@if sounds!=
+
+client_scripts {
+    'client/cues.lua',
+    'client/sounds.lua',
+}
+--@end
 
 dependency 'rpemotes-reborn'
 --@end

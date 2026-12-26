@@ -12,6 +12,10 @@ Config = {
 -- Names that rpemotes has itself (lean, sit, ...) are replaced by yours, so give yours names of their own.
 --@end
 -- flag: 1 repeats, 2 stays in the last pose, 0 plays once; add 48 to move only the upper body, so the player can walk.
+--@if sounds!=
+-- sounds: at is the share of the clip, 0 to 1, at which it is heard; without at a loop runs as long as the emote.
+-- The names are those of the resource {{sounds}}; the moments of a clip: fivemforge anim timing dictionary:clip
+--@end
 -- Length, flag, prop bone and the place of the partner are measured in the files of the game. More: fivemforge anim play <words>
 Config.Emotes = {
 --@if format=own
@@ -25,7 +29,12 @@ Config.Emotes = {
     { id = 'facepalm', label = 'Facepalm', group = 'Gestures', dict = 'anim@mp_player_intcelebrationmale@face_palm', clip = 'face_palm', flag = 0 },
     { id = 'salute', label = 'Salute', group = 'Gestures', dict = 'anim@mp_player_intincarsalutestd@ds@', clip = 'idle_a', flag = 49 },
     { id = 'clap', label = 'Cheer', group = 'Gestures', dict = 'amb@world_human_cheering@male_a', clip = 'base', flag = 1 },
+--@if sounds!=
+    { id = 'slowclap', label = 'Slow clap', group = 'Gestures', dict = 'anim@mp_player_intcelebrationmale@slow_clap', clip = 'slow_clap', flag = 0, sounds = { { at = 0.160, name = 'clap' }, { at = 0.376, name = 'clap' }, { at = 0.595, name = 'clap' } } },
+    { id = 'knock', label = 'Knock on a door', group = 'Gestures', dict = 'timetable@jimmy@doorknock@', clip = 'knockdoor_idle', flag = 0, sounds = { { at = 0.298, name = 'door_knock' } } },
+--@else
     { id = 'slowclap', label = 'Slow clap', group = 'Gestures', dict = 'anim@mp_player_intcelebrationmale@slow_clap', clip = 'slow_clap', flag = 0 },
+--@end
     { id = 'bow', label = 'Bow', group = 'Gestures', dict = 'anim@arena@celeb@podium@no_prop@', clip = 'regal_c_1st', flag = 0 },
     { id = 'think', label = 'Think', group = 'Gestures', dict = 'misscarsteal4@aliens', clip = 'rehearsal_base_idle_director', flag = 49 },
     -- Standing
@@ -69,6 +78,9 @@ Config.Emotes = {
 --@else
     { id = 'my_kneel', label = 'Kneel, hands behind the head', dict = 'random@arrests@busted', clip = 'idle_a', flag = 1 },
     { id = 'my_tools', label = 'Work with a hammer', scenario = 'WORLD_HUMAN_HAMMERING' },
+--@if sounds!=
+    { id = 'my_knock', label = 'Knock on a door', dict = 'timetable@jimmy@doorknock@', clip = 'knockdoor_idle', flag = 0, sounds = { { at = 0.298, name = 'door_knock' } } },
+--@end
     { id = 'my_box', label = 'Carry a box', dict = 'anim@heists@box_carry@', clip = 'idle', flag = 49, prop = { model = `hei_prop_heist_box`, bone = 28422 } },
     { id = 'my_highfive', label = 'High five', dict = 'mp_ped_interaction', clip = 'highfive_guy_a', flag = 0, partner = { dict = 'mp_ped_interaction', clip = 'highfive_guy_b', right = -0.01, front = 1.17, heading = 180.0 } },
 --@end

@@ -1,0 +1,12 @@
+{
+  "title": "Roleplay scene",
+  "group": "script",
+  "summary": "Scenes for several players on one timeline: animations, props, sounds, spoken lines, subtitles and a camera at their second; roles nobody takes are played by NPCs, others are asked first",
+  "guide": "animations",
+  "vars": {
+    "sounds": {"help": "resource with the sounds of the scenes, made by fivemforge audio sounds", "default": "scene_sounds"},
+    "who": {"help": "all = every player can start a scene, ace = only who has the ace command.<name of the command>", "default": "all", "choices": ["all", "ace"]}
+  },
+  "parts": {"guard": "", "locale": ""},
+  "next": ["fivemforge test {path}", "fivemforge check {path}", "fivemforge audio make handcuffs radio-click heartbeat gasp --out wav"]
+}

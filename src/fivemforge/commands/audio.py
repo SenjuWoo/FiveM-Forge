@@ -183,10 +183,10 @@ def _wish(a, name: str, recipe: dict, takes: int, loop: bool) -> local.Wish | No
     row = local.prompts().get(name) if known else {"prompt": recipe["prompt"], "seconds": recipe.get("seconds", 3)} if isinstance(recipe.get("prompt"), str) else None if recipe else {"prompt": name}
     if not row and a.engine == "local":
         row = {"prompt": recipe.get("about") or name}
-    if not row or a.engine == "auto" and recipe.get("layers") and not local.ready().get("speech" if "say" in row else "sfx"):
+    if not row or a.engine == "auto" and recipe.get("layers") and not local.ready().get("sfx"):
         return None
     seconds = a.seconds or row.get("seconds") or (10 if loop else 3)
-    return local.Wish(name, row.get("say") or row["prompt"] + (", steady, without a pause" if loop else ", close, dry recording"), seconds, takes, a.seed - 1, "dia" if "say" in row else "", single=bool(row.get("single")))
+    return local.Wish(name, row["prompt"] + (", steady, without a pause" if loop else ", close, dry recording"), seconds, takes, a.seed - 1, single=bool(row.get("single")), deep=bool(row.get("deep")))
 
 
 def _finished(a, out: Path, made: list, more: list) -> dict:
@@ -215,8 +215,13 @@ def _say(a) -> dict:
     out, takes = Path(a.out), min(max(a.takes or 1, 1), 8)
     wishes, paths = [], {}
     for line in a.what:
+        only = re.fullmatch(r"\(([a-z ]+)\)", line.strip())
+        if only and a.engine == "auto":  # the effect model laughs and screams better than the voices
+            w = local.Wish(line, f"{a.voice or 'a person'} {only[1]}, close, dry recording", 3, takes, a.seed - 1)
+        else:
+            w = None
         speaker = ("dia" if re.search(r"\([a-z ]+\)", line) else "qwen3-tts") if a.engine == "auto" else a.engine
-        w = local.Wish(line, line, takes=takes, seed=a.seed - 1, speaker=speaker, voice=a.voice if speaker != "dia" else "", language=a.language)
+        w = w or local.Wish(line, line, takes=takes, seed=a.seed - 1, speaker=speaker, voice=a.voice if speaker != "dia" else "", language=a.language)
         wishes.append(w)
         paths[line] = [_own(out / f"{_stem(line)}{f'_{t}' if takes > 1 else ''}.wav", a.force) for t in range(1, takes + 1)]
     model = local.make(wishes)

@@ -1051,19 +1051,31 @@ function C.Vdist(_, _, x1, y1, z1, x2, y2, z2) return #(vec(x1, y1, z1) - vec(x2
 function C.Vdist2(w, res, ...) local d = C.Vdist(w, res, ...) return d * d end
 function C.GetGroundZFor_3dCoord(_, _, _, _, z) return true, float(z) - 1.0 end
 C.RequestCollisionAtCoord, C.HasCollisionLoadedAroundEntity = function() return true end, function() return true end
-function C.TaskPlayAnim(w, res, h, dict, name, _, _, duration)
+-- How long clips last: two seconds, or what the spec said with sim:clip().
+local function clipSeconds(w, dict, name) return (w.clips or {})[tostring(dict) .. ' ' .. tostring(name)] or 2.0 end
+function C.TaskPlayAnim(w, res, h, dict, name, _, _, duration, flag, from)
   local e = ent(w, res, h)
   if not e then return end
   if not C.HasAnimDictLoaded(w, res, dict) then
     w:note('warnings', { where = w:where(res), message = ('TaskPlayAnim before the dictionary %s was loaded'):format(tostring(dict)) })
     return
   end
-  e.anim = { dict = dict, name = name, stop = num(duration) > 0 and w.clock + num(duration) or math.huge }
+  e.anim = { dict = dict, name = name, stop = num(duration) > 0 and w.clock + num(duration) or math.huge, start = w.clock - num(from) * clipSeconds(w, dict, name) * 1000, loop = floor(num(flag)) % 2 == 1 }
 end
 function C.IsEntityPlayingAnim(w, res, h, dict, name)
   local e = ent(w, res, h)
   return e and e.anim ~= nil and e.anim.dict == dict and e.anim.name == name and e.anim.stop > w.clock or false
 end
+function C.GetEntityAnimCurrentTime(w, res, h, dict, name)
+  if not C.IsEntityPlayingAnim(w, res, h, dict, name) then return 0.0 end
+  local anim = ent(w, res, h).anim
+  local phase = (w.clock - (anim.start or 0)) / (clipSeconds(w, dict, name) * 1000)
+  return float(anim.loop and phase % 1.0 or math.min(phase, 1.0))
+end
+function C.GetEntityAnimTotalTime(w, res, h, dict, name)
+  return C.IsEntityPlayingAnim(w, res, h, dict, name) and clipSeconds(w, dict, name) * 1000.0 or 0.0
+end
+function C.GetAnimDuration(w, _, dict, name) return float(clipSeconds(w, dict, name)) end
 local function clearTasks(w, res, h) local e = ent(w, res, h) if e then e.anim, e.scenario = nil, nil end end
 N.ClearPedTasks, N.ClearPedTasksImmediately, C.ClearPedSecondaryTask = clearTasks, clearTasks, clearTasks
 C.StopAnimTask = clearTasks

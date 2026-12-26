@@ -156,6 +156,23 @@ class Contract(unittest.TestCase):
         r = subprocess.run([cmd, "/c", str(ROOT / "fivemforge.cmd"), "nope"], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 2)
 
+    def test_launchers_never_run_a_file_of_the_folder_they_are_called_in(self):
+        """An agent stands in a downloaded resource when it calls the forge; a json.py in there is not the forge's."""
+        with tempfile.TemporaryDirectory(prefix="forge test ") as d:
+            for name in ("json", "argparse", "fivemforge"):
+                (Path(d) / f"{name}.py").write_text(f"raise SystemExit('ran {name}.py of the folder')", encoding="utf-8")
+            env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONSAFEPATH")}
+            sh = shutil.which("sh")
+            calls = [[os.environ.get("COMSPEC", "cmd.exe"), "/c", str(ROOT / "fivemforge.cmd")]]
+            if os.name != "nt":
+                calls = [[str(ROOT / "fivemforge")]]  # as the README says it: the file has to be executable
+            elif sh:
+                calls.append([sh, (ROOT / "fivemforge").as_posix()])
+            for call in calls:
+                with self.subTest(call[0]):
+                    r = subprocess.run([*call, "--version"], cwd=d, env=env, capture_output=True, text=True, timeout=60)
+                    self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$", r.stderr)
+
     @unittest.skipUnless(os.name == "nt", "the launcher of Windows")
     def test_launcher_after_the_installer_made_its_environment(self):
         """Install.ps1 leaves a .venv beside it, which the launcher then prefers. A checkout has none, so this path needs a test of its own."""

@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 from support import FIXTURES, ROOT, Temp, needs, run
+from test_server import free_port
 
 from fivemforge import realrun
 from fivemforge.resources import Resource
@@ -90,8 +91,7 @@ class Start(Temp):
 
     def setUp(self):
         super().setUp()
-        with socket.create_server(("127.0.0.1", 0)) as s:
-            self.port = s.getsockname()[1]
+        self.port = free_port()
         for p in (
             mock.patch.object(artifacts, "require", return_value=(1, Path(sys.executable))),
             mock.patch.object(process, "set_config"),
@@ -132,6 +132,14 @@ class Start(Temp):
         self.config("0.0.0.0")
         run("server", "restart", self.dir, code=2)
         self.assertIsNotNone(process.born(pid))
+
+    def test_a_server_that_ends_at_once_is_no_success(self):
+        self.config("127.0.0.1")
+        with mock.patch.object(process, "argv_for", return_value=[sys.executable, "-c", "print('port taken'); raise SystemExit(3)"]):
+            d = run("server", "start", self.dir, code=1)
+        self.assertEqual("ended", d["phase"])
+        self.assertIn("exit code 3", d["reason"])
+        self.assertIn("server logs", d["next"])
 
     def test_no_endpoint_at_all_is_public(self):
         self.write("server.cfg", "ensure shop\n")

@@ -8,4 +8,4 @@ for py in "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python"; do
   py=
 done
 [ -n "$py" ] || { command -v python3 >/dev/null 2>&1 && ! command -v cygpath >/dev/null 2>&1 && py=python3; }
-PYTHONPATH="$src" exec "${py:-python}" -m fivemforge "$@"
+PYTHONSAFEPATH=1 PYTHONPATH="$src" exec "${py:-python}" "$src/start.py" "$@"

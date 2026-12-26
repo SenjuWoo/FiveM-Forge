@@ -7,8 +7,8 @@ rem The caller's folder must not shadow the package.
 set "PYTHONSAFEPATH=1"
 set "PYTHONPATH=%FIVEM_FORGE_ROOT%src"
 if not exist "%FIVEM_FORGE_ROOT%.venv\Scripts\python.exe" goto system_python
-"%FIVEM_FORGE_ROOT%.venv\Scripts\python.exe" -m fivemforge %*
+"%FIVEM_FORGE_ROOT%.venv\Scripts\python.exe" "%FIVEM_FORGE_ROOT%src\start.py" %*
 exit /b %ERRORLEVEL%
 :system_python
-python -m fivemforge %*
+python "%FIVEM_FORGE_ROOT%src\start.py" %*
 exit /b %ERRORLEVEL%

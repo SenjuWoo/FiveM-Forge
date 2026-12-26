@@ -16,6 +16,7 @@ Everything is a command that prints one JSON document. The MCP server is five to
 
 | Path | Holds |
 |---|---|
+| `fivemforge.cmd`, `fivemforge`, `src/start.py` | launchers of Windows and of Linux, macOS, Git Bash; both run the last one by its path, so the caller's folder stays out of Python's search path |
 | `src/fivemforge/registry.py`, `cli.py`, `util.py` | command and component registry, argument parsing, exit codes, shared helpers |
 | `src/fivemforge/commands/*.py` | thin command functions; loaded automatically |
 | `src/fivemforge/lint/*.py` | rules for `check`; loaded automatically |

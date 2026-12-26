@@ -36,7 +36,7 @@ def run_cli(args: list[str], timeout: float = 900, cwd: str | None = None) -> di
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONSAFEPATH="1")
     env["PYTHONPATH"] = os.pathsep.join([str(ROOT / "src"), *filter(None, [env.get("PYTHONPATH")])])
     try:
-        p = subprocess.run([_python(), "-m", "fivemforge", *args], cwd=cwd or os.getcwd(), env=env, capture_output=True,
+        p = subprocess.run([_python(), str(ROOT / "src/start.py"), *args], cwd=cwd or os.getcwd(), env=env, capture_output=True,
                            stdin=subprocess.DEVNULL, timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired as e:
         return {"ok": False, "exit_code": None, "error": f"timed out after {timeout:g} s", "stdout": (e.stdout or b"").decode("utf-8", "replace")[-4000:]}

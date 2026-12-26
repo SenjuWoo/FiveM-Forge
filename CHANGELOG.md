@@ -23,6 +23,15 @@ Ped identity and visual contact sheets, server NPC scanner, universal visual pre
 - `live attach <prop> [--bone PH_R_Hand] [--pos x y z] [--rot x y z] [--out shot.jpg] [--clear]` attaches a preview prop to a named or numeric ped bone in game (cleaning up on stop).
 - `live ped <model> [--scenario WORLD_* | --anim "dict clip"] [--at x y z] [--out shot.jpg] [--clear]` spawns a frozen preview ped facing the player and optionally photographs it.
 
+**Field fixes & server operations**
+- `server logs` anchors MySQL error codes as uppercase `ER_[A-Z_]+` (stopping false errors on names like `border_`/`broker_`), keeps Legacy `Warning:` lines as warnings, joins entitlement failures with `Couldn't start resource`, ranks failed starts and script errors first, and returns a top-level `verdict`.
+- `server deploy-plan` uses NUL-delimited `git diff --name-status --no-renames -z`, puts non-resource docs/tests in `not_for_the_server` (never staged), and marks added files in `new_files`.
+- `server push <user@host> --base <dir> [--since live] [--info URL] [--undo] [--test <dir>] [--dry-run]` uploads changed resource files over one SFTP session with `git cat-file --batch`, whole quoted paths, `?` bracket globs in `get`, foreign-change refusal before writing, and byte-exact readback verification.
+- `test --against <git ref>` exports `<ref>` with `git archive`, overlays current specs, runs both sides in parallel, and reports `fixed`, `regressed`, `unchanged_pass` (warning when green on both) and `still_failing`.
+- Simulator `Citizen.InvokeNative` returns `PointerValue*` defaults (`0`, `0.0`, `vector3`) for defaulted natives instead of `nil`.
+- `CLIENT-NAN` recognizes NaN/Inf guards inside outer callback dispatchers (`handlers[name](src, ...)`) while still checking fractions, negatives and permissions.
+- Guides updated with inventory/shop atomic `Exchange` and concurrency rules (`inventory.md`, `shops.md`, `framework-design.md`), dispatcher NaN guards (`hostile-values.md`), `test --against` (`testing.md`), non-technical live-server workflows and SFTP panel uploads (`existing-server.md`, `production.md`).
+
 ## 0.3.0 - 2026-12-26
 
 Server-wide clothing ID mapping and contact sheets, unified server catalog and consistency doctor, live in-game NUI inspection, and one-command dev cloning / safe deploy staging.

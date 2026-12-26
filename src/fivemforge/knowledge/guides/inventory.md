@@ -43,6 +43,14 @@ end)
 
 `AddItem` of ox_inventory answers `false, 'inventory_full'` when there is no room. `RemoveItem` of qb-inventory without a slot looks at the first stack only and accepts negative numbers.
 
+## Writing or extending an inventory of your own
+
+- **All-or-nothing exchanges:** take-then-give-then-refund loses goods because the refund can also fail when pockets filled meanwhile. Offer one `Exchange(src, take, give)` plus `CanExchange(src, take, give)` that counts the slots freed by taken items and applies both lists in memory without a yield.
+- **No wait between choosing a slot and writing:** when adding an item needs a database-generated id (serial, phone number, bag id), fetch the id **first**, then pick the free slot and write with no `await` in between — otherwise two concurrent adds claim the same slot.
+- **Two-inventory swaps/transfers:** check room and weight on **both** inventories before mutating either side.
+- **Verify the character after every wait:** after any `await` during load or transfer, verify the same character is still loaded on `source` — a quick relog may have assigned the id to someone else.
+- **Overflow money:** when cash cannot fit in pockets, route or queue it safely (bank or pending payout) instead of dropping it silently.
+
 ## Usable items
 
 | | |

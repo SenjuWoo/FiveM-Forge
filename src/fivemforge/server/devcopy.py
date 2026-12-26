@@ -165,22 +165,35 @@ def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False
         except (OSError, ValueError):
             pass
 
+    changed_rows: list[tuple[str, str]] = []
     if since == "working":
-        r = run_proc([git_exe, "-C", str(repo), "status", "--porcelain"], timeout=30)
+        r = run_proc([git_exe, "-C", str(repo), "status", "--porcelain", "-z"], timeout=30)
         if r["code"] != 0:
             raise ForgeError("git status failed", r.get("stderr") or r.get("stdout") or "check git repo")
-        changed = []
-        for line in r["stdout"].splitlines():
-            if len(line) > 3:
-                path_part = line[3:].strip().strip('"')
-                if " -> " in path_part:
-                    path_part = path_part.split(" -> ", 1)[1].strip('"')
-                changed.append(path_part.replace("\\", "/"))
+        parts = [p for p in r["stdout"].split("\0") if p]
+        i = 0
+        while i < len(parts):
+            entry = parts[i]
+            i += 1
+            if len(entry) < 4:
+                continue
+            st = entry[:2].strip()
+            path_part = entry[3:].replace("\\", "/")
+            if "R" in st or "C" in st:
+                if i < len(parts):
+                    i += 1  # skip old rename source path
+            status = "A" if ("?" in st or "A" in st) else ("D" if "D" in st else "M")
+            changed_rows.append((status, path_part))
     else:
-        r = run_proc([git_exe, "-C", str(repo), "diff", "--name-only", f"{since}..HEAD"], timeout=30)
+        r = run_proc([git_exe, "-C", str(repo), "diff", "--name-status", "--no-renames", "-z", f"{since}..HEAD"], timeout=30)
         if r["code"] != 0:
             raise ForgeError(f"git diff {since}..HEAD failed", r.get("stderr") or "check the --since ref")
-        changed = [line.strip().replace("\\", "/") for line in r["stdout"].splitlines() if line.strip()]
+        tokens = r["stdout"].split("\0")
+        for j in range(0, len(tokens) - 1, 2):
+            st, rel_p = tokens[j].strip(), tokens[j + 1].replace("\\", "/")
+            if rel_p:
+                status = "A" if st.startswith("A") else ("D" if st.startswith("D") else "M")
+                changed_rows.append((status, rel_p))
 
     server_owned = [str(p) for p in (profile.get("server_owned") or ())]
     full_restart_set = {str(x).lower() for x in (profile.get("full_restart_resources") or ())}
@@ -191,25 +204,32 @@ def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False
         key=lambda x: -len(x[0]),
     )
 
-    safe_files, blocked, deleted = [], [], []
+    safe_files, new_files, blocked, deleted, not_for_server = [], [], [], [], []
     touched_resources: set[str] = set()
     reconnect = False
+    seen_paths: set[str] = set()
 
-    for rel in sorted(dict.fromkeys(changed)):
+    for status, rel in changed_rows:
+        if rel in seen_paths:
+            continue
+        seen_paths.add(rel)
         if _match_any(rel, server_owned):
             blocked.append(rel)
             continue
+        matched_res = next((rname for prefix, rname in res_by_prefix if rel.startswith(prefix)), None)
+        if not matched_res:
+            not_for_server.append(rel)
+            continue
         full_p = repo / rel
-        if not full_p.is_file():
+        if status == "D" or not full_p.is_file():
             deleted.append(rel)
             continue
         safe_files.append(rel)
+        if status == "A":
+            new_files.append(rel)
         if full_p.suffix.lower() in _RECONNECT_EXTS:
             reconnect = True
-        for prefix, rname in res_by_prefix:
-            if rel.startswith(prefix):
-                touched_resources.add(rname)
-                break
+        touched_resources.add(matched_res)
 
     full_restart = bool(full_restart_set & {r.lower() for r in touched_resources})
     restart_cmds = ["full server restart"] if full_restart else [f"ensure {r}" for r in sorted(touched_resources)]
@@ -217,8 +237,10 @@ def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False
     result: dict = {
         "ok": True,
         "since": since,
-        "changed_total": len(changed),
+        "changed_total": len(seen_paths),
         "safe_files": safe_files if full else safe_files[:50],
+        "new_files": new_files if full else new_files[:50],
+        "not_for_the_server": not_for_server if full else not_for_server[:50],
         "blocked_server_owned": blocked,
         "deleted": deleted,
         "resources": sorted(touched_resources),
@@ -239,6 +261,8 @@ def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False
         manifest = {
             "since": since,
             "files": safe_files,
+            "new_files": new_files,
+            "not_for_the_server": not_for_server,
             "blocked_server_owned": blocked,
             "deleted": deleted,
             "resources": sorted(touched_resources),

@@ -221,10 +221,12 @@ def _lacking(plan: dict) -> list[dict]:
                arg("--coverage", action="store_true", help="line coverage of the resource's own scripts"),
                arg("--all", action="store_true", help="list passed tests too"),
                arg("--full", action="store_true", help="every failure, also above 8 KB"),
+               arg("--against", metavar="REF", help="run the same specs against this git ref too and compare"),
                FRAMEWORK_ARG, LIB_ARG, SET_ARG,
                arg("--scripts-only", action="store_true", help="skip pure asset packs and escrowed (.fxap) resources"),
                arg("--timeout", type=float, default=300, metavar="S")],
-         examples=["fivemforge test resources/[local]/shop", "fivemforge test . --filter payout --coverage"],
+         examples=["fivemforge test resources/[local]/shop", "fivemforge test . --filter payout --coverage",
+                   "fivemforge test resources/[local]/shop --against HEAD~1"],
          notes="Exit 1 when a test fails or a script raises an error nobody expected. In a folder with several resources each one runs its own specs by "
                "itself; specs in <server>/tests run against the whole server as server.cfg starts it. Writing specs: fivemforge guide testing")
 def test(a) -> dict:
@@ -237,6 +239,8 @@ def test(a) -> dict:
                 raise ForgeError(f"the simulator runs Lua only; this resource has its own tests ({own.name})", f"run them with {run.split()[0]}",
                                  next=f'cd "{p.resolve().as_posix()}" && {run}')
         raise ForgeError(f"no *_spec.lua under {a.path}", "add tests/<name>_spec.lua to the resource", next="fivemforge guide testing")
+    if getattr(a, "against", None):
+        return _test_against(a, p, specs)
     groups: dict[Path, list[Path]] = {}
     for s in specs:
         groups.setdefault(_subject(s, p), []).append(s)
@@ -247,6 +251,97 @@ def test(a) -> dict:
     with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
         done = list(pool.map(lambda g: _tested(g[0], g[1], a, p.resolve()), groups.items()))
     return _together(p.resolve(), list(groups), done, a)
+
+
+def _test_against(a, p: Path, specs: list[Path]) -> dict:
+    """Export `--against <ref>` with `git archive`, overlay current spec files, run both sides and compare."""
+    import io
+    import shutil
+    import subprocess
+    import tarfile
+    import tempfile
+    from argparse import Namespace
+    from ..util import run_proc, which
+
+    git_exe = which("git")
+    if not git_exe:
+        raise ForgeError("git is not installed or not on PATH", "install git to use --against")
+    probe_dir = p.resolve().parent if p.is_file() else p.resolve()
+    r_top = run_proc([git_exe, "-C", str(probe_dir), "rev-parse", "--show-toplevel"], timeout=15)
+    if r_top["code"] != 0:
+        raise ForgeError(f"{probe_dir} is not inside a git repository", "--against needs a git repo")
+    repo = Path(r_top["stdout"].strip()).resolve()
+    r_ref = run_proc([git_exe, "-C", str(repo), "rev-parse", "--verify", a.against], timeout=15)
+    if r_ref["code"] != 0:
+        raise ForgeError(f"unknown git ref {a.against!r}", "pass a valid commit, branch or tag")
+
+    arch = subprocess.run([git_exe, "-C", str(repo), "archive", "--format=tar", a.against], capture_output=True, timeout=60)
+    if arch.returncode != 0:
+        raise ForgeError(f"git archive {a.against} failed", arch.stderr.decode("utf-8", errors="replace").strip()[:300])
+
+    rel_target = p.resolve().relative_to(repo)
+    rel_specs = [s.relative_to(repo) for s in specs]
+    with tempfile.TemporaryDirectory(prefix="forge-against-") as td:
+        old_repo = Path(td) / repo.name
+        old_repo.mkdir()
+        with tarfile.open(fileobj=io.BytesIO(arch.stdout), mode="r:") as tf:
+            tf.extractall(old_repo)
+        # Overlay the current working tree's spec files (and sibling test helpers) onto the old tree.
+        for s_abs, s_rel in zip(specs, rel_specs):
+            dst = old_repo / s_rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(s_abs, dst)
+            for helper in s_abs.parent.glob("_*.lua"):
+                shutil.copy2(helper, dst.parent / helper.name)
+
+        def _run_side(base_path: Path, side_specs: list[Path]) -> dict:
+            ns = Namespace(**vars(a))
+            ns.all = True
+            ns.against = None
+            groups: dict[Path, list[Path]] = {}
+            for sp in side_specs:
+                groups.setdefault(_subject(sp, base_path), []).append(sp)
+            if len(groups) == 1:
+                tgt, mine = next(iter(groups.items()))
+                res_d, _ = _tested(tgt, mine, ns, tgt)
+                return res_d
+            parts = [_tested(tgt, mine, ns, base_path.resolve()) for tgt, mine in groups.items()]
+            return _together(base_path.resolve(), list(groups), parts, ns)
+
+        old_target = old_repo / rel_target
+        old_specs = [old_repo / rs for rs in rel_specs]
+        with ThreadPoolExecutor(2) as pool:
+            f_old = pool.submit(_run_side, old_target, old_specs)
+            f_new = pool.submit(_run_side, p.resolve(), specs)
+            before, after = f_old.result(), f_new.result()
+
+    def _status_map(d: dict) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for row in d.get("tests") or ():
+            out[str(row.get("name"))] = str(row.get("status"))
+        return out
+
+    b_map, a_map = _status_map(before), _status_map(after)
+    all_names = sorted(set(b_map) | set(a_map))
+    fixed = [n for n in all_names if b_map.get(n) == "failed" and a_map.get(n) == "passed"]
+    regressed = [n for n in all_names if b_map.get(n) == "passed" and a_map.get(n) == "failed"]
+    unchanged_pass = [n for n in all_names if b_map.get(n) == "passed" and a_map.get(n) == "passed"]
+    still_failing = [n for n in all_names if b_map.get(n) == "failed" and a_map.get(n) == "failed"]
+    result: dict = {
+        "ok": bool(after.get("ok")),
+        "against": a.against,
+        "before": {"ok": bool(before.get("ok")), "passed": before.get("passed", 0), "failed": before.get("failed", 0)},
+        "after": {"ok": bool(after.get("ok")), "passed": after.get("passed", 0), "failed": after.get("failed", 0)},
+        "fixed": fixed,
+        "regressed": regressed,
+        "unchanged_pass": unchanged_pass,
+        "still_failing": still_failing,
+    }
+    if unchanged_pass and not fixed:
+        result["warning"] = "every passing test also passed on the old code; add a spec that fails before the fix"
+    elif unchanged_pass:
+        result["note"] = f"{len(unchanged_pass)} test(s) passed on both {a.against} and HEAD"
+    return result
 
 
 def _subject(spec: Path, asked: Path) -> Path:

@@ -92,6 +92,10 @@ function Take.cart(value, most, known, max)
 end
 ```
 
+## Guard the door first, then the handlers
+
+If a resource or framework funnels callbacks through one net event dispatcher (`handlers[name](source, ...)`), validate every incoming argument for NaN and infinity (`v == v and math.abs(v) ~= math.huge`, recursively for tables) at that single door before dispatching. That stops NaN across every handler at once — handlers still need range checks for negative amounts, fractions and permissions.
+
 ## In a handler
 
 Everything from the client goes through one of them before it is used, stored or sent on. A table from a client is never kept: build a new one from the fields you know.

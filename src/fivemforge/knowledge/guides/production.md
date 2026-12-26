@@ -13,6 +13,8 @@ Work through it in this order. Every command takes `--dry-run`, which only says 
 5. The same backup every day, copied to another machine.
 6. Only then players.
 
+- Always verify `server.cfg` convars before going public. For rented hosts that only give SFTP and a web panel, see `fivemforge guide existing-server#upload-to-a-rented-server-sftp-and-panel` (`fivemforge server push`).
+
 ## Keep four things apart
 
 | What | Holds | Replaced by an update | In the backup |

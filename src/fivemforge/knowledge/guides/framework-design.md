@@ -42,7 +42,9 @@ The template is a working core, not a skeleton: `mycore` and an example job, `my
 
 ## The rules behind it
 
-**Session.** A player is in exactly one state, and only the server changes it. Each request names the state it needs; anything else is refused. A lock per character makes load, save and transfer wait for each other, so a quick reconnect cannot load data that the old session is still writing.
+**Session.** A player is in exactly one state, and only the server changes it. Each request names the state it needs; anything else is refused. A lock per character makes load, save and transfer wait for each other, so a quick reconnect cannot load data that the old session is still writing. After every `await`, confirm the same character is still loaded on `source`.
+
+**Inventories & exchanges.** Expose atomic `Exchange(src, take, give)` and `CanExchange` (counting slots freed by taken items) instead of take-then-give-then-refund. Fetch database ids (serial, phone number, bag id) before choosing a slot and writing without yielding; check both sides before swapping; never silently drop overflow money.
 
 **Accounts of players.** Characters belong to an account number of the core. `license2`, `license` and `fivem` lead to it, because the licence of some players changes since June 2026. Discord and Steam do not: two people can share them. `/linkuser` joins two accounts by hand.
 

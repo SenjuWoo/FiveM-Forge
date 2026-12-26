@@ -35,7 +35,7 @@ def _server(a, words: list[str]) -> Path:
     "server",
     args=[
         arg("action", choices=["create", "add", "scan", "start", "stop", "restart", "status", "run", "logs", "setting", "advisories", "artifacts",
-                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan"]),
+                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan", "push"]),
         arg(
             "words",
             nargs="*",
@@ -47,7 +47,7 @@ def _server(a, words: list[str]) -> Path:
             help="create: what the server is built on; own: a core of your own, `fivemforge new framework`, with ox_inventory"),
         arg("--edition", choices=["legacy", "enhanced"], help="create, scan, setting, artifacts (default: the folder's own, else legacy)"),
         arg("--name", metavar="TEXT", help="create: server name in /info.json"),
-        arg("--port", type=int, default=30120, metavar="N", help="create: game port (default 30120)"),
+        arg("--port", type=int, default=30120, metavar="N", help="create: game port (30120); push: SSH port (22)"),
         arg("--public", action="store_true", help="start, restart: let other computers in, when server.cfg listens on more than 127.0.0.1"),
         arg("--build", type=int, metavar="N", help="start, scan: another installed server build"),
         arg("--install", metavar="BUILD", help="artifacts: recommended, latest, pinned or a number"),
@@ -63,12 +63,15 @@ def _server(a, words: list[str]) -> Path:
         arg("--txdata", metavar="DIR", help="backup: the data folder of txAdmin, found by itself when the server lies in it"),
         arg("--keep", type=int, metavar="N", help="backup: delete all but the newest N of this server in that folder"),
         arg("--daily", metavar="HH:MM", help="backup: make none now, write the script for it and the line that lets Windows run it every day"),
-        arg("--undo", action="store_true", help="update, restore: back to what was there before"),
-        arg("--dry-run", action="store_true", help="add, update, backup, restore: only say what would happen"),
+        arg("--undo", action="store_true", help="update, restore, push: back to what was there before"),
+        arg("--dry-run", action="store_true", help="add, update, backup, restore, push: only say what would happen"),
         arg("--link-streams", action="store_true", help="devcopy: link pure stream packs instead of copying"),
         arg("--keep-encrypted", action="store_true", help="devcopy: keep .fxap resources"),
-        arg("--since", default="HEAD~1", metavar="REF", help="deploy-plan: git ref or 'working'"),
-        arg("--force", action="store_true", help="devcopy: overwrite non-empty output folder"),
+        arg("--since", default="HEAD~1", metavar="REF", help="deploy-plan: git ref or 'working'; push: baseline tag (live)"),
+        arg("--base", metavar="DIR", help="push: remote resources folder"),
+        arg("--info", metavar="URL", help="push: /dynamic.json URL to wait for stop"),
+        arg("--test", dest="test_dir", metavar="DIR", help="push: rehearse against a local folder outside the repo"),
+        arg("--force", action="store_true", help="devcopy/push: overwrite existing or ignore foreign changes"),
         arg("--full", action="store_true", help="scan, logs, restore, deploy-plan: every row"),
     ],
     examples=[
@@ -272,6 +275,27 @@ def _deploy_plan(a) -> dict:
 
     repo = a.words[0] if a.words else "."
     return dc.deploy_plan(repo, since=a.since, out=a.out, full=a.full)
+
+
+def _push(a) -> dict:
+    from ..server import push as spush
+
+    target = a.words[0] if a.words else ""
+    repo = Path(a.server) if a.server else Path(".")
+    since = a.since if a.since != "HEAD~1" else "live"
+    port = 22 if a.port == 30120 else a.port
+    return spush.push(
+        repo,
+        target,
+        base=a.base or "",
+        info=a.info or "",
+        port=port,
+        since=since,
+        undo=a.undo,
+        force=a.force,
+        test_dir=a.test_dir,
+        dry_run=a.dry_run,
+    )
 
 
 def _folder(a, example: str) -> str:

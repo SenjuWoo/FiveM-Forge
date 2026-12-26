@@ -1316,6 +1316,57 @@ class Trace:
             whole = frozenset(leaf for v in args if v.direct for leaf in v.leaves if any(len(x) > len(leaf) and x[:len(leaf)] == leaf for x in names))
             self.dispatches.append(Dispatch(table, path, names, raw, *self.where(n.line), whole, frozenset(st.flags)))
 
+    def _has_nan_check(self, node: lp.Node, script, side, seen: set | None = None) -> bool:
+        """True if `node` checks NaN/Inf (`x ~= x`, `x == x`, or `math.huge`) directly or via a local helper."""
+        seen = seen if seen is not None else set()
+        if id(node) in seen or len(seen) > 4:
+            return False
+        seen.add(id(node))
+        callees: set[str] = set()
+        for sub in lp.walk(node):
+            if sub.k == "Bin" and sub.op in ("~=", "=="):
+                if sub.l.k == "Name" and sub.r.k == "Name" and sub.l.name == sub.r.name:
+                    return True
+            elif sub.k == "Index" and sub.obj.k == "Name" and sub.obj.name == "math" and sub.key.k == "Str" and sub.key.value == "huge":
+                return True
+            elif sub.k == "Call":
+                nm = names_called(sub)
+                if nm and nm not in ("pairs", "ipairs", "type", "select", "next", "tostring", "tonumber", "math.abs", "print"):
+                    callees.add(nm)
+        if callees:
+            for other in script.nodes:
+                if other.k == "LocalFunction" and other.name in callees:
+                    if self._has_nan_check(other.fn, script, side, seen):
+                        return True
+                elif other.k == "Assign":
+                    for tgt, val in zip(other.targets, other.values):
+                        if tgt.k == "Name" and tgt.name in callees and val.k == "Func":
+                            if self._has_nan_check(val, script, side, seen):
+                                return True
+        return False
+
+    def _wrapper_guards_nan(self) -> bool:
+        """True when an outer dispatcher wrapper (`e.start`) rejects NaN/Inf before calling the handler."""
+        if not self.entry.start:
+            return False
+        w_fn, w_script, w_side, *_ = self.entry.start
+        for stmt in w_fn.body:
+            if stmt.k == "If":
+                if any(any(s.k == "Return" for s in body) and self._has_nan_check(cond, w_script, w_side) for cond, body in stmt.clauses):
+                    return True
+                if stmt.orelse and any(s.k == "Return" for s in stmt.orelse):
+                    if any(self._has_nan_check(cond, w_script, w_side) for cond, _ in stmt.clauses):
+                        return True
+            elif stmt.k in ("NumFor", "GenFor", "While", "Repeat"):
+                for sub in lp.walk(stmt):
+                    if sub.k == "If":
+                        if any(any(s.k == "Return" for s in body) and self._has_nan_check(cond, w_script, w_side) for cond, body in sub.clauses):
+                            return True
+                        if sub.orelse and any(s.k == "Return" for s in sub.orelse):
+                            if any(self._has_nan_check(cond, w_script, w_side) for cond, _ in sub.clauses):
+                                return True
+        return False
+
     def nth(self, args: Args, i: int, name: str) -> V:
         """What parameter i of a called function gets."""
         if i < min(len(args), args.open):
@@ -1329,12 +1380,14 @@ class Trace:
             leaf = next(iter(t.leaves))
             if any(d.name == name for d in self.scope.params):  # another value than the parameter of that name
                 name = f"...{name}"
-            return self.client((name,) if leaf == ("...",) else (*leaf, name))
+            v = self.client((name,) if leaf == ("...",) else (*leaf, name))
+            return v if v.const else v.but(facts=v.facts | t.facts)
         return t
 
     def arrive(self, fn: lp.Node, args: Args, st: State) -> Args:
         """A registered function is reached: from here on its own parameters name what the client sent."""
         given = [self.nth(args, i, d.name) for i, d in enumerate(fn.params)]
+        wrapper_finite = frozenset(["finite"]) if self._wrapper_guards_nan() else NONE
         out, self.args, self.scope = Args(), [], fn
 
         def renamed(v: V, leaf: tuple) -> V:
@@ -1343,7 +1396,7 @@ class Trace:
             if v.fields and not v.direct:
                 fields = {k: renamed(x, (*leaf, str(k))) for k, x in v.fields.items()}
                 return v.but(leaves=frozenset().union(*[x.leaves for x in fields.values()]), fields=fields)
-            v = V(frozenset([leaf]), proven(v, st), direct=True)
+            v = V(frozenset([leaf]), proven(v, st) | wrapper_finite, direct=True)
             fixed = self.client(leaf)
             return fixed if fixed.const else v
         for d, v in zip(fn.params, given):
@@ -1352,7 +1405,7 @@ class Trace:
             out.append(renamed(v, (d.name,)))
         if fn.vararg and (args.tail is not None and args.tail.leaves or any(v.leaves for v in args[len(fn.params):])):
             self.args.append("...")
-            out.open, out.tail = len(out), V(frozenset([("...",)]), direct=True)
+            out.open, out.tail = len(out), V(frozenset([("...",)]), wrapper_finite, direct=True)
         return out
 
     def inline(self, n: lp.Node, hits: list, args: Args, st: State, base: V = UNKNOWN) -> V:

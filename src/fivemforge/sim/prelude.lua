@@ -164,16 +164,20 @@ end
 
 -- ---- natives ---------------------------------------------------------------------------------------------
 
-local marker = {}
-local function mark(kind) return setmetatable({ [marker] = kind }, { __name = kind }) end
+local marker, ptrDefault = {}, {}
+local function mark(kind, def)
+  local t = { [marker] = kind }
+  if def ~= nil then t[ptrDefault] = def end
+  return setmetatable(t, { __name = kind })
+end
 local markers = {
-  PointerValueInt = mark('int*'), PointerValueFloat = mark('float*'), PointerValueVector = mark('Vector3*'),
+  PointerValueInt = mark('int*', 0), PointerValueFloat = mark('float*', 0.0), PointerValueVector = mark('Vector3*', vector3(0.0, 0.0, 0.0)),
   ReturnResultAnyway = mark('any'), ResultAsInteger = mark('int'), ResultAsLong = mark('long'),
   ResultAsFloat = mark('float'), ResultAsString = mark('char*'), ResultAsVector = mark('Vector3'),
 }
 for name, m in pairs(markers) do Citizen[name] = function() return m end end
-Citizen.PointerValueIntInitialized = function() return markers.PointerValueInt end
-Citizen.PointerValueFloatInitialized = function() return markers.PointerValueFloat end
+Citizen.PointerValueIntInitialized = function(v) return mark('int*', v ~= nil and v or 0) end
+Citizen.PointerValueFloatInitialized = function(v) return mark('float*', v ~= nil and v or 0.0) end
 Citizen.ResultAsObject = function() end
 local asObject = mark('object')
 Citizen.ResultAsObject2 = function() return asObject end
@@ -296,14 +300,28 @@ function Citizen.InvokeNative(hash, ...)
     host('rawnative', hash)
     return nil
   end
-  local args, n = {}, 0
+  local args, n, ptrs = {}, 0, {}
   for i = 1, select('#', ...) do
     local v = select(i, ...)
-    if not (type(v) == 'table' and rawget(v, marker)) then n = n + 1 args[n] = v end
+    if type(v) == 'table' and rawget(v, marker) then
+      local dv = rawget(v, ptrDefault)
+      if dv ~= nil then ptrs[#ptrs + 1] = dv end
+    else
+      n = n + 1
+      args[n] = v
+    end
   end
   local fn = lookup(name)
   if not fn then error(('native %s does not exist on the %s'):format(name, realm), 2) end
-  return fn(unpack(args, 1, n))
+  local out = pack(fn(unpack(args, 1, n)))
+  if #ptrs > 0 then
+    local need = 1 + #ptrs
+    for k = 2, need do
+      if out[k] == nil then out[k] = ptrs[k - 1] end
+    end
+    if out.n < need then out.n = need end
+  end
+  return unpack(out, 1, out.n)
 end
 function Citizen.LoadNative(name) return lookup(name) end
 

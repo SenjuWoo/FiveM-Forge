@@ -53,6 +53,8 @@ end)
 
 **A customer can leave while the script waits.** On ESX `ESX.GetPlayerFromId(src)` still answers for a player who just left, but he is saved already: money taken now is not gone, and the goods are free. Ask `DoesPlayerExist(src)` after every wait and before the money.
 
+**Multi-item checkout & exchanges:** reserve stock for every line before the first wait and release all reservations if payment fails. Prefer an all-or-nothing `Exchange(src, take, give)` over take-then-give-then-refund (a refund can fail if pockets fill meanwhile). When cash cannot fit, queue or bank it rather than dropping it.
+
 ## What the inventories leave open
 
 | Hole | ox_inventory | qb-inventory | `check` says |

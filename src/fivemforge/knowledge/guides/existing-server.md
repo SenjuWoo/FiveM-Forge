@@ -67,3 +67,23 @@ SELECT a.TABLE_NAME, b.TABLE_NAME, a.COLUMN_NAME, a.COLLATION_NAME, b.COLLATION_
 `survey` reports collations as the `.sql` files on disk write them. What the database really has, only the query tells.
 
 One more surprise: the `install.sql` of ox_core names its own database, `overextended`. Imported by hand its tables land there and not in yours.
+
+## Working with a non-technical owner and a live server
+
+When an owner and an AI agent share a live server:
+
+- **Local work copy:** keep a complete copy of `resources/` outside the server in a local git repo with no remote. Keep `server.cfg`, the database, admin lists and keys out; list files holding keys by location only (never value).
+- **Clear agent rules (`AGENTS.md`):** change the copy first, test (`fivemforge test --against HEAD~1`), commit one subject per commit, then ask before each upload, restart or database change. The owner backs up files and database before the first upload of the day.
+- **Protect runtime files:** put every JSON/Lua file that the server writes itself (in-game editors, calibrations, generated thumbnails) into `.fivemforge.json` `"server_owned"`, or an upload deletes staff work.
+- **Shared state (`STATE.md`):** track what is live, what is only tested, and what waits on the owner. Settings, prices and ranks are the owner's call; bugs are the agent's.
+- **Post-start check without a console:** compare `resources` in `/info.json` with folders containing a manifest to spot missing resources in one line, then check the console log with `fivemforge server logs --file <log>`.
+- **Game test handoff:** write a short table (`do this` | `right when that`), split into solo tests and two-player tests; the owner reports only what failed. Write panel actions in exact clicks (`Stop`, `Enter`, password, wait for `DONE`, `Start`). Always separate **simulated**, **ran on a server**, and **seen in the game**.
+
+## Upload to a rented server (SFTP and panel)
+
+For hosted servers offering only SFTP and a web panel (no shell), use `fivemforge server push` in one sign-in:
+
+1. Tag the server's current state as `live` (`git tag live`). Move it forward **only after** the in-game test passes, so `--undo` stays valid.
+2. Run `fivemforge server push <user>@<host> --base /resources --info http://<ip>:<port>/dynamic.json` (add `--dry-run` first to inspect `files`, `new_files`, `blocked_server_owned` and `not_for_the_server`, or `--test <outside_folder>` to rehearse locally).
+3. The tool waits until `/dynamic.json` stops answering (the owner clicks **Stop**), reads every existing remote file first (refusing upload if anyone edited it outside git), uploads all resource files via `put`, reads every file back and compares exact bytes.
+4. SFTP traps handled automatically: whole quoted paths (never `cd`), `git cat-file --batch` (never `git show` with `[category]` brackets), `?` wildcards for `[category]` in `get`, plain temp filenames (`put0000`), and refusal of `--test` folders inside the project.

@@ -1,4 +1,4 @@
-"""anim: finds animations of the game and writes the code to play them, looks into clip dictionaries, makes own ones."""
+"""anim: finds animations of the game and writes the code to play them, makes and changes own ones, finds the moments for their sounds."""
 from __future__ import annotations
 
 import math
@@ -6,14 +6,18 @@ import re
 from pathlib import Path
 
 from .. import reload
-from ..anims import code, convert, picture, pose, ycd
+from ..anims import code, compose, convert, edit, picture, pose, timing, ycd
 from ..clothing.skeleton import index
 from ..registry import arg, command
-from ..util import ForgeError, clip as cut, home, write_text
+from ..util import ForgeError, clip as cut, home, load_json, write_text
 
 ACTIONS = {
     "play": "the animation for some words, and the client code that plays and ends it: play drink coffee",
     "list": "common actions that are known to work, with length and flag; words filter",
+    "make": "a new animation from poses in words: make drink handshake, or a .json of your own (--show prints one to start from), --dict me@emotes_01 --out resources/my_emotes",
+    "edit": "change or join clips, own or of the game: edit mp_common:givetake1_a --do \"cut 0 1.5; mirror\" --dict me@emotes_02 --out resources/my_emotes",
+    "timing": "the moments of a clip that make a sound (steps, touches, blows), and the sounds line for an emote",
+    "preview": "a clip together with its sounds: preview clap, or preview my.ycd:clip --sound clap@0.27; --out x.mp4 films it",
     "info": "what is inside a .ycd: clips, length, flag, prop hand, a strip of pictures",
     "convert": "an own animation on the ped: convert dance.fbx --dict me@dances_01 --out resources/my_emotes",
 }
@@ -21,15 +25,20 @@ ACTIONS = {
 
 @command("anim", "Animations: " + ", ".join(ACTIONS), "assets",
          args=[arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
-               arg("what", nargs="*", metavar="WORDS|FILE", help="play: words, or a dictionary (of the game, or an own .ycd) and a clip; info: a .ycd; convert: fbx, bvh, glb or blend files"),
+               arg("what", nargs="*", metavar="WORDS|FILE", help="play: words, or a dictionary (of the game, or an own .ycd) and a clip; make: ready motions or .json files; edit, timing, preview: those too, file.ycd:clip, or dictionary:clip of the game; info: a .ycd; convert: fbx, bvh, glb or blend files"),
+               arg("--do", metavar="STEPS", help="edit: steps separated by ; : " + ", ".join(edit.STEPS)),
+               arg("--upper", metavar="CLIP", help="edit: the body above the hips from this clip"),
+               arg("--show", action="store_true", help="make: print the description of a ready motion, to change it in a .json file"),
+               arg("--sound", action="append", default=[], metavar="NAME@S", help="preview: a ready sound or a file at this second; repeat it"),
+               arg("--sounds", metavar="DIR", help="preview: your sound files, found by name"),
                arg("--walk", action="store_true", help="play: upper body only, so the player can walk"),
                arg("--once", action="store_true", help="play: do not repeat it"),
                arg("--hold", action="store_true", help="play: stay in the last pose"),
                arg("--prop", metavar="MODEL[:left|right]", help="play: put a prop into the hand"),
                arg("--as", dest="format", choices=["code", *code.MENUS], default="code", help="play: client code, or an entry for the list of an emote menu"),
-               arg("--clip", action="append", metavar="NAME", help="info, convert: only this clip; repeat it"),
-               arg("--dict", metavar="NAME", help="convert: name of the dictionary; must be unique on the server, so begin with your name: me@dances_01"),
-               arg("--out", metavar="DIR", help="convert: the resource; the file goes to its stream folder"),
+               arg("--clip", action="append", metavar="NAME", help="info, convert: only this clip; repeat it. edit: name of the new clip"),
+               arg("--dict", metavar="NAME", help="make, edit, convert: name of the dictionary; must be unique on the server, so begin with your name: me@dances_01"),
+               arg("--out", metavar="DIR", help="make, edit, convert: the resource; the file goes to its stream folder. preview: an .mp4"),
                arg("--loop", action="store_true", help="convert: make the end run into the beginning"),
                arg("--move", action="store_true", help="convert: the ped goes along with the animation instead of staying on the spot"),
                arg("--from", type=float, metavar="S", dest="start", help="convert: cut away everything before this second"),
@@ -38,17 +47,19 @@ ACTIONS = {
                arg("--floor", action="store_true", help="convert: the floor is z = 0 of the file; by default the lowest moment touches the ground (use it for jumps and climbing)"),
                arg("--map", action="append", default=[], metavar="PART=BONE", help="convert: a bone the names do not give away, for example L.hand=wrist_02 or hips=root"),
                arg("--armature", metavar="NAME", help="convert: which skeleton of a file with several"),
-               arg("--force", action="store_true", help="convert: replace a dictionary the resource already has"),
+               arg("--force", action="store_true", help="make, edit, convert: replace a dictionary the resource already has"),
                arg("--limit", type=int, default=20, metavar="N", help="rows to print (20)")],
          examples=["fivemforge anim play lean wall", "fivemforge anim play carry box --walk", "fivemforge anim play mp_common givetake1_a --once",
-                   "fivemforge anim list sit", "fivemforge anim info stream/me@dances_01.ycd", "fivemforge anim convert dance.fbx --dict me@dances_01 --out resources/my_emotes --loop"],
+                   "fivemforge anim make clap --dict me@emotes_01 --out resources/my_emotes", "fivemforge anim timing mp_common:givetake1_a", "fivemforge anim info stream/me@dances_01.ycd", "fivemforge anim convert dance.fbx --dict me@dances_01 --out resources/my_emotes --loop"],
          notes="A whole emote resource with a menu, props and emotes for two: fivemforge new emotes. Names of the game without code: fivemforge data anims WORDS")
 def anim(a) -> dict:
     if a.action == "list":
         return _list(a)
+    if a.action == "make" and not a.what:
+        return _ready(a)
     if not a.what:
         raise ForgeError(f"anim {a.action} needs {'words' if a.action == 'play' else 'a file'}", ACTIONS[a.action], next="fivemforge anim --help")
-    return {"play": _play, "info": _info, "convert": _convert}[a.action](a)
+    return {"play": _play, "make": _make, "edit": _edit, "timing": _timing, "preview": _preview, "info": _info, "convert": _convert}[a.action](a)
 
 
 def _list(a) -> dict:
@@ -95,6 +106,168 @@ def _play(a) -> dict:
         out["others"] = others
     out["next"] = "fivemforge anim play <dictionary> <clip> for one of the others" if others else "fivemforge guide animations"
     return out
+
+
+# ---- make and edit ---------------------------------------------------------------------------------------------------------
+
+def _ready(a) -> dict:
+    return {"ok": True, "ready": {n: m["about"] + (" (for two)" if "partner" in m else "") for n, m in compose.ready().items()}, "poses": {n: p["about"] for n, p in compose.library()["poses"].items()},
+            "next": "fivemforge anim make drink --show"}
+
+
+def _described(what: str) -> list[tuple[str, dict]]:
+    if not what.lower().endswith(".json"):
+        ready = compose.ready()
+        if what not in ready:
+            near = compose.matching([what])[:5]
+            raise ForgeError(f"no ready motion {what!r}", (f"near it: {', '.join(near)}; " if near else "") + "or describe your own in a .json file; the names", next="fivemforge anim make")
+        return [(what, ready[what])]
+    path = Path(what)
+    try:
+        data = load_json(path)
+    except (OSError, ValueError) as e:
+        raise ForgeError(f"{path} cannot be read: {e}", "a complete one to start from: --show", next="fivemforge anim make drink --show") from None
+    many = data.get("motions") if isinstance(data, dict) else None
+    if isinstance(many, dict) and many:
+        return list(many.items())
+    if not isinstance(data, dict):
+        raise ForgeError(f"{path.name} describes no motion", "an object with seconds and keys", next="fivemforge anim make drink --show")
+    return [(str(data.get("name", path.stem)), data)]
+
+
+def _clip(name: str, motion: ycd.Motion) -> ycd.Clip:
+    return ycd.Clip(name, [(motion, 0.0, motion.seconds, 1.0)])
+
+
+def _beside(data: dict, made: list) -> tuple | None:
+    p = data.get("partner")
+    return (_clip(made[1].name, made[1].motion), float(p.get("right", 0)), float(p.get("front", 1.1)), float(p.get("heading", 180))) if p else None
+
+
+def _emote(data: dict, made: list, name: str) -> str:
+    """The line for Config.Emotes of the emotes template."""
+    one = made[0]
+    upper = "hips" not in str(data.get("keys")) and "pose" not in str(data.get("keys")) and data.get("base", "stand") == "stand" and "partner" not in data
+    flag = 2 if data.get("flag") == "hold" else 1 if data.get("loop") else 0
+    flag += 48 if upper else 0
+    rows = [f"id = '{one.name}'", f"label = '{(data.get('label') or one.name.replace('_', ' ').capitalize()).replace(chr(39), '')}'", "group = 'Own'", f"dict = '{name}'", f"clip = '{one.name}'", f"flag = {flag}"]
+    if data.get("prop"):
+        model, _, hand = str(data["prop"]).partition(":")
+        rows.append(f"prop = {{ model = `{model}`, bone = {code.BONES.get(hand, code.BONES['right'])} }}")
+    if len(made) > 1:
+        p = data["partner"]
+        rows.append(f"partner = {{ dict = '{name}', clip = '{made[1].name}', right = {float(p.get('right', 0)):g}, front = {float(p.get('front', 1.1)):g}, heading = {float(p.get('heading', 180)):g} }}")
+    heard = [c for c in one.cues if c.get("sound")]
+    if heard:
+        rows.append(timing.line(heard, one.motion.seconds))
+    return "{ " + ", ".join(rows) + " },"
+
+
+def _make(a) -> dict:
+    wanted = [w for what in a.what for w in _described(what)]
+    if a.show:
+        name, data = wanted[0]
+        return {"ok": True, "file": f"{name}.json", "description": data, "a_key": compose.KEY, "a_hand": compose.HAND_KEYS, "a_foot": compose.FOOT_KEYS, "head": list(compose.HEAD), "fingers": list(compose.SHAPES), "ease": list(compose.EASES),
+                "poses": list(compose.library()["poses"]), "means": "metres and degrees as the ped sees them; hips is an offset; a key says only what changes, hold keeps it; partner: a second ped with keys of its own, its hands may go to other.right_hand or other.back",
+                "next": f"fivemforge anim make {name}.json --dict me@emotes_01 --out resources/my_emotes"}
+    target, name = _target(a)
+    motions, rows, emotes, pictures, sounds = {}, [], [], [], []
+    for called, data in wanted:
+        if not re.fullmatch(r"[a-z0-9_]{1,40}", called):
+            raise ForgeError(f"{called!r} is no good name for a clip", "lower-case letters, digits and _")
+        made = compose.make(data, called)
+        for m in made:
+            if m.name in motions:
+                raise ForgeError(f"two clips would be called {m.name}", "give one another name")
+            motions[m.name] = m.motion
+            rows.append({"clip": m.name, "seconds": round(m.motion.seconds, 2), **({"problems": m.problems[:6]} if m.problems else {})})
+        emotes.append(_emote(data, made, name))
+        sounds += [c["sound"] for c in made[0].cues if c.get("sound")]
+        if len(pictures) < 6:
+            pictures.append(picture.strip(_clip(called, made[0].motion), home() / "anims" / f"{name}-{called}.png", partner=_beside(data, made))["picture"])
+    check = _written(a, target, name, motions)
+    heard = " ".join(dict.fromkeys(sounds))
+    return {"ok": True, "file": str(target), "dict": name, "clips": rows, "read_back": f"differs by {check['degrees']} degrees and {check['mm']} mm at most", "emotes": emotes, "put_it": "in Config.Emotes of fivemforge new emotes",
+            "look_at": pictures, "picture_shows": "8 moments, front and right side; blue is the left arm and leg, darker the partner", "not_tested": "how it looks in the game", **reload.note("animation"),
+            "next": [f"fivemforge anim preview {a.what[0]} --out preview.mp4", *([f"fivemforge audio make {heard} --out wav"] if heard else [])]}
+
+
+def _written(a, target: Path, name: str, motions: dict) -> dict:
+    check = ycd.write(name, motions, target)
+    manifest = Path(a.out) / "fxmanifest.lua"
+    if not manifest.exists():
+        write_text(manifest, "fx_version 'cerulean'\ngame 'gta5'\n\ndescription 'Animations'\nversion '1.0.0'\n")
+    return check
+
+
+def _edit(a) -> dict:
+    steps = edit.parse(a.do)
+    if a.loop:
+        steps.append(("loop", []))
+    if not steps and len(a.what) == 1 and not a.upper:
+        raise ForgeError("nothing to do", "--do with steps, --upper with another clip, or several clips to join: " + "; ".join(s[3] for s in edit.STEPS.values()))
+    target, name = _target(a)
+    parts = [_any(w)[:2] for w in a.what]
+    tracks = parts[0][1]
+    for _, more in parts[1:]:
+        tracks = edit.joined(tracks, more)
+    if a.upper:
+        tracks = edit.combined(tracks, _any(a.upper)[1])
+    tracks, said = edit.apply(tracks, steps)
+    called = a.clip[0] if a.clip else re.sub(r"[^a-z0-9_]+", "_", parts[0][0].lower()).strip("_") or "clip"
+    motion = pose.motion(tracks)
+    check = _written(a, target, name, {called: motion})
+    back = next(c for c in ycd.read(target) if c.name == called)
+    return {"ok": True, "file": str(target), "dict": name, "from": a.what, "clips": [{**describe(back), **said}], "read_back": f"differs by {check['degrees']} degrees and {check['mm']} mm at most",
+            "look_at": [_picture(name, back)["picture"]], "picture_shows": "8 moments from the start to the end, front and right side; blue is the left arm and leg", "not_tested": "how it looks in the game", **reload.note("animation"),
+            "next": [f"fivemforge anim timing \"{target.as_posix()}:{called}\"", f"fivemforge anim play \"{target.as_posix()}\" {called}"]}
+
+
+# ---- timing and preview ------------------------------------------------------------------------------------------------------
+
+def _any(what: str) -> tuple[str, dict, ycd.Clip, list, tuple | None]:
+    """(name, tracks, clip, cues, partner) of a motion in words or of a clip."""
+    if what.lower().endswith(".json") or what in compose.ready():
+        name, data = _described(what)[0]
+        made = compose.make(data, name)
+        return name, made[0].motion.tracks, _clip(name, made[0].motion), made[0].cues, _beside(data, made)
+    _, clip = edit.opened(what)
+    tracks = edit.frames(clip)
+    return clip.name, tracks, _clip(clip.name, pose.motion(edit.full(tracks))), [], None
+
+
+def _timing(a) -> dict:
+    name, tracks, clip, cues, _ = _any(a.what[0])
+    found = timing.moments(tracks)
+    out = {"ok": True, "clip": name, "length_s": round(clip.seconds, 2), "moments": found, "sounds": timing.line(cues or found, clip.seconds),
+           "means": "at: second of the clip; phase: share of it, what an emote's sounds line wants; strength: 1 is hard. sounds: ready ones that could fit, the first stands in the line: choose by what the scene is",
+           "next": f"fivemforge anim preview \"{a.what[0]}\" " + " ".join(f"--sound {m['sounds'][0]}@{m['at']}" for m in found[:4])}
+    if not found:
+        out.update(note="nothing in it lands, touches or stops: a calm clip; set sounds by hand", next="fivemforge guide animations")
+    return out
+
+
+def _preview(a) -> dict:
+    name, _, clip, cues, partner = _any(a.what[0])
+    cues = [timing.spoken(s, clip.seconds) for s in a.sound] or cues
+    if not cues:
+        raise ForgeError("no sounds to preview", "--sound name@second, for example --sound clap@0.27; the moments of the clip", next=f'fivemforge anim timing "{a.what[0]}"')
+    folder = Path(a.sounds) if a.sounds else None
+    if folder and not folder.is_dir():
+        raise ForgeError(f"no folder {folder}", "the folder with your .wav files")
+    times = max(1, min(8, math.ceil(4 / clip.seconds))) if a.out else 1
+    heard = timing.mixed(cues, clip.seconds, times, folder)
+    shown = timing.sheet(clip, cues, timing.mixed(cues, clip.seconds, 1, folder) if times > 1 else heard, home() / "anims" / f"preview-{re.sub('[^A-Za-z0-9_]+', '_', name)}.png", partner)
+    out = {"ok": True, "clip": name, "sounds": timing.line(cues, clip.seconds), "look_at": [shown["poses"], shown["sound"]], "poses_at": shown["at_seconds"],
+           "picture_shows": "the poses at the moments of the sounds (first picture), and the sound with these moments marked (second)"}
+    if a.out:
+        path = Path(a.out)
+        if path.suffix.lower() != ".mp4":
+            raise ForgeError(f"--out {a.out}", "preview writes an .mp4")
+        if path.exists() and not a.force:
+            raise ForgeError(f"{path} is there already", "--force replaces it")
+        out.update(film=str(timing.film(clip, heard, path, times, partner)), repeats=times)
+    return {**out, "next": "fivemforge guide animations"}
 
 
 # ---- info ------------------------------------------------------------------------------------------------------------------

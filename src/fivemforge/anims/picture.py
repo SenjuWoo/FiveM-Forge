@@ -86,9 +86,34 @@ def _placed(parts: list, place: tuple, heading: float, view: float) -> list:
     return out
 
 
-def strip(clip: Clip, path: Path, moments: int = 8, partner: tuple | None = None) -> dict:
+def strip(clip: Clip, path: Path, moments: int = 8, partner: tuple | None = None, times: list[float] | None = None) -> dict:
     """Writes the picture; returns the seconds shown from left to right. A partner is (clip, metres to the right, metres in front, heading)."""
-    times = [clip.seconds * i / (moments - 1) for i in range(moments)]
+    times = times or [clip.seconds * i / (moments - 1) for i in range(moments)]
+    moments = len(times)
+    drawn = _drawn(clip, times, partner)
+    w, h = CELL
+    sheet = Image(w * moments, h * len(drawn), bytearray(w * moments * h * len(drawn) * 4))
+    for row, images in enumerate(drawn):
+        for i, img in enumerate(images):
+            sheet.paste(img, i * w, row * h)
+    sheet.save(path)
+    return {"picture": str(path), "seconds": [round(t, 2) for t in times], "rows": ["from the front", "its right side"], **({"darker": "the partner"} if partner else {})}
+
+
+def frames(clip: Clip, times: list[float], partner: tuple | None = None) -> list[Image]:
+    """Front and side next to each other, one picture for each time."""
+    w, h = CELL
+    out = []
+    for pair in zip(*_drawn(clip, times, partner)):
+        img = Image(w * len(pair), h, bytearray(w * len(pair) * h * 4))
+        for i, part in enumerate(pair):
+            img.paste(part, i * w, 0)
+        out.append(img)
+    return out
+
+
+def _drawn(clip: Clip, times: list[float], partner: tuple | None) -> list[list[Image]]:
+    """For each view the figure at each time, all in one scale."""
     w, h = CELL
     views = [[_seen(clip.pose(t), view) for t in times] for view in VIEWS]
     if partner:
@@ -99,9 +124,4 @@ def strip(clip: Clip, path: Path, moments: int = 8, partner: tuple | None = None
     sides = [[p[0] + sign * r for parts in view for *ends, r, _ in parts for p in ends for sign in (-1, 1)] for view in views]
     top = max(p[1] + r for view in views for parts in view for *ends, r, _ in parts for p in ends) - GROUND
     scale = min((h - FLOOR - 8) / max(top, 1.6), *((w - 8) / (max(x) - min(x)) for x in sides))
-    sheet = Image(w * moments, h * len(views), bytearray(w * moments * h * len(views) * 4))
-    for row, (view, x) in enumerate(zip(views, sides)):
-        for i, parts in enumerate(view):
-            sheet.paste(_moment(parts, (max(x) + min(x)) / 2, scale), i * w, row * h)
-    sheet.save(path)
-    return {"picture": str(path), "seconds": [round(t, 2) for t in times], "rows": ["from the front", "its right side"], **({"darker": "the partner"} if partner else {})}
+    return [[_moment(parts, (max(x) + min(x)) / 2, scale) for parts in view] for view, x in zip(views, sides)]

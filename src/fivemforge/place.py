@@ -8,6 +8,7 @@ few files that touch the place are taken out of the archives. They stay in the c
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
 import struct
@@ -320,15 +321,39 @@ def street(x: float, y: float, ground: list[dict]) -> tuple[float, float | None]
     """(height of the ground, of a roof over it or None) at a spot nobody gave a height for: the first surface from above may be a roof."""
     if not ground:
         return 0.0, None
+    around = list(_placed((x - 1, y - 1, -1e4), (x + 1, y + 1, 1e4)))
+    sky = [box for *_, d, _, box in around if d and d["kind"] == "interior" and all(box[0][i] <= (x, y)[i] <= box[1][i] for i in (0, 1))]
+    while len(ground) > 1 and any(box[0][2] - 1 <= ground[0]["z"] <= box[1][2] + 1 and box[0][2] > ground[1]["z"] + 30 for box in sky):
+        ground = ground[1:]  # a room that hangs in the sky, as the one of the film editor over the middle of the map
     top, bases = ground[0]["z"], []
-    for _, _, e, d, _, box in _placed((x - 1, y - 1, -1e4), (x + 1, y + 1, 1e4)):
+    for _, _, e, d, _, box in around:
         if d and house(d["name"], d["kind"], [b - a for a, b in zip(d["lo"], d["hi"])]) and d["kind"] != "interior" \
-                and all(box[0][i] <= (x, y)[i] <= box[1][i] for i in (0, 1)) and box[0][2] + 2.5 < top <= box[1][2] + 1.0:
+                and all(box[0][i] <= (x, y)[i] <= box[1][i] for i in (0, 1)) and box[0][2] + 2.5 < top <= box[1][2] + 10.0:  # masts and helipads
             bases.append(box[0][2])
     if not bases:
         return top, None
-    below = [g["z"] for g in ground if min(bases) - 1.0 <= g["z"] < top - 2.2]  # houses reach into the ground, tunnels lie below them
-    return (min(below) if below else round(min(bases), 2)), top
+    foot = min(bases)
+    below = [g["z"] for g in ground if foot - 1.0 <= g["z"] < top - 2.2]  # houses reach into the ground, tunnels lie below them
+    if below:
+        return min(below), top
+    level = level_around(x, y)
+    if level is not None and top < level + 2.5:
+        return top, None  # nothing under it and as low as the streets around: a yard within the outline of a house
+    return round(max(foot, foot if level is None or level > top - 2.5 else level), 2), top
+
+
+def level_around(x: float, y: float) -> float | None:
+    """Where the ground lies around a spot: a quarter of the places on two rings around it are lower, for the others may be roofs."""
+    spots = [(x + r * math.cos(k * math.pi / 4), y + r * math.sin(k * math.pi / 4)) for r in (30, 60) for k in range(8)]
+    tops: dict[int, float] = {}
+    for _, part, vertices in _collision(x, y, 61):
+        for i, j, k, _s in part.triangles:
+            p = [vertices[i], vertices[j], vertices[k]]
+            (ax, bx), (ay, by) = ((min(q[a] for q in p), max(q[a] for q in p)) for a in (0, 1))
+            for n, (u, v) in enumerate(spots):
+                if ax <= u <= bx and ay <= v <= by and (z := _height(p, u, v)) is not None and z > tops.get(n, -1e9):
+                    tops[n] = z
+    return sorted(tops.values())[len(tops) // 4] if tops else None
 
 
 def server_objects(server_path, x: float, y: float, z: float, radius: float) -> dict:

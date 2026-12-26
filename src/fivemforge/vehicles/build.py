@@ -491,7 +491,7 @@ def report(dest: Path, cars: list[packs.Part], out: dict, built, changed, notes,
     if notes:
         row["notes"] = list(dict.fromkeys(notes))
     if wish.picture:
-        row["picture"] = str(convert.picture(next(dest.glob(f"stream/**/{cars[0].name}.yft")), wish.picture))
+        row["picture"] = str(convert.picture(next(dest.glob(f"stream/**/{cars[0].name}.yft")), wish.picture, force=True))  # asked before the work
     ensure = f"ensure {dest.name}"
     row["next"] = [
         f"fivemforge check {packs.quoted(dest)}",

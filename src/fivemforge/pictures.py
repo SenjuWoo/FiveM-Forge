@@ -15,6 +15,8 @@ from .util import ForgeError, write_bytes
 
 HEAD = b"\x89PNG\r\n\x1a\n"
 _BODY = b"Software\0FiveM-Forge"
+_NOTE = b"FiveM-Forge"
+COMMENT = b"\xff\xfe" + struct.pack(">H", len(_NOTE) + 2) + _NOTE  # the same in a .jpg
 CHUNK = struct.pack(">I", len(_BODY)) + b"tEXt" + _BODY + struct.pack(">I", zlib.crc32(b"tEXt" + _BODY))
 AFTER = 33  # signature and IHDR
 
@@ -22,14 +24,15 @@ AFTER = 33  # signature and IHDR
 def ours(path: Path) -> bool:
     try:
         with open(path, "rb") as f:
-            return CHUNK in f.read(AFTER + 200)
+            head = f.read(AFTER + 200)
+            return CHUNK in head or head[2:].startswith(COMMENT)
     except OSError:
         return False
 
 
 def claim(path: Path, force: bool = False) -> Path:
     if path.is_dir():
-        raise ForgeError(f"{path} is a folder", "name a .png file")
+        raise ForgeError(f"{path} is a folder", "name a picture file")
     if path.exists() and not force and not ours(path):
         raise ForgeError(f"{path} exists and is no picture the forge made", "another name, or --force to write over it")
     return path
@@ -55,11 +58,27 @@ def folder(out, names, force: bool = False) -> Path:
     return path
 
 
+def fresh(path, force: bool = False) -> Path:
+    """For a sheet people paint on: never over one that is there, for nobody can see whether it was painted since."""
+    path = Path(path)
+    if path.exists() and not force:
+        raise ForgeError(f"{path} is there already", "another name, or --force to write over it")
+    return path
+
+
+def signed(raw: bytes) -> bytes:
+    if raw.startswith(HEAD) and CHUNK not in raw[:AFTER + 200]:
+        return raw[:AFTER] + CHUNK + raw[AFTER:]
+    if raw.startswith(b"\xff\xd8") and not raw[2:].startswith(COMMENT):
+        return raw[:2] + COMMENT + raw[2:]
+    return raw
+
+
 def sign(path) -> str:
     path = Path(path)
     raw = path.read_bytes()
-    if raw.startswith(HEAD) and CHUNK not in raw[:AFTER + 200]:
-        write_bytes(path, raw[:AFTER] + CHUNK + raw[AFTER:])
+    if (new := signed(raw)) != raw:
+        write_bytes(path, new)
     return str(path)
 
 

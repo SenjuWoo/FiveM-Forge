@@ -62,6 +62,7 @@ component(
         arg("--reduced-motion", action="store_true", help="as a player who turned animations off"),
         arg("--online", action="store_true", help="let remote files load; they are still reported"),
         arg("--out", metavar="DIR", help="folder for the pictures"),
+        arg("--force", action="store_true", help="write over pictures in --out that the forge did not make"),
         arg("--limit", type=int, default=20, metavar="N", help="findings to print (default 20)"),
         arg("--browser", metavar="EXE", help="a Chrome, Edge or headless shell to use"),
         FRAMEWORK_ARG,
@@ -152,6 +153,8 @@ def ui(a) -> dict:
         framework=a.framework,
         reduced=a.reduced_motion,
         record=Path(a.record) if a.record else None,
+        force=a.force,
+        own=not a.out,
     )
     if len(rep["findings"]) > a.limit:
         rep["not_shown"] = f"{len(rep['findings']) - a.limit} more findings: --limit {len(rep['findings'])}"

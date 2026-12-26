@@ -173,7 +173,7 @@ class Index:
         for path in self.listed("vehicles"):
             for node in tables(self.tree(path)):
                 f = fields(node)
-                model = (text(f.get("model")) or "").lower()
+                model = ped_catalog._model(f.get("model")) or ""  # 'name' or `name`
                 if not model or model in out:
                     continue
                 addon = self.addon_cars.get(model)

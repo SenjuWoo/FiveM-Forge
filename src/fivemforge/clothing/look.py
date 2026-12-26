@@ -6,7 +6,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from .. import blend
+from .. import blend, pictures
 from ..util import ForgeError
 from . import body, images, names, rsc, skeleton
 
@@ -125,9 +125,10 @@ def target(out: str, name: str) -> Path:
     return at if at.suffix.lower() == ".png" else at / name
 
 
-def draw(path: Path, out: Path, slot: str = "", textures=(), poses: bool = True, lod: str = "high", height: int = 720, ped: str = "") -> dict:
+def draw(path: Path, out: Path, slot: str = "", textures=(), poses: bool = True, lod: str = "high", height: int = 720, ped: str = "",
+         force: bool = False) -> dict:
     """Write a picture of a component or prop with all its colours. Returns {picture, slot, textures, on, skin_through ...}."""
-    path, out = Path(path), Path(out)
+    path, out = Path(path), pictures.claim(Path(out), force)
     slot = slot or slot_of(path)
     textures = [Path(t) for t in textures] or textures_for(path)
     shown = textures[:COLOURS]
@@ -155,7 +156,7 @@ def draw(path: Path, out: Path, slot: str = "", textures=(), poses: bool = True,
     if not out.is_file():
         raise ForgeError("Blender drew no picture", "fivemforge doctor")
     return {
-        "picture": str(out),
+        "picture": pictures.sign(out),
         "slot": slot,
         "textures": [t.name for t in shown],
         "on": f"the {'female' if ped == 'f' else 'male'} body of the installed game" if real else NO_BODY,

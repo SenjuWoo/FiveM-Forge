@@ -12,11 +12,13 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -33,7 +35,7 @@ def _check_info(url: str) -> None:
 
 
 def _is_running(url: str) -> bool | None:
-    """True: something answers. False: the port is closed. None: no answer in time, which can be either."""
+    """True: something answers or takes the connection. False: the port is closed. None: silence, as behind a firewall, which can be either."""
     try:
         with urllib.request.urlopen(url, timeout=4):
             return True
@@ -46,6 +48,13 @@ def _is_running(url: str) -> bool | None:
             return False
         if isinstance(why, OSError) and type(why).__name__ == "gaierror":
             raise ForgeError(f"--info {url}: no such host", "check the address, or stop the server by hand and leave --info out") from e
+    at = urllib.parse.urlsplit(url)
+    try:  # a server under load takes the connection long before it answers
+        socket.create_connection((at.hostname, at.port or (443 if at.scheme.lower() == "https" else 80)), timeout=4).close()
+        return True
+    except ConnectionRefusedError:
+        return False
+    except (OSError, ValueError):
         return None
 
 
@@ -94,8 +103,9 @@ END = "forge-end-of-block-"
 
 
 def _pattern(path: str) -> str:
-    """A path for `get`, which expands patterns: whatever has a meaning of its own becomes `?`. Quotes and backslashes do not do on Windows."""
-    return re.sub(r"[\[\]\s'\"#*\\{}]", "?", path)
+    """A path for `get`, which expands patterns, so that it names this file and no neighbour: what has a meaning of its own stands in brackets,
+    a space or a # in quotes. Both clients read that; a quoted pattern and backslashes do not do on Windows."""
+    return re.sub(r"[\s'#]+", r'"\g<0>"', re.sub(r"[\[\]*?{}]", r"[\g<0>]", path))
 
 
 class Session:
@@ -218,7 +228,9 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         raise ForgeError("server push uploads what is committed", "commit first, then --since live")
     if not base:
         raise ForgeError("server push needs --base <remote resources folder>", "for example --base /resources or --base resources")
-    base = base.replace("\\", "/").rstrip("/") or "/"
+    base = re.sub(r"/{2,}", "/", base.replace("\\", "/")).rstrip("/") or "/"
+    if re.match(r"[A-Za-z]:/", base):
+        raise ForgeError(f"--base {base} is a folder of this PC", "Git Bash turns /resources into such a path: write --base //resources, or --base resources when the account starts in the folder above")
     if ".." in base.split("/"):
         raise ForgeError("--base must not hold ..", "name the folder as the SFTP program shows it")
     if info:

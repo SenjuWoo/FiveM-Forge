@@ -647,7 +647,7 @@ def _check_manifest(res: resources.Resource, findings: list[dict]) -> None:
                 })
     for f in res.files:
         low = f.lower()
-        if f not in files_set and low.startswith("stream/") and low.endswith(".xml") and ("timecycle" in low or Path(low).name.startswith("w_")):
+        if f not in files_set and low.startswith("stream/") and _is_timecycle(res.path / f):
             findings.append({
                 "level": "error",
                 "file": f"{res.name}/{f}",
@@ -661,6 +661,21 @@ def _check_manifest(res: resources.Resource, findings: list[dict]) -> None:
                 "message": "visualsettings.dat is not in files {}, so clients cannot LoadResourceFile it",
                 "fix": f"add '{f}' to files {{}}",
             })
+
+
+def _is_timecycle(path: Path) -> bool:
+    """A file of modifiers, whatever it is called."""
+    if path.suffix.lower() != ".xml":
+        return False
+    name = path.name.lower()
+    if "timecycle" in name or name.startswith("w_"):
+        return True
+    try:
+        with open(path, "rb") as f:
+            head = f.read(4096)
+    except OSError:
+        return False
+    return b"<timecycle_" in head or b"<modifier" in head and b"numMods" in head
 
 
 def check_path(target: str, limit: int = 25) -> dict:
@@ -692,7 +707,7 @@ def check_path(target: str, limit: int = 25) -> dict:
                     if name == "visualsettings.dat":
                         scanned += 1
                         _check_visualsettings(fp, f"{r.name}/{rel}", findings, known_vs)
-                    elif rel in named or low.endswith(".xml") and ("timecycle" in low or name.startswith("w_")):
+                    elif rel in named or _is_timecycle(fp):
                         scanned += 1
                         _check_timecycle_xml(fp, f"{r.name}/{rel}", findings, known_tc)
         else:
@@ -704,7 +719,7 @@ def check_path(target: str, limit: int = 25) -> dict:
                 if low == "visualsettings.dat":
                     scanned += 1
                     _check_visualsettings(fp, rel, findings, known_vs)
-                elif low.endswith(".xml") and ("timecycle" in low or low.startswith("w_")):
+                elif _is_timecycle(fp):
                     scanned += 1
                     _check_timecycle_xml(fp, rel, findings, known_tc)
     errors = sum(1 for f in findings if f["level"] == "error")
@@ -716,6 +731,7 @@ def check_path(target: str, limit: int = 25) -> dict:
         "errors": errors,
         "warnings": warnings,
         "findings": clip(findings, limit, f"--limit {len(findings)} shows all"),
+        **({} if scanned else {"note": "nothing was checked: no visualsettings.dat and no timecycle .xml here"}),
         "next": "fivemforge graphics new my_visuals --preset clean-rp" if scanned == 0 else "fivemforge guide graphics",
     }
 

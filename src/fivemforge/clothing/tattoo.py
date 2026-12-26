@@ -19,7 +19,7 @@ from itertools import pairwise
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .. import blend
+from .. import blend, pictures
 from ..util import KNOWLEDGE, ForgeError, load_json, plain_comments, save_json, write_text
 from . import images, look, pack, rsc, skeleton
 from .check import declared
@@ -633,9 +633,9 @@ def _patch(zone: str, uv: list, scale: list, rotation: float, texture: str) -> d
     return {"positions": points, "uvs": uvs, "triangles": triangles, "texture": texture, "alpha": True}
 
 
-def draw(rows: list[tuple], out: Path, height: int = 900) -> str:
+def draw(rows: list[tuple], out: Path, height: int = 900, force: bool = False) -> str:
     """rows: (zone, uvPos, scale, rotation, image or .ytd). Four sides of a plain body with the designs on it."""
-    out = Path(out)
+    out = pictures.claim(Path(out), force)
     with tempfile.TemporaryDirectory(prefix="forge-look-") as td:
         meshes = [_body(z) for z in ZONES]
         for i, (zone, uv, scale, rotation, picture) in enumerate(rows):
@@ -659,4 +659,4 @@ def draw(rows: list[tuple], out: Path, height: int = 900) -> str:
         blend.run("clothing_render.py", {"scene": str(scene), "out": str(out.resolve())}, need=False)
     if not out.is_file():
         raise ForgeError("Blender drew no picture", "fivemforge doctor")
-    return str(out)
+    return pictures.sign(out)

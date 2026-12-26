@@ -8,7 +8,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import simbuild, uiplay, uishot
+from . import pictures, simbuild, uiplay, uishot
 from .resources import Resource
 from .uishot import Reply
 from .util import ForgeError, read_text, short, write_bytes, write_text
@@ -117,6 +117,8 @@ def play(
     framework: str | None = None,
     reduced: bool = False,
     record: Path | None = None,
+    force: bool = False,
+    own: bool = False,
 ) -> dict:
     by_name = {r.name: r for r in [*others, res]}
     plans = {
@@ -124,10 +126,13 @@ def play(
     }
     findings, rows, sheets, lone = _Findings(len(sizes)), [], [], 0
     known = registered(res)
-    if out.is_dir():  # only pictures an earlier run wrote
+    if out.is_dir():  # only pictures an earlier run wrote; own: the folder is the forge's
         for f in out.glob("*.png"):
-            if re.fullmatch(r"sheet-.+|.+-\d+x\d+", f.stem):
+            if re.fullmatch(r"sheet-.+|.+-\d+x\d+", f.stem) and (own or pictures.ours(f)):
                 f.unlink()
+        for f in out.glob("*.png"):
+            if any(f.stem.startswith((f"sheet-{_file(s['name'])}", f"{_file(s['name'])}-")) for s in scenarios):
+                pictures.claim(f, force)
     browser, silent = uishot.start(exe, online, edition), None
     try:
         for s in scenarios:
@@ -162,7 +167,7 @@ def play(
             for p in plays:
                 for shot in p.shots:
                     lone += 1
-                    write_bytes(out / f"{_file(s['name'])}-{_file(shot['name'])}-{shot['size']}.png", shot["png"])
+                    write_bytes(out / f"{_file(s['name'])}-{_file(shot['name'])}-{shot['size']}.png", pictures.signed(shot["png"]))
             rows.append(_summary(s, plays))
             _collect(findings, s, plays, known)
             sheets += made
@@ -467,7 +472,7 @@ def _sheets(browser: uishot.Browser, res: Resource, s: dict, plays: list, out: P
             w, h = tab.eval("[document.body.scrollWidth, document.body.scrollHeight]")
             tab.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": False})
             path = out / f"sheet-{_file(s['name'])}{'-' + str(part // per + 1) if len(names) > per else ''}.png"
-            write_bytes(path, tab.shot())
+            write_bytes(path, pictures.signed(tab.shot()))
             made.append(path)
         finally:
             tab.close()

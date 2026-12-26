@@ -34,7 +34,7 @@ An agent never asks for the key, never types it and never prints it. `secrets.cf
 | `fivemforge server run ensure shop` | any console command, with what the server printed after it |
 | `fivemforge server logs --tail 50` | the log; `--grep shop` filters, `--file <log>` reads one from txAdmin or a hoster |
 | `fivemforge server restart`, `server stop` | ends only the program the forge started |
-| `fivemforge server devcopy <src> --out <dest> [--link-streams]` | a copy that only listens on this PC, with `forge-live`; `.fxap` packs are left out. It writes only into a folder it made itself, never changes the source, and leaves out keys and passwords |
+| `fivemforge server devcopy <src> --out <dest> [--link-streams]` | a copy that only listens on this PC, with `forge-live`; `.fxap` packs are left out. It writes only into a folder it made itself, never changes the source, and leaves keys, passwords and identifiers of real people out of `server.cfg` (config files inside resources are copied as they are). `--force` renews it: files you added stay, files you changed move to `.forge-devcopy-aside` |
 | `fivemforge server deploy-plan [repo] --since <ref> [--out <stage>]` | what changed since `<ref>`: files, `restart_commands`, whether players must reconnect. `server_owned` patterns of `.fivemforge.json` are held back |
 
 The server of the folder you are in is used, otherwise the one started last. `--server <folder>` names another.

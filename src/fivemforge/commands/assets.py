@@ -192,7 +192,7 @@ def convert(a) -> dict:
 
 def render(a) -> dict:
     path = Path(a.path[0]).resolve()
-    return view.view(path, Path(a.out).resolve() if a.out else home() / "views" / path.stem, a.size)
+    return view.view(path, Path(a.out).resolve() if a.out else home() / "views" / path.stem, a.size, a.force or not a.out)
 
 
 # ---- XML ---------------------------------------------------------------------------------------------------------------

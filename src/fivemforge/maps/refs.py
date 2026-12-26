@@ -7,16 +7,17 @@ import re
 from pathlib import Path
 
 from .. import jslite, pictures
-from ..server import scope
+from ..server import quote, scope
 from ..util import KNOWLEDGE, ForgeError, fitting, read_text
 from . import check as mapcheck, geo, meta
 from .canvas import Canvas
 
-NUM = r"-?\d+(?:\.\d*)?"
+NUM = r"-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?"
+_FRACTION = r"-?\d+(?:\.\d+(?:[eE][+-]?\d+)?|[eE][+-]?\d+)"
 _VEC = re.compile(rf"\b(?:vec|vector)[234](?:\.create)?\s*\(\s*({NUM})\s*,\s*({NUM})(?:\s*,\s*({NUM}))?(?:\s*,\s*{NUM})?\s*,?\s*\)", re.I)
 _TABLE = re.compile(r"\{[^{}]*\}")
 _FIELD = re.compile(rf"""(?<![\w.])\[?["']?([xyzXYZ])["']?\]?\s*[=:]\s*({NUM})""")
-_ROW = re.compile(r"(?:[{\[(]|\([^(),{}\[\]]*,)\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)")  # {x, y, z, h}, [x, y, z], SetEntityCoords(ped, x, y, z)
+_ROW = re.compile(rf"(?:[{{\[(]|\([^(),{{}}\[\]]*,)\s*({_FRACTION})\s*,\s*({_FRACTION})\s*,\s*({NUM})(?![\w.])")  # {x, y, z, h}, [x, y, z], SetEntityCoords(ped, x, y, z)
 _NO_PLACE = re.compile(r"(?:size|rot\w*|scale|offs\w*|dim\w*|colou?r|rgb\w*|dir\w*|bounds?|extent\w*)[\"']?\]?\s*[=:]\s*(?:new\s+)?$", re.I)
 _LUA = re.compile(r"""--\[(=*)\[.*?(?:\]\1\]|\Z)|--[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\[(=*)\[.*?(?:\]\2\]|\Z)""", re.S)
 _SCRIPT_EXTS = {".lua", ".js", ".ts", ".json"}
@@ -49,7 +50,7 @@ def _numbers(text: str):
         while i < len(taken) and taken[i][1] <= m.start(1):
             i += 1
         x, y, z = map(float, m.groups())
-        angles = x % 5 == y % 5 == 0 or min(abs(x), abs(y)) < 1 or max(abs(x), abs(y)) < 20
+        angles = x % 5 == y % 5 == z % 5 == 0 and max(abs(x), abs(y)) <= 360 or min(abs(x), abs(y)) < 1 or max(abs(x), abs(y)) < 20
         if not angles and (i == len(taken) or m.start(1) < taken[i][0]):
             yield m.start(1), x, y, z
 
@@ -194,7 +195,8 @@ def scan_refs(path, *, near=None, radius: float | None = None, interior: str | N
         low = interior.lower()
         chosen = [m for m in interiors if m["interior"].lower() == low] or [m for m in interiors if low in m["interior"].lower()]
         if not chosen:
-            raise ForgeError(f"no interior {interior!r} is placed by a map in {path}", "fivemforge map atlas <server> lists them")
+            raise ForgeError(f"no interior {interior!r} is placed by a map in {path}", "`map atlas` lists the interiors of a server",
+                             next=f"fivemforge map atlas {quote(path)}")
         names = {m["interior"] for m in chosen}
     asked = [r for r in s.resources if not resource or r.name.lower() == resource.lower()]
     if not asked:

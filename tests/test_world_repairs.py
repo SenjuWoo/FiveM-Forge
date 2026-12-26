@@ -139,10 +139,11 @@ class Buildings(unittest.TestCase):
         self.assertFalse(place.house("dt1_10_shop", "prop", (3, 3, 9)))
         self.assertTrue(place.house("anything", "interior", None))
 
-    def spot(self, surfaces, box):
+    def spot(self, surfaces, box, level=30.0):
         d = {"name": "dt1_shop", "kind": "prop", "lo": (-10, -10, 0), "hi": (10, 10, box[1][2] - box[0][2])}
         with mock.patch.object(place, "_placed", return_value=[(None, None, {}, d, None, box)]), \
                 mock.patch.object(place, "solid", return_value=([{"z": z} for z in surfaces], [])), \
+                mock.patch.object(place, "level_around", return_value=level), \
                 mock.patch.object(place, "objects", return_value=[]), mock.patch.object(place, "far_models"):
             return place.at(0.0, 0.0)
 
@@ -151,10 +152,21 @@ class Buildings(unittest.TestCase):
         got = self.spot([41.0, 30.0, 12.0], box)
         self.assertEqual((30.0, 41.0), (got["ground"], got["roof"]))
         got = self.spot([41.0], box)  # no floor of its own: the foot of the building
-        self.assertEqual((29.0, 41.0), (got["ground"], got["roof"]))
+        self.assertEqual((30.0, 41.0), (got["ground"], got["roof"]))  # which stands a metre deep in the ground around it
+        got = self.spot([41.0], box, None)
+        self.assertEqual(29.0, got["ground"])
+        got = self.spot([33.0], box, 32.0)  # a yard within the outline of a house on a slope
+        self.assertEqual(33.0, got["ground"])
+        self.assertNotIn("roof", got)
         got = self.spot([30.0], ((50, 50, 29.0), (60, 60, 41.0)))
         self.assertEqual(30.0, got["ground"])
         self.assertNotIn("roof", got)
+
+    def test_a_room_in_the_sky_is_no_ground(self):
+        d = {"name": "milo_replay", "kind": "interior", "lo": (-26, -26, 0), "hi": (26, 26, 5)}
+        with mock.patch.object(place, "_placed", return_value=[(None, None, {}, d, None, ((-26, -26, 498.0), (26, 26, 503.0)))]):
+            self.assertEqual((70.16, None), place.street(0.0, 0.0, [{"z": 499.06}, {"z": 70.16}]))
+            self.assertEqual((499.06, None), place.street(0.0, 0.0, [{"z": 499.06}]))
 
     def test_a_hash_that_is_none(self):
         with self.assertRaises(ForgeError):

@@ -8,7 +8,7 @@ from pathlib import Path
 from ..registry import arg, command, component
 from ..resources import find_resources
 from ..server import artifacts, cfg, database, is_server, locate_server, logs, process, quote, settings
-from ..util import ForgeError, clip, fitting, read_text, short
+from ..util import ForgeError, clip, dumps, fitting, read_text, short
 
 component("fxserver", "server scan and server start on FiveM Legacy: the official server", lambda: artifacts.probe("legacy"), size="67 MB")(
     lambda **_: artifacts.install("legacy"))
@@ -176,9 +176,11 @@ def _logs(a) -> dict:
         out["text"] = text[-fitting(text[::-1], a.tail, 60) :]
         return out
     found = logs.problems(lines, 10**6)
-    if not a.full and (more := len(found["items"]) - (n := fitting(found["items"], None, 20, 5000))) > 0:
+    end = {"last": [short(logs.strip(x), 200) for x in lines[-8:]]}
+    left = 7000 - len(dumps({**out, **found, "items": [], **end}).encode())
+    if not a.full and (more := len(found["items"]) - (n := fitting(found["items"], None, 20, max(1500, left)))) > 0:
         found |= {"items": found["items"][:n], "not_shown": more}
-    return {"ok": not found["errors"], **out, **found, "last": [short(logs.strip(x), 200) for x in lines[-8:]]}
+    return {"ok": not found["errors"], **out, **found, **end}
 
 
 def _setting(a) -> dict:
@@ -407,6 +409,7 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
         arg("--port", type=int, default=13172, metavar="N", help="ui: CEF DevTools port (13172)"),
         arg("--enter", action="store_true", help="spawn: seat player in vehicle"),
         arg("--seconds", type=float, metavar="S", help="restart (3), perf (10), lua (15)"),
+        arg("--force", action="store_true", help="write over a picture the forge did not make"),
         arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit: width (1600)"),
         arg("--out", metavar="PATH", help="shot/attach/ped: file; orbit/pins: folder; perf: recording"),
         arg("--limit", type=int, default=30, metavar="N", help="entities: max rows (30)"),
@@ -627,7 +630,7 @@ def _live_shot(link, folder, a, words) -> dict:
     out = Path(a.out) if a.out else None
     if out and out.suffix.lower() not in (".jpg", ".jpeg", ".png"):
         raise ForgeError(f"{a.out}: a picture is .jpg or .png", "fivemforge live shot --out look.png")
-    return link.shot(folder, a.player, out, min(max(320, a.width), 3840), at=a.at, look=a.look)
+    return link.shot(folder, a.player, out, min(max(320, a.width), 3840), at=a.at, look=a.look, force=a.force)
 
 
 def _live_orbit(link, folder, a, words) -> dict:
@@ -636,7 +639,7 @@ def _live_orbit(link, folder, a, words) -> dict:
         raise ForgeError("orbit takes x y z (or nothing for the player's position)", "fivemforge live orbit 215.8 -810.1 30.7 --out orbit_shots")
     out_dir = Path(a.out) if a.out else None
     width = min(max(320, a.width), 2560)
-    return link.orbit(folder, a.player, center, out_dir, radius=a.radius, height=a.height, width=width)
+    return link.orbit(folder, a.player, center, out_dir, radius=a.radius, height=a.height, width=width, force=a.force)
 
 
 def _live_pins(link, folder, a, words) -> dict:
@@ -648,7 +651,7 @@ def _live_ui(link, a, words) -> dict:
     sub = words[0] if words else "list"
     code = " ".join(words[1:]) if sub == "eval" else ""
     out = Path(a.out) if a.out else None
-    return link.ui(sub, page=a.page, code=code, port=a.port, out=out, seconds=a.seconds or 2.0)
+    return link.ui(sub, page=a.page, code=code, port=a.port, out=out, seconds=a.seconds or 2.0, force=a.force)
 
 
 def _live_attach(link, folder, a, words) -> dict:

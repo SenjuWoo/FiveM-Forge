@@ -12,7 +12,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from .. import blend, rage
+from .. import blend, pictures, rage
 from ..maps.drawable import Texture, dictionary_xml
 from ..util import ForgeError, write_text
 from . import data, model
@@ -131,15 +131,15 @@ def compare(made: dict, main: model.Model, close: model.Model, ytd: dict) -> lis
     return out
 
 
-def picture_file(target: Path) -> Path:
+def picture_file(target: Path, force: bool = False) -> Path:
     if target.suffix.lower() != ".png":
         raise ForgeError(f"{target.name}: the picture is a .png", f"--picture {target.stem or 'car'}.png")
-    return target
+    return pictures.claim(target, force)
 
 
-def picture(yft: Path, target: Path, livery: str = "") -> Path:
+def picture(yft: Path, target: Path, livery: str = "", force: bool = False) -> Path:
     """Draw a vehicle from its binary files: what is in the picture is what the game gets. `livery` = texture to show instead of the first."""
-    yft, target = Path(yft), picture_file(Path(target))
+    yft, target = Path(yft), picture_file(Path(target), force)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="forge-view-") as t:
         td = Path(t)
@@ -154,6 +154,8 @@ def picture(yft: Path, target: Path, livery: str = "") -> Path:
             if livery != shown:
                 shutil.copyfile(folder / f"{livery}.dds", folder / f"{shown}.dds")
         blend.run("vehicle_view.py", {"folder": str(td), "name": name, "picture": str(target.resolve())})
+    if target.is_file():
+        pictures.sign(target)
     return target
 
 

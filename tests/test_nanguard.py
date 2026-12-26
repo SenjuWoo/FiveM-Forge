@@ -35,6 +35,8 @@ GUARDED = {
     "the call inside the check": "if not anyBad(args) then handlers[name](src, table.unpack(args)) end",
     "values replaced": "for i = 1, #args do args[i] = M.zero(args[i]) end" + CALL,
     "the one that counts": "local a = args[1] if a ~= a then return end" + CALL,
+    "backwards": "for i = #args, 1, -1 do if args[i] ~= args[i] then return end end" + CALL,
+    "from below": "for i = 0, #args do if args[i] ~= args[i] then return end end" + CALL,
     "select": "for i = 1, select('#', ...) do local v = select(i, ...) if v ~= v then return end end handlers[name](src, ...)",
     "pcall": "if anyBad(args) then return end local ok = pcall(handlers[name], src, table.unpack(args))",
 }
@@ -52,6 +54,10 @@ OPEN = {
     "for some players": "if IsPlayerAceAllowed(src, 'x') then for i = 1, #args do if args[i] ~= args[i] then return end end end" + CALL,
     "too late": CALL + "for i = 1, #args do if args[i] ~= args[i] then return end end",
     "helper with infinity in it": "if not limit(src) then return end" + CALL,
+    "from the second on": "for i = 2, #args do if args[i] ~= args[i] then return end end" + CALL,
+    "backwards to the second": "for i = #args, 2, -1 do if args[i] ~= args[i] then return end end" + CALL,
+    "the last one": "for i = #args, #args do if args[i] ~= args[i] then return end end" + CALL,
+    "every second one": "for i = 0, #args, 2 do if args[i] ~= args[i] then return end end" + CALL,
     "leaves the loop only": "for _, v in pairs(args) do if v ~= v then break end end" + CALL,
 }
 

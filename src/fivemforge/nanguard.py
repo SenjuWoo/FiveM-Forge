@@ -132,8 +132,12 @@ class _Walk:
             for i, d in enumerate(s.decls):
                 env[id(d)] = ("at" if i == 0 else "x") if through and i < 2 else "?"
         elif s.k == "NumFor":
-            stop = self.eval(s.stop, env)
-            through = stop == "count" or isinstance(stop, tuple) and isinstance(self.place, int) and isinstance(stop[1], (int, float)) and stop[1] >= self.place
+            first, last = self.eval(s.start, env), self.eval(s.stop, env)
+            try:
+                step = 1 if s.step is None else lp.constant(s.step)
+            except (ValueError, TypeError):
+                step = None
+            through = step == 1 and self.reaches(first, last) or step == -1 and self.reaches(last, first)
             env[id(s.decl)] = "at" if through else "?"
         else:
             self.eval(s.cond, env)
@@ -141,6 +145,15 @@ class _Walk:
         for how, v, e in self.block(s.body, env):
             out.append((how, v, e) if how == "return" else ("on", None, e))
         return out
+
+    def reaches(self, low, high) -> bool:
+        """Whether a loop between these two passes the place of the value."""
+        def number(v):
+            return v[1] if isinstance(v, tuple) and isinstance(v[1], (int, float)) else None
+        a, b = number(low), number(high)
+        if not isinstance(self.place, int) or a is None:
+            return False
+        return a <= self.place and a % 1 == 0 and (high == "count" or b is not None and b >= self.place)
 
     # ---- expressions ---------------------------------------------------------------------------------------------------
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from .. import blend, rage
+from .. import blend, pictures, rage
 from ..maps import models
 from ..resources import Resource, is_resource
 from ..util import ForgeError, clip
@@ -26,7 +26,7 @@ def neighbours(path: Path) -> list[Path]:
     return [f for f in path.parent.iterdir() if f.is_file()]
 
 
-def view(path: Path, out: Path, size: int = 640) -> dict:
+def view(path: Path, out: Path, size: int = 640, force: bool = False) -> dict:
     if not path.exists():
         raise ForgeError(f"no such file: {path}", "check the path")
     if path.is_dir():
@@ -41,6 +41,7 @@ def view(path: Path, out: Path, size: int = 640) -> dict:
     if "." + kind not in (*MODELS, ".ybn", ".ytyp"):
         raise ForgeError(f"view draws ydr, ydd, yft, ybn and the MLO in a ytyp, not .{kind}", "for a .ytd: fivemforge texture extract <file> --png")
     size = max(200, min(size, 1600))
+    sheet = pictures.claim(out / f"{path.name.split('.')[0]}_{kind}.png", force)
     around = neighbours(path)
     with tempfile.TemporaryDirectory(prefix="forge-view-") as td:
         tmp = Path(td)
@@ -59,7 +60,6 @@ def view(path: Path, out: Path, size: int = 640) -> dict:
                 rage.to_xml(f, tmp / name, tex=tmp)
         textures = _textures(rows, around, tmp)
         out.mkdir(parents=True, exist_ok=True)
-        sheet = out / f"{path.name.split('.')[0]}_{kind}.png"
         r = blend.run(
             "render.py",
             {
@@ -75,7 +75,7 @@ def view(path: Path, out: Path, size: int = 640) -> dict:
                 or any(x["shader"].startswith("ped") for r in rows for m in r.get("models") or [] for x in m["materials"]),
             },
         )
-    out_ = {"picture": str(sheet), "tiles": r["tiles"], "columns": r["columns"], "size_m": r["size"]}
+    out_ = {"picture": pictures.sign(sheet), "tiles": r["tiles"], "columns": r["columns"], "size_m": r["size"]}
     out_ |= {k: r[k] for k in ("triangles", "entities", "note") if r.get(k)}
     if kind == "ytyp":
         out_["mlo"] = job["name"]

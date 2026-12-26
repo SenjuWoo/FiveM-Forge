@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import stat
+import time
 from pathlib import Path
 
 from .. import leaks
@@ -17,6 +18,8 @@ from ..util import ForgeError, read_text, write_text
 from . import cfg, changes, create, live, startup
 
 MADE = ".forge-devcopy"
+WROTE = ".forge-devcopy.json"  # {file: [size, time]} of what the last run wrote
+ASIDE = ".forge-devcopy-aside"
 _STREAM_EXTS = (".ydr", ".ydd", ".yft", ".ytd", ".ymap", ".ytyp", ".ybn", ".ycd", ".ymt", ".awc", ".rel", ".ypt")
 _RECONNECT_EXTS = {".ymap", ".ytyp", ".ybn", ".ydd", ".ytd", ".ydr", ".yft", ".ymt"}
 # What the clone sets itself, and what only makes sense on the real server.
@@ -41,6 +44,87 @@ def _link_dir(src: Path, dst: Path) -> None:
             raise ForgeError(f"could not create junction {dst} -> {src}: {e}", "leave --link-streams out to copy the files") from e
     else:
         os.symlink(src, dst, target_is_directory=True)
+
+
+def _files(folder: Path):
+    """Every file below a folder, as paths relative to it; what lies behind a link belongs to somebody else."""
+    for here, dirs, names in os.walk(folder):
+        at = Path(here)
+        dirs[:] = [d for d in dirs if not _is_link(at / d)]
+        yield from ((at / n).relative_to(folder).as_posix() for n in names)
+
+
+def _state(p: Path) -> list[int]:
+    s = p.stat()
+    return [s.st_size, s.st_mtime_ns]
+
+
+class _Renewal:
+    """What an earlier run wrote into this clone, so that a new run replaces that and nothing else.
+
+    A file somebody changed or added since then stays where it is as long as nothing has to go there, else it is moved to `ASIDE`.
+    """
+
+    def __init__(self, out: Path):
+        self.out = out
+        try:
+            self.old = json.loads(read_text(out / WROTE)) if (out / WROTE).is_file() else {}
+        except ValueError:
+            self.old = {}
+        self.new: dict[str, list[int]] = {}
+        self.aside: list[str] = []
+        self.home = out / ASIDE / time.strftime("%Y%m%d-%H%M%S")
+
+    def clear(self, name: str) -> None:
+        """Make room for a file, folder or link of this name."""
+        for up in reversed(Path(name).parents[:-1]):  # a file or a link where a folder has to be
+            at = self.out / up
+            if _is_link(at):
+                _remove(at)
+            elif at.is_file():
+                self.clear(up.as_posix())
+        p = self.out / name
+        if _is_link(p):
+            _remove(p)
+        elif p.is_dir():
+            for f in list(_files(p)):
+                self.clear(f"{name}/{f}")
+            _remove(p)
+        elif p.exists():
+            if self.old.get(name) == _state(p):
+                _remove(p)
+            else:
+                (self.home / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(p, self.home / name)
+                self.aside.append(name)
+
+    def copy(self, src: Path, name: str) -> None:
+        dst = self.out / name
+        if not dst.is_file() or _is_link(dst) or _state(dst) != _state(src):
+            self.clear(name)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+        self.new[name] = _state(dst)
+
+    def text(self, name: str, text: str) -> None:
+        dst = self.out / name
+        if not dst.is_file() or read_text(dst) != text:
+            self.clear(name)
+            write_text(dst, text)
+        self.new[name] = _state(dst)
+
+    def finish(self) -> None:
+        """Take away what an earlier run wrote and the original no longer has; changed files stay."""
+        for name in self.old.keys() - self.new.keys():
+            p, ups = self.out / name, [self.out / up for up in Path(name).parents[:-1]]
+            if any(map(_is_link, ups)) or not p.is_file() or _state(p) != self.old[name]:
+                continue
+            _remove(p)
+            for up in ups:
+                if any(up.iterdir()):
+                    break
+                up.rmdir()
+        write_text(self.out / WROTE, json.dumps(self.new, separators=(",", ":")))
 
 
 def _is_link(p: Path) -> bool:
@@ -100,7 +184,8 @@ def _settings_of(server: Path, found: list) -> tuple[list[str], list[str]]:
             key, value = x.convar
             if key.lower() in OWN_LINES:
                 continue
-            if cfg.is_secret(key, value) or leaks.mask(f"{key} {value}") != f"{key} {value}":
+            line = f"set {key} {value}"
+            if cfg.is_secret(key, value) or leaks.mask(line) != line or leaks.PERSON.search(value):
                 out.append(key)
                 continue
             keep.append(" ".join([x.name if x.name in cfg.SETTERS else "set", key, _quoted(value)]))
@@ -160,18 +245,24 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         started, lines, left_out = [r.name for r in _by_need(found)], [], []
 
     write_text(out_p / MADE, "Made by fivemforge server devcopy; --force makes it again.\n")
+    renew = _Renewal(out_p)
     copied, linked, skipped, sql_files, webhooks, no_modules = [], [], [], [], [], []
     for res in found:
         dst = out_p / "resources" / res.path.relative_to(res_root)
-        _remove(dst)
+        name = dst.relative_to(out_p).as_posix()
         if (res.path / ".fxap").is_file() and not keep_encrypted:
             skipped.append(res.name)
             continue
         if link_streams and _is_pure_stream(res):
+            renew.clear(name)
             _link_dir(res.path, dst)
             linked.append(res.name)
         else:
-            shutil.copytree(res.path, dst, ignore=shutil.ignore_patterns(".git", "node_modules"))
+            if _is_link(dst):
+                _remove(dst)
+            for f in _files(res.path):
+                if not {".git", "node_modules"} & set(f.split("/")):
+                    renew.copy(res.path / f, f"{name}/{f}")
             copied.append(res.name)
             if (res.path / "node_modules").is_dir():
                 no_modules.append(res.name)
@@ -200,7 +291,7 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         *(["# settings of the original, without its secrets", *lines, ""] if lines else []),
         *(f"ensure {_quoted(n)}" for n in order),
     ]
-    write_text(out_p / "server.cfg", "\n".join(text) + "\n")
+    renew.text("server.cfg", "\n".join(text) + "\n")
     if not (out_p / "secrets.cfg").exists():
         write_text(
             out_p / "secrets.cfg",
@@ -211,6 +302,8 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
     if not (out_p / ".gitignore").exists():
         write_text(out_p / ".gitignore", create.GITIGNORE)
     live_info = live.install(out_p)
+    renew.new["server.cfg"] = _state(out_p / "server.cfg")  # with the line of forge-live
+    renew.finish()
 
     warn = []
     if webhooks:
@@ -221,6 +314,8 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         warn.append("will not start, a resource they need is encrypted and was left out: " + ", ".join(f"{k} ({v})" for k, v in list(broken.items())[:12]))
     if left_out:
         warn.append("settings left out because they hold secrets or persons: " + ", ".join(left_out[:12]))
+    if renew.aside:
+        warn.append(f"files changed or added in the copy had to make room and lie in {renew.home}: " + ", ".join(renew.aside[:12]))
     if server is None:
         warn.append("no server.cfg beside the resources: every resource is started, dependencies first")
     idle = [r.name for r in found if r.name in there and r.name not in started]

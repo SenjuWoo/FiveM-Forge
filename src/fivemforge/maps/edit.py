@@ -59,6 +59,14 @@ def _short(p, n=3) -> list:
     return [round(c, n) + 0.0 for c in p]
 
 
+_HANGS = re.compile(r"(?i)light|lamp|ceil|spot|fan|vent|smoke|sprink|speaker|cctv|cam_")
+
+
+def _shell(lo, hi) -> bool:
+    """A box one can walk into: the walls of a room, not a shelf or a counter that holds things."""
+    return max(hi[0] - lo[0], hi[1] - lo[1]) > 6.0 or min(hi[0] - lo[0], hi[1] - lo[1]) > 2.0 and hi[2] - lo[2] > 1.9
+
+
 class Work:
     """One interior with its ymap, or one plain ymap, while it is being changed. Numbers of objects stay those of the file until the end."""
 
@@ -130,10 +138,12 @@ class Work:
         low, best = r["bbMin"][2], None
         found = [z for z in self.heights(x, y) if low - 0.5 <= z <= r["bbMax"][2]]
         if found:  # boxes of rooms often reach far below the floor: where its furniture stands is the floor
-            feet = [b[0][2] for i in r["attachedObjects"] if i < len(self.was) and (b := self.box(self.was[i])) and max(b[1][k] - b[0][k] for k in (0, 1)) < 3]
-            stand = {z: sum(abs(z - f) < 0.06 for f in feet) for z in found}
+            feet = [b[0][2] for i in r["attachedObjects"] if i < len(self.was) and not _HANGS.search(str(self.was[i]["archetypeName"]))
+                    and (b := self.box(self.was[i])) and max(b[1][k] - b[0][k] for k in (0, 1)) < 3]
+            top = max(r["bbMax"][2] - 1.2, min(found))  # nobody stands on a ceiling
+            stand = {z: sum(abs(z - f) < 0.06 for f in feet) for z in found if z <= top}
             if max(stand.values()) >= 3:
-                return max(found, key=lambda z: (stand[z], -abs(z - low)))
+                return max(stand, key=lambda z: (stand[z], -abs(z - low)))
         for z in found:
             if low - 0.5 <= z <= min(low + 1.2, r["bbMax"][2]) and (best is None or abs(z - low) < abs(best - low)):
                 best = z
@@ -611,7 +621,7 @@ class Work:
         x, y = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
         for p, q in boxes:  # it stands on it, in it (a shelf) or hangs from it
             if p[0] - 0.1 <= x <= q[0] + 0.1 and p[1] - 0.1 <= y <= q[1] + 0.1 \
-                    and (abs(lo[2] - q[2]) <= 0.15 or p[2] - 0.15 <= lo[2] <= q[2] and max(q[0] - p[0], q[1] - p[1]) <= 6.0):  # larger is the shell of a room
+                    and (abs(lo[2] - q[2]) <= 0.15 or p[2] - 0.15 <= lo[2] <= q[2] and not _shell(p, q)):
                 return None
         near = [c - 0.12 for c in lo], [c + 0.12 for c in hi]
         for t in self.walls:

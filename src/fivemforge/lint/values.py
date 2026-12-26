@@ -129,11 +129,20 @@ def memory(code: Code, res) -> dict:
     return known[res.path]
 
 
+def called(e: Entry, resource: str) -> int:
+    """The line of a way in where it calls an export of this resource, else the line where it begins."""
+    for n in lp.walk(e.fn):
+        at = n.obj if n.k == "Method" else n.fn.obj if n.k == "Call" and n.fn.k == "Index" else None
+        if at is not None and at.k == "Index" and at.key.k == "Str" and at.key.value == resource and at.obj.k == "Name" and at.obj.name == "exports":
+            return n.line
+    return e.line
+
+
 @server_checker
 def believed(rep):
     code = Code.of(rep)
     by_name = {r.name: r for r in rep.resources}
-    pairs = [(e, p if p["resource"] in by_name else {**p, "resource": r.name, "file": e.rel, "line": e.line, "cause": None,
+    pairs = [(e, p if p["resource"] in by_name else {**p, "resource": r.name, "file": e.rel, "line": called(e, p["resource"]), "cause": None,
                                                      "message": f"{p['message']}, in {p['resource']}/{p['file']}:{p['line']}"})
              for r in rep.resources for e in code.entries(r) if e.side == "server" and e.fn for p in judge(code, e, code.trace(e))]
     groups: dict[tuple, list] = {}

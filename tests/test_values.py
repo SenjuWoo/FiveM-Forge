@@ -120,7 +120,7 @@ end)"""}, "dependency 'depot'")
         every = find_resources(self.dir)
         till = [r for r in every if r.name == "till"]
         rows = [f for f in lint.run(till, every).findings if f["rule"] == "CLIENT-NAN"]
-        self.assertEqual([("till", "server.lua", 1)], [(f["resource"], f["file"], f["line"]) for f in rows], rows)
+        self.assertEqual([("till", "server.lua", 3)], [(f["resource"], f["file"], f["line"]) for f in rows], rows)
         self.assertIn("depot/server.lua:5", rows[0]["message"])
 
     def test_functions_of_frameworks(self):

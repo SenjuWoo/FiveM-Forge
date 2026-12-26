@@ -163,7 +163,7 @@ def _view(a) -> dict:
                 f"no tattoo with a texture found in {path}" + (f" for {a.name}" if a.name else ""), "fivemforge tattoo check " + str(path)
             )
         return {
-            "picture": t.draw(rows[:12], look.target(a.out or "tattoo_views", f"{path.name}.png")),
+            "picture": t.draw(rows[:12], look.target(a.out or "tattoo_views", f"{path.name}.png"), force=a.force),
             "shows": names[:12],
             **({"more": len(rows) - 12, "hint": "--name <part of a name> picks others"} if len(rows) > 12 else {}),
             "not_checked": UNPROVEN,
@@ -171,7 +171,7 @@ def _view(a) -> dict:
     designs, _ = t.scan(path, a.place, **_common(a))
     uv, scale = designs[0].on(designs[0].sexes[0])
     return {
-        "picture": t.draw(_rows(designs[:12]), look.target(a.out or "tattoo_views", f"{path.stem}.png")),
+        "picture": t.draw(_rows(designs[:12]), look.target(a.out or "tattoo_views", f"{path.stem}.png"), force=a.force),
         "place": designs[0].place,
         "uvPos": uv,
         "scale": scale,

@@ -17,6 +17,7 @@ import shutil
 import time
 from pathlib import Path
 
+from .. import pictures
 from ..util import PKG, ForgeError, clip, fitting, read_text, short, write_bytes, write_text
 from . import cfg, load_state, logs, process, quote, state_dir
 
@@ -225,8 +226,9 @@ def errors(server: Path) -> dict:
 
 
 def shot(server: Path, player: int | None, out: Path | None, width: int,
-         *, at: list[float] | None = None, look: list[float] | None = None, fov: float | None = None) -> dict:
-    png = bool(out and out.suffix.lower() == ".png")
+         *, at: list[float] | None = None, look: list[float] | None = None, fov: float | None = None, force: bool = False) -> dict:
+    path = pictures.claim(Path(out).resolve(), force) if out else state_dir(server) / "shots" / f"{time.strftime('%Y%m%d-%H%M%S')}.jpg"
+    png = path.suffix.lower() == ".png"
     payload: dict = {"player": player, "width": width, "png": png, "quality": 0.85}
     if (at is None) != (look is None):
         raise ForgeError("--at and --look belong together", "fivemforge live shot --at 215 -810 32 --look 220 -805 30")
@@ -239,8 +241,7 @@ def shot(server: Path, player: int | None, out: Path | None, width: int,
     raw = base64.b64decode(data)
     if raw[:3] != b"\xff\xd8\xff" and raw[:8] != b"\x89PNG\r\n\x1a\n":
         raise ForgeError(f"the client sent no picture ({head[:40]})", "")
-    path = Path(out).resolve() if out else state_dir(server) / "shots" / f"{time.strftime('%Y%m%d-%H%M%S')}.jpg"
-    write_bytes(path, raw)
+    write_bytes(path, pictures.signed(raw))
     return {
         "file": str(path),
         "width": r["width"],
@@ -254,7 +255,7 @@ def shot(server: Path, player: int | None, out: Path | None, width: int,
 
 
 def orbit(server: Path, player: int | None, center: list[float] | None, out_dir: Path | None,
-          radius: float = 12.0, height: float = 2.5, width: int = 1280) -> dict:
+          radius: float = 12.0, height: float = 2.5, width: int = 1280, force: bool = False) -> dict:
     """Capture 5 automated angles (N/S/E/W + overview) around a world point using a temporary scripted cam."""
     if center is None:
         p = call(server, "where", {"player": player})["pos"]
@@ -269,11 +270,13 @@ def orbit(server: Path, player: int | None, center: list[float] | None, out_dir:
         ("east", [cx + radius, cy, cz + height]),
         ("overview", [cx - radius * 1.15, cy - radius * 1.15, cz + max(radius * 0.9, height + 5.0)]),
     ]
-    pictures = []
+    for name, _ in angles:
+        pictures.claim(dest / f"{name}.jpg", force)
+    made = []
     for name, eye in angles:
-        res = shot(server, player, dest / f"{name}.jpg", width, at=eye, look=[cx, cy, cz], fov=70.0)
-        pictures.append({"view": name, "file": res["file"]})
-    return {"ok": True, "center": [round(cx, 2), round(cy, 2), round(cz, 2)], "folder": str(dest), "pictures": pictures}
+        res = shot(server, player, dest / f"{name}.jpg", width, at=eye, look=[cx, cy, cz], fov=70.0, force=force)
+        made.append({"view": name, "file": res["file"]})
+    return {"ok": True, "center": [round(cx, 2), round(cy, 2), round(cz, 2)], "folder": str(dest), "pictures": made}
 
 
 def pins(server: Path, clear: bool = False, out_dir: Path | None = None) -> dict:
@@ -376,13 +379,15 @@ def _page_event(msg: dict) -> dict | None:
 
 
 def ui(action: str = "list", *, page: str = "", code: str = "", port: int = 13172,
-       out: Path | None = None, seconds: float = 2.0) -> dict:
+       out: Path | None = None, seconds: float = 2.0, force: bool = False) -> dict:
     """Inspect a running FiveM client's live NUI pages over local CEF DevTools (list, shot, eval, errors)."""
     from urllib.parse import urlparse
     from .. import uishot
 
     if action not in ("list", "shot", "eval", "errors"):
         raise ForgeError(f"unknown ui action {action!r}", "use list, shot, eval or errors")
+    if action == "shot" and out:
+        pictures.claim(Path(out).resolve(), force)
     targets = _cdp_targets(port)
     if action == "list":
         return {
@@ -410,7 +415,7 @@ def ui(action: str = "list", *, page: str = "", code: str = "", port: int = 1317
             if raw[:8] != b"\x89PNG\r\n\x1a\n":
                 raise ForgeError("CEF returned no PNG data", "")
             path = Path(out).resolve() if out else Path.cwd() / ".fivemforge" / "shots" / f"nui-{time.strftime('%Y%m%d-%H%M%S')}.png"
-            write_bytes(path, raw)
+            write_bytes(path, pictures.signed(raw))
             return {"ok": True, "url": chosen.get("url"), "file": str(path), "bytes": len(raw)}
         if action == "eval":
             if not code:

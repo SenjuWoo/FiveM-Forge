@@ -747,6 +747,9 @@ _JS_SPAWN = re.compile(r"\b(?:CreatePed(?:InsideVehicle)?|SetPlayerModel)\s*\((?
 _JS_KEY = re.compile(r"""["']?(\w*(?:ped|npc|teller|model|driver|skin)\w*)["']?\s*[:=]\s*(?:""" + _PLAIN + r"|\[([^\[\]]*)\])", re.I)
 
 
+_JS_VALUE = re.compile(r"[=:]\s*" + _PLAIN)
+
+
 def _model(node) -> str | None:
     """'name', `name`, GetHashKey('name') or joaat('name')."""
     if node is not None and node.k == "Call" and lp.callee(node) in ("GetHashKey", "joaat") and node.args:
@@ -768,9 +771,15 @@ def _spot(node) -> list | None:
     return out if len(out) == 3 else None
 
 
+_PED_NAME = re.compile(r"[agsu]_[mfc]_\w|csb?_\w|ig_\w|mp_[mfsg]_\w|hc_\w")  # names only peds have
+
+
 def _in_lua(tree) -> list[dict]:
     """{model, line, via, sure, coords, scenario} of every ped a script spawns or a config names."""
     out = []
+    what = lambda x: id(x.decl) if x.decl is not None else x.name  # noqa: E731  two variables of one name are two
+    spawned = {what(n.args[i]) for n in lp.walk(tree) if n.k == "Call" and (at := _SPAWN.get(lp.callee(n))) for i in at
+               if i < len(n.args) and n.args[i].k == "Name"}  # local hash = `a_m_y_skater_01` ... CreatePed(4, hash, ...)
 
     def beside(table) -> dict:
         named = {k.value.lower(): v for k, v in table.items if k is not None and k.k == "Str"}
@@ -784,7 +793,7 @@ def _in_lua(tree) -> list[dict]:
             for k, v in n.items:
                 name = k.value if k is not None and k.k == "Str" else key
                 model = _model(v)
-                if model and _KEY.search(name):
+                if model and (_KEY.search(name) or _PED_NAME.match(model)):
                     out.append({"model": model, "line": v.line, "via": "config", "sure": bool(_SURE.search(name)), **near})
                 else:
                     go(v, name, near)
@@ -802,11 +811,12 @@ def _in_lua(tree) -> list[dict]:
                         spot = None
                 out.append({"model": model, "line": n.line, "via": lp.callee(n), "sure": True, **({"coords": spot} if spot else {})})
         if n.k in ("Local", "Assign"):
-            names = [d.name for d in n.decls] if n.k == "Local" else [(lp.dotted(t) or "").rsplit(".", 1)[-1] for t in n.targets]
-            for name, v in zip(names, n.values):
+            names = [(d.name, id(d)) for d in n.decls] if n.k == "Local" else [
+                ((lp.dotted(t) or "").rsplit(".", 1)[-1], what(t) if t.k == "Name" else None) for t in n.targets]
+            for (name, own), v in zip(names, n.values):
                 model = _model(v)
-                if model and _KEY.search(name):
-                    out.append({"model": model, "line": v.line, "via": "config", "sure": bool(_SURE.search(name))})
+                if model and (_KEY.search(name) or own in spawned or _PED_NAME.match(model)):
+                    out.append({"model": model, "line": v.line, "via": "CreatePed" if own in spawned else "config", "sure": bool(_SURE.search(name)) or own in spawned})
                 else:
                     go(v, name, {})
             return
@@ -823,6 +833,10 @@ def _in_js(src: str) -> list[dict]:
     for m in _JS_KEY.finditer(src):
         for name in [m[2]] if m[2] else re.findall(_PLAIN, m[3] or ""):
             out.append({"model": name.lower(), "line": jslite.line_of(src, m.start()), "via": "config", "sure": bool(_SURE.search(m[1]))})
+    told = {(h["model"], h["line"]) for h in out}
+    for m in _JS_VALUE.finditer(src):
+        if _PED_NAME.match(m[1].lower()) and (m[1].lower(), line := jslite.line_of(src, m.start(1))) not in told:
+            out.append({"model": m[1].lower(), "line": line, "via": "config", "sure": False})
     return out
 
 

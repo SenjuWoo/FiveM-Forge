@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from .. import reload
+from ..pictures import fresh
 from ..registry import arg, command
 from ..util import ForgeError, clip, rel, save_json
 
@@ -468,7 +469,7 @@ def _model(a) -> dict:
         pictures = {
             k: v
             for k, v in look.draw(
-                file, out / "views" / f"{file.parent.parent.name}_{slot}_{name}.png", slot, [file.parent / t for t in got["textures"]]
+                file, out / "views" / f"{file.parent.parent.name}_{slot}_{name}.png", slot, [file.parent / t for t in got["textures"]], force=True
             ).items()
             if k not in ("slot", "textures")
         }
@@ -528,9 +529,10 @@ def _texture(a) -> dict:
     if a.template:
         if model is None:
             raise ForgeError("the UV map is in the model, and there is none beside this texture", "pass the .ydd")
+        sheet = fresh(a.template, a.force)
         side = images.load(start).width if start else 1024
         img, zones = texture.template(texture.surface(model), max(1024, side))
-        img.save(Path(a.template))
+        img.save(sheet)
         result.update(
             template=a.template,
             body_parts=zones,
@@ -600,7 +602,7 @@ def _texture(a) -> dict:
         if model and not a.no_picture:
             shot = [p.save(Path(td) / f"shown{i}.png") for i, p in enumerate(pictures)]
             views = Path("clothing_views") if item else out / "views"
-            result["picture"] = look.draw(model, views / f"{Path(made[0]).stem.replace('^', '_')}.png", item[1] if item else "", shot)["picture"]
+            result["picture"] = look.draw(model, views / f"{Path(made[0]).stem.replace('^', '_')}.png", item[1] if item else "", shot, force=True)["picture"]
     result["notes"] = notes
     result["next"] = f"fivemforge clothing check {folder}" if item else "fivemforge clothing build <folder> --out resources/<pack name>"
     return result
@@ -651,8 +653,8 @@ def _view(a) -> dict:
             raise ForgeError(f"{slot}_{number:03d} has no model file", "fivemforge clothing check " + str(path))
         out = look.target(a.out, f"{c.name}_{slot}_{number:03d}.png")
         return {
-            **look.draw(item.model, out, slot, a.image or [t for t in item.textures if t], ped=names.PED_WORD.get(c.ped, "m")),
+            **look.draw(item.model, out, slot, a.image or [t for t in item.textures if t], ped=names.PED_WORD.get(c.ped, "m"), force=a.force),
             "poses": POSES,
         }
     out = look.target(a.out, f"{path.stem.replace('^', '_')}.png")
-    return {**look.draw(path, out, _slot(a) or "", a.image, ped=names.PED_WORD.get(a.ped, "")), "poses": POSES}
+    return {**look.draw(path, out, _slot(a) or "", a.image, ped=names.PED_WORD.get(a.ped, ""), force=a.force), "poses": POSES}

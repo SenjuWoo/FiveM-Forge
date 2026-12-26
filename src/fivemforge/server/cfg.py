@@ -280,7 +280,8 @@ def script_text(res: Resource) -> str:
 def is_secret(name: str, value: str) -> bool:
     known = facts()["convars"].get(facts()["by_lower"].get(name.lower(), ""))
     return bool(value) and (bool(known and known.get("secret")) or name.lower() == "sv_licensekey" or bool(SECRET.search(value))
-                            or bool(re.search(r"(?i)(password|secret|token|api_?key|webhook)$", name)))
+                            or bool(re.search(r"(?i)(passw(or)?d|[_:.-](pass|salt)|pwd|secret|token|api_?key|webhook)$", name))
+                            or len(value) > 11 and " " not in value and bool(re.search(r"(?i)[_:.-]key$", name)))
 
 
 def check(server: Path, edition: str, resources: list[Resource] | None = None) -> list[dict]:

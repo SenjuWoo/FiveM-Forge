@@ -170,5 +170,19 @@
     "ask": ["male or female, when the pack brings no peds.meta"],
     "watch": ["peds with ^ in the file names need a paid plan above 10 slots", "animals need the peds.meta they came with"],
     "done": ["ped check clean and `asset view` of the .ydd shows it with textures"]
+  },
+  {
+    "id": "clothing-number",
+    "title": "Find out which clothing item a number is",
+    "match": ["clothing id", "clothing number", "drawable id", "which shirt is number 450", "which jacket is this number", "number of a jacket in the menu", "what is jbib 450", "what is drawable 312", "clothing id 450", "find the id of a shirt",
+              "clothing list with pictures", "all clothing ids", "which pack is this shirt from", "component and drawable number", "id of the vest", "torso id for a jacket", "setpedcomponentvariation which number"],
+    "steps": [
+      {"run": "fivemforge clothing id \"m/jbib 450\" --server <server>", "why": "a number of the menu -> collection, local number and file; f/ for women; with the server its packs count too"},
+      {"run": "fivemforge clothing catalog <server> --slot jbib --ped male --range 0-47 --out jackets.png", "why": "pictures with numbers"},
+      {"run": "fivemforge guide clothing", "why": "slots, collections, why numbers move with every pack and update"}
+    ],
+    "guides": ["clothing", "lookups"],
+    "watch": ["global numbers move with the game build and with every pack: store collection and local number"],
+    "done": ["the file or collection is named, and the picture shows the item that was meant"]
   }
 ]

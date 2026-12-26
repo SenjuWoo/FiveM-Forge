@@ -127,11 +127,13 @@ def _filter_scripts(resources: list, profile: dict, profile_dir: Path | None, sc
     return kept, dropped
 
 
-def _plan(target: str, libs: list[str], framework: str | None = None, spare: bool = False, scripts_only: bool = False, home: Path | None = None) -> tuple[Path, list, dict]:
+def _plan(target: str, libs: list[str], framework: str | None = None, spare: bool = False, scripts_only: bool = False, home: Path | None = None,
+          also: list = ()) -> tuple[Path, list, dict]:
     """(root, the resources in question, {"resources", "missing", "framework"} and for one in a server "server", "startup", "lacking", "idle").
 
     `spare` leaves the framework of the server out when the resource has nothing to do with it: its character screen would move the players
-    of a spec that knows nothing about it. `home`: the server it belongs to, when it does not lie in it (an older state in a folder of its own)."""
+    of a spec that knows nothing about it. `home`: the server it belongs to, when it does not lie in it (an older state in a folder of its own).
+    `also`: resources to start with it although nothing asks for them; one of the same name that lies nearer is taken instead."""
     root, found = locate(target)
     profile, profile_dir = _profile(root)
     skipped_profile: list[str] = []
@@ -147,14 +149,16 @@ def _plan(target: str, libs: list[str], framework: str | None = None, spare: boo
         framework = profile["framework"]
     wanted, lacking = framework or (framework_of(found, root) if framework is None else None), []
     if spare and wanted and not framework and (at := home or startup.server_of(root)) and at != root and _alone(found, [at / "resources"]):
-        root, found, plan = _plan(target, libs, "", scripts_only=scripts_only, home=home)
+        root, found, plan = _plan(target, libs, "", scripts_only=scripts_only, home=home, also=also)
         return root, found, {**plan, "spared": wanted}
     if not framework and wanted and not frameworks.probe(wanted)["ready"]:
         lacking, wanted = frameworks.core(wanted)[:1], None
     server = home or startup.server_of(root)
     search = [Path(x) for x in libs] + ([server / "resources"] if server else [d for d in (root, *root.parents) if d.name == "resources"][:1])
     search += frameworks.library_dirs(wanted)
+    search += [r.path for r in also]
     first = frameworks.core(wanted) if wanted and (framework or server != root) else []
+    first = [*first, *(r.name for r in also if r.name not in first)]
     extra = {"skipped_resources": skipped_profile} if skipped_profile else {}
     if profile.get("setup") is not None and not isinstance(profile["setup"], str):
         raise ForgeError('"setup" in .fivemforge.json is no path', '"setup": "tests/_setup.lua"')
@@ -301,7 +305,7 @@ def _test_against(a, p: Path, specs: list[Path]) -> dict:
         raise ForgeError(f"{fresh[0].name} did not exist at {a.against} yet", "compare with a later commit; there is no old code to run the specs on")
 
     def side(where, more: dict) -> dict:
-        ns = Namespace(**{**vars(a), "all": True, "against": None, "home_file": True, **more})
+        ns = Namespace(**{**vars(a), "all": True, "against": None, "home_file": True, "used": used if where is None else None, **more})
         parts, names = [], []
         for target, mine in groups.items():
             if where is not None and target in fresh:
@@ -316,21 +320,31 @@ def _test_against(a, p: Path, specs: list[Path]) -> dict:
             ns.home = None
         return parts[0][0] if len(parts) == 1 else _together(where / here.relative_to(repo) if where else here, names, parts, ns)
 
+    used: list = []
+    after = side(None, {})
+    # what the present code runs with, the old one gets too, as it was then when it was there: else a failure of the old side says nothing
+    around = list({r.name: r for r in used if r.path not in groups}.values())
+    mine = {r.path.relative_to(repo).as_posix(): r for r in around if repo in r.path.parents}
     with tempfile.TemporaryDirectory(prefix="forge-against-") as td:
         old_repo = Path(td) / repo.name
         old_repo.mkdir()
         inside = {h for h in homes.values() if h and repo in (h, *h.parents)}
-        wanted = sorted({x.relative_to(repo).as_posix() for x in (*inside, *(t for t in groups if t not in fresh))})
+        wanted = sorted({x.relative_to(repo).as_posix() for x in (*inside, *(t for t in groups if t not in fresh))}
+                        | {n for n in mine if any(f"{n}/{m}" in held for m in MANIFESTS)})
         _old_tree(git, repo, commit, ["."] if "." in wanted else wanted, old_repo)
         for sp in specs:  # the specs of today, with the helpers beside them
             dst = old_repo / sp.relative_to(repo)
             dst.parent.mkdir(parents=True, exist_ok=True)
             for f in (sp, *sp.parent.glob("_*.lua")):
                 shutil.copy2(f, dst.parent / f.name)
-        after = side(None, {})
         now = after.get("framework")
-        before = side(old_repo, {"framework": now} if isinstance(now, str) and not a.framework else {})
-    return _compared(a, before, after)
+        before = side(old_repo, {"also": around, **({"framework": now} if isinstance(now, str) and not a.framework else {})})
+    out = _compared(a, before, after)
+    if later := [r.name for n, r in mine.items() if n not in wanted and not any(n.startswith(f"{w}/") and f"{n}/{m}" in held for w in wanted for m in MANIFESTS)]:
+        out["ran_with_todays"] = sorted(later)
+    if young := [n for x in specs if (n := x.relative_to(repo).as_posix()) not in held]:
+        out["specs_newer_than_that"] = clip(young, 10)["items"]
+    return out
 
 
 def _compared(a, before: dict, after: dict) -> dict:
@@ -395,7 +409,9 @@ def _subject(spec: Path, asked: Path) -> Path:
 
 def _tested(target: Path, specs: list[Path], a, base: Path) -> tuple[dict, dict]:
     """(the answer for one resource or one whole server, its slowest tests when the run was long)."""
-    root, found, plan = _plan(str(target), a.lib, a.framework, spare=True, scripts_only=getattr(a, "scripts_only", False), home=getattr(a, "home", None))
+    root, found, plan = _plan(str(target), a.lib, a.framework, spare=True, scripts_only=getattr(a, "scripts_only", False), home=getattr(a, "home", None), also=getattr(a, "also", ()))
+    if (used := getattr(a, "used", None)) is not None:
+        used += plan["resources"]
     began = time.monotonic()
     raw = simrun.run({"mode": "test", **_world(plan, {r.name for r in found} if a.coverage else set(), getattr(a, "set", [])),
                       "targets": {r.name: True for r in found}, "coverage": a.coverage, "filter": a.filter,

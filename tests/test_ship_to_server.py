@@ -2,6 +2,7 @@
 import http.server
 import json
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -174,6 +175,20 @@ class Rehearsal(Repo):
         for n in names:
             self.assertEqual((self.there / n).read_text(encoding="utf-8"), n)
 
+    def test_a_neighbour_whose_name_differs_in_one_character(self):
+        _text(self.shop / "cfg 1.lua", "return 1\n")
+        _text(self.shop / "cfg_1.lua", "return 'other'\n")
+        self.commit("live")
+        shutil.copytree(self.repo / "resources", self.far / "resources", dirs_exist_ok=True)
+        _text(self.shop / "cfg 1.lua", "return 2\n")
+        _text(self.shop / "my file.lua", "return 3\n")
+        self.commit()
+        _text(self.far / "resources/[local]/shop/my_file.lua", "return 'of the server'\n")
+        r = self.go()
+        self.assertTrue(r["ok"], r)
+        self.assertEqual("return 2\n", (self.far / "resources/[local]/shop/cfg 1.lua").read_text())
+        self.assertEqual("return 'other'\n", (self.far / "resources/[local]/shop/cfg_1.lua").read_text())
+
     def test_missing_first_file_and_many_missing_ones_answer_at_once(self):
         for i in range(400):
             _text(self.shop / f"a{i:03d}.lua", "return 1\n")
@@ -197,6 +212,11 @@ class Rehearsal(Repo):
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["stays_on_the_server"], ["resources/[local]/shop/extra.lua"])
         self.assertEqual((self.there / "server.lua").read_text(), "return 1\n")
+
+    def test_a_base_that_git_bash_rewrote(self):
+        self.commit("live")
+        with self.assertRaisesRegex(ForgeError, "folder of this PC"):
+            self.go(base="C:/Program Files/Git/resources")
 
     def test_a_base_outside_the_rehearsal_is_refused(self):
         self.commit("live")
@@ -225,6 +245,14 @@ class Waiting(unittest.TestCase):
     def test_any_answer_means_running(self):
         for code in (200, 429, 503):
             self.assertIs(push._is_running(self.serve(code)), True)
+
+    def test_a_server_that_takes_the_connection_and_says_nothing_runs(self):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            s.listen(5)
+            url = f"http://127.0.0.1:{s.getsockname()[1]}/dynamic.json"
+            with mock.patch.object(push.urllib.request, "urlopen", side_effect=TimeoutError):
+                self.assertTrue(push._is_running(url))
 
     def test_a_server_that_never_stops_ends_the_wait(self):
         with self.assertRaises(ForgeError):
@@ -267,6 +295,40 @@ class Clone(Temp):
         for secret in ("webhooks", "ABCDEF", "license:abc", "0.0.0.0"):
             self.assertNotIn(secret, text)
         self.assertIn("secrets.cfg", (self.dir / "dev/.gitignore").read_text(encoding="utf-8"))
+
+    def test_a_renewal_replaces_what_it_wrote_and_nothing_else(self):
+        src, dev = self.server(), self.dir / "dev"
+        self.resource("src/resources/[paid]/locked", {"server.lua": "x", ".fxap": "x"})
+        self.write("src/resources/[core]/ashop/gone.lua", "print(1)")
+        run("server", "devcopy", src, "--out", dev, code=0)
+        shop = dev / "resources/[core]/ashop"
+        self.write("dev/resources/[paid]/locked/fxmanifest.lua", "mine")
+        self.write("dev/resources/[core]/ashop/my_own.lua", "mine")
+        self.write("dev/resources/[core]/ashop/server.lua", "my change, longer than before")
+        self.write("dev/resources/[core]/ashop/later.lua", "mine first")
+        self.write("src/resources/[core]/ashop/later.lua", "print('later')")
+        (src / "resources/[core]/ashop/gone.lua").unlink()
+        r = run("server", "devcopy", src, "--out", dev, "--force", code=0)
+        self.assertEqual("mine", (dev / "resources/[paid]/locked/fxmanifest.lua").read_text())
+        self.assertEqual("mine", (shop / "my_own.lua").read_text())
+        self.assertEqual("print(1)", (shop / "server.lua").read_text().strip())
+        self.assertFalse((shop / "gone.lua").exists())
+        kept = {p.name: p.read_text() for p in (dev / ".forge-devcopy-aside").rglob("*.lua")}
+        self.assertEqual({"server.lua": "my change, longer than before", "later.lua": "mine first"}, kept)
+        self.assertIn("later.lua", " ".join(r["warnings"]))
+        again = run("server", "devcopy", src, "--out", dev, "--force", code=0)
+        self.assertNotIn("had to make room", " ".join(again.get("warnings", [])))
+
+    def test_keys_passwords_and_players_stay_out(self):
+        src = self.server()
+        with (src / "server.cfg").open("a", encoding="utf-8") as f:
+            f.write("".join(f'set {n} "{v}"\n' for n, v in (("tebex_key", "k111"), ("db_pwd", "p222"), ("admin_pass", "p333"), ("hash_salt", "s444"),
+                                                            ("shop:api_key", "k555"), ("admins", "steam:110000100000666"), ("menu:keys", "F2"))))
+        run("server", "devcopy", src, "--out", self.dir / "dev", code=0)
+        text = (self.dir / "dev/server.cfg").read_text(encoding="utf-8")
+        for secret in ("k111", "p222", "p333", "s444", "k555", "00666"):
+            self.assertNotIn(secret, text)
+        self.assertIn("menu:keys", text)
 
     def test_a_linked_clone_can_be_made_again_and_removed(self):
         src = self.dir / "src & co"

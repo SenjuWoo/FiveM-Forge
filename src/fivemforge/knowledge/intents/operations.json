@@ -65,5 +65,41 @@
     "guides": ["migrations"],
     "watch": ["never edit a file that was released: add the next one", "dropping a column is a release of its own, after nobody uses it", "back up a server with players first: fivemforge server backup"],
     "done": ["migrate check is clean, the test passes, and a second start changes nothing"]
+  },
+  {
+    "id": "server-upload",
+    "title": "Upload changed files to a live or rented server",
+    "match": ["server push", "deploy plan", "sftp upload", "ftp upload", "upload my changes to the live server", "upload files to my rented server", "push my script to the server", "push changes to the server", "deploy my changes",
+              "update the live server from git", "send the new files to the host", "which files changed since the last upload", "what do i have to upload", "roll back the last upload", "undo the upload", "release a new version to my server",
+              "get my local changes onto the server", "rented server with only sftp and a panel"],
+    "steps": [
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge server deploy-plan <repo> --since <ref>", "why": "changed files by resource, what is held back, what to restart, whether players must reconnect"},
+      {"run": "fivemforge server push <user>@<host> --server <repo> --base /resources --dry-run", "why": "the same list with the remote paths; writes nothing"},
+      {"run": "fivemforge server push --server <repo> --base resources --test <folder with a copy of the remote files>", "why": "a rehearsal on this PC"},
+      {"do": "stop the server in the panel, then run push without --dry-run; it compares first, writes nothing over a foreign change and reads everything back"},
+      {"run": "fivemforge guide existing-server#upload-to-a-rented-server-sftp-and-panel", "why": "the first upload, the tag `live`, --undo"}
+    ],
+    "guides": ["existing-server"],
+    "ask": ["address and user of the SFTP access; the password is typed by the person, never into a command"],
+    "watch": ["ask before every upload and restart of a server with players", "files the server writes itself belong into server_owned of .fivemforge.json", "back up first: fivemforge server backup"],
+    "done": ["push says that all files match, and the server log after the start shows every resource"]
+  },
+  {
+    "id": "server-copy",
+    "title": "Copy a server to work on it locally",
+    "match": ["devcopy", "dev copy of the server", "copy my server to test locally", "local copy of my server", "clone my server", "test environment for my server", "staging server", "development server from the live one", "work on my server without players",
+              "run my live server on my pc", "second server for testing", "localhost copy of the server"],
+    "steps": [
+      {"run": "fivemforge survey <server>", "why": "what is in it, before anything is copied"},
+      {"run": "fivemforge server devcopy <server> --out <new folder>", "why": "a copy that listens on this PC only, in the start order of the original, without keys, passwords and rights of real people; --link-streams saves space, --force renews it"},
+      {"do": "the person types an own licence key into secrets.cfg of the copy"},
+      {"run": "fivemforge db start <new folder>", "why": "a local database; the .sql files are listed in the answer of devcopy"},
+      {"run": "fivemforge server start <new folder>"},
+      {"run": "fivemforge guide live-testing", "why": "drive it with a real client"}
+    ],
+    "guides": ["server", "live-testing"],
+    "watch": ["resources with Discord webhooks in their files would post to the real channels: devcopy names them", "encrypted resources stay out, their key belongs to the real server", "real player data only when it is needed"],
+    "done": ["server start reports the resources as started, or names the ones that need an encrypted one"]
   }
 ]

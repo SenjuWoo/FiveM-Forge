@@ -18,7 +18,7 @@ A framework starts by itself when the manifest depends on it, or when `.fivemfor
 
 For large servers with stream packs or escrowed resources, `--scripts-only` skips resources without scripts and `.fxap` packs. A server-root `.fivemforge.json` can set defaults: `{"scripts_only": true, "skip": ["[maps]/*"], "setup": "tests/enter.lua"}`.
 
-To prove a bug-fix spec actually caught the old bug, compare both versions side by side with `--against <git ref>`: `fivemforge test resources/[local]/shop --against HEAD~1`. It exports `<ref>` with `git archive`, puts the current specs over it, runs both and reports `fixed`, `regressed`, `still_failing` and `unchanged_pass`, with a warning when nothing failed on the old code. When the old code lacked a dependency it says `cannot_compare` instead of calling the difference a fix.
+To prove a bug-fix spec actually caught the old bug, compare both versions side by side with `--against <git ref>`: `fivemforge test resources/[local]/shop --against HEAD~1`. It exports `<ref>` with `git archive`, puts the current specs over it, runs both and reports `fixed`, `regressed`, `still_failing` and `unchanged_pass`, with a warning when nothing failed on the old code. The old code runs with the same neighbours as the present one, in their version of that commit when they were there, else in today's (`ran_with_todays`). When one is still missing it says `cannot_compare` instead of calling the difference a fix.
 
 ## The script under test
 

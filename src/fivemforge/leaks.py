@@ -22,7 +22,7 @@ MASKS = [  # looser than the shapes: what is hidden by mistake does no harm
     (re.compile(r"""(?i)(password|pwd)=("[^"\n]*"|'[^'\n]*'|[^;\s"']+)"""), r"\1=***"),
     (re.compile(r"""(?i)((["'])[\w.-]*(?:password|secret|token|api_?key)\2\s*:\s*)(["'])[^"'\n]+\3"""), r"\1\3***\3"),
     (re.compile(r"(?i)\b((?:rcon_password|steam_webapikey|sv_licensekey|sv_tebexsecret)\"?\s+)(?:\"[^\"\n]*\"|[^\s\"]+)"), r"\1***"),
-    (re.compile(r"(?i)\b(set[ras]?\s+\"?[\w.:-]*(?:key|password|token|secret|webhook)\"?\s+)(?:\"[^\"\n]*\"|[^\s\"]+)"), r"\1***"),
+    (re.compile(r"(?i)\b(set[ras]?\s+\"?[\w.:-]*(?:key|passw(?:or)?d|pwd|(?<![A-Za-z\d])pass|token|secret|salt|webhook)\"?\s+)(?:\"[^\"\n]*\"|[^\s\"]+)"), r"\1***"),
     (re.compile(r"""(?i)(authori[sz]ation["']?\s*[:=]\s*["']?(?:(?:bearer|basic|bot|token)\s+)?)[^\s"',}]+"""), r"\1***"),
     (re.compile(r"(?i)(discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/)[\w-]+"), r"\1***"),
     (re.compile(r"\b(gh[pousr]_|github_pat_|[sr]k_live_)\w+"), r"\1***"),
@@ -33,6 +33,7 @@ ANY = re.compile(r"cfxk_[A-Za-z0-9]+_[A-Za-z0-9]+|mysql://[^\s:@/]+:[^\s@]+@|dis
                  r"\bgh[pousr]_\w{30,}|\bgithub_pat_\w{50,}|\b[sr]k_live_\w{16,}", re.I)
 
 
+PERSON = re.compile(r"(?i)\b(?:steam|license2?|discord|fivem|xbl|live|ip):[\da-f][\w.]{5,}")  # identifiers of a player
 KEY_NAME = re.compile(r"(?i)api_?key|secret|token|passw(?:or)?d|webhook|authori[sz]ation|credential|"
                       r"(?:private|access|auth|upload|licen[sc]e|signing)_?key")
 _KEY = re.compile(r"(?:^|[_\-.:])keys?$|[a-z\d]Keys?$", re.I)  # `key`, `x_key`, `mapKey`: only for values that look random

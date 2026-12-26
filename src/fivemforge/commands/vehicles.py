@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from .. import lint, rage, reload
+from ..pictures import fresh
 from ..registry import arg, command
 from ..resources import Resource, find_resources, is_resource, locate
 from ..util import ForgeError, clip, short, write_text
@@ -173,7 +174,7 @@ def _mesh_options(a) -> dict:
 def _new(a) -> dict:
     name, *rest = _need(a, 1, 2, "a name: fivemforge vehicle new viper [source]")
     wish = build.Wish(
-        a.like, a.label, a.make, a.vclass, a.edition, a.force, a.spawn, _tuning(a), _mesh_options(a), Path(a.picture) if a.picture else None
+        a.like, a.label, a.make, a.vclass, a.edition, a.force, a.spawn, _tuning(a), _mesh_options(a), convert.picture_file(Path(a.picture), a.force) if a.picture else None
     )
     return build.make(name, Path(rest[0]) if rest else None, wish, Path(a.out or ".") / name.lower()) | reload.note("vehicle", edition=a.edition)
 
@@ -617,7 +618,7 @@ def _model(a) -> dict:
     if found:
         out["problems"] = found
     if a.picture:
-        out["picture"] = str(convert.picture(target, Path(a.picture)))
+        out["picture"] = str(convert.picture(target, Path(a.picture), force=a.force))
     return out
 
 
@@ -653,7 +654,7 @@ def _from_mesh(a, file: Path) -> dict:
         raise ForgeError(f"{dest / there[0]} already exists", "--force replaces it")
     made = convert.build(file, name, dest, _mesh_options(a))
     if a.picture:
-        made["picture"] = str(convert.picture(dest / f"{name}.yft", Path(a.picture)))
+        made["picture"] = str(convert.picture(dest / f"{name}.yft", Path(a.picture), force=a.force))
     return {"out": str(dest), **made, "next": "wheelScale in vehicles.meta: " + metas.fmt(round(made["wheel"]["radius"] * build.WHEEL_SCALE, 4))}
 
 
@@ -665,13 +666,15 @@ def _livery(a) -> dict:
             ACTIONS["livery"],
             next=f"fivemforge vehicle livery {packs.quoted(res)} --template sheet.png",
         )
-    target = convert.picture_file(Path(a.picture)) if a.picture else None
+    target = convert.picture_file(Path(a.picture), a.force) if a.picture else None
+    if a.template:
+        fresh(a.template, a.force)
     out = edit.liveries(_resource(res), a.car, [Path(p) for p in pictures], Path(a.template) if a.template else None, a.texture or 1024)
     if target and pictures:
         fleet, car = edit.pick(_resource(res), a.car)
         yft, added = edit.file_of(fleet, f"{car.name}.yft"), list(out["added"])
         files = [target] if len(added) == 1 else [target.with_stem(f"{target.stem}_{livery.rsplit('_', 1)[1]}") for livery in added]
-        out["pictures"] = {livery: str(convert.picture(yft, file, livery)) for livery, file in zip(added, files)}
+        out["pictures"] = {livery: str(convert.picture(yft, file, livery, a.force)) for livery, file in zip(added, files)}
     return out | (reload.note("vehicle") if pictures else {})
 
 

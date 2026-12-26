@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import budgets, lint, resources
-from .assets import TEXTURED, inspect, mib
+from .assets import inspect
 from .lint import streams
 from .util import ForgeError, clip
 
@@ -186,6 +186,7 @@ def score(target: str, *, edition: str = "legacy", deep: bool = False, limit: in
     model_err = 0
     model_warn = 0
     models_checked = 0
+    unread = 0
     if run_models and model_paths:
         try:
             infos = inspect(model_paths)
@@ -193,7 +194,19 @@ def score(target: str, *, edition: str = "legacy", deep: bool = False, limit: in
             infos = []
             run_models = False
         for fp, info in zip(model_paths, infos):
-            if not info.get("ok") or info.get("kind"):
+            if info.get("kind"):
+                continue
+            if not info.get("ok"):
+                unread += 1
+                model_err += 1
+                top_issues.append((95, {
+                    "category": "models",
+                    "level": "error",
+                    "rule": "MODEL-UNREADABLE",
+                    "at": fp.name,
+                    "message": f"cannot be read: {info.get('error') or 'no model in it'}",
+                    "fix": f"fivemforge asset check {_quote(fp)}",
+                }))
                 continue
             ext = fp.suffix.lower()
             kind = "weapon" if "weapon" in fp.stem.lower() else "clothing" if "^" in fp.name else "prop"
@@ -298,7 +311,7 @@ def score(target: str, *, edition: str = "legacy", deep: bool = False, limit: in
             {
                 "status": _status(model_err, model_warn),
                 "bar": "prop <= 7k tris & <= 6 draw calls, veh L0 60k-120k, multi-LOD, Colour0",
-                "measured": f"{models_checked} model(s) inspected; {model_err} error(s), {model_warn} warning(s)",
+                "measured": f"{models_checked} model(s) inspected{f', {unread} file(s) unreadable' if unread else ''}; {model_err} error(s), {model_warn} warning(s)",
             }
             if run_models
             else {

@@ -1,0 +1,162 @@
+"""Sounds and voices from the models on this computer, through AssetForge: MOSS-SoundEffect for effects, Qwen3-TTS, Dia and Kokoro for voices.
+
+AssetForge owns the models, the graphics card and the checks of a take. The forge asks for the sounds, keeps the best takes, and brings
+them into the same shape as everything else here. What was made once is kept under a key of its request and is there at once the next time.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from ..util import KNOWLEDGE, ForgeError, home, load_json, run_proc, tail, which, write_text
+from . import wave
+
+RUNTIMES = {"audio-sfx": "sfx", "audio-voice": "speech"}
+SPEAKERS = {"qwen3-tts": "Qwen3-TTS", "dia": "Dia", "kokoro": "Kokoro"}
+LONGEST = 30  # seconds the effect model can do
+
+
+@dataclass(frozen=True)
+class Wish:
+    """One sound: a prompt for an effect, or words to be spoken. `single`: only its first event is wanted."""
+    name: str
+    text: str
+    seconds: float = 3
+    takes: int = 1
+    seed: int = 0
+    speaker: str = ""  # empty: an effect
+    voice: str = ""
+    language: str = "English"
+    single: bool = False
+
+    def asked(self) -> int:
+        """Lengths are rounded up, so that sounds share a run: starting the model takes longer than making a sound."""
+        return next(q for q in (2, 4, 8, 15, 30) if q >= self.seconds)
+
+    def key(self) -> str:
+        parts = [self.text, self.seed, self.speaker, self.voice, self.language] + ([] if self.speaker else [self.asked()])
+        return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+@lru_cache(None)
+def prompts() -> dict:
+    return load_json(KNOWLEDGE / "data" / "sound_prompts.json")["sounds"]
+
+
+def _json(out: str) -> dict:
+    try:
+        return json.loads(out)
+    except ValueError:
+        return {}
+
+
+@lru_cache(None)
+def ready() -> dict[str, bool]:
+    """{"sfx": …, "speech": …}: which models are installed. Empty without AssetForge."""
+    exe = which("assetforge")
+    if not exe:
+        return {}
+    r = run_proc([exe, "audio-setup", "--list", "--json"], timeout=60)
+    rows = _json(r["stdout"]).get("runtimes") or []
+    return {str(x.get("details", {}).get("runtime") or x.get("id", "").removeprefix("audio-")): bool(x.get("available")) for x in rows if isinstance(x, dict)}
+
+
+def need(kind: str) -> None:
+    if ready().get(kind):
+        return
+    if not which("assetforge"):
+        raise ForgeError("no local sound model: AssetForge is not on this computer", "ready sounds also come from the synthesizer: leave out --engine local", next="fivemforge audio presets")
+    raise ForgeError(f"AssetForge has no {kind} model yet", f"install it with: assetforge audio-setup {kind} (several GB), or leave out --engine local", next="fivemforge audio presets")
+
+
+def _folder() -> Path:
+    return home() / "audio" / "models"
+
+
+def _kept(w: Wish) -> list[Path]:
+    return sorted((_folder() / "takes").glob(f"{w.key()}_*.wav"))[:w.takes]
+
+
+def _ask(exe: str, recipe: str, wishes: list[Wish]) -> None:
+    """One run of AssetForge for wishes with the same settings; the takes land in the store, the best first."""
+    project = _folder()
+    project.mkdir(parents=True, exist_ok=True)
+    if not (project / "assetforge.json").is_file():
+        r = run_proc([exe, "init", str(project), "--json"], timeout=60)
+        if r["code"]:
+            raise ForgeError("AssetForge could not start a project: " + " ".join(tail(r["stderr"] or r["stdout"], 3)), "assetforge doctor names the fault")
+    names = {f"s{i:02}_{w.key()[:8]}": w for i, w in enumerate(wishes)}
+    listed = project / "wishes.txt"
+    write_text(listed, "".join(f"{n}: {' '.join(w.text.split())}\n" for n, w in names.items()))
+    first, takes = wishes[0], max(w.takes for w in wishes)
+    argv = [exe, "run", recipe, "--json", "--set", f"takes={min(8, takes + 1)}", "--set", f"seed={first.seed}", "--set", "format=wav", "--set", "channels=1"]
+    if recipe == "audio-sfx":
+        argv += ["--input", f"prompts={listed}", "--set", f"seconds={first.asked()}"]
+    else:
+        argv += ["--input", f"lines={listed}", "--set", f"engine={first.speaker}", "--set", f"language={first.language}"]
+        argv += ["--set", f"voice={first.voice}"] if first.voice else []
+        argv += ["--set", "check=false"] if first.speaker == "dia" else []  # it cannot check a cough for its words
+    r = run_proc(argv, cwd=project, timeout=1800)
+    got = _json(r["stdout"])
+    report = next((project / a["path"] for a in (got.get("asset") or {}).get("artifacts") or [] if str(a.get("path", "")).endswith("audio-generation.json")), None)
+    if report is None or not report.is_file():
+        said = (got.get("error") or {}).get("message") if isinstance(got.get("error"), dict) else ""
+        raise ForgeError("the local model made nothing: " + (said or " ".join(tail(r["stderr"] or r["stdout"], 4)) or f"exit {r['code']}"), "another program may fill the graphics card; --engine synth makes the ready sounds without a model")
+    store = project / "takes"
+    store.mkdir(exist_ok=True)
+    for item in load_json(report).get("items") or []:
+        w = names.get(item.get("name"))
+        if not w:
+            continue
+        ranked = sorted((t for t in item.get("takes") or [] if Path(t["path"]).is_file()), key=lambda t: (t.get("usable") is False, -float(t.get("score") or 0)))
+        for i, t in enumerate(ranked[:max(w.takes, 1)], 1):
+            (store / f"{w.key()}_{i}.wav").write_bytes(Path(t["path"]).read_bytes())
+            judged = t.get("judged") or {}
+            write_text(store / f"{w.key()}_{i}.json", json.dumps({"text": w.text, "judged": judged.get("status") or ("PASS" if t.get("usable") else ""), "detail": judged.get("detail", "")}, ensure_ascii=False))
+
+
+def first_event(s: wave.Sound) -> wave.Sound:
+    """Only the first blow of a sound: up to where it has died away, before the next one starts."""
+    n = max(1, s.rate // 200)
+    level = [max(map(abs, s.data[i:i + n])) for i in range(0, len(s.data), n)]
+    top = max(level, default=0)
+    start = next((i for i, v in enumerate(level) if v > top * 0.18), 0)
+    peak = max(level[start:start + 30] or [top])
+    quiet = 0
+    for i in range(start, len(level)):
+        quiet = quiet + 1 if level[i] < peak * 0.035 else 0
+        if quiet >= 12:  # 60 ms of silence
+            return wave.Sound(s.rate, s.data[:(i + 1) * n])
+    return s
+
+
+def make(wishes: list[Wish]) -> dict[str, list[tuple[wave.Sound, dict]]]:
+    """{name of the wish: [(sound, what is known about it)]}, the best take first."""
+    for w in wishes:
+        if not w.speaker and not 0.5 <= w.seconds <= LONGEST:
+            raise ForgeError(f"{w.name}: {w.seconds:g} seconds", f"the model makes 0.5 to {LONGEST} seconds; a longer background is a loop")
+    waiting: dict[tuple, list[Wish]] = {}
+    for w in wishes:
+        if len(_kept(w)) < w.takes:
+            recipe = "audio-voice" if w.speaker else "audio-sfx"
+            waiting.setdefault((recipe, w.speaker, w.voice, w.language, 0 if w.speaker else w.asked(), w.seed), []).append(w)
+    for (recipe, *_), group in waiting.items():
+        need("kokoro" if group[0].speaker == "kokoro" else RUNTIMES[recipe])
+        _ask(which("assetforge") or "assetforge", recipe, group)
+    out = {}
+    for w in wishes:
+        rows = []
+        for path in _kept(w):
+            s, _ = wave.read(path)
+            s = wave.trimmed(s, wave.stats(s))
+            s = first_event(s) if w.single else s
+            note = path.with_suffix(".json")
+            known = load_json(note) if note.is_file() else {}
+            rows.append((s, {"made_by": SPEAKERS.get(w.speaker, "MOSS-SoundEffect") + " on this computer", **({"judged": known["judged"]} if known.get("judged") else {})}))
+        if not rows:
+            raise ForgeError(f"the local model made nothing for {w.name}", "other words, or --engine synth for a ready sound")
+        out[w.name] = rows
+    return out

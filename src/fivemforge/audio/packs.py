@@ -64,7 +64,7 @@ def prepare(f: Path, loop: bool, lufs: float) -> tuple[wave.Sound, dict]:
         now = wave.stats(s)
     if loop:
         jump = wave.seam(s)
-        s = wave.looped(s)
+        s = s if was.get("loops") else wave.looped(s)  # a file that says it is a loop is one already
         said["loop_step"] = [jump, wave.seam(s)]
     s, db = wave.normalise(s, lufs, now)
     said.update(seconds=round(s.seconds, 3), was=f"{was.get('channels', '?')} ch, {was['rate']} Hz" if was else f.suffix[1:], lufs=[now["lufs"], round(now["lufs"] + db, 1)], gain_db=db)

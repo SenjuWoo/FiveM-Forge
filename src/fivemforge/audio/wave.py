@@ -94,8 +94,9 @@ def read(path: Path, rate: int = RATE) -> tuple[Sound, dict]:
     plain = path.suffix.lower() == ".wav"
     said: dict = {}
     if plain:
-        own, channels, f = _wav(path.read_bytes(), path.name)
-        said = {"rate": own, "channels": channels}
+        raw = path.read_bytes()
+        own, channels, f = _wav(raw, path.name)
+        said = {"rate": own, "channels": channels, **({"loops": True} if _whole_loop(raw, len(f) // channels) else {})}
         if channels == 1 and own == rate or not exe:
             if own > 48000:
                 raise ForgeError(f"{path.name} has {own} Hz", "48000 is the most a game sound holds; export it with 32000 or install ffmpeg", next="fivemforge setup ffmpeg")
@@ -124,9 +125,38 @@ def _ffmpeg(exe: str, path: Path, rate: int) -> bytes:
         return out.read_bytes()
 
 
-def write(path: Path, s: Sound) -> None:
+_NOTE = b"INFOISFT" + struct.pack("<I", 12) + b"FiveM-Forge\0"
+
+
+def write(path: Path, s: Sound, loop: bool = False) -> None:
+    """A WAV file that says who made it, and, for a loop, that its end runs into its start."""
     raw = s.data.tobytes()
-    write_bytes(path, b"RIFF" + struct.pack("<I", 36 + len(raw)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, s.rate, s.rate * 2, 2, 16) + b"data" + struct.pack("<I", len(raw)) + raw)
+    chunks = [(b"fmt ", struct.pack("<HHIIHH", 1, 1, s.rate, s.rate * 2, 2, 16)), (b"LIST", _NOTE)]
+    if loop:
+        chunks.append((b"smpl", struct.pack("<9I", 0, 0, 1000000000 // s.rate, 60, 0, 0, 0, 1, 0) + struct.pack("<6I", 0, 0, 0, len(s.data) - 1, 0, 0)))
+    body = b"WAVE" + b"".join(tag + struct.pack("<I", len(b)) + b for tag, b in [*chunks, (b"data", raw)])
+    write_bytes(path, b"RIFF" + struct.pack("<I", len(body)) + body)
+
+
+def ours(path: Path) -> bool:
+    """Whether the forge wrote this file, so that it may write it again."""
+    try:
+        with open(path, "rb") as f:
+            return _NOTE in f.read(400)
+    except OSError:
+        return False
+
+
+def _whole_loop(raw: bytes, frames: int) -> bool:
+    """A sampler loop over the whole file: made to run into itself."""
+    at = 12
+    while at + 8 <= len(raw):
+        tag, size = raw[at:at + 4], struct.unpack("<I", raw[at + 4:at + 8])[0]
+        if tag == b"smpl" and size >= 60:
+            count, start, end = (struct.unpack("<I", raw[at + 8 + k:at + 12 + k])[0] for k in (28, 44, 48))
+            return count > 0 and start == 0 and end >= frames - 2
+        at += 8 + size + (size & 1)
+    return False
 
 
 # ---- measuring --------------------------------------------------------------------------------------------------------------

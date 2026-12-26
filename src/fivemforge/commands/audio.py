@@ -1,28 +1,36 @@
 """audio: native sounds for scripts, guns and engines, built from ordinary sound files."""
 from __future__ import annotations
 
+import re
 import tempfile
 from pathlib import Path
 
 from .. import lint, reload
-from ..audio import bank, check, packs, wave
+from ..audio import bank, check, effects, look, packs, synth, wave
 from ..registry import arg, command
 from ..resources import locate
-from ..util import ForgeError, clip, short
+from ..util import ForgeError, clip, home, short
 
 ACTIONS = {
+    "presets": "the ready sounds for some words: presets door police",
+    "make": "a sound from nothing: make door-knock step-gravel --out wav; or a description of your own as .json (--show prints one to start from)",
+    "edit": "change or mix sounds: edit a.wav b.wav@0.8 --do \"cut 0 2; pitch -3; room hall\" --out c.wav",
     "sounds": "a resource that plays your sound files in the world for everyone near: sounds <folder or files> --out resources/shop_sounds",
     "gun": "own shot sounds for an add-on weapon: gun <weapon resource> <shot.wav ...>",
     "engine": "an engine sound from loops: engine <folder with idle, low, high> --out resources/v8_sound --like sultan",
     "check": "follow every sound of a resource from script to sample; a resources or server folder checks all in it",
-    "info": "what is inside an .awc, .dat54.rel or .dat151.rel, or how loud a sound file is",
+    "info": "what is inside an .awc, .dat54.rel or .dat151.rel; of a sound file its loudness, the moments it strikes, and a picture to look at",
 }
 
 
 @command("audio", "Native sounds: " + ", ".join(ACTIONS), "assets",
          args=[arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
-               arg("what", nargs="*", metavar="PATH", help="sound files, folders or a resource, as the action needs"),
-               arg("--out", metavar="DIR", help="sounds, engine: the resource to make, for example resources/shop_sounds"),
+               arg("what", nargs="*", metavar="PATH", help="sound files, folders or a resource, as the action needs; make: names of ready sounds or .json files"),
+               arg("--out", metavar="PATH", help="sounds, engine: the resource to make, for example resources/shop_sounds; make: the folder for the .wav files; edit: the .wav file"),
+               arg("--do", metavar="STEPS", help="edit, make: steps separated by ; : " + ", ".join(effects.STEPS)),
+               arg("--takes", type=int, metavar="N", help="make: so many different takes, name_1.wav, name_2.wav; the game picks one at random"),
+               arg("--seed", type=int, default=1, metavar="N", help="make: another number gives another version of the same sound"),
+               arg("--show", action="store_true", help="make: print the description of a ready sound, to change it in a .json file"),
                arg("--distance", type=float, metavar="M", help="sounds: metres until a sound is silent (40)"),
                arg("--category", metavar="NAME", help=f"sounds: mixer category (scripted): {', '.join(bank.CATEGORIES)}"),
                arg("--set", action="append", default=[], metavar="SOUND.OPTION=VALUE", dest="values", help="sounds: for one sound, for example --set bell.distance=80,bell.volume=3; "
@@ -32,14 +40,16 @@ ACTIONS = {
                arg("--like", metavar="NAME", help="gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose doors, horn and gears it keeps"),
                arg("--full", action="store_true", help="sounds, info: every sound and stream"),
                arg("--force", action="store_true", help="write into an existing folder, over edited scripts too")],
-         examples=["fivemforge audio sounds ./wav --out resources/shop_sounds --distance 25", "fivemforge audio gun resources/viper shot_1.wav shot_2.wav tail.wav",
-                   "fivemforge audio engine ./v8 --out resources/v8_sound --like dominator", "fivemforge audio check resources/shop_sounds", "fivemforge audio info shot.wav"],
+         examples=["fivemforge audio make door-knock keys --out wav", "fivemforge audio edit wav/door-knock_1.wav --do \"muffled 0.6; room hall\" --out wav/knock_far.wav", "fivemforge audio sounds ./wav --out resources/shop_sounds --distance 25", "fivemforge audio gun resources/viper shot_1.wav shot_2.wav tail.wav",
+                   "fivemforge audio engine ./v8 --out resources/v8_sound --like dominator", "fivemforge audio info shot.wav"],
          notes="File names carry meaning: bell.wav; step_1.wav and step_2.wav are takes of one sound; hum_loop.wav is a loop. "
                "Music, web radio and long tracks go through NUI instead: fivemforge guide audio#choose")
 def audio(a) -> dict:
+    if a.action == "presets":
+        return _presets(a)
     if not a.what:
         raise ForgeError(f"audio {a.action} needs a path", ACTIONS[a.action], next="fivemforge audio --help")
-    return {"sounds": _sounds, "gun": _gun, "engine": _engine, "check": _check, "info": _info}[a.action](a)
+    return {"make": _make, "edit": _edit, "sounds": _sounds, "gun": _gun, "engine": _engine, "check": _check, "info": _info}[a.action](a)
 
 
 def _q(p) -> str:
@@ -74,6 +84,105 @@ def _option(key: str, raw) -> object:
     if not low <= value <= high:
         raise ForgeError(f"{key}={raw} has to be a number from {low:g} to {high:g}", {"distance": "metres", "near": "metres at full volume", "volume": "dB", "pitch": "semitones of random detune"}[key])
     return value
+
+
+# ---- making and changing ---------------------------------------------------------------------------------------------------
+
+def _presets(a) -> dict:
+    found = synth.matching(a.what)
+    if not found:
+        raise ForgeError(f"no ready sound for {' '.join(a.what)!r}", "other words, or describe your own", next="fivemforge audio make door-knock --show")
+    if not a.what:
+        return {"ok": True, "count": len(found), "sounds": " ".join(r["name"] for r in found), "loops": "as x_loop.wav: " + " ".join(r["name"] for r in found if r.get("loop")), "next": "fivemforge audio make <name> --out wav"}
+    rows = clip([{"name": r["name"], "is": r["about"], **({"loop": True} if r.get("loop") else {}), **({"takes": r["takes"]} if r.get("takes") else {})} for r in found], 100 if a.full else 12, "--full")
+    return {"ok": True, "sounds": rows, "next": f"fivemforge audio make {found[0]['name']} --out wav"}
+
+
+def _wanted(name: str) -> list[tuple[str, dict, Path]]:
+    """Descriptions behind a word of the command line: (name, description, folder its files are seen from)."""
+    if name.lower().endswith(".json"):
+        p = Path(name)
+        if not p.is_file():
+            raise ForgeError(f"no file {p}", "check the path; --show prints a description to put into it", next="fivemforge audio make door-knock --show")
+        return [(n, r, p.parent) for n, r in synth.load(p)]
+    known = synth.library()
+    if name not in known:
+        near = [r["name"] for r in synth.matching([name])[:5]]
+        raise ForgeError(f"no ready sound {name!r}", (f"near it: {', '.join(near)}; " if near else "") + "or describe it yourself in a .json file", next=f"fivemforge audio presets {name}" if near else "fivemforge audio presets")
+    return [(name, known[name], Path("."))]
+
+
+def _own(path: Path, force: bool) -> Path:
+    if path.exists() and not force and not wave.ours(path):
+        raise ForgeError(f"{path} is there and was not made by the forge", "another --out, or --force to write over it")
+    return path
+
+
+def _make(a) -> dict:
+    wanted = [w for name in a.what for w in _wanted(name)]
+    if a.show:
+        return {"ok": True, "file": f"{wanted[0][0]}.json", "description": synth.shown(wanted[0][1]), "a_layer": {k: list(v) for k, v in synth.KINDS.items()}, "every_layer": list(synth.COMMON), "materials": list(synth.MATERIALS),
+                "means": "at and seconds are seconds, level is dB below the loudest, hz, from and to are Hz", "next": f"fivemforge audio make {wanted[0][0]}.json --out wav"}
+    if not a.out:
+        raise ForgeError("where should the files go?", "add --out with a folder, for example --out wav")
+    if a.takes is not None and not 1 <= a.takes <= 20:
+        raise ForgeError(f"--takes {a.takes} is outside 1 to 20", "3 or 4 are enough for steps and blows")
+    out, jobs = Path(a.out), []
+    for name, recipe, folder in wanted:
+        stem, loop = bank.ident(name), bool(recipe.get("loop"))
+        takes = 1 if loop else a.takes or int(recipe.get("takes", 1) if isinstance(recipe.get("takes", 1), int) else 1)
+        for t in range(1, min(takes, 20) + 1):
+            jobs.append((name, recipe, folder, t, _own(out / f"{stem}{'_loop' if loop else f'_{t}' if takes > 1 else ''}.wav", a.force), loop))
+    more, rows, seen = effects.parse(a.do), [], []
+    for name, recipe, folder, take, path, loop in jobs:
+        s = synth.render(recipe, a.seed, take, folder, name)
+        if more:
+            c = effects.apply(effects.opened(s), more)
+            s, loop = effects.closed(c), loop or c.loop
+            path = path.with_name(path.stem + "_loop.wav") if c.loop and not path.stem.endswith("_loop") else path
+        wave.write(path, s, loop)
+        seen.append((path.stem, s))
+        rows.append({"file": path.name, "length_s": round(s.seconds, 2), "strikes_at": [b["at"] for b in look.beats(s, 8)], **look.nature(s)})
+    picture = _look(out.resolve().name, seen[:8])
+    return {"ok": True, "folder": str(out), "sounds": clip(rows, 10**6 if a.full else 20, "--full"), "look_at": picture, "picture_shows": "waveform, below it deep to high frequencies over time; yellow: where it strikes",
+            "not_tested": "nobody has heard it: play the files once", "next": [f"fivemforge audio sounds {_q(out)} --out resources/my_sounds", "fivemforge audio make <name> --show  -- to change one"]}
+
+
+def _look(name: str, sounds: list) -> str:
+    return str(look.picture(home() / "audio" / f"{name}.png", sounds, seconds=max(s.seconds for _, s in sounds)))
+
+
+def _source(text: str) -> tuple[str, list, float, float]:
+    """file.wav, file.wav@0.8 (starts there) or file.wav@0.8:-6 (and is 6 dB quieter); a ready sound works by its name."""
+    m = re.fullmatch(r"(.+?)(?:@(\d+(?:\.\d+)?)(?::(-?\d+(?:\.\d+)?))?)?", text)
+    name, at, db = m[1], float(m[2] or 0), float(m[3] or 0)
+    if name in synth.library() and not Path(name).exists():
+        s = synth.render(synth.library()[name], where=name)
+    else:
+        s, _ = wave.read(Path(name))
+    x = effects.opened(s).x
+    return name, x if s.rate == wave.RATE else effects.resampled(x, s.rate / wave.RATE), at, db
+
+
+def _edit(a) -> dict:
+    steps = effects.parse(a.do)
+    if not steps and len(a.what) == 1:
+        raise ForgeError("nothing to do", "add --do with steps: " + "; ".join(x[4] for x in effects.STEPS.values()), next=f'fivemforge audio edit {_q(a.what[0])} --do "fade 0.01 0.2" --out new.wav')
+    if not a.out or Path(a.out).suffix.lower() != ".wav":
+        raise ForgeError("where should the sound go?", "add --out with the name of a .wav file")
+    path = Path(a.out)
+    if any(s == "loop" for s, _ in steps) and not path.stem.endswith("_loop"):
+        path = path.with_name(path.stem + "_loop.wav")
+    _own(path, a.force)
+    parts = [_source(w) for w in a.what]
+    if max(at + len(x) / wave.RATE for _, x, at, _ in parts) > 120:
+        raise ForgeError("the mix is longer than two minutes", "long things belong into NUI", next="fivemforge guide audio#choose")
+    c = effects.apply(effects.Clip(wave.RATE, effects.mixed([(x, at, db) for _, x, at, db in parts], wave.RATE)), steps)
+    s = effects.closed(c)
+    wave.write(path, s, c.loop)
+    now = wave.stats(s)
+    return {"ok": True, "file": str(path), "from": [n for n, *_ in parts], "length_s": round(s.seconds, 3), "lufs": now["lufs"], "peak_db": now["peak_db"], "strikes_at": [b["at"] for b in look.beats(s)], **look.nature(s),
+            **({"loop_step": wave.seam(s)} if c.loop else {}), "look_at": _look(path.stem, [(path.stem, s)]), "not_tested": "nobody has heard it: play the file once", "next": f"fivemforge audio sounds {_q(path)} --out resources/my_sounds"}
 
 
 def _sounds(a) -> dict:
@@ -168,4 +277,6 @@ def _info(a) -> dict:
                                               for v in d.values()], 10**6 if a.full else 6, "--full, or as XML: fivemforge asset convert")}
     s, was = wave.read(p)
     now = wave.stats(s)
-    return {"file": p.name, **was, **now, "loop_step": wave.seam(s), "means": "lufs: loudness, about -16 for effects; peak_db above -1 or clipped above 0: too hot; loop_step above 3: a click when it loops"}
+    now["length_s"] = now.pop("seconds")  # `seconds` of an answer is how long the command took
+    return {"file": p.name, **was, **now, "loop_step": wave.seam(s), "strikes_at": [b["at"] for b in look.beats(s)], **look.nature(s), "look_at": _look(p.stem, [(p.stem, s)]),
+            "means": "lufs: loudness, about -16 for effects; peak_db above -1 or clipped above 0: too hot; loop_step above 3: a click when it loops; strikes_at: seconds at which something starts, to line it up with an animation"}

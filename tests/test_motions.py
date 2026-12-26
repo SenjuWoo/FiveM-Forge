@@ -51,6 +51,7 @@ class Make(Temp):
         other = (partner.get("right", 0) - b[0], partner["front"] - b[1], b[2])  # the partner looks the other way
         self.assertLess(math.dist(a, other), 0.15)
 
+    @needs("rage")
     def test_from_words_to_a_resource(self):
         shown = run("anim", "make", "drink", "--show", code=0)
         own = self.write("my_drink.json", json.dumps(shown))  # the saved answer is a file too
@@ -110,6 +111,7 @@ class Edit(Temp):
         self.assertLess(math.dist(place(both, "SKEL_R_Foot", 1), place(squat, "SKEL_R_Foot", 1)), 0.001)
         self.assertGreater(place(both, "SKEL_R_Hand", 1)[2], place(both, "SKEL_Pelvis", 1)[2])
 
+    @needs("rage")
     def test_files(self):
         res = self.dir / "r"
         out = run("anim", "edit", "wave", "clap", "--do", "mirror", "--clip", "wave_clap", "--dict", "me@e", "--out", res, code=0)
@@ -231,6 +233,7 @@ class InStep(Temp):
             self.assertEqual(result["failed"], 0, (choice, result))
             self.assertGreaterEqual(result["passed"], 3)
 
+    @needs("rage")
     def test_an_emote_made_here_fits_the_menu(self):
         """The line that anim make prints goes into the list as it is."""
         res = self.dir / "menu"

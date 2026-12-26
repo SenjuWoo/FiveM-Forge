@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import Temp, run
+from support import Temp, needs, run
 
 from fivemforge.audio import effects, local, look, synth, wave
 from fivemforge.util import ForgeError, run_proc
@@ -46,6 +46,7 @@ class Synth(Temp):
         tone = synth.render({"layers": [{"kind": "tone", "hz": 1000, "seconds": 0.5}]})
         self.assertAlmostEqual(look.nature(tone)["strongest_hz"], 1000, delta=70)
 
+    @needs("rage")
     def test_files_that_become_a_resource(self):
         wav = self.dir / "wav"
         out = run("audio", "make", "door-knock", "rain", "--engine", "synth", "--takes", "2", "--out", wav, code=0)

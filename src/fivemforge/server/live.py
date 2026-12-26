@@ -222,9 +222,15 @@ def errors(server: Path) -> dict:
 # ---- pictures and recordings -------------------------------------------------------------------------------------------------------------
 
 
-def shot(server: Path, player: int | None, out: Path | None, width: int) -> dict:
+def shot(server: Path, player: int | None, out: Path | None, width: int,
+         *, at: list[float] | None = None, look: list[float] | None = None, fov: float | None = None) -> dict:
     png = bool(out and out.suffix.lower() == ".png")
-    r = call(server, "shot", {"player": player, "width": width, "png": png, "quality": 0.85}, timeout=110)
+    payload: dict = {"player": player, "width": width, "png": png, "quality": 0.85}
+    if at is not None and look is not None:
+        payload["at"], payload["look"] = list(at), list(look)
+        if fov is not None:
+            payload["fov"] = float(fov)
+    r = call(server, "shot", payload, timeout=110)
     head, _, data = r["image"].partition(",")
     raw = base64.b64decode(data)
     if raw[:3] != b"\xff\xd8\xff" and raw[:8] != b"\x89PNG\r\n\x1a\n":
@@ -241,6 +247,56 @@ def shot(server: Path, player: int | None, out: Path | None, width: int) -> dict
         "shows": "the game itself; the pages of resources, HUDs and menus are not in it",
         "next": f"look at {quote(path)}",
     }
+
+
+def orbit(server: Path, player: int | None, center: list[float] | None, out_dir: Path | None,
+          radius: float = 12.0, height: float = 2.5, width: int = 1280) -> dict:
+    """Capture 5 automated angles (N/S/E/W + overview) around a world point using a temporary scripted cam."""
+    if center is None:
+        p = call(server, "where", {"player": player})["pos"]
+        center = [float(p["x"]), float(p["y"]), float(p["z"]) + 0.8]
+    cx, cy, cz = center
+    dest = Path(out_dir).resolve() if out_dir else state_dir(server) / "shots" / f"orbit-{time.strftime('%Y%m%d-%H%M%S')}"
+    dest.mkdir(parents=True, exist_ok=True)
+    angles = [
+        ("south", [cx, cy - radius, cz + height]),
+        ("north", [cx, cy + radius, cz + height]),
+        ("west", [cx - radius, cy, cz + height]),
+        ("east", [cx + radius, cy, cz + height]),
+        ("overview", [cx - radius * 1.15, cy - radius * 1.15, cz + max(radius * 0.9, height + 5.0)]),
+    ]
+    pictures = []
+    for name, eye in angles:
+        res = shot(server, player, dest / f"{name}.jpg", width, at=eye, look=[cx, cy, cz], fov=70.0)
+        pictures.append({"view": name, "file": res["file"]})
+    return {"ok": True, "center": [round(cx, 2), round(cy, 2), round(cz, 2)], "folder": str(dest), "pictures": pictures}
+
+
+def pins(server: Path, clear: bool = False, out_dir: Path | None = None) -> dict:
+    """Fetch in-game /pin bundles from forge-live, saving screenshots and JSON metadata locally."""
+    r = call(server, "pins", {"clear": bool(clear)})
+    dest = Path(out_dir).resolve() if out_dir else state_dir(server) / "pins"
+    dest.mkdir(parents=True, exist_ok=True)
+    items = []
+    for row in r.get("pins") or []:
+        pin_id = row.get("id", 0)
+        entry = {k: v for k, v in row.items() if k != "image"}
+        img_str = row.get("image")
+        if isinstance(img_str, str) and "," in img_str:
+            _, _, data = img_str.partition(",")
+            try:
+                raw = base64.b64decode(data)
+                ext = ".png" if raw[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"
+                img_path = dest / f"pin_{pin_id:03d}{ext}"
+                write_bytes(img_path, raw)
+                entry["image"] = str(img_path)
+            except (ValueError, OSError):
+                pass
+        meta_path = dest / f"pin_{pin_id:03d}.json"
+        write_text(meta_path, json.dumps(entry, indent=2) + "\n")
+        entry["json"] = str(meta_path)
+        items.append(entry)
+    return {"ok": True, "total": len(items), "cleared": bool(r.get("cleared")), "folder": str(dest), "pins": items}
 
 
 def record(server: Path, seconds: float, out: Path | None, edition: str) -> Path:

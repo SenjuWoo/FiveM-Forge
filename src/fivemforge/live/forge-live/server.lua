@@ -259,12 +259,48 @@ end
 
 function ops.shot(args)
     local player = playerFor(args)
-    local r = ask(player, 'shot', { width = args.width, png = args.png, quality = args.quality }, 90)
+    local r = ask(player, 'shot', { width = args.width, png = args.png, quality = args.quality,
+        at = args.at, look = args.look, fov = args.fov }, 90)
     r.player = player
     return r
 end
 
-for _, op in ipairs({ 'handling', 'frames', 'where', 'probe', 'show' }) do
+local pins, pinSerial = {}, 0
+local MAX_PINS, MAX_PIN_IMAGE = 50, 4 * 1024 * 1024
+
+RegisterNetEvent('forge-live:pin', function(payload)
+    local src = tonumber(source)
+    if not src or src <= 0 or type(payload) ~= 'table' then return end
+    if type(payload.image) == 'string' and #payload.image > MAX_PIN_IMAGE then payload.image = nil end
+    pinSerial = pinSerial + 1
+    pins[#pins + 1] = {
+        id = pinSerial,
+        time = os.time(),
+        player = src,
+        name = GetPlayerName(src) or tostring(src),
+        note = type(payload.note) == 'string' and payload.note:sub(1, 500) or '',
+        pos = payload.pos,
+        heading = payload.heading,
+        zone = payload.zone,
+        street = payload.street,
+        interior = payload.interior,
+        room = payload.room,
+        look = payload.look,
+        image = payload.image,
+        width = payload.width,
+        height = payload.height,
+    }
+    while #pins > MAX_PINS do table.remove(pins, 1) end
+end)
+
+function ops.pins(args)
+    local out = {}
+    for i = 1, #pins do out[i] = pins[i] end
+    if args and args.clear then pins = {} end
+    return { pins = out, total = #out, cleared = args and args.clear and true or false }
+end
+
+for _, op in ipairs({ 'handling', 'frames', 'where', 'look', 'probe', 'show' }) do
     ops[op] = function(args) return ask(playerFor(args), op, args, (tonumber(args.seconds) or 0) + 15) end
 end
 

@@ -7,9 +7,9 @@ description: Use for anything FiveM or Cfx.re - making, editing, fixing, reviewi
 Use the `fivemforge` command, not memory: FiveM's platform and frameworks changed a lot in 2026.
 
 1. `fivemforge plan "<the request>"` gives the route, the guide and the traps. `fivemforge survey <folder>` first when the server or resource already exists.
-2. Look things up: `fivemforge native`, `api`, `data`, `search`, `guide`, `explain "<error text>"`.
-3. Start from what already passes: `fivemforge new --list`; cars, maps, clothes, weapons and sounds have their own commands.
-4. Prove it: `fivemforge check <path>`, `test`, `boot`, `ui`, `asset view`, and look at the pictures they write.
+2. Look things up: `fivemforge native`, `api`, `data`, `search`, `guide`, `vanilla` (`building`, `view`, `preview`), `explain "<error text>"`.
+3. Start from what already passes: `fivemforge new --list`; cars, maps (`refs`, `atlas`, `merge`), clothes, weapons and sounds have their own commands.
+4. Prove it: `fivemforge check <path>`, `test`, `boot`, `ui`, `asset view`, `live` (`look`, `orbit`, `pins`), and look at the pictures they write.
 5. Ship it: `fivemforge package <path>`.
 
 `fivemforge capabilities` lists all commands, `fivemforge capabilities <command>` the options. Output is JSON; a failure carries `fix` and `next`. Exit 1 means findings, 2 bad input. `fivemforge doctor` says what is not set up.

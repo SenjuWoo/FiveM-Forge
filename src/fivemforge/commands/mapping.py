@@ -10,16 +10,17 @@ from ..resources import find_resources, is_resource
 from ..util import ForgeError
 
 ACTIONS = {
-    "build": "placements to a resource: build <map.json | Menyoo xml | ymap | Map Editor xml | lua, json or csv list> --out <resource>",
-    "mlo": "a complete interior from a description of its rooms: mlo <interior.json> --out <resource>",
-    "edit": "change an interior or map that exists, also a foreign one: edit <resource> <changes.json> --out <copy>. Objects, doors, light of a "
-            "room, entity sets, new rooms and openings, its place; without --out it only says what would happen. Walls and floors are geometry: fivemforge guide mlo-edit",
-    "prop": "a glb, gltf, fbx, obj or blend as a streamable prop with collision and LODs: prop <file> --out <resource>",
-    "check": "what is wrong with ymap, ytyp and ybn files, binary or XML; a file, folder, resource or server",
-    "info": "what is in a map or interior: rooms, portals, models, sizes; --room lists the objects of a room, --picture draws the plan",
-    "view": "pictures of a map, interior or prop from its game files: view <resource> --out <folder>",
-    "merge": "maps of several resources that get in each other's way; with ymaps and --vanilla, one ymap with all edits",
-    "export": "the props of a map as a json, lua, csv or Menyoo list: export <map> --out <file> --as lua",
+    "build": "placements/XML/list to a map resource",
+    "mlo": "interior JSON to a complete MLO resource",
+    "edit": "edit objects, rooms, portals, sets or place of an interior/map",
+    "prop": "mesh (glb/fbx/obj/blend) to a streamable prop resource",
+    "check": "check ymap/ytyp/ybn files, resource or server",
+    "info": "rooms, portals, models, sizes; --room lists objects; --picture draws plan",
+    "view": "render pictures of a map, interior or prop (--interior, --annotate, --camera/--portal/--object)",
+    "merge": "find map/.ymt clashes; merge ymaps (auto-fetches vanilla if indexed)",
+    "export": "export map props as json, lua, csv or Menyoo xml",
+    "refs": "script coordinates mapped to server interiors and rooms",
+    "atlas": "search server MLOs, vanilla interiors and zones",
 }
 SCRIPTED = {".json": "json", ".lua": "lua", ".csv": "csv", ".xml": "menyoo"}
 PROP = ("scale", "height", "turn", "origin", "lod", "triangles", "lods", "collision", "collision_triangles", "material", "texture")
@@ -29,47 +30,55 @@ def _q(p) -> str:
     return f'"{p}"' if " " in str(p) else str(p)
 
 
-@command("map", "Maps, interiors (MLO) and props: " + ", ".join(ACTIONS), "assets",
+@command("map", "Maps, interiors (MLO), props, refs and atlas: " + ", ".join(ACTIONS), "assets",
          args=[arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
-               arg("paths", nargs="*", metavar="path", help="the file, resource or folder the action works on; merge takes several"),
-               arg("--out", metavar="PATH",
-                   help="build, mlo, prop: resource folder (made when missing); edit: the changed copy; view: folder; merge, export: folder or file"),
-               arg("--name", metavar="NAME", help="prop: model name; build: map name. Lower case with your prefix; default: the file name"),
-               arg("--edition", choices=["legacy", "both"], help="both adds Enhanced copies in stream_enhanced/. Default both, for mlo legacy"),
-               arg("--model", metavar="MODEL", help="build, export: the model for lines that hold only coordinates"),
-               arg("--xml", metavar="DIR", help="build, mlo, prop: also keep the CodeWalker XML there"),
+               arg("paths", nargs="*", metavar="path", help="file, resource, folder, or atlas query"),
+               arg("--out", metavar="PATH", help="output resource folder or file"),
+               arg("--name", metavar="NAME", help="prop/build name (default: file name)"),
+               arg("--edition", choices=["legacy", "both"], help="both adds stream_enhanced/ (default both, mlo legacy)"),
+               arg("--model", metavar="MODEL", help="build/export: model for bare coordinate lines"),
+               arg("--xml", metavar="DIR", help="build/mlo/prop: keep CodeWalker XML there"),
                arg("--force", action="store_true", help="replace files the forge did not make"),
-               arg("--scale", type=float, metavar="N", help="prop: factor; 0.01 for a file in centimetres"),
-               arg("--height", type=float, metavar="M", help="prop: height in metres, instead of a factor"),
-               arg("--turn", type=float, metavar="DEG", help="prop: turn around the vertical axis"),
-               arg("--origin", choices=["base", "centre", "keep"], help="prop: where position 0 is (default base: middle of the underside)"),
-               arg("--collision", choices=["auto", "box", "convex", "mesh", "none"],
-                   help="prop: default auto, a box when it fits, else hulls or a reduced mesh"),
-               arg("--material", metavar="NAME", help="prop: surface for sound and bullet holes, e.g. WOOD_SOLID_SMALL, METAL_HOLLOW_MEDIUM"),
-               arg("--dynamic", action="store_true", help="prop: it can be pushed and thrown"),
-               arg("--triangles", type=int, metavar="N", help="prop: limit of the nearest model (15000)"),
-               arg("--collision-triangles", type=int, metavar="N", help="prop: limit of a mesh collision (400)"),
-               arg("--lods", type=int, metavar="N", help="prop: number of detail levels 1 to 4; default by triangles"),
-               arg("--lod", type=float, metavar="M", help="prop: distance up to which it is drawn; default by size"),
-               arg("--texture", type=int, metavar="PX", help="prop: largest texture side (1024)"),
-               arg("--directx", action="store_true", help="prop: its normal maps are DirectX style already (green points down)"),
-               arg("--picture", metavar="FILE", help="info: write the plan from above as a PNG"),
-               arg("--room", metavar="NAME", help="info: list its objects with number and place; view: only this room"),
-               arg("--set", action="append", default=[], metavar="NAME", dest="sets", help="view: show this entity set as well; all for every one"),
-               arg("--vanilla", metavar="FILE", help="merge: the game's own version of the ymap"),
-               arg("--as", choices=sorted(set(SCRIPTED.values())), dest="kind", help="export: format; default by the file extension"),
-               arg("--full", action="store_true", help="info, check, merge: everything instead of the first rows")],
-         examples=["fivemforge map mlo bar.json --out resources/abc_bar", "fivemforge map info resources/abc_bar --picture plan.png",
-                   "fivemforge map view resources/abc_bar --out pictures",
-                   "fivemforge map info resources/abc_bar --room office", "fivemforge map edit resources/abc_bar changes.json --out edited/abc_bar",
-                   "fivemforge map build market.xml --out resources/abc_market",
-                   "fivemforge map prop stall.glb --out resources/abc_stall --height 2.4 --material WOOD_SOLID_MEDIUM",
+               arg("--scale", type=float, metavar="N", help="prop: scale factor"),
+               arg("--height", type=float, metavar="M", help="prop: height in metres"),
+               arg("--turn", type=float, metavar="DEG", help="prop: turn around Z axis"),
+               arg("--origin", choices=["base", "centre", "keep"], help="prop: origin (default base)"),
+               arg("--collision", choices=["auto", "box", "convex", "mesh", "none"], help="prop: collision shape"),
+               arg("--material", metavar="NAME", help="prop: surface material"),
+               arg("--dynamic", action="store_true", help="prop: pushable/throwable"),
+               arg("--triangles", type=int, metavar="N", help="prop: max triangles (15000)"),
+               arg("--collision-triangles", type=int, metavar="N", help="prop: max collision triangles (400)"),
+               arg("--lods", type=int, metavar="N", help="prop: LOD count 1-4"),
+               arg("--lod", type=float, metavar="M", help="prop: LOD distance in m"),
+               arg("--texture", type=int, metavar="PX", help="prop: max texture side (1024)"),
+               arg("--directx", action="store_true", help="prop: normal maps are already DirectX"),
+               arg("--picture", metavar="FILE", help="info/atlas: save plan/atlas PNG"),
+               arg("--room", metavar="NAME", help="info: list room objects; view: only this room"),
+               arg("--interior", metavar="NAME", help="info/view/refs: select one interior by name"),
+               arg("--annotate", action="store_true", help="info/view: stamp object #id labels"),
+               arg("--refs", metavar="SERVER", help="info --picture: overlay script coords from SERVER"),
+               arg("--camera", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: custom camera position"),
+               arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: target for --camera"),
+               arg("--portal", type=int, metavar="ID", help="view: shoot both sides of portal ID"),
+               arg("--object", type=int, metavar="ID", dest="object_id", help="view: zoom onto object ID"),
+               arg("--near", nargs="+", type=float, metavar="N", help="refs/atlas: filter near x y [z]"),
+               arg("--radius", type=float, default=40.0, metavar="M", help="refs/atlas: search radius"),
+               arg("--resource", metavar="NAME", help="refs: limit to one resource"),
+               arg("--limit", type=int, default=40, metavar="N", help="refs/atlas: max rows"),
+               arg("--set", action="append", default=[], metavar="NAME", dest="sets", help="view: show entity set (or all)"),
+               arg("--vanilla", metavar="FILE", help="merge: vanilla ymap (auto-fetched if indexed)"),
+               arg("--as", choices=sorted(set(SCRIPTED.values())), dest="kind", help="export: format"),
+               arg("--full", action="store_true", help="show everything instead of the first rows")],
+         examples=["fivemforge map mlo bar.json --out resources/abc_bar",
+                   "fivemforge map info resources/abc_bar --interior main --picture plan.png --annotate",
+                   "fivemforge map view resources/abc_bar --out pics --annotate --portal 0",
+                   "fivemforge map refs server/resources --interior abc_bar",
+                   "fivemforge map atlas server/resources hospital --picture atlas.png",
                    "fivemforge map merge server/resources"],
-         notes="A spec to start from: fivemforge new mlo <name>, fivemforge new map <name>. "
-               "Which of ymap, MLO, IPL or entity set: fivemforge guide maps")
+         notes="Start from: fivemforge new mlo <name>. Which tool: fivemforge guide maps")
 def map_(a) -> dict:
     return {"build": _build, "mlo": _mlo, "prop": _prop, "check": _check, "info": _info, "view": _view, "merge": _merge,
-            "edit": _edit, "export": _export}[a.action](a)
+            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas}[a.action](a)
 
 
 def _one(a, what: str) -> Path:
@@ -226,10 +235,21 @@ def _info(a) -> dict:
                          "; ".join(f.message for f in files.findings[:3]) or "give a map resource or a file; XML from CodeWalker works too")
     if a.room:
         from ..maps import edit
-        return {**edit.listing(files, a.room, a.full), "next": f"fivemforge map edit {_q(path)} <changes.json>"}
+        return {**edit.listing(files, a.room, a.full, interior=a.interior), "next": f"fivemforge map edit {_q(path)} <changes.json>"}
     out = plan.info(files, a.full)
     if a.picture:
-        made = plan.picture(files, a.picture)
+        ref_hits = None
+        if a.refs:
+            from ..maps import refs as maprefs
+            interiors = [x for _, m in files.types.values() for x in m["archetypes"] if x["_type"] == "CMloArchetypeDef"]
+            if interiors:
+                from ..maps import meta
+                chosen = plan.pick_interior(interiors, a.interior)
+                want_h = meta.name_hash(chosen["name"])
+                inst = next((e for _, y in files.maps.values() for e in y["entities"]
+                             if e["_type"] == "CMloInstanceDef" and meta.name_hash(e["archetypeName"]) == want_h), None)
+                ref_hits = maprefs.refs_for_interior(a.refs, chosen, inst)
+        made = plan.picture(files, a.picture, interior=a.interior, annotate=a.annotate, refs=ref_hits)
         out["picture"] = made or "nothing to draw: no interior and no placed entity"
     if files.findings:
         out["unreadable"] = [f"{f.file}: {f.message}" for f in files.findings[:5]]
@@ -242,7 +262,8 @@ def _view(a) -> dict:
     from .. import vanilla
     from ..maps import view
     path, out = _one(a, "a resource, folder or ydr"), _out(a, "folder for the pictures")
-    r = view.render(path, out, room=a.room, sets=tuple(a.sets))
+    r = view.render(path, out, room=a.room, sets=tuple(a.sets), interior=a.interior, annotate=a.annotate,
+                    camera=a.camera, look=a.look, portal=a.portal, object_id=a.object_id)
     boxes = "" if "drawn_as_boxes" not in r else "blue boxes stand for props of the game, " + (
         "" if vanilla.ready() else "their models come from the installed one after `fivemforge vanilla index`, ")
     return {**r, "how": f"rendered in Blender from the game files; {boxes}light and materials in the game differ"}
@@ -254,7 +275,8 @@ def _merge(a) -> dict:
     from ..maps import merge
     if not a.paths:
         raise ForgeError("map merge needs a server folder, or two or more resources or ymaps", ACTIONS["merge"], next="fivemforge map --help")
-    if a.vanilla:
+    all_ymap = len(a.paths) >= 2 and all(Path(p).suffix.lower() in (".ymap", ".xml") and Path(p).is_file() for p in a.paths)
+    if a.vanilla or all_ymap:
         return _merge_ymap(a)
     found = {n: x for n, (x, _) in _sets(a.paths).items()}
     rows = merge.conflicts(found)
@@ -265,14 +287,30 @@ def _merge(a) -> dict:
 
 
 def _merge_ymap(a) -> dict:
+    from .. import place, vanilla
     from ..maps import merge, meta
     from ..maps.package import Out, clean_name
     if len(a.paths) < 2:
         raise ForgeError("two or more edited versions of the ymap are needed",
-                         "fivemforge map merge a/x.ymap b/x.ymap --vanilla game/x.ymap --out <resource>")
+                         "fivemforge map merge a/x.ymap b/x.ymap --out <resource>")
     out = _out(a, "resource folder")
-    base = merge.read(a.vanilla)
-    stem = Path(a.vanilla).name.split(".")[0].lower()
+    if a.vanilla and a.vanilla.lower() != "auto":
+        vanilla_path = Path(a.vanilla)
+        stem = vanilla_path.name.split(".")[0].lower()
+    else:
+        stem = Path(a.paths[0]).name.split(".")[0].lower()
+        if not vanilla.ready():
+            raise ForgeError("no --vanilla given and the game is not indexed yet",
+                             "pass --vanilla <game x.ymap> or run `fivemforge vanilla index` for auto-fetch",
+                             next="fivemforge vanilla index")
+        hit = vanilla.file(stem, "ymap")
+        if not hit:
+            raise ForgeError(f"vanilla game has no {stem}.ymap", "pass --vanilla <file> manually")
+        got = place.fetch([hit["at"]])
+        if hit["at"] not in got:
+            raise ForgeError(f"could not extract {stem}.ymap from the game", "pass --vanilla <file> manually")
+        vanilla_path = got[hit["at"]]
+    base = merge.read(vanilla_path)
     edits = {}
     for p in map(Path, a.paths):
         if p.name.split(".")[0].lower() != stem:
@@ -283,8 +321,25 @@ def _merge_ymap(a) -> dict:
     pack = Out(out, clean_name(Path(out).name), "legacy", a.xml, a.force)
     pack.add(f"{stem}.ymap", meta.to_xml(merged))
     done = pack.write()
-    return {"ok": not report.get("clashes"), "ymap": f"{stem}.ymap", **report, "resource": done["resource"], "files": done["files"],
+    return {"ok": not report.get("clashes"), "ymap": f"{stem}.ymap", "vanilla": "auto" if not a.vanilla or a.vanilla.lower() == "auto" else str(a.vanilla),
+            **report, "resource": done["resource"], "files": done["files"],
             "do": f"delete {stem}.ymap from: {', '.join(edits)}. Else the versions still fight", "next": f"fivemforge map info {_q(out)}"}
+
+
+def _refs(a) -> dict:
+    from ..maps import refs as maprefs
+    path = _one(a, "a server folder, resources folder or resource")
+    return maprefs.scan_refs(path, near=a.near, radius=a.radius, interior=a.interior,
+                             resource=a.resource, limit=a.limit, full=a.full)
+
+
+def _atlas(a) -> dict:
+    from ..maps import refs as maprefs
+    if not a.paths:
+        raise ForgeError("map atlas needs a server or resources folder", "fivemforge map atlas <server> [query] [--picture atlas.png]")
+    folder, query = a.paths[0], " ".join(a.paths[1:])
+    rad = a.radius if a.radius != 40.0 else 200.0
+    return maprefs.atlas(folder, query, near=a.near, radius=rad, picture=a.picture, limit=a.limit, full=a.full)
 
 
 def _export(a) -> dict:

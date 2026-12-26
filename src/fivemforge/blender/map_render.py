@@ -33,6 +33,18 @@ for mat in bpy.data.materials:
                 node.image.colorspace_settings.name = "Non-Color"
         elif name:
             missing.add(name)
+            # Clear unresolved image nodes so EEVEE renders neutral concrete instead of hot magenta
+            node.image = None
+        elif node.image and not node.image.has_data:
+            node.image = None
+    # If a Principled BSDF has an empty image texture linked to Base Color, fall back to neutral grey
+    if mat.node_tree:
+        for link in list(mat.node_tree.links):
+            from_node = link.from_node
+            if from_node.type == "TEX_IMAGE" and from_node.image is None and link.to_socket.name == "Base Color":
+                sock = link.to_socket
+                mat.node_tree.links.remove(link)
+                sock.default_value = (0.58, 0.59, 0.60, 1.0)
 
 sources = {}
 for name, box in args["models"].items():
@@ -109,16 +121,90 @@ scene.view_settings.view_transform = "Standard" if args.get("flat") else "AgX"
 graph = bpy.context.evaluated_depsgraph_get()
 
 
-def shoot(name, eye, target, fov, sky_light, exposure):
+def shoot(name, eye, target, fov, sky_light, exposure, ortho=None, annotate_labels=None):
     camera.location = eye
     camera.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
-    camera.data.angle = math.radians(fov)
+    if ortho:
+        camera.data.type = "ORTHO"
+        camera.data.ortho_scale = float(ortho)
+    else:
+        camera.data.type = "PERSP"
+        camera.data.angle = math.radians(fov)
     sky.inputs[1].default_value = sky_light
     scene.view_settings.exposure = exposure
     path = OUT / f"{name}.png"
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+    if annotate_labels:
+        _stamp_labels(path, eye, annotate_labels)
     return str(path)
+
+
+_FONT = bytes.fromhex(
+    "000000000000005f00000007000700147f147f14242a7f2a12231308646236495522500005030000001c2241000041221c0014083e081408083e080800503000000808080808"
+    "006060000020100804023e5149453e00427f400042615149462141454b311814127f1027454545393c4a49493001710905033649494936064949291e00363600000056360000"
+    "0814224100141414141400412214080201510906324979413e7e1111117e7f494949363e414141227f4141221c7f494949417f090909013e4149497a7f0808087f00417f4100"
+    "2040413f017f081422417f404040407f020c027f7f0408107f3e4141413e7f090909063e4151215e7f09192946464949493101017f01013f4040403f1f2040201f3f4038403f"
+    "631408146307087008076151494543007f41410002040810200041417f0004020102044040404040000102040020545454787f484444383844444420384444487f3854545418"
+    "087e0901020c5252523e7f0804047800447d40002040443d007f1028440000417f40007c041804787c0804047838444444387c14141408081414187c7c080404084854545420"
+    "043f4440203c4040207c1c2040201c3c4030403c44281028440c5050503c4464544c44")
+
+
+def _stamp_labels(path, eye, labels):
+    """Project visible entity ids onto the rendered PNG using numpy + 5x7 bitmap font (no Pillow needed)."""
+    import numpy as np
+    from bpy_extras.object_utils import world_to_camera_view
+
+    bpy.context.view_layer.update()
+    eye_v = Vector(eye)
+    W, H = int(args["width"]), int(args["height"])
+    img = bpy.data.images.load(str(path), check_existing=False)
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(H, W, 4)
+    scale = 2 if W >= 800 else 1
+    placed = []
+    # Draw nearest visible labels first, cap at 35 to keep the render readable
+    candidates = []
+    for item in labels:
+        pt = Vector(item["pos"])
+        dist = (pt - eye_v).length
+        if dist < 0.4 or dist > 26.0:
+            continue
+        ndc = world_to_camera_view(scene, camera, pt)
+        if not (0.04 <= ndc.x <= 0.96 and 0.04 <= ndc.y <= 0.96 and ndc.z > 0.2):
+            continue
+        way = (pt - eye_v).normalized()
+        hit_d, _ = reach(eye_v, way, dist + 0.5)
+        if hit_d < max(dist - 1.2, 0.2):
+            continue
+        candidates.append((dist, str(item["id"]), int(ndc.x * W), int(ndc.y * H)))
+    candidates.sort(key=lambda r: r[0])
+    for _, text, cx, cy in candidates[:35]:
+        tw = len(text) * 6 * scale + 4 * scale
+        th = 7 * scale + 4 * scale
+        x0 = max(2, min(W - tw - 2, cx - tw // 2))
+        y0 = max(2, min(H - th - 2, cy - th // 2))
+        if any(not (x0 + tw < ox0 or x0 > ox1 or y0 + th < oy0 or y0 > oy1) for ox0, oy0, ox1, oy1 in placed):
+            continue
+        placed.append((x0, y0, x0 + tw, y0 + th))
+        # Note: Blender image pixel buffer row 0 is at the BOTTOM
+        px[y0:y0 + th, x0:x0 + tw, :3] = (0.06, 0.08, 0.14)
+        px[y0:y0 + th, x0:x0 + tw, 3] = 1.0
+        tx, ty = x0 + 2 * scale, y0 + 2 * scale
+        for i, ch in enumerate(text):
+            k = (ord(ch) - 32) * 5
+            glyph = _FONT[k:k + 5] if 0 <= k < len(_FONT) else b"\x7f\x41\x41\x41\x7f"
+            for col, bits in enumerate(glyph):
+                for row in range(7):
+                    if bits >> row & 1:
+                        # flip row so top bit of glyph is higher Y in bottom-up image
+                        gy = ty + (6 - row) * scale
+                        gx = tx + (i * 6 + col) * scale
+                        px[gy:gy + scale, gx:gx + scale, :3] = (1.0, 0.96, 0.72)
+    img.pixels[:] = px.ravel().tolist()
+    img.filepath_raw = str(path)
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
 
 
 def reach(origin, way, far=60.0):
@@ -159,6 +245,14 @@ def best_corner(lo, hi):
 
 
 made, blind = [], []
+annotate_labels = args["labels"] if args.get("annotate") and args.get("labels") else None
+for cam_spec in args.get("cameras") or ():
+    made.append({
+        "view": cam_spec["name"],
+        "file": shoot(cam_spec["name"], cam_spec["eye"], cam_spec["target"], cam_spec.get("fov", 75),
+                      cam_spec.get("sky", 0.75), cam_spec.get("exposure", 0.25),
+                      ortho=cam_spec.get("ortho"), annotate_labels=annotate_labels if not cam_spec.get("ortho") else None),
+    })
 for name, lo, hi in args["rooms"]:
     spot = best_corner(lo, hi)
     if spot is None:
@@ -171,7 +265,7 @@ for name, lo, hi in args["rooms"]:
         at = eye
         if reach(eye, way)[0] < 3:  # close before a wall: a step back
             at = eye - way * max(0, min(reach(eye, -way)[0], border(eye, -way, lo, hi)) - 0.3)
-        made.append({"view": view, "file": shoot(view, at, at + way + Vector((0, 0, -0.16)), 82, 0.35, 0.6)})
+        made.append({"view": view, "file": shoot(view, at, at + way + Vector((0, 0, -0.16)), 82, 0.35, 0.6, annotate_labels=annotate_labels)})
 if points:
     lo = Vector(min(p[i] for p in points) for i in range(3))
     hi = Vector(max(p[i] for p in points) for i in range(3))

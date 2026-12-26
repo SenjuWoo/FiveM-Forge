@@ -1,6 +1,7 @@
 """test and boot: resources executed offline in FiveM's own Lua runtime."""
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -74,15 +75,80 @@ def _alone(found: list, search: list[Path]) -> bool:
         SPEAKS.search(read_text(p)) for r in found for p in r.path.rglob("*.lua") if "node_modules" not in p.parts)
 
 
-def _plan(target: str, libs: list[str], framework: str | None = None, spare: bool = False) -> tuple[Path, list, dict]:
+def _profile(root: Path) -> tuple[dict, Path | None]:
+    """Read optional .fivemforge.json from root, its server folder or parent."""
+    server = startup.server_of(root)
+    for folder in dict.fromkeys([d for d in (root, server) if d]):
+        p = folder / ".fivemforge.json"
+        if p.is_file():
+            try:
+                data = json.loads(read_text(p))
+                if isinstance(data, dict):
+                    return data, folder
+            except (OSError, ValueError):
+                pass
+    return {}, None
+
+
+def _has_scripts(res) -> bool:
+    try:
+        m = res.manifest
+    except ForgeError:
+        return False
+    return bool(m.meta.get("shared_script") or m.meta.get("server_script") or m.meta.get("client_script"))
+
+
+def _is_escrowed(res) -> bool:
+    return (res.path / ".fxap").is_file()
+
+
+def _skip_match(res, base: Path | None, patterns: list[str]) -> bool:
+    rel = res.path.relative_to(base).as_posix() if base and base in res.path.parents else res.name
+    for pat in patterns:
+        p = str(pat).replace("\\", "/")
+        if fnmatch.fnmatch(res.name, p) or fnmatch.fnmatch(rel, p) or rel.startswith(p.rstrip("/") + "/"):
+            return True
+    return False
+
+
+def _filter_scripts(resources: list, profile: dict, profile_dir: Path | None, scripts_only: bool) -> tuple[list, list[str]]:
+    skip_pats = profile.get("skip") if isinstance(profile.get("skip"), list) else []
+    only = bool(scripts_only or profile.get("scripts_only"))
+    if not (only or skip_pats):
+        return resources, []
+    kept, dropped = [], []
+    for r in resources:
+        if skip_pats and _skip_match(r, profile_dir, skip_pats):
+            dropped.append(r.name)
+            continue
+        if only and (not _has_scripts(r) or _is_escrowed(r)):
+            dropped.append(r.name)
+            continue
+        kept.append(r)
+    return kept, dropped
+
+
+def _plan(target: str, libs: list[str], framework: str | None = None, spare: bool = False, scripts_only: bool = False) -> tuple[Path, list, dict]:
     """(root, the resources in question, {"resources", "missing", "framework"} and for one in a server "server", "startup", "lacking", "idle").
 
     `spare` leaves the framework of the server out when the resource has nothing to do with it: its character screen would move the players
     of a spec that knows nothing about it."""
     root, found = locate(target)
+    profile, profile_dir = _profile(root)
+    skipped_profile: list[str] = []
+    if scripts_only or profile.get("scripts_only") or profile.get("skip"):
+        found, skipped_profile = _filter_scripts(found, profile, profile_dir, scripts_only)
+    if (
+        framework is None
+        and profile_dir is not None
+        and profile_dir != root
+        and isinstance(profile.get("framework"), str)
+        and profile["framework"] in frameworks.FRAMEWORKS
+    ):
+        framework = profile["framework"]
     wanted, lacking = framework or (framework_of(found, root) if framework is None else None), []
     if spare and wanted and not framework and (home := startup.server_of(root)) and home != root and _alone(found, [home / "resources"]):
-        root, found, plan = _plan(target, libs, "")
+        root, found, plan = _plan(target, libs, "", scripts_only=scripts_only)
         return root, found, {**plan, "spared": wanted}
     if not framework and wanted and not frameworks.probe(wanted)["ready"]:
         lacking, wanted = frameworks.core(wanted)[:1], None
@@ -90,10 +156,13 @@ def _plan(target: str, libs: list[str], framework: str | None = None, spare: boo
     search = [Path(x) for x in libs] + ([server / "resources"] if server else [d for d in (root, *root.parents) if d.name == "resources"][:1])
     search += frameworks.library_dirs(wanted)
     first = frameworks.core(wanted) if wanted and (framework or server != root) else []
+    extra = {"skipped_resources": skipped_profile} if skipped_profile else {}
+    if profile.get("setup") and profile_dir:
+        extra["profile_setup"] = str((profile_dir / profile["setup"]).resolve())
     if server != root:
         ordered, missing = simrun.with_dependencies(found, search, first)
         missing += [n for n in lacking if n not in {*missing, *(r.name for r in found)}]
-        out = {"resources": ordered, "missing": missing, "framework": wanted}
+        out = {"resources": ordered, "missing": missing, "framework": wanted, **extra}
         return root, found, {**out, "server": server, "startup": startup.read(server, find_resources(server / "resources"))} if server else out
     whole = startup.read(server, found)
     ordered, missing = simrun.with_dependencies(whole.order, search, first)
@@ -104,7 +173,7 @@ def _plan(target: str, libs: list[str], framework: str | None = None, spare: boo
     at = next((i for i, x in enumerate(whole.lines) if x[0] == "start"), len(whole.lines))
     whole.lines[at:at] = borrowed
     return root, found, {"resources": ordered + idle, "missing": missing, "framework": wanted, "server": server, "startup": whole,
-                         "idle": sorted(r.name for r in idle), "whole": True}
+                         "idle": sorted(r.name for r in idle), "whole": True, **extra}
 
 
 def _defs(plan: dict, covered: set[str]) -> list[dict]:
@@ -153,6 +222,7 @@ def _lacking(plan: dict) -> list[dict]:
                arg("--all", action="store_true", help="list passed tests too"),
                arg("--full", action="store_true", help="every failure, also above 8 KB"),
                FRAMEWORK_ARG, LIB_ARG, SET_ARG,
+               arg("--scripts-only", action="store_true", help="skip pure asset packs and escrowed (.fxap) resources"),
                arg("--timeout", type=float, default=300, metavar="S")],
          examples=["fivemforge test resources/[local]/shop", "fivemforge test . --filter payout --coverage"],
          notes="Exit 1 when a test fails or a script raises an error nobody expected. In a folder with several resources each one runs its own specs by "
@@ -197,7 +267,7 @@ def _subject(spec: Path, asked: Path) -> Path:
 
 def _tested(target: Path, specs: list[Path], a, base: Path) -> tuple[dict, dict]:
     """(the answer for one resource or one whole server, its slowest tests when the run was long)."""
-    root, found, plan = _plan(str(target), a.lib, a.framework, spare=True)
+    root, found, plan = _plan(str(target), a.lib, a.framework, spare=True, scripts_only=getattr(a, "scripts_only", False))
     began = time.monotonic()
     raw = simrun.run({"mode": "test", **_world(plan, {r.name for r in found} if a.coverage else set(), getattr(a, "set", [])),
                       "targets": {r.name: True for r in found}, "coverage": a.coverage, "filter": a.filter,
@@ -336,7 +406,9 @@ def _reached(path: str, raw: dict, tried: bool, not_run: dict) -> tuple[dict, st
                arg("--run", action="append", default=[], metavar="CMD", help="console command to run after the join; repeat it"),
                arg("--type", action="append", default=[], metavar="CMD", help="command the first player types after that, without the slash; repeat it"),
                arg("--log", type=int, default=30, metavar="N", help="last console lines to show"),
-               FRAMEWORK_ARG, LIB_ARG, SET_ARG, arg("--full", action="store_true", help="every resource, message and log line, also above 8 KB"),
+               FRAMEWORK_ARG, LIB_ARG, SET_ARG,
+               arg("--scripts-only", action="store_true", help="skip pure asset packs and escrowed (.fxap) resources"),
+               arg("--full", action="store_true", help="every resource, message and log line, also above 8 KB"),
                arg("--timeout", type=float, default=300, metavar="S")],
          examples=["fivemforge boot resources/[local]/shop", "fivemforge boot . --players 3 --seconds 60", "fivemforge boot . --login --type \"shop 2\""],
          notes="No game, licence key or database is needed. It proves that scripts load and that what ran, ran without an error: `not_run` counts the "
@@ -346,7 +418,9 @@ def boot(a) -> dict:
     setup, login = getattr(a, "setup", None), getattr(a, "login", False)  # a caller in code may not know them
     if setup and not Path(setup).is_file():
         raise ForgeError(f"no such setup file: {setup}", "a Lua file with the calls that create and choose a character", next=SETUP_GUIDE)
-    root, found, plan = _plan(a.path, a.lib, a.framework)
+    root, found, plan = _plan(a.path, a.lib, a.framework, scripts_only=getattr(a, "scripts_only", False))
+    if not setup and plan.get("profile_setup") and Path(plan["profile_setup"]).is_file():
+        setup = plan["profile_setup"]
     framework = plan["framework"]
     bodies = simrun.callback_bodies(found, plan["resources"])
     world = _world(plan, {b["resource"] for b in bodies}, getattr(a, "set", []))
@@ -374,6 +448,8 @@ def boot(a) -> dict:
     if locked := [d["name"] for d in defs if d.get("encrypted")]:
         out["encrypted"] = {"resources": locked, "means": "scripts under the asset escrow were left out: they run only on a server with the buyer's "
                             "key, and what needs them fails here"}
+    if skipped := plan.get("skipped_resources"):
+        out["skipped_resources"] = {"count": len(skipped), "sample": skipped[:12]}
     if onward:
         out["next"] = onward
     raw["errors"] = lacking + sorted(raw.get("errors") or [], key=lambda e: e.get("kind") != "setup")  # the caller's own file first

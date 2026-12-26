@@ -49,10 +49,11 @@
   {
     "id": "mlo-build",
     "title": "Build an interior (MLO)",
-    "match": ["make a custom mlo", "add an interior to my server", "build a house interior", "custom shop interior", "create a bar with rooms", "make a police station interior", "interior with stairs and doors", "mlo from scratch", "make rooms and portals", "apartment interior", "underground bunker mlo", "nightclub interior", "entity sets for my mlo", "garage interior", "custom interior for my server", "police mlo with working doors", "speakeasy mlo with a bar in an alley", "interior with an entrance and an office", "hospital mlo with elevators", "gang hideout mlo with a neon sign", "gas station interior with a counter and shelves", "shop interior that people can walk into"],
+    "match": ["make a custom mlo", "add an interior to my server", "which building can i add an interior to", "see what a place looks like", "scout a building for an mlo", "build a house interior", "custom shop interior", "create a bar with rooms", "make a police station interior", "interior with stairs and doors", "mlo from scratch", "make rooms and portals", "apartment interior", "underground bunker mlo", "nightclub interior", "entity sets for my mlo", "garage interior", "custom interior for my server", "police mlo with working doors", "speakeasy mlo with a bar in an alley", "interior with an entrance and an office", "hospital mlo with elevators", "gang hideout mlo with a neon sign", "gas station interior with a counter and shelves", "shop interior that people can walk into"],
     "steps": [
       {"run": "fivemforge data interiors <words>", "why": "the game may have it already"},
-      {"run": "fivemforge vanilla at <x> <y> --square 20", "why": "ground height, doors near, free room below the ground"},
+      {"run": "fivemforge vanilla building <x> <y> --server <server>", "why": "merged-block check, collision, occluders and starter interior fit"},
+      {"run": "fivemforge vanilla view <x> <y> --out views --server <server>", "why": "street-level N/S/E/W renders and a labeled site plan"},
       {"run": "fivemforge new mlo <name>", "why": "a bar with stairs, office and store to change"},
       {"do": "edit interior.json: rooms, openings, stairs, materials, objects, entity sets"},
       {"run": "fivemforge map mlo <name>/interior.json --out <name>"},
@@ -71,9 +72,10 @@
     "title": "Change an interior (MLO) that exists, also a foreign one",
     "match": ["edit an existing mlo", "change an mlo i already have", "add a room to an mlo i already have", "put new furniture into an existing mlo", "change the walls of my mlo", "move a prop in our interior", "remove a prop from my mlo", "add a door to an existing interior", "cut a doorway into a wall of the mlo", "make a room of the mlo bigger", "replace the desk in the police station mlo", "edit the ytyp of an mlo", "redecorate the interior we bought", "change the light in one room of our mlo", "add an entity set to an existing mlo", "move the whole mlo to another place", "rework the hospital mlo on our server", "swap props in an mlo"],
     "steps": [
-      {"run": "fivemforge map info <resource> --picture plan.png", "why": "rooms, portals, sets; locked files say so here"},
+      {"run": "fivemforge map info <resource> --picture plan.png --annotate", "why": "rooms, portals, sets, #id markers; add --interior <name> or --refs <server>"},
       {"run": "fivemforge map info <resource> --room <name>", "why": "every object of a room with number, place and world coordinates"},
-      {"run": "fivemforge map view <resource> --out before", "why": "how it looks now"},
+      {"run": "fivemforge map view <resource> --out before --annotate", "why": "how it looks now; --portal <id>, --object <id> or --camera x y z to zoom in"},
+      {"run": "fivemforge vanilla preview <model1> <model2> --out sheet.png", "why": "visual prop picker with +Y front arrow and dimensions"},
       {"do": "write changes.json: add, move, remove, replace, room, set, place", "why": "fivemforge guide mlo-edit#objects-and-light"},
       {"run": "fivemforge map edit <resource> changes.json", "why": "says what would happen, writes nothing"},
       {"run": "fivemforge map edit <resource> changes.json --out <copy>"},
@@ -106,9 +108,8 @@
     "title": "Several maps get in each other's way",
     "match": ["two mlos conflict at the same place", "map conflict", "merge two ymaps", "maps overlap", "two maps edit the same ymap", "props came back after installing a map", "find map conflicts on my server", "duplicate ymap", "same ybn in two resources", "two maps flicker in one spot", "two map packs with the same ymap name, which one wins"],
     "steps": [
-      {"run": "fivemforge map merge <server>", "why": "same files, models defined twice, two interiors in one spot"},
-      {"run": "fivemforge vanilla find <ymap>", "why": "gives the command that takes out the game's own version"},
-      {"run": "fivemforge map merge <a.ymap> <b.ymap> --vanilla <game.ymap> --out <resource>", "why": "keeps the removals, moves and additions of both"},
+      {"run": "fivemforge map merge <server>", "why": "same files, .ymt duplicates, models defined twice, two interiors in one spot"},
+      {"run": "fivemforge map merge <a.ymap> <b.ymap> --out <resource>", "why": "auto-fetches vanilla ymap when indexed; keeps removals, moves and additions of both"},
       {"do": "delete the clashing originals from their resources"},
       {"run": "fivemforge map merge <server>"}
     ],
@@ -150,6 +151,19 @@
     "ask": ["who may open it: job, item, code"],
     "watch": ["the server checks the right and the distance, clients only show the state", "a double door is two doors"],
     "done": ["the test shows the state for players who join later; the swing itself needs the game"]
+  },
+  {
+    "id": "map-refs-atlas",
+    "title": "Find places, MLOs and script coordinates on a server",
+    "match": ["find script coordinates for an mlo", "which scripts reference this interior", "map atlas of my server", "where is this mlo located", "list all interiors on my server", "find coords inside a building"],
+    "steps": [
+      {"run": "fivemforge map atlas <server> [query] --picture atlas.png", "why": "custom MLOs, vanilla interiors and zones in one place"},
+      {"run": "fivemforge map refs <server> --interior <name>", "why": "every script coordinate inside that interior and room"},
+      {"run": "fivemforge map info <resource> --interior <name> --picture plan.png --refs <server>", "why": "overlays script coordinates onto the floor plan"}
+    ],
+    "guides": ["maps#order-of-work", "mlo-edit"],
+    "watch": ["dynamic coordinates built at runtime are not matched"],
+    "done": ["target interior and every referencing script line identified"]
   },
   {
     "id": "interior-use",

@@ -16,6 +16,7 @@ from ..assets import inspect
 from ..util import ForgeError, load_json, write_text
 from . import bounds, build, check, geo, meta, models, places
 from .package import only
+from .plan import pick_interior
 
 SKIP = (".git", "node_modules")
 WHO = ("object", "room", "portal", "set", "near", "every")
@@ -257,6 +258,7 @@ class Work:
             return
         n = len(self.a["entities"])
         self.a["entities"].append(e)
+        self.touched.add(n)
         holder = self.a["portals"][portal] if portal is not None else self.a["rooms"][room]
         holder["attachedObjects"].append(n)
         d = build.dims(model, self.own)
@@ -282,7 +284,8 @@ class Work:
             if e["numChildren"] or e["parentIndex"] >= 0 and not self.a:
                 self.notes.append(f"{where}: {e['archetypeName']} has a coarse version for the distance, which stays where it was")
             before, room = e["position"], None
-            self.touched.add(i)
+            if group is None:
+                self.touched.add(i)
             if "to_room" in o:
                 room = self.room(o["to_room"], where)
             elif self.a and not group and (at := self.home(i)) and at[0] == "room":
@@ -530,6 +533,90 @@ class Work:
         if self.gone and any(x["did"] in ("add", "move", "replace") for x in self.log):
             self.notes.append("objects were removed, so numbers above them have changed: list them again before the next edit")
 
+    def placement_warnings(self) -> list[str]:
+        """Check newly added or moved interior entities for portal blocking, heavy overlap, or floating."""
+        if not self.a or not self.touched:
+            return []
+        warnings: list[str] = []
+        entities = self.a["entities"]
+
+        def box_of(e: dict):
+            d = build.dims(e["archetypeName"], self.own)
+            if not d:
+                return None
+            return geo.world_box(d["lo"], d["hi"], e["position"], geo.world(e["rotation"]), e.get("scaleXY", 1.0), e.get("scaleZ", 1.0))
+
+        def overlap_vol(b1, b2) -> float:
+            ox = min(b1[1][0], b2[1][0]) - max(b1[0][0], b2[0][0])
+            oy = min(b1[1][1], b2[1][1]) - max(b1[0][1], b2[0][1])
+            oz = min(b1[1][2], b2[1][2]) - max(b1[0][2], b2[0][2])
+            return ox * oy * oz if ox > 0 and oy > 0 and oz > 0 else 0.0
+
+        def vol(b) -> float:
+            return max(0.0, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]) * (b[1][2] - b[0][2]))
+
+        live_boxes = {i: box_of(e) for i, e in enumerate(entities) if i not in self.gone}
+        for i in sorted(self.touched):
+            if i in self.gone or i >= len(entities):
+                continue
+            e = entities[i]
+            b = live_boxes.get(i)
+            if not b:
+                continue
+            h = b[1][2] - b[0][2]
+            if h < 0.08:  # thin rug, mat or decal
+                continue
+            home = self.home(i)
+            # 1. Portal blocking (skip doors attached to that portal)
+            for p_idx, p in enumerate(self.a["portals"]):
+                if i in p["attachedObjects"] or len(p["corners"]) != 4:
+                    continue
+                p_lo, p_hi = geo.bounds([c[:3] for c in p["corners"]])
+                # thicken portal plane slightly so perpendicular props trigger
+                p_lo = (p_lo[0] - 0.15, p_lo[1] - 0.15, p_lo[2])
+                p_hi = (p_hi[0] + 0.15, p_hi[1] + 0.15, p_hi[2])
+                if overlap_vol(b, (p_lo, p_hi)) > 0.02:
+                    warnings.append(f"object {i} ({e['archetypeName']}) blocks portal {p_idx}")
+                    if len(warnings) >= 20:
+                        return warnings
+            # 2. Prop-on-prop overlap in same room (> 50% of smaller volume)
+            if home and home[0] == "room":
+                room_objs = self.a["rooms"][home[1]]["attachedObjects"]
+                bv = vol(b)
+                for j in room_objs:
+                    if j == i or j in self.gone or j >= len(entities):
+                        continue
+                    ob = live_boxes.get(j)
+                    if not ob or (ob[1][2] - ob[0][2]) < 0.08:
+                        continue
+                    # skip room shells (> 6m wide)
+                    if max(ob[1][0] - ob[0][0], ob[1][1] - ob[0][1]) > 6.0:
+                        continue
+                    small = min(bv, vol(ob))
+                    if small > 0.005 and overlap_vol(b, ob) > 0.5 * small:
+                        warnings.append(f"object {i} ({e['archetypeName']}) overlaps object {j} ({entities[j]['archetypeName']})")
+                        if len(warnings) >= 20:
+                            return warnings
+            # 3. Floating check (against collision floor when available, and not resting on another prop)
+            if self.ground and home and home[0] == "room":
+                mid_x, mid_y = (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2
+                fl_z = self.floor(mid_x, mid_y, home[1])
+                gap = b[0][2] - fl_z
+                if gap > 0.25:
+                    resting = any(
+                        j != i and (ob := live_boxes.get(j)) is not None
+                        and ob[0][0] - 0.1 <= mid_x <= ob[1][0] + 0.1
+                        and ob[0][1] - 0.1 <= mid_y <= ob[1][1] + 0.1
+                        and abs(b[0][2] - ob[1][2]) <= 0.15
+                        for j in self.a["rooms"][home[1]]["attachedObjects"]
+                        if j not in self.gone and j < len(entities)
+                    )
+                    if not resting:
+                        warnings.append(f"object {i} ({e['archetypeName']}) floats {gap:.2f} m above floor")
+                        if len(warnings) >= 20:
+                            return warnings
+        return warnings
+
 
 # ---- files ------------------------------------------------------------------------------------------------------------------
 
@@ -662,9 +749,11 @@ def run(source, changes, out=None, *, force: bool = False) -> dict:
         ymap = _source(files.maps[place][0], known, tmp) if place else None
         a = types["archetypes"][number] if types else None
         physics = {meta.name_hash(x) for x in [a["physicsDictionary"] if a else "", *(ymap or {}).get("physicsDictionaries", [])] if x}
-        two = a and any(isinstance(o.get("at"), list) and len(o["at"]) == 2 for c in spec["changes"] for o in [c, *(c.get("objects") or [])]
-                        if isinstance(o, dict))
-        ground = (_ground(files, physics) or _ground(files, set())) if two else []
+        needs_ground = a and any(
+            isinstance(o.get("at"), list) and len(o["at"]) == 2 or o.get("do") in ("add", "move")
+            for c in spec["changes"] for o in [c, *(c.get("objects") or [])] if isinstance(o, dict)
+        )
+        ground = (_ground(files, physics) or _ground(files, set())) if needs_ground else []
         work = Work(a, ymap, build.resource_dims(base), ground)
         work.defined, work.folder = (types or {}).get("archetypes", []), base
         was = {f: meta.to_xml(m) for f, m in ((stem, types), (place, ymap)) if m}
@@ -674,11 +763,14 @@ def run(source, changes, out=None, *, force: bool = False) -> dict:
             if not a and o["do"] not in ("add", "move", "remove", "replace"):
                 raise ForgeError(f"changes[{n}]: `{o['do']}` is for interiors, {place} is a plain map", "use add, move, remove or replace")
             acts[o["do"]](o, f"changes[{n}]")
+        placement_warnings = work.placement_warnings()
         work.finish()
         result = {"interior": a["name"]} if a else {"map": place}
         result["changes"] = work.log
         if work.notes:
             result["notes"] = list(dict.fromkeys(work.notes))
+        if placement_warnings:
+            result["placement_warnings"] = placement_warnings
         jobs = [(m, files_[f][0]) for f, m, files_ in ((stem, types, files.types), (place, ymap, files.maps)) if m and meta.to_xml(m) != was[f]]
         made = {path: _write(m, path.name.removesuffix(".xml"), known, tmp) for m, path in jobs}
         if out is None:
@@ -727,34 +819,35 @@ def _deliver(source: Path, out: Path, made: dict, before: set, force: bool) -> d
             "new_findings": [{"rule": f.rule, "at": f.file, "message": f.message} for f in fresh[:10]] or "none"}
 
 
-def listing(files: check.Loaded, room: str, full: bool = False) -> dict:
+def listing(files: check.Loaded, room: str, full: bool = False, interior: str | None = None) -> dict:
     """The objects of one room with their numbers and places, for `map info --room`."""
+    all_mlos = [a for _, m in files.types.values() for a in m["archetypes"] if a["_type"] == "CMloArchetypeDef"]
+    if not all_mlos:
+        raise ForgeError("no interior here", "--room is for interiors (.ytyp)")
+    candidates = [pick_interior(all_mlos, interior)] if interior else all_mlos
     out = []
-    for _, m in files.types.values():
-        for a in m["archetypes"]:
-            if a["_type"] != "CMloArchetypeDef":
-                continue
-            ymap = next((y for _, y in files.maps.values() if any(meta.name_hash(e["archetypeName"]) == meta.name_hash(a["name"])
-                                                                  for e in y["entities"])), None)
-            work = Work(a, ymap, {}, [])
-            try:
-                n = work.room(int(room) if room.isdigit() else room, a["name"])
-            except ForgeError as e:
-                out.append(e)
-                continue
+    for a in candidates:
+        ymap = next((y for _, y in files.maps.values() if any(meta.name_hash(e["archetypeName"]) == meta.name_hash(a["name"])
+                                                              for e in y["entities"])), None)
+        work = Work(a, ymap, {}, [])
+        try:
+            n = work.room(int(room) if room.isdigit() else room, a["name"])
+        except ForgeError as e:
+            out.append(e)
+            continue
 
-            def row(i, e, **more):
-                pitch, roll, yaw = geo.to_euler(geo.world(e["rotation"]))
-                turn = {"heading": round(yaw % 360, 1)} if abs(pitch) + abs(roll) < 0.05 else {"rot": _short((pitch, roll, yaw), 1)}
-                return {"object": i, "model": e["archetypeName"], "at": _short(e["position"]), **turn,
-                        **({"world": _short(work.to_world(e["position"]), 2)} if work.inst else {}), **more}
-            r = a["rooms"][n]
-            rows = [row(i, a["entities"][i]) for i in r["attachedObjects"] if i < len(a["entities"])]
-            rows += [row(i, a["entities"][i], portal=k) for k, p in enumerate(a["portals"]) if n in (p["roomFrom"], p["roomTo"])
-                     for i in p["attachedObjects"] if i < len(a["entities"])]
-            rows += [row(i, e, set=s["name"]) for s in a["entitySets"] for i, e in enumerate(s["entities"]) if s["locations"][i: i + 1] == [n]]
-            shown = rows if full else rows[:40]
-            return {"interior": a["name"], "room": {"index": n, "name": r["name"], "from": _short(r["bbMin"], 2), "to": _short(r["bbMax"], 2),
-                                                    "timecycle": r["timecycleName"], "flags": r["flags"]},
-                    "objects": shown, **({"not_shown": f"{len(rows) - 40} more: --full"} if len(rows) > len(shown) else {})}
-    raise out[0] if out else ForgeError("no interior here", "--room is for interiors (.ytyp)")
+        def row(i, e, **more):
+            pitch, roll, yaw = geo.to_euler(geo.world(e["rotation"]))
+            turn = {"heading": round(yaw % 360, 1)} if abs(pitch) + abs(roll) < 0.05 else {"rot": _short((pitch, roll, yaw), 1)}
+            return {"object": i, "model": e["archetypeName"], "at": _short(e["position"]), **turn,
+                    **({"world": _short(work.to_world(e["position"]), 2)} if work.inst else {}), **more}
+        r = a["rooms"][n]
+        rows = [row(i, a["entities"][i]) for i in r["attachedObjects"] if i < len(a["entities"])]
+        rows += [row(i, a["entities"][i], portal=k) for k, p in enumerate(a["portals"]) if n in (p["roomFrom"], p["roomTo"])
+                 for i in p["attachedObjects"] if i < len(a["entities"])]
+        rows += [row(i, e, set=s["name"]) for s in a["entitySets"] for i, e in enumerate(s["entities"]) if s["locations"][i: i + 1] == [n]]
+        shown = rows if full else rows[:40]
+        return {"interior": a["name"], "room": {"index": n, "name": r["name"], "from": _short(r["bbMin"], 2), "to": _short(r["bbMax"], 2),
+                                                "timecycle": r["timecycleName"], "flags": r["flags"]},
+                "objects": shown, **({"not_shown": f"{len(rows) - 40} more: --full"} if len(rows) > len(shown) else {})}
+    raise out[0]

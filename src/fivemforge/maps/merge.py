@@ -191,5 +191,18 @@ def conflicts(resources: dict) -> list[dict]:
             if two and math.dist(a["position"], b["position"]) < 1.5:
                 add("two interiors in one spot", f"{b['archetypeName']} and {a['archetypeName']} at {[round(c, 1) for c in a['position']]}", [x, y],
                     "walls and rooms flicker, the game takes players for being in either", "remove or move one")
+    # Also detect .ymt scenario/meta file collisions across resources
+    ymts: dict[str, list[tuple[str, Path]]] = {}
+    for r, files in resources.items():
+        base = files.root
+        for p in sorted(base.rglob("*.ymt")):
+            if "stream" in p.parts or "stream_enhanced" in p.parts:
+                ymts.setdefault(p.name.lower(), []).append((f"{r}/{files.rel(p)}", p))
+    for name, rows in ymts.items():
+        res_names = {w.split("/", 1)[0] for w, _ in rows}
+        if len(res_names) > 1 and len({p.read_bytes() for _, p in rows}) > 1:
+            add("same scenario/meta (.ymt)", name, [w for w, _ in rows],
+                "only one copy wins; NPCs/scenarios or map metadata from the other vanish",
+                "merge or remove the duplicate .ymt in one resource")
     return out
 

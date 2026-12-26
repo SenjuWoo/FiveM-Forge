@@ -34,11 +34,13 @@ fivemforge live players
 | Question | Command |
 |---|---|
 | Where does the player stand? | `fivemforge live where` gives a `vector4` to paste |
+| What is the crosshair pointing at? | `fivemforge live look` raycasts hit coords, normal, model, interior and room |
+| Save issues while walking around | type `/pin <note>` in game, then `fivemforge live pins --clear` pulls screenshots + metadata |
 | What does this value hold? | `fivemforge live lua "GlobalState.weather"`, in the game: `--player 1` |
 | Which entities are around, who owns them? | `fivemforge live entities --kind vehicle --near 50`, then `live entity <net>` |
 | Go there | `fivemforge live tp 215.8 -810.1 30.7`, `live tp waypoint`, `live tp player 2` |
 | A vehicle, ped or object to try | `fivemforge live spawn sultan --enter`, `live clear` removes what was spawned |
-| How does it look? | `fivemforge live shot`, then look at the picture |
+| How does it look? | `fivemforge live shot` (or `--at x y z --look x y z`); `fivemforge live orbit x y z` captures 5 angles |
 | Does the car feel right? | `fivemforge live handling fInitialDriveForce=0.32`, drive, repeat |
 
 Lua given to `live lua` may be an expression or a block with `return`, and may use `Wait`. It runs inside `forge-live`: locals of your resource are not visible, exports, events and state are.

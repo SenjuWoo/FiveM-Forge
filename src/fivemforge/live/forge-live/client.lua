@@ -10,6 +10,51 @@ function ops.lua(args)
     return Live.run(args.code)
 end
 
+local function rotToDir(rot)
+    local pitch = math.rad(rot.x)
+    local yaw = math.rad(rot.z)
+    local cp = math.abs(math.cos(pitch))
+    return vector3(-math.sin(yaw) * cp, math.cos(yaw) * cp, math.sin(pitch))
+end
+
+local ENTITY_KINDS = { 'ped', 'vehicle', 'object' }
+
+function ops.look()
+    local ped = PlayerPedId()
+    local camPos = GetGameplayCamCoord()
+    local camRot = GetGameplayCamRot(2)
+    local dir = rotToDir(camRot)
+    local far = camPos + dir * 150.0
+    local handle = StartExpensiveSynchronousShapeTestLosProbe(camPos.x, camPos.y, camPos.z, far.x, far.y, far.z, -1, ped, 7)
+    local _, hit, endCoords, normal, entity = GetShapeTestResult(handle)
+    local hitBool = hit == 1 or hit == true
+    local p = hitBool and endCoords or GetEntityCoords(ped)
+    local interior = GetInteriorAtCoords(p.x, p.y, p.z)
+    local out = {
+        hit = hitBool,
+        pos = Live.pos(p),
+        normal = hitBool and Live.pos(normal) or nil,
+        distance = hitBool and Live.round(#(endCoords - camPos), 2) or nil,
+        cam_pos = Live.pos(camPos),
+        cam_rot = Live.pos(camRot),
+        interior = interior ~= 0 and interior or nil,
+        room = GetRoomKeyFromEntity(ped) ~= 0 and GetRoomKeyFromEntity(ped) or nil,
+        zone = GetNameOfZone(p.x, p.y, p.z),
+        street = GetStreetNameFromHashKey(GetStreetNameAtCoord(p.x, p.y, p.z)),
+    }
+    if hitBool and entity and entity ~= 0 and DoesEntityExist(entity) then
+        local etype = GetEntityType(entity)
+        out.entity = {
+            model = GetEntityModel(entity) & 0xffffffff,
+            kind = ENTITY_KINDS[etype] or 'unknown',
+            pos = Live.pos(GetEntityCoords(entity)),
+            heading = Live.round(GetEntityHeading(entity), 1),
+            net = NetworkGetEntityIsNetworked(entity) and NetworkGetNetworkIdFromEntity(entity) or nil,
+        }
+    end
+    return out
+end
+
 function ops.where()
     local ped = PlayerPedId()
     local coords = GetEntityCoords(ped)
@@ -190,7 +235,7 @@ end
 
 local pictures, serial = {}, 0
 
-function ops.shot(args)
+local function takeShot(args)
     serial = serial + 1
     local id, done = serial, promise.new()
     pictures[id] = done
@@ -207,6 +252,51 @@ function ops.shot(args)
     if #r.image > MAX_PICTURE then error(('the picture has %d KB, too much to send; use .jpg or a smaller width'):format(#r.image // 1024), 0) end
     return { image = r.image, width = r.width, height = r.height, pos = Live.pos(GetEntityCoords(PlayerPedId())) }
 end
+
+function ops.shot(args)
+    local cam
+    if type(args.at) == 'table' and type(args.look) == 'table' then
+        cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+        SetCamCoord(cam, args.at[1] + 0.0, args.at[2] + 0.0, args.at[3] + 0.0)
+        PointCamAtCoord(cam, args.look[1] + 0.0, args.look[2] + 0.0, args.look[3] + 0.0)
+        if args.fov then SetCamFov(cam, args.fov + 0.0) end
+        RenderScriptCams(true, false, 0, true, false)
+        Wait(250)
+    end
+    local ok, res = pcall(takeShot, args)
+    if cam then
+        RenderScriptCams(false, false, 0, true, false)
+        DestroyCam(cam, false)
+    end
+    if not ok then error(res, 0) end
+    return res
+end
+
+RegisterCommand('pin', function(_, rawArgs)
+    local note = table.concat(rawArgs or {}, ' ')
+    local here = ops.where()
+    local look = ops.look()
+    local okShot, shotRes = pcall(takeShot, { width = 1280, quality = 0.82 })
+    local payload = {
+        note = note,
+        pos = here.pos,
+        heading = here.heading,
+        zone = here.zone,
+        street = here.street,
+        interior = here.interior,
+        room = here.room,
+        look = look,
+        image = okShot and shotRes.image or nil,
+        width = okShot and shotRes.width or nil,
+        height = okShot and shotRes.height or nil,
+    }
+    if #json.encode(payload) > LARGE then
+        TriggerLatentServerEvent('forge-live:pin', BYTES_PER_SECOND, payload)
+    else
+        TriggerServerEvent('forge-live:pin', payload)
+    end
+    print(('^2[forge-live] pinned: %s^7'):format(note ~= '' and note or '(no note)'))
+end, false)
 
 RegisterNUICallback('shot', function(data, cb)
     local done = pictures[data.id]

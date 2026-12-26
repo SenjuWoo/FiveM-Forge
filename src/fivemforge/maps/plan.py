@@ -10,6 +10,7 @@ from collections import Counter
 from . import bounds, geo, meta, models
 from .canvas import Canvas
 from .check import Loaded
+from ..util import ForgeError
 
 ROOMS = [(205, 224, 247), (214, 238, 208), (252, 226, 200), (232, 214, 243), (253, 243, 190), (204, 236, 233), (248, 211, 220), (222, 222, 210)]
 INK, WALL, GRID, PROP, DOOR, GLASS, EXIT = (30, 34, 40), (52, 58, 66), (232, 234, 236), (120, 128, 138), (196, 84, 30), (32, 110, 200), (20, 140, 70)
@@ -138,11 +139,31 @@ class Sheet:
         self.c.outline(ring, colour, width)
 
 
-def picture(files: Loaded, out) -> dict | None:
-    """The first interior, or else all ymaps together."""
+def pick_interior(interiors: list[dict], name: str | None = None) -> dict:
+    """Select one interior from a list by exact, suffix or substring name (default: the first)."""
+    if not interiors:
+        raise ForgeError("no interior here", "give a resource or file containing a CMloArchetypeDef (.ytyp)")
+    if not name:
+        return interiors[0]
+    low = str(name).lower()
+    exact = [a for a in interiors if a["name"].lower() == low]
+    hits = exact or [a for a in interiors if a["name"].lower().endswith("_" + low)] or [a for a in interiors if low in a["name"].lower()]
+    if len(hits) == 1:
+        return hits[0]
+    if not hits:
+        raise ForgeError(f"no interior {name!r} here", "interiors: " + ", ".join(a["name"] for a in interiors))
+    raise ForgeError(f"several interiors match {name!r}", "say which: " + ", ".join(a["name"] for a in hits))
+
+
+def picture(files: Loaded, out, *, interior: str | None = None, annotate: bool = False, refs: list[dict] | None = None) -> dict | None:
+    """The selected (or first) interior, or else all ymaps together."""
     interiors = [a for _, m in files.types.values() for a in m["archetypes"] if a["_type"] == "CMloArchetypeDef"]
     if interiors:
-        return _interior(files, interiors[0], out)
+        chosen = pick_interior(interiors, interior)
+        res = _interior(files, chosen, out, annotate=annotate, refs=refs)
+        if len(interiors) > 1 and not interior:
+            res["note"] = f"{len(interiors)} interiors here, drew {chosen['name']}; use --interior <name> for another"
+        return res
     maps = [m for _, m in files.maps.values() if m["entities"] or m["carGenerators"]]
     return _maps(files, maps, out) if maps else None
 
@@ -174,7 +195,7 @@ def _slice(part, z) -> list:
     return out
 
 
-def _interior(files: Loaded, a: dict, out) -> dict:
+def _interior(files: Loaded, a: dict, out, *, annotate: bool = False, refs: list[dict] | None = None) -> dict:
     physics = {meta.name_hash(a["physicsDictionary"]), meta.name_hash(a["name"])}
     parts = []
     for stem, (path, _) in files.bounds.items():
@@ -195,6 +216,11 @@ def _interior(files: Loaded, a: dict, out) -> dict:
         s.grid()
         c.text(ox + 12, oy + 10,
                f"{a['name']}  floor at z {z:.2f}" + (f"  ({len(floors)} levels, {len(shown)} shown)" if len(floors) > 4 and n == 0 else ""), INK, 2)
+        if n == 0:
+            nx, ny = ox + cw - 34, oy + 32
+            c.line((nx, ny + 14), (nx, ny - 10), INK, 2)
+            c.polygon([(nx, ny - 16), (nx - 5, ny - 5), (nx + 5, ny - 5)], INK)
+            c.text(nx, ny - 25, "N", INK, 1, centred=True)
         for i in rooms:
             r, colour = a["rooms"][i], ROOMS[(i - 1) % len(ROOMS)]
             drawn = False
@@ -208,13 +234,21 @@ def _interior(files: Loaded, a: dict, out) -> dict:
             if not drawn:
                 s.box(r["bbMin"], r["bbMax"], (0, 0, 0), geo.IDENTITY, (150, 160, 170), 1, colour)
         top = z + 3.0
-        for e in a["entities"]:
+        placed_tags: list[tuple[float, float, float]] = []
+        for idx, e in enumerate(a["entities"]):
             d = dims(files, e["archetypeName"])
             if not d or not z - 0.2 <= e["position"][2] + d[0][2] < top or d[1][2] - d[0][2] < 0.02 or e["position"][2] + d[0][2] > z + 2.2:
                 continue
             size = geo.sub(d[1], d[0])
             if max(size[:2]) < 6:  # the shells of the rooms are entities too
                 s.box(*d, e["position"], geo.world(e["rotation"]), PROP, 1)
+                if annotate:
+                    px, py = s.p(e["position"])
+                    tag = f"#{idx}"
+                    tw = len(tag) * 6
+                    if not any(abs(px - tx) < (tw + w) / 2 + 2 and abs(py - ty) < 10 for tx, ty, w in placed_tags):
+                        c.text(px, py, tag, (20, 40, 90), 1, centred=True, paper=(255, 255, 255))
+                        placed_tags.append((px, py, tw))
         for p in parts:
             for x, y in _slice(p, z + 1.2):
                 c.line(s.p(x), s.p(y), WALL, 3)
@@ -239,8 +273,21 @@ def _interior(files: Loaded, a: dict, out) -> dict:
             label = f"{i} {r['name']}"
             c.text(x, y - 8, label[:int(max(size[0] * s.k / 6, 9))], INK, 2 if size[0] * s.k > len(label) * 12 + 10 else 1, centred=True)
             c.text(x, y + 10, f"{size[0]:.1f} x {size[1]:.1f} m", (90, 96, 104), 1, centred=True)
-    return {"file": c.save(out), "scale": "north up, metres; thick lines are walls 1.2 m above the floor",
-            "portals": "orange = holds a door, blue = window, green = open"}
+        for ref in refs or ():
+            lat = ref.get("local")
+            if not lat or not (z - 0.5 <= lat[2] <= top + 0.5):
+                continue
+            rx, ry = s.p(lat)
+            c.line((rx - 6, ry), (rx + 6, ry), (190, 24, 150), 2)
+            c.line((rx, ry - 6), (rx, ry + 6), (190, 24, 150), 2)
+            c.text(rx, ry - 11, f"{ref.get('resource', '')}:{ref.get('line', '')}"[:22], (140, 12, 110), 1, centred=True, paper=(255, 240, 252))
+    out_d = {"file": c.save(out), "scale": "north up, metres; thick lines are walls 1.2 m above the floor",
+             "portals": "orange = holds a door, blue = window, green = open"}
+    if annotate:
+        out_d["annotated"] = "#N labels match object numbers in `map info --room`"
+    if refs:
+        out_d["refs_drawn"] = len(refs)
+    return out_d
 
 
 def _maps(files: Loaded, maps: list, out) -> dict:

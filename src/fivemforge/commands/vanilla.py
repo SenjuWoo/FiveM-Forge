@@ -9,32 +9,35 @@ from ..assets import quoted
 from ..registry import arg, command
 from ..util import ForgeError, joaat
 
-ACTIONS = ("status", "index", "find", "at")
+ACTIONS = ("status", "index", "find", "at", "building", "view", "preview")
 
 
 @command(
     "vanilla",
-    "Your own GTA V, indexed once: names, hashes, archetypes and textures, or the props, doors, ground height and free room at a place",
+    "GTA V index: names, hashes, textures, props at a place, building shell fit, world renders and prop sheets",
     "look up",
     args=[
-        arg("action", nargs="?", default="status", help="status, index, find or at"),
-        arg("words", nargs="*", help="find: a name, words of a name, or a hash. at: x y [z], then words that the objects must have"),
-        arg("--kind", help="find: only this kind, such as ytd, ydr, archetype, texture, vehicle, ped, weapon, sound"),
+        arg("action", nargs="?", default="status", help="status, index, find, at, building, view or preview"),
+        arg("words", nargs="*", help="find: name/hash; at/building/view: x y [z] [words]; preview: model names (max 16)"),
+        arg("--kind", help="find: only this kind (ytd, ydr, archetype, texture, vehicle, ped, weapon, sound)"),
         arg("--limit", type=int, default=20, help="names, or objects"),
-        arg("--radius", type=float, default=15.0, metavar="M", help="at: objects up to this far away"),
-        arg("--square", type=float, default=10.0, metavar="M", help="at: side of the square that has to be free below the ground"),
+        arg("--radius", type=float, default=15.0, metavar="M", help="at/building/view: search radius in metres"),
+        arg("--square", type=float, default=10.0, metavar="M", help="at: side of the square free below the ground"),
+        arg("--server", metavar="DIR", help="building/view: include custom maps and interiors from this server"),
+        arg("--out", metavar="PATH", help="view: output folder; preview: output .png path"),
+        arg("--size", type=int, default=960, metavar="PX", help="view: picture width (960); preview: tile size (384)"),
+        arg("--full", action="store_true", help="building: show every candidate"),
         arg("--rebuild", action="store_true", help="index: read every archive again"),
     ],
     examples=[
         "fivemforge vanilla index",
         "fivemforge vanilla find prop bench",
-        "fivemforge vanilla find 0x6BA514AC",
-        "fivemforge vanilla find vehshare --kind ytd",
         "fivemforge vanilla at -52 -1294 29 door --radius 30",
+        "fivemforge vanilla building 86.4 -227.1 56.6 --server .",
+        "fivemforge vanilla view 86.4 -227.1 56.6 --out views --server .",
+        "fivemforge vanilla preview prop_desk_01a prop_off_chair_01 --out sheet.png",
     ],
-    notes="Reads the archives of GTA V Legacy without changing them and keeps names, sizes and boxes in the cache of this PC. It takes about a "
-    "minute, an interrupted run goes on where it stopped, and after a game update only changed archives are read. `data hash`, `check`, "
-    "`map` and `clothing` use the index when it is there.",
+    notes="Reads GTA V Legacy without changing it (names, sizes, boxes cached locally). `data hash`, `check`, `map` and `clothing` use it.",
 )
 def vanilla_(a) -> dict:
     if a.action == "index":
@@ -45,6 +48,12 @@ def vanilla_(a) -> dict:
         return _status()
     if a.action == "at":
         return _place(a)
+    if a.action == "building":
+        return _building(a)
+    if a.action == "view":
+        return _view(a)
+    if a.action == "preview":
+        return _preview(a)
     if a.action == "find":
         words = a.words
     elif a.action in vanilla.kinds() or not vanilla.ready():
@@ -61,20 +70,52 @@ def vanilla_(a) -> dict:
     return _find(" ".join(words), a.kind, max(1, a.limit))
 
 
-def _place(a) -> dict:
-    parts = " ".join(a.words).replace(",", " ").split()
+def _coords(words: list[str], example: str) -> tuple[list[float], list[str]]:
+    parts = " ".join(words).replace(",", " ").split()
     spot = []
     while parts and len(spot) < 3 and re.fullmatch(r"-?\d+(\.\d*)?", parts[0]):
         spot.append(float(parts.pop(0)))
     if len(spot) < 2:
-        raise ForgeError("at which place?", "x and y in metres, z when it is known", next="fivemforge vanilla at -52 -1294 29 door")
+        raise ForgeError("at which place?", "x and y in metres, z when it is known", next=example)
     if not vanilla.ready():
         raise ForgeError(
             "the game is not indexed yet", "about a minute, reads your GTA V Legacy without changing it", next="fivemforge vanilla index"
         )
+    return spot, parts
+
+
+def _place(a) -> dict:
+    spot, parts = _coords(a.words, "fivemforge vanilla at -52 -1294 29 door")
     out = place.at(*spot[:2], spot[2] if len(spot) > 2 else None, a.radius, a.square, " ".join(parts), a.limit)
     return {**out, "note": "from the map files of the installed game: the ground is terrain, buildings and interiors, not single props, and what a server adds is "
             "not in it. An interior far above or below a place is another place of the game"}
+
+
+def _building(a) -> dict:
+    spot, _ = _coords(a.words, "fivemforge vanilla building 86.4 -227.1 56.6")
+    radius = a.radius if a.radius != 15.0 else 35.0
+    out = place.building(*spot[:2], spot[2] if len(spot) > 2 else None, radius, server=a.server, full=a.full)
+    return {**out, "next": f"fivemforge vanilla view {spot[0]:g} {spot[1]:g} --out views" + (f' --server "{a.server}"' if a.server else "")}
+
+
+def _view(a) -> dict:
+    spot, _ = _coords(a.words, "fivemforge vanilla view 86.4 -227.1 56.6 --out views")
+    if not a.out:
+        raise ForgeError("vanilla view needs --out <folder>", "where to save site_plan.png and the street-level renders",
+                         next=f"fivemforge vanilla view {spot[0]:g} {spot[1]:g} --out views")
+    radius = a.radius if a.radius != 15.0 else 35.0
+    return place.view_place(*spot[:2], spot[2] if len(spot) > 2 else None, out=a.out, radius=radius, server=a.server, size=a.size)
+
+
+def _preview(a) -> dict:
+    if not a.words:
+        raise ForgeError("preview which models?", "give 1 to 16 model names or hashes",
+                         next="fivemforge vanilla preview prop_desk_01a prop_off_chair_01 --out sheet.png")
+    if not a.out:
+        raise ForgeError("vanilla preview needs --out <file.png>", "where to save the contact sheet",
+                         next="fivemforge vanilla preview " + " ".join(a.words[:3]) + " --out sheet.png")
+    tile = a.size if a.size != 960 else 384
+    return place.preview_models(a.words, a.out, size=tile)
 
 
 def _status() -> dict:

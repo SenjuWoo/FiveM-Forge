@@ -22,12 +22,13 @@ A shell of walls placed as a prop is no interior: rain falls in, daylight and st
 
 ## Order of work
 
-1. `fivemforge survey <server>` for maps that are already there. `fivemforge vanilla at <x> <y>` tells what the game has at the place: ground height, props and doors with their ymap, free room below. `vanilla at <x> <y> <z> door --radius 40` finds a door.
-2. `fivemforge new map <name>` or a file from an editor.
-3. `fivemforge map build <map.json or file> --out <resource>`.
-4. `fivemforge map info <resource> --picture plan.png` and look at the plan: distances, overlaps, names.
-5. `fivemforge check <resource>`, then on the server folder `fivemforge map merge <server>`.
-6. In the game: fly around it, stand on it, drive through, come back from 500 m away.
+1. `fivemforge survey <server>` for maps that are already there. `fivemforge vanilla at <x> <y>` tells what the game has at the place: ground height, props and doors with their ymap, free room below. `fivemforge vanilla building <x> <y> --server <server>` checks merged-block risk, owning collision/occluders and starter interior fit. `fivemforge vanilla view <x> <y> --out views --server <server>` renders N/S/E/W street views, overview, top ortho and a labeled site plan.
+2. `fivemforge map atlas <server> [query]` finds custom MLOs, vanilla interiors and zones by name; `fivemforge map refs <server> --interior <name>` finds script coordinates inside any interior.
+3. `fivemforge new map <name>` or a file from an editor.
+4. `fivemforge map build <map.json or file> --out <resource>`.
+5. `fivemforge map info <resource> --picture plan.png` and look at the plan: distances, overlaps, names.
+6. `fivemforge check <resource>`, then on the server folder `fivemforge map merge <server>`.
+7. In the game: fly around it, stand on it, drive through, come back from 500 m away.
 
 ## From an editor, a list or coordinates
 
@@ -84,10 +85,10 @@ One file per name wins, whole. Two resources that edit the same game ymap bring 
 
 ```bash
 fivemforge map merge server/resources
-fivemforge map merge a/stream/x.ymap b/stream/x.ymap --vanilla game/x.ymap --out resources/abc_merged
+fivemforge map merge a/stream/x.ymap b/stream/x.ymap --out resources/abc_merged
 ```
 
-The first line lists clashes: same files, models defined twice, two interiors in one spot. The second makes one ymap with every removal, move and addition; delete the originals afterwards.
+The first line lists clashes: same files, `.ymt` scenario duplicates, models defined twice, two interiors in one spot. The second auto-fetches the game's original `x.ymap` (when indexed; pass `--vanilla <file>` otherwise) and writes one ymap with every removal, move and addition; delete the originals afterwards.
 
 Keep conflicts rare: put additions into a ymap of your own, touch game files only to remove, and start every name with your prefix.
 

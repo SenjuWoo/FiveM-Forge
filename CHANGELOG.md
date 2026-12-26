@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.0 - 2026-12-26
+
+World and building vision, multi-interior annotated MLO inspection, world-to-script cross-referencing, auto-vanilla ymap merges, server profiles, and hands-off in-game inspection.
+
+**World and building vision**
+- `vanilla building <x> <y> [z] [--server <dir>]` inspects buildings around a spot: owning `.ymap`, LOD/parent, `.ybn` collision, `*_occl_*` occluders, merged-block risk warning, starter interior fit envelope, free room below ground, and overlapping custom server interiors.
+- `vanilla view <x> <y> [z] --out <dir> [--server <dir>]` renders N/S/E/W street-level views, overview, top ortho from the indexed GTA V archives (with neutral grey fallback for missing shared textures) plus a two-pass labeled `site_plan.png`.
+- `vanilla preview <model...> --out <sheet.png>` renders a contact sheet of up to 16 vanilla props with a red `+Y` forward arrow (heading 0) and dimensions.
+
+**MLO visual loop and safety**
+- `map info`, `map view` and `map info --room` accept `--interior <name>` to select any interior in a multi-interior resource.
+- `map info --picture --annotate` stamps `#N` object ids and a north arrow; `--refs <server>` overlays script coordinates inside the interior.
+- `map view --annotate` projects occlusion-checked `#N` labels directly onto room and custom-camera renders; `--portal <id>`, `--object <id>` and `--camera x y z [--look x y z]` aim cameras at specific spots.
+- `map edit` reports non-fatal `placement_warnings` when added or moved interior entities block a portal, heavily overlap another prop, or float above the floor.
+
+**Scripts, conflicts and profiles**
+- `map refs <server> [--interior <name>] [--near x y [z]]` scans scripts for world coordinates and maps them to server interiors and rooms.
+- `map atlas <server> [query] [--picture atlas.png]` searches custom MLOs, vanilla interiors and zones in one place.
+- `map merge` auto-fetches the vanilla `.ymap` when the game is indexed (falling back to `--vanilla <file>`), and detects duplicate `.ymt` scenario/meta clashes across resources.
+- `test` and `boot` support `--scripts-only` (skipping pure asset packs and `.fxap` resources) and read optional server-root `.fivemforge.json` defaults (`scripts_only`, `skip`, `setup`, `framework`).
+
+**In-game loop**
+- `live look` raycasts from the player camera to report hit coordinates, surface normal, entity model, interior and room.
+- `live shot --at x y z --look x y z` and `live orbit [x y z]` capture scripted camera angles and always restore the player camera.
+- In-game `/pin <note>` saves screenshots with position, crosshair hit, interior and room metadata; `live pins [--clear]` writes them locally.
+
 ## 0.1.1 - 2026-12-25
 
 First release. 0.1.0 is only a tag: after `Install.ps1` its Windows launcher did not find the program. Both editions, FiveM for GTA V Legacy (default) and for GTA V Enhanced.

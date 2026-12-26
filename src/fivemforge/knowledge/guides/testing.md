@@ -16,6 +16,8 @@ keywords: test, spec, unit test, simulator, Sim, expect, mock, fake player, host
 
 A framework starts by itself when the manifest depends on it, or when `.fivemforge.json` in the resource says `{"framework": "qbox"}`. `--framework esx` chooses another one. A resource inside a server runs with the framework of that server; when neither its scripts nor its specs call one, `test` leaves it out and says so in `without_framework`.
 
+For large servers with stream packs or escrowed resources, `--scripts-only` skips resources without scripts and `.fxap` packs. A server-root `.fivemforge.json` can set defaults: `{"scripts_only": true, "skip": ["[maps]/*"], "setup": "tests/enter.lua"}`.
+
 ## The script under test
 
 All examples below test this one, a desk that prints business cards:

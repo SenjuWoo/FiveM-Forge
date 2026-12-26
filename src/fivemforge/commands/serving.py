@@ -325,64 +325,49 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
 
 @command(
     "live",
-    "Drive a running development server and a connected game: Lua, restarts, entities, teleport, handling, pictures",
+    "Drive a dev server and connected game: Lua, restarts, look raycast, pins, orbit shots, handling, perf",
     "server",
     args=[
         arg(
             "action",
             choices=[
-                "install",
-                "remove",
-                "status",
-                "players",
-                "lua",
-                "restart",
-                "errors",
-                "where",
-                "entities",
-                "entity",
-                "tp",
-                "spawn",
-                "clear",
-                "handling",
-                "shot",
-                "perf",
+                "install", "remove", "status", "players", "lua", "restart", "errors",
+                "where", "look", "entities", "entity", "tp", "spawn", "clear",
+                "handling", "shot", "orbit", "pins", "perf",
             ],
         ),
         arg(
             "words",
             nargs="*",
             metavar="what",
-            help="lua: code; restart: resource; entity: network id; tp: x y z, waypoint or player <id>; "
-            "spawn: model; handling: field or field=value; install, remove, status: the server folder",
+            help="lua: code; restart: resource; entity: net id; tp/orbit: x y z; spawn: model; handling: field=val",
         ),
-        arg("--server", metavar="DIR", help="server folder (default: the one you are in, else the one started last)"),
-        arg("--player", type=int, metavar="ID", help="the player to work with (default the first); with lua: run it in that player's game"),
-        arg("--kind", choices=["vehicle", "ped", "object"], help="entities: only these"),
-        arg("--model", metavar="NAME", help="entities: only this model"),
-        arg("--near", type=float, metavar="M", help="entities: within M metres of the player"),
-        arg("--script", action="store_true", help="entities: only those made by scripts"),
-        arg("--at", nargs=3, type=float, metavar=("X", "Y", "Z"), help="spawn: place (default in front of the player)"),
-        arg("--enter", action="store_true", help="spawn: put the player into the vehicle"),
-        arg("--seconds", type=float, metavar="S", help="restart: how long to listen (3); perf: how long to record (10); lua: how long to wait (15)"),
-        arg("--width", type=int, default=1600, metavar="PX", help="shot: width of the picture (default 1600)"),
-        arg("--out", metavar="FILE", help="shot: .jpg or .png to write; perf: where the recording goes"),
-        arg("--limit", type=int, default=30, metavar="N", help="entities: rows (default 30)"),
+        arg("--server", metavar="DIR", help="server folder (default: cwd or last started)"),
+        arg("--player", type=int, metavar="ID", help="player id (default first); lua: run on client"),
+        arg("--kind", choices=["vehicle", "ped", "object"], help="entities: filter kind"),
+        arg("--model", metavar="NAME", help="entities: filter model"),
+        arg("--near", type=float, metavar="M", help="entities: within M metres of player"),
+        arg("--script", action="store_true", help="entities: script-created only"),
+        arg("--at", nargs=3, type=float, metavar=("X", "Y", "Z"), help="spawn/shot: world position"),
+        arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="shot: camera target"),
+        arg("--radius", type=float, default=12.0, metavar="M", help="orbit: camera distance (12)"),
+        arg("--height", type=float, default=2.5, metavar="M", help="orbit: height above target (2.5)"),
+        arg("--clear", action="store_true", help="pins: clear stored pins after fetching"),
+        arg("--enter", action="store_true", help="spawn: seat player in vehicle"),
+        arg("--seconds", type=float, metavar="S", help="restart (3), perf (10), lua (15)"),
+        arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit: width (1600)"),
+        arg("--out", metavar="PATH", help="shot: file; orbit/pins: folder; perf: recording"),
+        arg("--limit", type=int, default=30, metavar="N", help="entities: max rows (30)"),
     ],
     examples=[
         "fivemforge live install myserver",
-        "fivemforge live restart shop",
-        'fivemforge live lua "GetPlayerName(1)"',
-        'fivemforge live lua "GetEntityCoords(PlayerPedId())" --player 1',
-        "fivemforge live tp 215.8 -810.1 30.7",
-        "fivemforge live spawn sultan --enter",
-        "fivemforge live handling fInitialDriveForce=0.32 fMass",
-        "fivemforge live shot",
+        "fivemforge live look",
+        "fivemforge live orbit 215.8 -810.1 30.7 --out orbit_shots",
+        "fivemforge live pins --clear",
+        "fivemforge live shot --at 215 -820 33 --look 215 -810 31 --out shot.jpg",
         "fivemforge live perf --seconds 20",
     ],
-    notes="Only for a server on this PC that is not listed and has 10 slots or fewer. "
-    "Everything but install, remove, status, players, lua without --player, "
-    "restart, errors and entities needs a person's game connected to it. `live remove` before the server goes public.",
+    notes="Only for loopback unlisted dev servers with <= 10 slots. `live remove` before going public.",
 )
 def live(a) -> dict:
     from ..server import live as link
@@ -438,6 +423,20 @@ def _live_where(link, folder, a, words) -> dict:
     r = link.call(folder, "where", {"player": a.player})
     p = r["pos"]
     return {**r, "vector4": f"vector4({p['x']}, {p['y']}, {p['z']}, {r['heading']})"}
+
+
+def _live_look(link, folder, a, words) -> dict:
+    from .. import vanilla
+    r = link.call(folder, "look", {"player": a.player})
+    p = r["pos"]
+    if r.get("entity") and isinstance(r["entity"].get("model"), int):
+        ent = _model_names([r["entity"]])[0]
+        if str(ent["model"]).startswith("0x") and vanilla.ready():
+            names = vanilla.names(r["entity"]["model"])
+            if names:
+                ent["model"] = names[0]["name"]
+        r["entity"] = ent
+    return {**r, "vector3": f"vector3({p['x']}, {p['y']}, {p['z']})"}
 
 
 def _model_names(rows: list[dict]) -> list[dict]:
@@ -574,7 +573,21 @@ def _live_shot(link, folder, a, words) -> dict:
     out = Path(a.out) if a.out else None
     if out and out.suffix.lower() not in (".jpg", ".jpeg", ".png"):
         raise ForgeError(f"{a.out}: a picture is .jpg or .png", "fivemforge live shot --out look.png")
-    return link.shot(folder, a.player, out, min(max(320, a.width), 3840))
+    return link.shot(folder, a.player, out, min(max(320, a.width), 3840), at=a.at, look=a.look)
+
+
+def _live_orbit(link, folder, a, words) -> dict:
+    center = _numbers(words) if words else None
+    if center is not None and len(center) != 3:
+        raise ForgeError("orbit takes x y z (or nothing for the player's position)", "fivemforge live orbit 215.8 -810.1 30.7 --out orbit_shots")
+    out_dir = Path(a.out) if a.out else None
+    width = min(max(320, a.width), 2560)
+    return link.orbit(folder, a.player, center, out_dir, radius=a.radius, height=a.height, width=width)
+
+
+def _live_pins(link, folder, a, words) -> dict:
+    out_dir = Path(a.out) if a.out else None
+    return link.pins(folder, clear=a.clear, out_dir=out_dir)
 
 
 def _live_perf(link, folder, a, words) -> dict:

@@ -16,6 +16,8 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 
 ## Release
 
+0.4.0: tag `v0.4.0` on `7306595`, CI run 51914604903, CodeQL 51914604926, release run 51915940085, zip SHA-256 `090bd1e5e18da43f8a3bf41314346f0cec52ba7c869aa673064c772cc1ac5735`. Published zip downloaded and SHA-256 verified.
+
 0.3.0: tag `v0.3.0` on `fb7eacb`, CI run 51906327034, CodeQL 51906327022, release run 51907530656, zip SHA-256 `1cd55cfd2a271227519a31d5d65a4c7fe5c92a87b31820aed08be259af48253f`. Published zip downloaded and SHA-256 verified.
 
 0.2.0: tag `v0.2.0` on `a6528cb`, CI run 51902096089, CodeQL 51902096146, release run 51903529936, zip SHA-256 `18db587b7c3ff14ed4f634b99cc2cce25af823d588434e345926269fe0ea892c`. Published zip downloaded and SHA-256 verified.

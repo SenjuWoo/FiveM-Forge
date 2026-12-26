@@ -43,10 +43,6 @@ A task is done when `check` and `test` pass and you have looked at every picture
 - `--help` and `--version` never act. Files are written only where you say, and never over files the forge did not make without `--force`.
 - MCP hosts: `python forge_mcp.py` (stdio, opt-in) offers `plan`, `capabilities`, `doctor`, `run` and `look`.
 
-## Unfinished: 0.7.0 (sounds, animations, timing)
-
-Taking over the forge? The work in progress is on the local branch `wip/0.7.0-sounds-motions`, not on `main` and not pushed. Read `PLAN.md` from top to bottom first: the request, what works, what is known to be wrong, the next steps in order. Finish that before new creative changes. Sounds come from the person's local audio models first; the built-in synthesizer is the fallback. Remove this section with the release.
-
 ## Working on the forge itself
 
 - Read `STATE.md`, `PLAN.md`, `docs/ARCHITECTURE.md` and the lessons in `lesson-inbox/` first. `DECISIONS.md` says why things are as they are.

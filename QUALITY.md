@@ -5,7 +5,7 @@ How good the current version is, scored from things that were run or looked at. 
 Version: 0.7.0
 Commit: the one tag `v0.7.0` points to
 Date: 2026-12-26
-Assessor: audit of everything added from 0.2.0 to 0.5.0, repairs, then the release gate
+Assessor: audit of everything added from 0.2.0 to 0.5.0, an independent check of 0.7.0, repairs, then the release gate
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
@@ -18,10 +18,11 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Own framework and whole servers | 3 | run: a server with characters, jobs, bank, garage, radio and whitelist was built, checked, backed up and restored; the genuine FXServer read its files, without players |
 | Maps and interiors | 4 | seen: `vanilla view`, `vanilla building` and `vanilla preview` at real places, with textures, terrain and trees; interiors of several authors through portal, object and free cameras; run: `map refs` over a real server (about 1,100 places in its scripts), `map edit` warnings on four finished interiors as a measure of noise; never walked through in the game |
 | Vehicles, clothing, weapons, sounds | 4 | seen: two cars, a hoodie on both bodies, a melee weapon and five sounds, opened as pictures and read back; `clothing id --server` + `clothing catalog` split-meta resolution and PNG contact sheets verified visually; `ped view` (packed + streamed peds) and `vanilla preview` (vehicles + `WEAPON_PISTOL`) verified visually after fixing HUD label depth (`z=-0.10`) and weapon camera distance; fit, sirens and damage never seen in the game |
+| Making sounds and animations | 3 | run: sound effects, voices and lines from two local models, each measured for its blows, length and hum; the synthesizer for the ready names; seen: the drawings of the 30 ready animations, and none has a joint bent too far or a hand that does not reach; run: the emotes and the scene template in the simulator, with two scenes near each other. An independent check failed twice, with 13 groups of faults and then ten more; all are repaired with tests, a third check was not made. **Nobody has listened to a sound, and no animation was played in the game** |
 | Agent contract | 4 | run: about 1,100 calls of five strangers, one JSON document each, errors with the next command; `test_agent_contract` (27/27) green on all 50 commands including `ped find/view/scan`, `catalog peds/blips/emotes`, `live attach/ped`; a few answers were longer than they should be |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Never against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.6.0: 1,399 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.7.0: 1,441 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 
@@ -34,6 +35,7 @@ Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small ga
 ## Not checked
 
 - The game client, a server with a licence key and real players, macOS.
+- How the sounds of the models and of the synthesizer sound to a person, and how the ready animations look on a moving ped.
 - Interiors changed with `map edit` and `asset script` were read back, checked and drawn, not walked through. That a changed ytyp runs beside escrowed models was not tried.
 - The editor typings that `setup editor` installs were not tried in an editor.
 

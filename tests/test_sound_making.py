@@ -1,6 +1,7 @@
 """audio make, say, edit, presets: the synthesizer, the steps, and the way to the models of this computer, which are played by a stand-in here."""
 import json
 import math
+import os
 import random
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ from unittest import mock
 from support import Temp, run
 
 from fivemforge.audio import effects, local, look, synth, wave
-from fivemforge.util import ForgeError
+from fivemforge.util import ForgeError, run_proc
 
 RATE = 32000
 
@@ -126,6 +127,17 @@ class Models(Temp):
         run("audio", "make", "clap", "--takes", "1", "--seed", "2", "--out", self.dir / "w3", code=0)
         self.assertEqual(len(self.asked), before + 1)
 
+    def test_a_repeat_after_a_silence_is_cut_unless_a_length_was_asked_for(self):
+        """A cough, 1.2 s of nothing, the cough again: timed to a movement only one of them can be right."""
+        a, gap = effects.opened(burst(0.0)).x, [0.0] * int(1.2 * RATE)
+        faint = [0.004 * math.sin(i / 5) for i in range(RATE // 2)]
+        self.takes = [(0.9, effects.closed(effects.Clip(RATE, faint + a + gap + a)))]
+        row = run("audio", "make", "cough", "--out", self.dir / "w", code=0)["sounds"]["items"][0]
+        self.assertLess(row["length_s"], 0.8)
+        self.assertLess(row["strikes_at"][0], 0.05)
+        row = run("audio", "make", "cough", "--seconds", "4", "--out", self.dir / "w2", code=0)["sounds"]["items"][0]
+        self.assertGreater(row["length_s"], 1.5)
+
     def test_a_take_with_nothing_but_a_hum_is_left_out(self):
         self.takes = [(0.9, effects.closed(effects.Clip(RATE, [0.5 * math.sin(2 * math.pi * 25 * i / RATE) for i in range(RATE)])))]
         self.assertIn("nothing usable", run("audio", "make", "clap", "--engine", "local", "--out", self.dir / "w", code=2)["error"])
@@ -155,6 +167,74 @@ class Models(Temp):
         self.assertIn("out of memory", got["error"])
         with mock.patch.object(local, "ready", return_value={}):
             self.assertIn("sfx", run("audio", "make", "a rusty gate opens", "--out", self.dir / "w", code=2)["error"])
+
+    def test_no_file_takes_the_place_of_another(self):
+        """Lines that begin alike or have no Latin letter in them, a word given twice, and the ending a loop gets."""
+        got = run("audio", "say", "Руки вверх!", "Не двигаться!", "Get out of the car now, sir", "Get out of the car now, madam", "Unit 7", "--language", "Russian", "--out", self.dir / "v", code=0)
+        names = [r["file"] for r in got["sounds"]["items"]]
+        self.assertEqual(names, ["line.wav", "line_b.wav", "get_out_of_the_car_now.wav", "get_out_of_the_car_now_b.wav", "unit_no7.wav"])
+        self.assertEqual(sorted(names), sorted(p.name for p in (self.dir / "v").iterdir()))
+        self.assertEqual(run("audio", "make", "clap", "clap", "--takes", "1", "--out", self.dir / "w", code=0)["sounds"]["total"], 1)
+        mine = self.write("own/clap_loop.wav", "mine")
+        for argv in (("make", "clap", "--engine", "synth", "--takes", "1"), ("say", "clap")):
+            self.assertIn("not made by the forge", run("audio", *argv, "--do", "loop", "--out", self.dir / "own", code=2)["error"])
+        self.assertEqual(mine.read_text(encoding="utf-8"), "mine")
+
+    def test_what_cannot_be_meant_is_said_before_a_model_starts(self):
+        for argv in (("say", "Hello", "--do", "pitch 999"), ("say", "Hello", "--language", "x&calc"), ("make", "a gate opens", "--do", "pitch 999"), ("make", "a gate opens", "--out", self.write("file.txt", ""))):
+            out = [] if "--out" in argv else ["--out", self.dir / "v"]
+            run("audio", *argv, *out, code=2)
+        self.assertEqual(self.asked, [])
+
+
+class Odd(Temp):
+    ODD = (None, float("nan"), "", "x", [], {}, [None], 5, -1, 1e9, True, [[1, 2, 3]])
+
+    def variants(self, data):
+        """The description with one value after the other replaced by something nobody can mean."""
+        def places(x, at=()):
+            for k in list(x) if isinstance(x, dict) else range(len(x)) if isinstance(x, list) else ():
+                yield (*at, k)
+                yield from places(x[k], (*at, k))
+        for place in places(data):
+            for odd in self.ODD:
+                new = json.loads(json.dumps(data))
+                here = new
+                for k in place[:-1]:
+                    here = here[k]
+                here[place[-1]] = odd
+                yield place, odd, new
+
+    def test_odd_descriptions_of_sounds(self):
+        """Every one is made or refused with words, none ends in an error of the program."""
+        whole = {"seconds": 0.05, "takes": 1, "do": "fade 0.01 0.01", "layers": [
+            {"kind": "tone", "hz": [400, 300], "partials": [[2, -6]], "vibrato": [5, 0.3], "seconds": 0.05, "at": [0], "level": -3},
+            {"kind": "hit", "material": "wood", "size": 1, "seconds": 0.05}, {"kind": "grains", "of": {"kind": "noise", "colour": "pink", "seconds": 0.01}, "a_second": 20, "seconds": 0.05}]}
+        for place, odd, data in self.variants(whole):
+            with self.subTest(place=place, odd=odd):
+                try:
+                    synth.render(data, where="x")
+                except ForgeError as e:
+                    self.assertTrue(e.fix)
+
+    def test_a_file_cut_off_in_its_loop(self):
+        path = self.dir / "cut_loop.wav"
+        wave.write(path, burst(0.0), True)
+        raw = path.read_bytes()
+        path.write_bytes(raw[:raw.index(b"smpl") + 20])
+        self.assertIn(run("audio", "info", path)["_exit"], (0, 2))
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe")
+    def test_a_batch_file_gets_words_and_no_commands(self):
+        inner = self.write("in ner/show.cmd", "@echo off\r\npython -c \"import sys; print(sys.argv[1:])\" %*\r\n")
+        outer = self.write("outer.cmd", f'@echo off\r\n"{inner}" %*\r\n')
+        words = ["calm&echo>INJECTED.txt", "a & b", "x|y", "(z)", "end\\", "a^b", "it's"]
+        got = run_proc([outer, *words], cwd=self.dir)
+        self.assertEqual(got["stdout"].strip(), str(words))
+        self.assertFalse(list(self.dir.rglob("INJECTED*")))
+        for bad in ('a" & echo x', "%PATH%", "a\nb"):
+            with self.assertRaises(ForgeError):
+                run_proc([outer, bad], cwd=self.dir)
 
 
 if __name__ == "__main__":

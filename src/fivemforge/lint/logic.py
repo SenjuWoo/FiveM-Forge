@@ -152,15 +152,19 @@ def _same(s, a, b) -> bool:
 def self_restart(ctx):
     report = once(ctx)
 
-    def this(n) -> bool:
+    def meant(n):
+        """What stands behind brackets and a local that is set once."""
         while n.k == "Paren" or n.k == "Name" and n.decl and n.decl.kind == "local" and not n.decl.writes and n.decl.value is not None:
             n = n.e if n.k == "Paren" else n.decl.value
+        return n
+
+    def this(n) -> bool:
+        n = meant(n)
         return n.k == "Call" and lp.callee(n) == "GetCurrentResourceName" or n.k == "Str" and n.value == ctx.res.name
 
     def command(n) -> bool:
         """'restart ' .. GetCurrentResourceName(), ('ensure %s'):format(GetCurrentResourceName())"""
-        while n.k == "Paren":
-            n = n.e
+        n = meant(n)
         if n.k == "Bin" and n.op == "..":
             return bool(re.fullmatch(r"\s*(?:restart|stop|ensure)\s+", literal(n.l) or "")) and this(n.r)
         if n.k == "Method" and n.name == "format" or n.k == "Call" and lp.callee(n) == "string.format":

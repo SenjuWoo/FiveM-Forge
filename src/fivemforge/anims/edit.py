@@ -230,4 +230,6 @@ def apply(tracks: dict, steps: list[tuple[str, list[float]]]) -> tuple[dict, dic
             tracks = {k: v[:-1] * times + v[-1:] for k, v in tracks.items()}
         elif name == "loop":
             said.update(pose.loop(tracks))
+    if (count(tracks) - 1) / FPS > LONGEST + 0.01:
+        raise ForgeError(f"the clip would last {(count(tracks) - 1) / FPS:.0f} s", f"at most {LONGEST:.0f}; flag 2 stays in the last pose in the game, flag 1 repeats")
     return tracks, said

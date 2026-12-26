@@ -8,5 +8,5 @@
     "who": {"help": "all = every player can start a scene, ace = only who has the ace command.<name of the command>", "default": "all", "choices": ["all", "ace"]}
   },
   "parts": {"guard": "", "locale": ""},
-  "next": ["fivemforge test {path}", "fivemforge check {path}", "fivemforge audio make handcuffs radio-click heartbeat gasp --out wav"]
+  "next": ["fivemforge test {path}", "fivemforge check {path}", "fivemforge audio make handcuffs radio-click heartbeat gasp --out wav", "fivemforge audio sounds wav --out resources/{sounds}"]
 }

@@ -88,20 +88,19 @@ Rules the command keeps and hand-made resources break:
 ## Sounds that do not exist yet
 
 ```
-fivemforge audio presets door                                  143 ready names, with what they are
+fivemforge audio presets door            143 ready names
 fivemforge audio make handcuffs door-knock --takes 3 --out wav
 fivemforge audio make "a rusty prison gate slides open" --out wav
-fivemforge audio make rain --out wav                           a background: becomes rain_loop.wav
+fivemforge audio make rain --out wav     a loop: rain_loop.wav
 fivemforge audio say "Dispatch, one in custody." --voice "a tired male officer" --do radio --out wav
-fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room hall"
-fivemforge audio make clap.json --out wav                      own layers for the synthesizer; make clap --show prints one
+fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room hall" --out wav/knock_far.wav
 ```
 
-- The sound models on this computer come first, through AssetForge: MOSS-SoundEffect for effects and for what people do without words, Qwen3-TTS for spoken words (`--engine kokoro` is quicker and plainer). `"Hands up! (gasps) Not another step."` uses both. The first run takes a minute or more while a model starts; name everything you need in one call. Each result is kept: the same words again are there at once, `--seed 2` gives others.
-- Without a model, or with `--engine synth`, the ready names come from the built-in synthesizer: exact and dry, good for beeps, clicks and tones, plain for voices.
-- A single blow (`door-knock`, a step) is cut so that it begins with the blow: then its second in a scene is the second you give.
-- Say what is heard, how often, and how: "a heavy metal door slams shut once, short echo", not "prison". One event per sound; put them together with the scene.
-- **You cannot hear it.** Read `length_s`, `strikes_at`, `middle_hz` and the picture: does it strike as often as it should, does it start at once, is a loop steady? Then let the person listen.
+- The sound models on this computer come first, through AssetForge: MOSS-SoundEffect for effects and wordless voices, Qwen3-TTS for words. `"Hands up! (gasps) Not another step."` uses both. A model starts slowly: name everything in one call. Results are kept; `--seed 2` gives others.
+- Without a model, or with `--engine synth`, a synthesizer makes the ready names (`make clap --show` prints one to change). Own words and `say` need a model.
+- Single blows (`door-knock`, a step) begin with the blow, so their second in a scene is the second you give. A repeat after a silence is cut; `--seconds 6` keeps it.
+- Say what is heard, how often, and how: "a heavy metal door slams shut once, short echo", not "prison". One event per sound.
+- **You cannot hear it.** Read `length_s`, `strikes_at` and the picture: does it strike as often and as early as it should? Then let the person listen.
 
 ## Gunshots
 

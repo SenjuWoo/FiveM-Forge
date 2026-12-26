@@ -9,7 +9,7 @@ from .. import reload
 from ..anims import code, compose, convert, edit, picture, pose, timing, ycd
 from ..clothing.skeleton import index
 from ..registry import arg, command
-from ..util import ForgeError, clip as cut, home, load_json, write_text
+from ..util import ForgeError, clip as cut, home, load_json, shell_word, write_text
 
 ACTIONS = {
     "play": "the animation for some words, and the client code that plays and ends it: play drink coffee",
@@ -21,6 +21,7 @@ ACTIONS = {
     "info": "what is inside a .ycd: clips, length, flag, prop hand, a strip of pictures",
     "convert": "an own animation on the ped: convert dance.fbx --dict me@dances_01 --out resources/my_emotes",
 }
+CLIP_NAME = re.compile(r"[a-z0-9_]{1,40}")
 
 
 @command("anim", "Animations: " + ", ".join(ACTIONS), "assets",
@@ -152,9 +153,12 @@ def _emote(data: dict, made: list, name: str) -> str:
     upper = "hips" not in str(data.get("keys")) and "pose" not in str(data.get("keys")) and data.get("base", "stand") == "stand" and "partner" not in data
     flag = 2 if data.get("flag") == "hold" else 1 if data.get("loop") else 0
     flag += 48 if upper else 0
-    rows = [f"id = '{one.name}'", f"label = '{(data.get('label') or one.name.replace('_', ' ').capitalize()).replace(chr(39), '')}'", "group = 'Own'", f"dict = '{name}'", f"clip = '{one.name}'", f"flag = {flag}"]
+    label = " ".join(re.sub(r"['\\\\]", "", str(data.get("label") or one.name.replace("_", " ").capitalize())).split())
+    rows = [f"id = '{one.name}'", f"label = '{label}'", "group = 'Own'", f"dict = '{name}'", f"clip = '{one.name}'", f"flag = {flag}"]
     if data.get("prop"):
         model, _, hand = str(data["prop"]).partition(":")
+        if not re.fullmatch(r"\w+", model) or hand and hand not in code.BONES:
+            raise ForgeError(f"{one.name}: prop is {data['prop']!r}", "a model, with the hand when it is the left one: prop_cs_burger_01:left")
         rows.append(f"prop = {{ model = `{model}`, bone = {code.BONES.get(hand, code.BONES['right'])} }}")
     if len(made) > 1:
         p = data["partner"]
@@ -175,7 +179,7 @@ def _make(a) -> dict:
     target, name = _target(a)
     motions, rows, emotes, pictures, sounds = {}, [], [], [], []
     for called, data in wanted:
-        if not re.fullmatch(r"[a-z0-9_]{1,40}", called):
+        if not CLIP_NAME.fullmatch(called):
             raise ForgeError(f"{called!r} is no good name for a clip", "lower-case letters, digits and _")
         made = compose.make(data, called)
         for m in made:
@@ -191,7 +195,7 @@ def _make(a) -> dict:
     heard = " ".join(dict.fromkeys(sounds))
     return {"ok": True, "file": str(target), "dict": name, "clips": rows, "read_back": f"differs by {check['degrees']} degrees and {check['mm']} mm at most", "emotes": emotes, "put_it": "in Config.Emotes of fivemforge new emotes",
             "look_at": pictures, "picture_shows": "8 moments, front and right side; blue is the left arm and leg, darker the partner", "not_tested": "how it looks in the game", **reload.note("animation"),
-            "next": [f"fivemforge anim preview {a.what[0]} --out preview.mp4", *([f"fivemforge audio make {heard} --out wav"] if heard else [])]}
+            "next": [f"fivemforge anim preview {shell_word(a.what[0])} --out preview.mp4", *([f"fivemforge audio make {heard} --out wav"] if heard else [])]}
 
 
 def _written(a, target: Path, name: str, motions: dict) -> dict:
@@ -209,6 +213,8 @@ def _edit(a) -> dict:
     if not steps and len(a.what) == 1 and not a.upper:
         raise ForgeError("nothing to do", "--do with steps, --upper with another clip, or several clips to join: " + "; ".join(s[3] for s in edit.STEPS.values()))
     target, name = _target(a)
+    if a.clip and (len(a.clip) > 1 or not CLIP_NAME.fullmatch(a.clip[0])):
+        raise ForgeError(f"{' '.join(a.clip)!r} is no good name for a clip", "one name of lower-case letters, digits and _")
     parts = [_any(w)[:2] for w in a.what]
     tracks = parts[0][1]
     for _, more in parts[1:]:
@@ -252,15 +258,13 @@ def _timing(a) -> dict:
 def _preview(a) -> dict:
     name, _, clip, cues, partner = _any(a.what[0])
     cues = [timing.spoken(s, clip.seconds) for s in a.sound] or cues
-    if not cues:
-        raise ForgeError("no sounds to preview", "--sound name@second, for example --sound clap@0.27; the moments of the clip", next=f'fivemforge anim timing "{a.what[0]}"')
     folder = Path(a.sounds) if a.sounds else None
     if folder and not folder.is_dir():
         raise ForgeError(f"no folder {folder}", "the folder with your .wav files")
     times = max(1, min(8, math.ceil(4 / clip.seconds))) if a.out else 1
     heard = timing.mixed(cues, clip.seconds, times, folder)
     shown = timing.sheet(clip, cues, timing.mixed(cues, clip.seconds, 1, folder) if times > 1 else heard, home() / "anims" / f"preview-{re.sub('[^A-Za-z0-9_]+', '_', name)}.png", partner)
-    out = {"ok": True, "clip": name, "sounds": timing.line(cues, clip.seconds), "look_at": [shown["poses"], shown["sound"]], "poses_at": shown["at_seconds"],
+    out = {"ok": True, "clip": name, **({"sounds": timing.line(cues, clip.seconds)} if cues else {}), "look_at": [shown["poses"], shown["sound"]], "poses_at": shown["at_seconds"],
            "picture_shows": "the poses at the moments of the sounds (first picture), and the sound with these moments marked (second)"}
     if a.out:
         path = Path(a.out)
@@ -269,7 +273,9 @@ def _preview(a) -> dict:
         if path.exists() and not a.force:
             raise ForgeError(f"{path} is there already", "--force replaces it")
         out.update(film=str(timing.film(clip, heard, path, times, partner)), repeats=times)
-    return {**out, "next": "fivemforge guide animations"}
+    if not cues:
+        out.update(note="without a sound: --sound name@second adds one, for example --sound clap@0.27", next=f"fivemforge anim timing {shell_word(a.what[0])}")
+    return {"next": "fivemforge guide animations", **out}
 
 
 # ---- info ------------------------------------------------------------------------------------------------------------------
@@ -330,13 +336,13 @@ def _info(a) -> dict:
 
 def _target(a) -> tuple[Path, str]:
     if not a.dict:
-        raise ForgeError("convert needs --dict", "the dictionary is what scripts ask for; begin it with your name, for example --dict me@dances_01")
+        raise ForgeError(f"{a.action} needs --dict", "the dictionary is what scripts ask for; begin it with your name, for example --dict me@dances_01")
     if not re.fullmatch(r"[a-z0-9_@]{3,60}", a.dict):
         raise ForgeError(f"{a.dict!r} is no good name for a dictionary", "use lower-case letters, digits, _ and @, for example me@dances_01")
     if a.dict in {x["dict"] for x in code.actions()} or a.dict in code._game():
         raise ForgeError(f"the game has a dictionary {a.dict} itself; yours would replace it for every player", "begin the name with your own: me@" + a.dict.rsplit("@", 1)[-1])
     if not a.out:
-        raise ForgeError("convert needs --out", "the folder of the resource it belongs to, for example --out resources/my_emotes")
+        raise ForgeError(f"{a.action} needs --out", "the folder of the resource it belongs to, for example --out resources/my_emotes")
     root = Path(a.out)
     target = root / "stream" / f"{a.dict}.ycd"
     if target.exists() and not a.force:

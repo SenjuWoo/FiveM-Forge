@@ -14,7 +14,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from ..util import KNOWLEDGE, ForgeError, load_json
+from ..util import KNOWLEDGE, ForgeError, empty_value, load_json
 from . import effects, wave
 from .effects import along, filtered
 from .wave import RATE, Sound
@@ -64,16 +64,16 @@ def _number(row: dict, key: str, usual, low: float, high: float, where: str):
 
 
 def _pairs(layer: dict, where: str) -> None:
-    for key, example in (("vibrato", [5, 0.3]), ("partials", [[2, -6], [3, -12]])):
+    for key, example, limits in (("vibrato", [5, 0.3], ((0, 100), (0, 24))), ("partials", [[2, -6], [3, -12]], ((0.1, 60), (-90, 12)))):
         rows = layer.get(key)
         rows = rows if key == "partials" or rows is None else [rows]
-        if rows is not None and (not isinstance(rows, list) or any(not isinstance(p, list) or len(p) != 2 or any(not isinstance(x, (int, float)) for x in p) for p in rows)):
+        if rows is not None and (not isinstance(rows, list) or any(not isinstance(p, list) or len(p) != 2 or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not low <= x <= high for x, (low, high) in zip(p, limits)) for p in rows)):
             raise ForgeError(f"{where}: {key} is {layer[key]!r}", f"for example {example}")
 
 
 def check(layer, where: str, inside: bool = False) -> None:
     """Names the first thing in a layer that cannot be meant."""
-    if not isinstance(layer, dict) or layer.get("kind") not in KINDS:
+    if not isinstance(layer, dict) or not isinstance(layer.get("kind"), str) or layer["kind"] not in KINDS:
         raise ForgeError(f"{where}: every layer needs a kind", f"kinds: {', '.join(KINDS)}")
     kind = layer["kind"]
     odd = [k for k in layer if k not in COMMON and k not in KINDS[kind] and k not in ("kind", "note")]
@@ -83,7 +83,7 @@ def check(layer, where: str, inside: bool = False) -> None:
         _number(layer, key, None, low, high, where)
     _pairs(layer, where)
     for key, choices in (("material", MATERIALS), ("shape", SHAPES), ("colour", COLOURS)):
-        if key in layer and layer[key] not in choices:
+        if key in layer and (not isinstance(layer[key], str) or layer[key] not in choices):
             raise ForgeError(f"{where}: no {key} {layer[key]!r}", ", ".join(choices))
     if kind == "grains":
         if inside:
@@ -373,6 +373,9 @@ def render(recipe: dict, seed: int = 1, take: int = 1, folder: Path = Path("."),
     odd = [k for k in recipe if k not in ("name", "about", "words", "seconds", "loop", "takes", "layers", "do", "note")]
     if odd:
         raise ForgeError(f"{where}: it has no {odd[0]!r}", "a sound has seconds, loop, takes, do and layers")
+    nothing = empty_value(recipe)
+    if nothing:
+        raise ForgeError(f"{where}: {nothing} is empty", "leave the key out, or give it a value")
     effects.parse(recipe.get("do"))
     loop = bool(recipe.get("loop"))
     seconds = _number(recipe, "seconds", 4.0 if loop else None, 0.02, LONGEST, where)

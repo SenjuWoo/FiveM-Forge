@@ -10,6 +10,7 @@ from support import Temp, needs, run
 from fivemforge.anims import compose, edit, pose, timing, ycd
 from fivemforge.audio import effects, synth, wave
 from fivemforge.clothing.skeleton import index
+from fivemforge.commands.anims import _emote
 from fivemforge.util import ForgeError
 
 
@@ -135,7 +136,7 @@ class Timing(Temp):
         shown = run("anim", "preview", "clap", code=0)
         for picture in shown["look_at"]:
             self.assertGreater(Path(picture).stat().st_size, 2000)
-        self.assertIn("--sound", run("anim", "preview", "sit_chair", code=2)["fix"])
+        self.assertIn("--sound", run("anim", "preview", "sit_chair", code=0)["note"])
         self.assertIn("lasts", run("anim", "preview", "clap", "--sound", "clap@9", code=2)["fix"])
         self.assertIn("no sound", run("anim", "preview", "clap", "--sound", "zzz@0.1", code=2)["error"])
 
@@ -156,8 +157,61 @@ class Timing(Temp):
         self.assertIn("there already", run("anim", "preview", "high_five", "--out", film, code=2)["error"])
 
 
+class Odd(Temp):
+    WHOLE = {"seconds": 0.3, "loop": False, "label": "Test", "prop": "prop_x:left", "alive": 0.5, "base": "stand", "cues": [{"at": 0.1, "sound": "clap"}],
+             "keys": [{"at": 0, "pose": "kneel", "head": {"nod": 5}, "hips": [0, 0, 0]},
+                      {"at": 0.1, "right_hand": {"to": [0.2, 0.4, 1], "palm": "down", "elbow": "out"}, "fingers": "fist", "ease": "hit", "hold": 0.1, "left_foot": {"to": [-0.1, 0, 0], "turn": 5}}],
+             "partner": {"right": 0, "front": 1, "heading": 180, "keys": [{"at": 0, "hands": "mouth"}]}}
+
+    def test_odd_descriptions(self):
+        """Every value replaced by things nobody can mean: made, or refused with words."""
+        from test_sound_making import Odd as Sounds
+        for place_, odd, data in Sounds.variants(Sounds(), self.WHOLE):
+            with self.subTest(place=place_, odd=odd):
+                try:
+                    _emote(data, compose.make(data, "x"), "me@x_01")
+                except ForgeError as e:
+                    self.assertTrue(e.fix)
+
+    def test_a_label_stays_one_text(self):
+        data = {**self.WHOLE, "label": "It's\nmine\\"}
+        self.assertIn("label = 'Its mine'", _emote(data, compose.make(data, "x"), "me@x_01"))
+
+    @needs("rage")
+    def test_a_name_no_clip_can_have_leaves_no_file(self):
+        out = self.dir / "r"
+        got = run("anim", "edit", "salute", "--do", "mirror", "--dict", "me@x_01", "--out", out, "--clip", "MyWave", code=2)
+        self.assertIn("lower-case", got["fix"])
+        self.assertFalse(out.exists())
+        self.assertIn("edit needs --dict", run("anim", "edit", "salute", "--do", "mirror", code=2)["error"])
+        self.assertIn("at most 120", run("anim", "edit", "salute", "--do", "hold 500", "--dict", "me@x_01", "--out", out, code=2)["fix"])
+
+    def test_a_motion_without_sounds_has_a_preview(self):
+        got = run("anim", "preview", "point", code=0)
+        self.assertNotIn("sounds", got)
+        self.assertIn("anim timing", got["next"])
+
+
 @needs("sim", "libs")
 class InStep(Temp):
+    def test_the_recipe_beside_emotes_that_have_sounds(self):
+        """The recipe takes the resource with the sounds from what is there, and one clip has one list of sounds."""
+        res = self.dir / "both"
+        run("new", "emotes", "both", "--in", self.dir, "--set", "sounds=my_bank", code=0)
+        self.assertIn("already has sounds=my_bank", run("recipe", "emote-sounds", "--into", res, "--set", "sounds=other", code=2)["error"])
+        self.assertEqual(run("recipe", "emote-sounds", "--into", res, code=0)["options"], {"sounds": "my_bank"})
+        result = run("test", res)
+        self.assertEqual(result["failed"], 0, result)
+
+    def test_every_sound_of_the_scenes_can_be_made(self):
+        """`next` of the template makes the sounds, under the names config/scenes.lua plays."""
+        made = run("new", "roleplay-scene", "stage_1", "--in", self.dir, code=0)
+        make = next(n for n in made["next"] if "audio make" in n).split("make ")[1].split(" --")[0].split()
+        wanted = set(re.findall(r"sound = '(\w+)'", (self.dir / "stage_1/config/scenes.lua").read_text(encoding="utf-8")))
+        self.assertEqual(wanted, {n.replace("-", "_") for n in make})
+        self.assertLessEqual(set(make), set(synth.library()))
+        self.assertTrue(any("audio sounds" in n and "scene_sounds" in n for n in made["next"]))
+
     def test_emotes_with_sounds(self):
         for n, choice in enumerate(("own", "rpemotes")):
             res = self.dir / f"heard_{n}"

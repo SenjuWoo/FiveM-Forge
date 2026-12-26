@@ -1,5 +1,4 @@
 local asked ---@type integer? until when the question can be answered
-local playing ---@type integer? key of the scene on this client
 
 ---@param text string
 local function notify(text)
@@ -18,16 +17,14 @@ RegisterNetEvent('{{name}}:asked', function(name, scene, role)
 end)
 
 RegisterNetEvent('{{name}}:play', function(key, name, origin, cast)
-    playing, asked = key, nil
-    ClearHelp(true)
-    Stage.play(name, origin, cast, function() TriggerServerEvent('{{name}}:leave') end)
+    local mine = Stage.play(key, name, origin, cast, function() TriggerServerEvent('{{name}}:leave') end)
+    if mine then -- a scene of others leaves a question alone
+        asked = nil
+        ClearHelp(true)
+    end
 end)
 
-RegisterNetEvent('{{name}}:stop', function(key)
-    if key ~= playing then return end
-    playing = nil
-    Stage.stop()
-end)
+RegisterNetEvent('{{name}}:stop', function(key) Stage.stop(key) end)
 
 RegisterCommand('+{{ident}}_yes', function()
     if not asked or GetGameTimer() > asked then return end

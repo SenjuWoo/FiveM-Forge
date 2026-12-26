@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import re
 import tempfile
+import unicodedata
 from pathlib import Path
 
 from .. import lint, reload
 from ..audio import bank, check, effects, local, look, packs, synth, wave
 from ..registry import arg, command
 from ..resources import locate
-from ..util import ForgeError, clip, home, short
+from ..util import ForgeError, clip, home, shell_word, short
 
 ACTIONS = {
     "presets": "the ready sounds for some words: presets door police",
@@ -31,7 +32,7 @@ ACTIONS = {
                arg("--do", metavar="STEPS", help="edit, make, say: steps separated by ; : " + ", ".join(effects.STEPS)),
                arg("--takes", type=int, metavar="N", help="make: so many different takes, name_1.wav, name_2.wav; the game picks one at random"),
                arg("--seed", type=int, default=1, metavar="N", help="make: another number gives another version of the same sound"),
-               arg("--engine", choices=["auto", "local", "synth", *local.SPEAKERS], default="auto", help="make: auto asks a local model through AssetForge and falls back to the synthesizer; local, synth: only that one. say: which voice model (auto: dia for (laughs), else qwen3-tts)"),
+               arg("--engine", choices=["auto", "local", "synth", *local.SPEAKERS], default="auto", help="make: auto asks a local model through AssetForge and falls back to the synthesizer; local, synth: only that one. say: which voice model (auto: qwen3-tts for words, the effect model for (laughs))"),
                arg("--seconds", type=float, metavar="S", help="make: length to ask a local model for, 0.5 to 30"),
                arg("--loop", action="store_true", help="make: a sound in your own words as a loop"),
                arg("--voice", default="", metavar="WORDS", help="say: how the voice sounds, for example \"calm young woman, radio dispatcher\"; kokoro: a preset such as af_heart"),
@@ -46,7 +47,7 @@ ACTIONS = {
                arg("--like", metavar="NAME", help="gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose doors, horn and gears it keeps"),
                arg("--full", action="store_true", help="sounds, info: every sound and stream"),
                arg("--force", action="store_true", help="write into an existing folder, over edited scripts too")],
-         examples=["fivemforge audio make door-knock keys --out wav", "fivemforge audio edit wav/door-knock_1.wav --do \"muffled 0.6; room hall\" --out wav/knock_far.wav", "fivemforge audio sounds ./wav --out resources/shop_sounds --distance 25", "fivemforge audio gun resources/viper shot_1.wav shot_2.wav tail.wav",
+         examples=["fivemforge audio make door-knock keys --out wav", "fivemforge audio edit wav/door_knock_1.wav --do \"muffled 0.6; room hall\" --out wav/knock_far.wav", "fivemforge audio sounds ./wav --out resources/shop_sounds --distance 25", "fivemforge audio gun resources/viper shot_1.wav shot_2.wav tail.wav",
                    "fivemforge audio engine ./v8 --out resources/v8_sound --like dominator", "fivemforge audio info shot.wav"],
          notes="File names carry meaning: bell.wav; step_1.wav and step_2.wav are takes of one sound; hum_loop.wav is a loop. "
                "Music, web radio and long tracks go through NUI instead: fivemforge guide audio#choose")
@@ -56,10 +57,6 @@ def audio(a) -> dict:
     if not a.what:
         raise ForgeError(f"audio {a.action} needs a path", ACTIONS[a.action], next="fivemforge audio --help")
     return {"make": _make, "say": _say, "edit": _edit, "sounds": _sounds, "gun": _gun, "engine": _engine, "check": _check, "info": _info}[a.action](a)
-
-
-def _q(p) -> str:
-    return f'"{p}"' if " " in str(p) else str(p)
 
 
 def _out(a) -> Path:
@@ -116,7 +113,7 @@ def _wanted(name: str) -> list[tuple[str, dict, Path]]:
         return [(name, {}, Path("."))]
     if name not in known:
         near = [r["name"] for r in synth.matching([name])[:5]]
-        raise ForgeError(f"no ready sound {name!r}", (f"near it: {', '.join(near)}; " if near else "") + "or say it in several words for a local model, or describe it in a .json file", next=f"fivemforge audio presets {name}" if near else "fivemforge audio presets")
+        raise ForgeError(f"no ready sound {name!r}", (f"near it: {', '.join(near)}; " if near else "") + "or say it in several words for a local model, or describe it in a .json file", next=f"fivemforge audio presets {shell_word(name)}" if near else "fivemforge audio presets")
     return [(name, known[name], Path("."))]
 
 
@@ -127,27 +124,30 @@ def _own(path: Path, force: bool) -> Path:
 
 
 def _make(a) -> dict:
-    wanted = [w for name in a.what for w in _wanted(name)]
+    wanted = [w for name in dict.fromkeys(a.what) for w in _wanted(name)]
+    twice = next((n for i, (n, *_) in enumerate(wanted) if n in [w[0] for w in wanted[:i]]), None)
+    if twice:
+        raise ForgeError(f"two sounds are called {twice!r}", "give one another name, or make them in two calls")
     if a.show:
         if not wanted[0][1].get("layers"):
             raise ForgeError("--show prints ready sounds", "name one", next="fivemforge audio presets")
         return {"ok": True, "file": f"{wanted[0][0]}.json", "description": synth.shown(wanted[0][1]), "a_layer": {k: list(v) for k, v in synth.KINDS.items()}, "every_layer": list(synth.COMMON), "materials": list(synth.MATERIALS),
                 "means": "at and seconds are seconds, level is dB below the loudest, hz, from and to are Hz", "next": f"fivemforge audio make {wanted[0][0]}.json --out wav"}
-    if not a.out:
-        raise ForgeError("where should the files go?", "add --out with a folder, for example --out wav")
+    out, more = _folder(a), effects.parse(a.do)
     if a.takes is not None and not 1 <= a.takes <= 20:
         raise ForgeError(f"--takes {a.takes} is outside 1 to 20", "3 or 4 are enough for steps and blows")
     if a.engine in local.SPEAKERS:
         raise ForgeError(f"--engine {a.engine} speaks", "for a voice: audio say", next="fivemforge audio say \"(laughs)\" --out wav")
-    out, jobs, wishes = Path(a.out), [], []
+    jobs, wishes = [], []
+    names = _names([n for n, *_ in wanted], "sound")
     for name, recipe, folder in wanted:
-        stem, loop = _stem(name), bool(recipe.get("loop") or a.loop and not recipe.get("layers"))
+        loop = bool(recipe.get("loop") or a.loop and not recipe.get("layers"))
         takes = 1 if loop else a.takes or int(recipe.get("takes", 1) if isinstance(recipe.get("takes", 1), int) else 1)
-        wish = _wish(a, name, recipe, takes, loop)
+        wish = _wish(a, name, recipe, min(takes, local.TAKES), loop)
         wishes += [wish] if wish else []
         for t in range(1, min(takes, 20) + 1):
-            jobs.append((name, recipe, folder, t, _own(out / f"{stem}{'_loop' if loop else f'_{t}' if takes > 1 else ''}.wav", a.force), loop))
-    more, model, fell = effects.parse(a.do), {}, ""
+            jobs.append((name, recipe, folder, t, _own(out / f"{names[name]}{f'_{t}' if takes > 1 else ''}{'_loop' if loop or _loops(more) else ''}.wav", a.force), loop))
+    model, fell = {}, ""
     if wishes:
         try:
             model = local.make(wishes)
@@ -155,6 +155,8 @@ def _make(a) -> dict:
             if a.engine == "local" or any(not r.get("layers") for _, r, _ in wanted):
                 raise
             fell = f"the local model failed, so the synthesizer made them: {e}"
+        if any((w.takes == local.TAKES) and (a.takes or 0) > local.TAKES for w in wishes):
+            fell = fell or f"a model makes {local.TAKES} takes at once; --seed 2 gives others"
     made = []
     for name, recipe, folder, take, path, loop in jobs:
         takes = model.get(name)
@@ -166,11 +168,34 @@ def _make(a) -> dict:
         else:
             s, said = synth.render(recipe, a.seed, take, folder, name), {"made_by": "synthesizer"}
         made.append((path, s, loop, said))
-    return {**_finished(a, out, made, more), **({"note": fell} if fell else {}), "next": [f"fivemforge audio sounds {_q(out)} --out resources/my_sounds", "another version: --seed 2, more --takes, or other words"]}
+    return {**_finished(a, out, made, more), **({"note": fell} if fell else {}), "next": [f"fivemforge audio sounds {shell_word(out)} --out resources/my_sounds", "another version: --seed 2, more --takes, or other words"]}
 
 
-def _stem(name: str) -> str:
-    return bank.ident("_".join(re.findall(r"[A-Za-z0-9]+", name)[:6])[:40] or "sound")
+def _folder(a) -> Path:
+    out = Path(a.out or "")
+    if not a.out:
+        raise ForgeError("where should the files go?", "add --out with a folder, for example --out wav")
+    if out.exists() and not out.is_dir():
+        raise ForgeError(f"{out} is a file", "--out takes a folder, for example --out wav")
+    return out
+
+
+def _loops(steps: list) -> bool:
+    return any(name == "loop" for name, _ in steps)
+
+
+def _names(texts: list[str], usual: str) -> dict[str, str]:
+    """A file name for each text, no two alike. A number at the end would make takes of one sound of them, so letters tell them apart."""
+    out: dict[str, str] = {}
+    for text in texts:
+        plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+        stem = bank.ident("_".join(re.findall(r"[A-Za-z0-9]+", plain)[:6])[:40] or usual)
+        stem = re.sub(r"_(\d+)$", r"_no\1", stem)
+        name, n = stem, 0
+        while name in out.values():
+            name, n = f"{stem}_{'bcdefghijklmnopqrstuvwxyz'[n % 25] * (1 + n // 25)}", n + 1
+        out[text] = name
+    return out
 
 
 def _wish(a, name: str, recipe: dict, takes: int, loop: bool) -> local.Wish | None:
@@ -186,7 +211,7 @@ def _wish(a, name: str, recipe: dict, takes: int, loop: bool) -> local.Wish | No
     if not row or a.engine == "auto" and recipe.get("layers") and not local.ready().get("sfx"):
         return None
     seconds = a.seconds or row.get("seconds") or (10 if loop else 3)
-    return local.Wish(name, row["prompt"] + (", steady, without a pause" if loop else ", close, dry recording"), seconds, takes, a.seed - 1, single=bool(row.get("single")), deep=bool(row.get("deep")))
+    return local.Wish(name, row["prompt"] + (", steady, without a pause" if loop else ", close, dry recording"), seconds, takes, a.seed - 1, single=bool(row.get("single")), deep=bool(row.get("deep")), whole=loop or bool(a.seconds))
 
 
 def _finished(a, out: Path, made: list, more: list) -> dict:
@@ -196,7 +221,6 @@ def _finished(a, out: Path, made: list, more: list) -> dict:
         if more:
             c = effects.apply(effects.opened(s), more)
             s, loop = effects.closed(c), loop or c.loop
-            path = path.with_name(path.stem + "_loop.wav") if c.loop and not path.stem.endswith("_loop") else path
         if said["made_by"] != "synthesizer":
             s = wave.normalise(s, -16, wave.stats(s), -1.0)[0]
         wave.write(path, s, loop)
@@ -208,11 +232,13 @@ def _finished(a, out: Path, made: list, more: list) -> dict:
 
 
 def _say(a) -> dict:
-    if not a.out:
-        raise ForgeError("where should the files go?", "add --out with a folder, for example --out wav")
+    out, more = _folder(a), effects.parse(a.do)
+    voice, language = " ".join(a.voice.replace('"', "'").split()), a.language.strip()
+    if not re.fullmatch(r"[^\W\d_][\w -]{1,30}", language):
+        raise ForgeError(f"--language {language!r}", "the name of a language in English, for example German")
     if a.engine in ("local", "synth"):
         raise ForgeError(f"--engine {a.engine} is for make", f"say takes auto, {', '.join(local.SPEAKERS)}")
-    out, takes = Path(a.out), min(max(a.takes or 1, 1), 8)
+    takes = min(max(a.takes or 1, 1), local.TAKES)
     wishes, parts, made = [], {}, []
     for line in a.what:
         parts[line] = []
@@ -221,20 +247,21 @@ def _say(a) -> dict:
             called = f"{line} {len(parts[line])}"
             parts[line].append(called)
             if noise and a.engine == "auto":  # a voice model reads words; the effect model laughs, gasps and screams
-                wishes.append(local.Wish(called, f"{a.voice or 'a person'} {noise[1]}, close, dry recording", 2 if part != line else 3, takes, a.seed - 1))
+                wishes.append(local.Wish(called, f"{voice or 'a person'} {noise[1]}, close, dry recording", 2 if part != line else 3, takes, a.seed - 1))
             else:
                 speaker = "qwen3-tts" if a.engine == "auto" else a.engine
-                wishes.append(local.Wish(called, part.strip(), takes=takes, seed=a.seed - 1, speaker=speaker, voice=a.voice if speaker != "dia" else "", language=a.language))
+                wishes.append(local.Wish(called, part.strip(), takes=takes, seed=a.seed - 1, speaker=speaker, voice=voice if speaker != "dia" else "", language=language))
         if not parts[line]:
             raise ForgeError(f"nothing to say in {line!r}", 'words, or a noise in brackets: "(laughs) Not today."')
-    paths = {line: [_own(out / f"{_stem(line)}{f'_{t}' if takes > 1 else ''}.wav", a.force) for t in range(1, takes + 1)] for line in parts}
+    names = _names(list(parts), "line")
+    paths = {line: [_own(out / f"{names[line]}{f'_{t}' if takes > 1 else ''}{'_loop' if _loops(more) else ''}.wav", a.force) for t in range(1, takes + 1)] for line in parts}
     model = local.make(wishes)
     for line, files in paths.items():
         for path, *row in zip(files, *(model[n] for n in parts[line])):
             by = " + ".join(dict.fromkeys(said["made_by"].removesuffix(" on this computer") for _, said in row)) + " on this computer"
             worst = next((said["judged"] for _, said in row if said.get("judged") not in (None, "PASS")), row[0][1].get("judged"))
             made.append((path, _joined([s for s, _ in row]), False, {"line": short(line, 80), "made_by": by, **({"judged": worst} if worst else {})}))
-    return {**_finished(a, out, made, effects.parse(a.do)), "next": [f"fivemforge audio sounds {_q(out)} --out resources/my_voices", "over a radio or telephone: --do radio, --do phone"]}
+    return {**_finished(a, out, made, more), "next": [f"fivemforge audio sounds {shell_word(out)} --out resources/my_voices", "over a radio or telephone: --do radio, --do phone"]}
 
 
 def _joined(sounds: list[wave.Sound]) -> wave.Sound:
@@ -268,11 +295,11 @@ def _source(text: str) -> tuple[str, list, float, float]:
 def _edit(a) -> dict:
     steps = effects.parse(a.do)
     if not steps and len(a.what) == 1:
-        raise ForgeError("nothing to do", "add --do with steps: " + "; ".join(x[4] for x in effects.STEPS.values()), next=f'fivemforge audio edit {_q(a.what[0])} --do "fade 0.01 0.2" --out new.wav')
+        raise ForgeError("nothing to do", "add --do with steps: " + "; ".join(x[4] for x in effects.STEPS.values()), next=f'fivemforge audio edit {shell_word(a.what[0])} --do "fade 0.01 0.2" --out new.wav')
     if not a.out or Path(a.out).suffix.lower() != ".wav":
         raise ForgeError("where should the sound go?", "add --out with the name of a .wav file")
     path = Path(a.out)
-    if any(s == "loop" for s, _ in steps) and not path.stem.endswith("_loop"):
+    if _loops(steps) and not path.stem.endswith("_loop"):
         path = path.with_name(path.stem + "_loop.wav")
     _own(path, a.force)
     parts = [_source(w) for w in a.what]
@@ -283,7 +310,7 @@ def _edit(a) -> dict:
     wave.write(path, s, c.loop)
     now = wave.stats(s)
     return {"ok": True, "file": str(path), "from": [n for n, *_ in parts], "length_s": round(s.seconds, 3), "lufs": now["lufs"], "peak_db": now["peak_db"], "strikes_at": [b["at"] for b in look.beats(s)], **look.nature(s),
-            **({"loop_step": wave.seam(s)} if c.loop else {}), "look_at": _look(path.stem, [(path.stem, s)]), "not_tested": "nobody has heard it: play the file once", "next": f"fivemforge audio sounds {_q(path)} --out resources/my_sounds"}
+            **({"loop_step": wave.seam(s)} if c.loop else {}), "look_at": _look(path.stem, [(path.stem, s)]), "not_tested": "nobody has heard it: play the file once", "next": f"fivemforge audio sounds {shell_word(path)} --out resources/my_sounds"}
 
 
 def _sounds(a) -> dict:
@@ -313,7 +340,7 @@ def _sounds(a) -> dict:
                                                        "--full; all are in data/sounds.lua"), "banks": made["banks"],
             "server_lua": use, "listen": f"/{name} {one or loop}  -- in the game, with the ace command.{name}", **({"warnings": warnings[:12]} if warnings else {}),
             "picture": made["picture"], "picture_rows": made["picture_rows"], "noise_db": {"worst": min(made["noise_db"].values()), "means": "signal over coding noise after reading the bank back; vanilla uses the same 4-bit coding"},
-            "next": [f"fivemforge check {_q(dest)}", f"fivemforge test {_q(dest)}"], **reload.note("audio"),
+            "next": [f"fivemforge check {shell_word(dest)}", f"fivemforge test {shell_word(dest)}"], **reload.note("audio"),
             "not_tested": "distances and mix are the game's own rules for these numbers; listen once in the game"}
 
 
@@ -322,7 +349,7 @@ def _gun(a) -> dict:
     if not files:
         raise ForgeError("which sound files?", "fivemforge audio gun <weapon resource> shot_1.wav shot_2.wav [suppressed.wav] [tail.wav]")
     made = packs.gun(Path(folder), a.weapon, [Path(f) for f in files], a.like, _loudness(a, -12.0))
-    return {**made, "next": f"fivemforge audio check {_q(folder)}", **reload.note("weapon"),
+    return {**made, "next": f"fivemforge audio check {shell_word(folder)}", **reload.note("weapon"),
             "not_tested": "the mix with the distant echo of the base weapon has to be heard in the game"}
 
 
@@ -332,7 +359,7 @@ def _engine(a) -> dict:
         raise ForgeError("which car should doors, horn and gearbox come from?", "add --like with the model name of a similar game car, for example --like dominator")
     made = packs.engine([Path(p) for p in a.what], dest, a.like, _loudness(a, -14.0), a.force)
     return {"resource": str(dest), **made, "use": {"in vehicles.meta": f"<audioNameHash>{dest.name}</audioNameHash>", "on a car that is there, in a client script": f"ForceUseAudioGameObject(vehicle, '{dest.name}')"},
-            "server_cfg": f"ensure {dest.name}  -- before the cars that use it", "next": [f"fivemforge audio check {_q(dest)}", f"fivemforge check {_q(dest)}"],
+            "server_cfg": f"ensure {dest.name}  -- before the cars that use it", "next": [f"fivemforge audio check {shell_word(dest)}", f"fivemforge check {shell_word(dest)}"],
             **reload.note("audio"), "not_tested": "the layout is the one 61 vanilla cars use (trucks, tractors, scooters), read back without loss; it was not heard in the game"}
 
 

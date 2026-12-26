@@ -87,14 +87,14 @@ Every asset command ends with a picture and a list of what survived the way into
 ### Sounds and animations for roleplay
 
 ```
-fivemforge audio make "handcuffs clicking shut" --out wav
+fivemforge audio make handcuffs door-knock heartbeat --out wav
 fivemforge audio say "Hands up! (gasps) Not another step." --voice "a deep male voice" --out wav
 fivemforge anim make handshake --dict me@emotes_01 --out my_emotes
 fivemforge anim timing "anim@mp_player_intcelebrationmale@slow_clap:slow_clap"
 fivemforge new roleplay-scene my_scenes
 ```
 
-Sounds come from the models on your own computer when [AssetForge](https://github.com/SenjuWoo/AssetForge) is there, and from a built-in synthesizer when not. Animations are written from poses in words, or made from clips of the game. The forge finds the moment a foot lands or hands meet, so the sound plays in step for everyone near.
+Sounds come from the models on your own computer when [AssetForge](https://github.com/SenjuWoo/AssetForge) is there, so any words work, and voices too. Without it a built-in synthesizer makes the 143 ready ones. Animations are written from poses in words, or made from clips of the game. The forge finds the moment a foot lands or hands meet, so the sound plays in step for everyone near.
 
 ## What it catches
 

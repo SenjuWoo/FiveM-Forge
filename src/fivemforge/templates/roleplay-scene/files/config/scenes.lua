@@ -40,7 +40,7 @@ Config.Scenes = {
             { at = 14.4, who = 'medic', dict = 'mini@cpr@char_a@cpr_str', clip = 'cpr_pumpchest', flag = 1 },
             { at = 14.4, who = 'patient', dict = 'mini@cpr@char_b@cpr_str', clip = 'cpr_pumpchest', flag = 1 },
             { at = 18.0, who = 'patient', sound = 'gasp' },
-            { at = 18.2, who = 'patient', sound = 'heartbeat_low', seconds = 2.5, say = 'cpr_back' },
+            { at = 18.2, who = 'patient', sound = 'heartbeat', seconds = 2.5, say = 'cpr_back' },
         },
     },
 }

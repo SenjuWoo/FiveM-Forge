@@ -97,6 +97,8 @@ def values_for(kind: str, t: dict, name: str, given: dict) -> dict:
             raise ForgeError(f"{k}={v!r} is not possible", f"{'one or several of' if many else 'choose from'} {', '.join(choices)}", next=listing)
         if many:
             v = ",".join(c for c in choices if c in picked)
+        if not choices and re.search(r"['\"\\\r\n`]", v):  # it ends up between quotes in Lua, JSON and HTML
+            raise ForgeError(f"{k}={v!r} is not possible", "leave out quotes, backslashes and line breaks", next=listing)
         values[k] = v
     return values
 

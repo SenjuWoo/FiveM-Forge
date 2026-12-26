@@ -18,6 +18,7 @@ from . import effects, wave
 RUNTIMES = {"audio-sfx": "sfx", "audio-voice": "speech"}
 SPEAKERS = {"qwen3-tts": "Qwen3-TTS", "dia": "Dia", "kokoro": "Kokoro"}
 LONGEST = 30  # seconds the effect model can do
+TAKES = 8  # of one sound in one run
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class Wish:
     language: str = "English"
     single: bool = False
     deep: bool = False  # what lies below 70 Hz belongs to it
+    whole: bool = False  # nothing is cut off: a loop, or a length somebody asked for
 
     def asked(self) -> int:
         """Lengths are rounded up, so that sounds share a run: starting the model takes longer than making a sound."""
@@ -70,8 +72,8 @@ def need(kind: str) -> None:
     if ready().get(kind):
         return
     if not which("assetforge"):
-        raise ForgeError("no local sound model: AssetForge is not on this computer", "ready sounds also come from the synthesizer: leave out --engine local", next="fivemforge audio presets")
-    raise ForgeError(f"AssetForge has no {kind} model yet", f"install it with: assetforge audio-setup {kind} (several GB), or leave out --engine local", next="fivemforge audio presets")
+        raise ForgeError("no local sound model: AssetForge is not on this computer", "the ready sounds also come from the built-in synthesizer; own words and voices need a model", next="fivemforge audio presets")
+    raise ForgeError(f"AssetForge has no {kind} model yet", f"install it with: assetforge audio-setup {kind} (several GB); the ready sounds also come from the built-in synthesizer", next="fivemforge audio presets")
 
 
 def _folder() -> Path:
@@ -94,7 +96,7 @@ def _ask(exe: str, recipe: str, wishes: list[Wish]) -> None:
     listed = project / "wishes.txt"
     write_text(listed, "".join(f"{n}: {' '.join(w.text.split())}\n" for n, w in names.items()))
     first, takes = wishes[0], max(w.takes for w in wishes)
-    argv = [exe, "run", recipe, "--json", "--set", f"takes={min(8, takes + 1)}", "--set", f"seed={first.seed}", "--set", "format=wav", "--set", "channels=1"]
+    argv = [exe, "run", recipe, "--json", "--set", f"takes={min(TAKES, takes + 1)}", "--set", f"seed={first.seed}", "--set", "format=wav", "--set", "channels=1"]
     if recipe == "audio-sfx":
         argv += ["--input", f"prompts={listed}", "--set", f"seconds={first.asked()}"]
     else:
@@ -129,6 +131,26 @@ def clean(s: wave.Sound, deep: bool) -> wave.Sound | None:
     if not before or sum(v * v for v in x) < before * 0.01:
         return None
     return effects.closed(effects.Clip(c.rate, x))
+
+
+def once(s: wave.Sound, pause: float = 0.9) -> wave.Sound:
+    """The models like to do it again after a silence, or to begin with a breath of nothing: one of them stays, from where it is heard."""
+    n = max(1, s.rate // 50)
+    level = [sum(v * v for v in s.data[i:i + n]) / n for i in range(0, len(s.data), n)]
+    top = max(level, default=0)
+    loud = [i for i, v in enumerate(level) if v > top * 0.0016]  # 28 dB below the loudest moment
+    if not loud:
+        return s
+    parts, begin = [], loud[0]
+    for a, b in zip(loud, [*loud[1:], len(level) + 10**6]):
+        if b - a > pause * 50:
+            parts.append((begin, a))
+            begin = b
+    strong = [sum(level[a:b + 1]) for a, b in parts]
+    i = next(i for i, v in enumerate(strong) if v > max(strong) * 0.4)
+    after = parts[i + 1][0] if i + 1 < len(parts) else len(level)
+    end = next((k for k in range(parts[i][1], after) if level[k] < top * 1e-5), after)
+    return wave.Sound(s.rate, s.data[max(0, parts[i][0] - 1) * n:end * n])
 
 
 def first_event(s: wave.Sound) -> wave.Sound:
@@ -167,7 +189,7 @@ def make(wishes: list[Wish]) -> dict[str, list[tuple[wave.Sound, dict]]]:
             if s is None:
                 continue
             s = wave.trimmed(s, wave.stats(s))
-            s = first_event(s) if w.single else s
+            s = first_event(s) if w.single else s if w.speaker or w.whole else once(s)
             note = path.with_suffix(".json")
             known = load_json(note) if note.is_file() else {}
             rows.append((s, {"made_by": SPEAKERS.get(w.speaker, "MOSS-SoundEffect") + " on this computer", **({"judged": known["judged"]} if known.get("judged") else {})}))

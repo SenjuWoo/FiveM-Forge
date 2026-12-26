@@ -280,6 +280,8 @@ STEPS = {
 
 def parse(text) -> list[tuple[str, list]]:
     """"cut 0 1; fade 0.1" or a list of such steps, checked."""
+    if text is not None and not isinstance(text, str) and not (isinstance(text, list) and all(isinstance(t, str) for t in text)):
+        raise ForgeError(f"do is {text!r}", 'steps in one text, for example "cut 0 1; fade 0.1", or a list of them')
     parts = [p.strip() for t in ([text] if isinstance(text, str) else text or []) for p in re.split(r"[;\n]", str(t)) if p.strip()]
     out = []
     for p in parts:

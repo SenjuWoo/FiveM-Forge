@@ -166,6 +166,10 @@ RegisterCommand('again', function() ExecuteCommand(('ensure %s'):format(me)) end
 --@ SELF-RESTART bad server.lua
 RegisterCommand('off', function() StopResource(GetCurrentResourceName()) end, true) --!
 
+--@ SELF-RESTART bad server.lua
+local line = 'restart ' .. GetCurrentResourceName()
+RegisterCommand('again', function() ExecuteCommand(line) end, true) --!
+
 --@ SELF-RESTART good server.lua
 RegisterCommand('again', function(_, args)
     if args[1] ~= GetCurrentResourceName() then ExecuteCommand('restart ' .. args[1]) end

@@ -6,7 +6,7 @@ Open work only. What is done stands in `CHANGELOG.md` and in git.
 
 Branch `wip/0.7.0-sounds-motions` (local only). Everything in the changelog of 0.7.0 is built and has tests. Notes and helper scripts for this machine: `.forge/handoff-0.7.0/HANDOFF.md` (not in git).
 
-1. An independent check of the branch against the changelog; repair what it finds.
+1. An independent check of the branch found 13 groups of faults (2026-12-26); all are repaired, most with a test. Its second look at the repairs is the last open part.
 2. Remove "Unfinished: 0.7.0" from `AGENTS.md`, "In progress" from `STATE.md` and this part; score `QUALITY.md` for 0.7.0.
 3. The full gate on the committed tree, then push, CI and release by `docs/RELEASE.md`.
 

@@ -5,6 +5,7 @@ import glob
 import gzip
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -245,6 +246,28 @@ def sha256(path: Path) -> str:
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+def shell_word(text) -> str:
+    """Something as one word of a command that is printed."""
+    text = str(text)
+    return '"' + text.replace('"', "'") + '"' if re.search(r"[\s&;|<>()$`'\"*?#]", text) or not text else text
+
+
+def empty_value(data, at: str = "") -> str:
+    """Where in a description somebody wrote null, NaN or Infinity; empty when nowhere."""
+    if data is None or isinstance(data, float) and not math.isfinite(data):
+        return at or "the whole"
+    rows = data.items() if isinstance(data, dict) else enumerate(data, 1) if isinstance(data, list) else ()
+    return next((found for k, v in rows if (found := empty_value(v, f"{at}.{k}" if at else str(k)))), "")
+
+
+def _for_batch(argv: list[str]) -> str:
+    """cmd.exe reads the arguments of a .cmd file as commands: they stand in quotes, and what quotes cannot hold is refused."""
+    for a in argv:
+        if re.search(r'["\r\n\0]|%[^%]+%', a):
+            raise ForgeError(f"{a[:80]!r} cannot be handed to {os.path.basename(argv[0])}", 'leave out ", % and line breaks')
+    return " ".join('"' + a + "\\" * (len(a) - len(a.rstrip("\\"))) + '"' if not a or re.search(r"[\s&|<>^()]", a) else a for a in argv)
+
+
 def run_proc(argv, cwd=None, timeout: float = 600, env: dict | None = None, input: str | bytes | None = None) -> dict:
     """Run a program with argv (never a shell string): {code, stdout, stderr, timed_out, seconds}."""
     e = dict(os.environ)
@@ -261,7 +284,8 @@ def run_proc(argv, cwd=None, timeout: float = 600, env: dict | None = None, inpu
     t = time.time()
     kw = {"input": input} if input is not None else {"stdin": subprocess.DEVNULL}
     try:
-        r = subprocess.run(argv, cwd=str(cwd) if cwd else None, capture_output=True, timeout=timeout, env=e,
+        line = _for_batch(argv) if os.name == "nt" and argv[0].lower().endswith((".cmd", ".bat")) else argv
+        r = subprocess.run(line, cwd=str(cwd) if cwd else None, capture_output=True, timeout=timeout, env=e,
                            creationflags=NO_WINDOW, **kw)
         code, out, err, late = r.returncode, r.stdout, r.stderr, False
     except subprocess.TimeoutExpired as x:

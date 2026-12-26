@@ -141,10 +141,10 @@ Names: `fivemforge data walk-styles`. A new ped (respawn, clothing menu, model c
 
 ## An animation from words
 
-`fivemforge anim make` lists 30 ready motions (drink, salute, surrender, cpr, hug ...). Take one, or change it:
+`fivemforge anim make` lists 30 ready motions (drink, salute, surrender, cpr, hug ...). Take one, or change it; `--show` prints its description with every word you can use:
 
 ```
-fivemforge anim make drink --show > drink.json                 the description, with every word you can use
+fivemforge anim make drink --show > drink.json
 fivemforge anim make drink.json --dict me@emotes_01 --out resources/my_emotes
 ```
 

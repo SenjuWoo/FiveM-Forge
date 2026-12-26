@@ -154,7 +154,7 @@ def _whole_loop(raw: bytes, frames: int) -> bool:
     at = 12
     while at + 8 <= len(raw):
         tag, size = raw[at:at + 4], struct.unpack("<I", raw[at + 4:at + 8])[0]
-        if tag == b"smpl" and size >= 60:
+        if tag == b"smpl" and size >= 60 and at + 60 <= len(raw):
             count, start, end = (struct.unpack("<I", raw[at + 8 + k:at + 12 + k])[0] for k in (28, 44, 48))
             return count > 0 and start == 0 and end >= frames - 2
         at += 8 + size + (size & 1)

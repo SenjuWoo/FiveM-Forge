@@ -1,10 +1,12 @@
 -- Runs one scene on this client. NPCs, props, sounds and the camera exist only here: every client near runs the same timeline,
 -- so nothing has to be kept in step over the network. A player's own animation is seen by the others through the game itself.
+-- Several scenes can run near each other: each has its key and its own peds, props, sounds and end.
 Stage = {}
 
 local NO_MOVE <const> = { 21, 22, 23, 24, 25, 30, 31, 36, 44, 140, 141, 142, 257, 263 } -- walk, jump, enter, attack, aim, cover
 
 ---@class Play
+---@field key integer
 ---@field scene table an entry of Config.Scenes
 ---@field origin vector4 where the first role stands
 ---@field cast table<string, integer|false> role -> server id, false: an NPC
@@ -14,7 +16,7 @@ local NO_MOVE <const> = { 21, 22, 23, 24, 25, 30, 31, 36, 44, 140, 141, 142, 257
 ---@field loops { id: integer, till: integer }[]
 ---@field cams integer[]
 ---@field view integer until when the camera shows, in ms of the game timer
-local current ---@type Play?
+local plays = {} ---@type table<integer, Play>
 
 ---@param ready fun(): boolean
 ---@param till integer
@@ -50,12 +52,12 @@ local function load(play, till)
     for _, role in ipairs(play.scene.roles) do
         if play.cast[role.id] == false then models[role.ped] = true end
     end
+    play.dicts, play.models = dicts, models -- noted before the first wait, so that an end in the middle of it gives them back
 
     for dict in pairs(dicts) do RequestAnimDict(dict) end
     for model in pairs(models) do RequestModel(model) end
     for dict in pairs(dicts) do await(function() return HasAnimDictLoaded(dict) end, till) end
     for model in pairs(models) do await(function() return HasModelLoaded(model) end, till) end
-    play.dicts, play.models = dicts, models
 end
 
 ---@param play Play
@@ -97,7 +99,7 @@ local function sound(play, name, ped, seconds)
         sounds(function(from)
             local id = from:play(name, ped or world(play.origin, vector3(0.0, 0.0, 0.0)))
             if not id or not seconds then return end
-            if current == play then play.loops[#play.loops + 1] = { id = id, till = GetGameTimer() + math.floor(seconds * 1000) } else from:stop(id) end
+            if plays[play.key] == play then play.loops[#play.loops + 1] = { id = id, till = GetGameTimer() + math.floor(seconds * 1000) } else from:stop(id) end
         end)
     end)
 end
@@ -174,12 +176,21 @@ local function run(play, step, late)
     if step.camera and play.mine then camera(play, step.camera, step.seconds or 3.0) end
 end
 
----Puts everything back. No Wait in here: it also runs while the resource stops.
-function Stage.stop()
-    local play = current
-    if not play then return end
+---@param kind 'dicts'|'models'
+---@param what string|integer
+---@return boolean
+local function used(kind, what)
+    for _, play in pairs(plays) do
+        if play[kind] and play[kind][what] then return true end
+    end
+    return false
+end
 
-    current = nil
+---@param play Play
+local function finish(play)
+    if plays[play.key] ~= play then return end
+
+    plays[play.key] = nil
     quiet(play)
     cut(play)
     for _, object in ipairs(play.objects) do DeleteEntity(object) end
@@ -187,37 +198,53 @@ function Stage.stop()
         if play.cast[role] == false and DoesEntityExist(ped) then DeleteEntity(ped) end
     end
     if play.mine then ClearPedTasks(PlayerPedId()) end
-    for dict in pairs(play.dicts or {}) do RemoveAnimDict(dict) end
-    for model in pairs(play.models or {}) do SetModelAsNoLongerNeeded(model) end
+    for dict in pairs(play.dicts or {}) do
+        if not used('dicts', dict) then RemoveAnimDict(dict) end
+    end
+    for model in pairs(play.models or {}) do
+        if not used('models', model) then SetModelAsNoLongerNeeded(model) end
+    end
 end
 
+---Puts everything of a scene back; without a key, of all of them. No Wait in here: it also runs while the resource stops.
+---@param key integer?
+function Stage.stop(key)
+    if key then
+        if plays[key] then finish(plays[key]) end
+        return
+    end
+    for _, play in pairs(plays) do finish(play) end
+end
+
+---@param key integer
 ---@param name string
 ---@param origin vector4
 ---@param cast table<string, integer|false>
 ---@param gone fun() called when this player can no longer take part
-function Stage.play(name, origin, cast, gone)
-    Stage.stop()
-    local play = { scene = Config.Scenes[name], origin = origin, cast = cast, peds = {}, objects = {}, loops = {}, cams = {}, view = 0 }
+---@return boolean mine this player has a role in it
+function Stage.play(key, name, origin, cast, gone)
+    Stage.stop(key)
+    local play = { key = key, scene = Config.Scenes[name], origin = origin, cast = cast, peds = {}, objects = {}, loops = {}, cams = {}, view = 0 }
     for role, id in pairs(cast) do
         if id == GetPlayerServerId(PlayerId()) then play.mine = role end
     end
-    current = play
+    plays[key] = play
 
     CreateThread(function()
         local start = GetGameTimer() + Config.LoadMs
         load(play, start + 3000)
-        if current ~= play then return end
+        if plays[key] ~= play then return end
         enter(play)
 
         local steps, done = play.scene.steps, 0
-        while current == play do
+        while plays[key] == play do
             local now = GetGameTimer()
             local second = (now - start) / 1000
             while steps[done + 1] and steps[done + 1].at <= second do
                 done = done + 1
                 run(play, steps[done], second - steps[done].at)
             end
-            if second >= play.scene.seconds then return Stage.stop() end
+            if second >= play.scene.seconds then return finish(play) end
 
             quiet(play, now)
             if #play.cams > 0 and now >= play.view then cut(play) end
@@ -226,16 +253,21 @@ function Stage.play(name, origin, cast, gone)
                 local ped = PlayerPedId()
                 if IsPedDeadOrDying(ped, true) or IsPedRagdoll(ped) then
                     gone()
-                    return Stage.stop()
+                    return finish(play)
                 end
             end
             Wait(0)
         end
     end)
+    return play.mine ~= nil
 end
 
 ---@return string? role of this player
-function Stage.role() return current and current.mine end
+function Stage.role()
+    for _, play in pairs(plays) do
+        if play.mine then return play.mine end
+    end
+end
 
 ---@return boolean
-function Stage.running() return current ~= nil end
+function Stage.running() return next(plays) ~= nil end

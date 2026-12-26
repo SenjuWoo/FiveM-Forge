@@ -136,8 +136,14 @@ end
 
 ---@param dict string
 ---@param name string the clip
----@param cues { at: number?, name: string }[] the line from fivemforge anim timing or anim make
+---@param cues { at: number?, name: string }[] the line from fivemforge anim timing or anim make; it takes the place of an earlier one
 function Cues.add(dict, name, cues)
+    for _, clip in ipairs(clips) do
+        if clip.dict == dict and clip.name == name then
+            clip.cues = cues
+            return
+        end
+    end
     clips[#clips + 1] = { dict = dict, name = name, cues = cues, peds = {} }
     if not running then
         running = true

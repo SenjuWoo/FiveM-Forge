@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from ..clothing.skeleton import bones, chain, index, inverse, rotate, turn
-from ..util import KNOWLEDGE, ForgeError, load_json
+from ..util import KNOWLEDGE, ForgeError, empty_value, load_json
 from . import pose
 from .pose import BIND, GROUND, LOCAL, NONE, UP, between, slerp
 from .ycd import FPS, POSITION, ROTATION, Motion
@@ -132,7 +132,7 @@ def _hand(v, side: float, where: str, key: str, two: bool) -> dict:
 def _foot(v, where: str, key: str, before: dict) -> dict:
     _only(v, FOOT_KEYS, where, key)
     out = {**before, **v}
-    out["to"] = tuple(_vector(list(out["to"]), where, f"{key}.to"))
+    out["to"] = tuple(_vector(list(out["to"]) if isinstance(out["to"], tuple) else out["to"], where, f"{key}.to"))
     for k in ("turn", "pitch"):
         out[k] = _angle(out[k], where, f"{key}.{k}", 180)
     if out["from"] not in ("ground", "body"):
@@ -141,7 +141,7 @@ def _foot(v, where: str, key: str, before: dict) -> dict:
 
 
 def _shape(v, where: str, key: str) -> tuple:
-    if v not in SHAPES:
+    if not isinstance(v, str) or v not in SHAPES:
         raise _bad(where, f"{key} is {v!r}", ", ".join(SHAPES))
     return SHAPES[v]
 
@@ -172,7 +172,7 @@ def _spread(key: dict, where: str, two: bool, feet: dict) -> dict:
     out: dict = {}
     if "pose" in key:
         poses = library()["poses"]
-        if key["pose"] not in poses:
+        if not isinstance(key["pose"], str) or key["pose"] not in poses:
             raise _bad(where, f"no pose {key['pose']!r}", f"poses: {', '.join(poses)}")
         feet.update({s: dict(v) for s, v in FEET.items()})
         out = {**{k: v if not isinstance(v, list) else tuple(v) for k, v in BODY.items()}, "head": dict(HEAD), **{f"{s}_hand": _hand("rest", SIDES[s][1], where, "", two) for s in SIDES},
@@ -221,7 +221,7 @@ def _tracks(person: dict, seconds: float, loop: bool, where: str, two: bool) -> 
         if isinstance(hold, bool) or not isinstance(hold, (int, float)) or hold < 0 or at + hold > seconds + 1e-6:
             raise _bad(name, f"hold is {hold!r}", f"seconds; at + hold may not pass the end at {seconds:g} s")
         ease = key.get("ease", "smooth")
-        if ease not in EASES:
+        if not isinstance(ease, str) or ease not in EASES:
             raise _bad(name, f"ease is {ease!r}", "smooth; hit (fast at the end); soft (fast at the start); linear")
         for k, v in _spread(key, name, two, feet).items():
             row = out[k]
@@ -678,6 +678,9 @@ def make(data: dict, name: str = "clip") -> list[Made]:
     """The clip, and the one of the partner when there is one."""
     where = name
     _only(data, TOP, where, "a motion")
+    nothing = empty_value(data)
+    if nothing:
+        raise _bad(where, f"{nothing} is empty", "leave the key out, or give it a value")
     seconds, loop = data.get("seconds"), bool(data.get("loop"))
     if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not 0.2 <= seconds <= LONGEST:
         raise _bad(where, f"seconds is {seconds!r}", f"how long it lasts: a number from 0.2 to {LONGEST:g}")
@@ -690,10 +693,15 @@ def make(data: dict, name: str = "clip") -> list[Made]:
     for c in cues if isinstance(cues, list) else [cues]:
         if not isinstance(c, dict) or not isinstance(c.get("at"), (int, float)) or not 0 <= c["at"] <= seconds + 0.02 or not (c.get("sound") or c.get("fx")):
             raise _bad(where, f"cues: {c!r}", '[{"at": 0.6, "sound": "gulp"}], with seconds of this clip')
+        if not isinstance(c.get("sound", ""), str) or not re.fullmatch(r"[A-Za-z0-9_-]{0,40}", c.get("sound", "")):
+            raise _bad(where, f"cues: no sound can be called {c['sound']!r}", "a name of letters, digits, - and _, as audio make writes it")
     second = data.get("partner")
     people = [data]
     if second is not None:
         _only(second, ["right", "front", "heading", "base", "keys", "note"], where, "partner")
+        for k, most in (("right", 3), ("front", 3), ("heading", 360)):
+            if k in second:
+                _angle(second[k], where, f"partner.{k}", most)
         people.append(second)
     channels = [_tracks(p, seconds, loop, where + (", partner" if i else ""), second is not None) for i, p in enumerate(people)]
     times = [i / FPS for i in range(count)]

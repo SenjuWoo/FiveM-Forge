@@ -21,11 +21,15 @@ local function tell(src, key, ...)
 end
 
 ---@param src integer
----@return boolean
-local function able(src)
+---@return boolean alive and on foot
+local function fit(src)
     local ped = GetPlayerPed(src)
-    return ped ~= 0 and not busy[src] and GetEntityHealth(ped) > 0 and GetVehiclePedIsIn(ped, false) == 0
+    return ped ~= 0 and GetEntityHealth(ped) > 0 and GetVehiclePedIsIn(ped, false) == 0
 end
+
+---@param src integer
+---@return boolean
+local function able(src) return not busy[src] and fit(src) end
 
 ---@param key integer
 local function stop(key)
@@ -46,7 +50,12 @@ local function begin(key)
     for player in pairs(play.asked) do busy[player] = nil end
     play.asked, play.begun = {}, true
     local scene, ped = Config.Scenes[play.name], GetPlayerPed(play.starter)
-    if ped == 0 then return stop(key) end
+    if not fit(play.starter) then return stop(key) end
+    for id, player in pairs(play.cast) do -- who agreed may have walked away or died while the others were asked
+        if player and not (fit(player) and Guard.near(player, GetEntityCoords(ped), Config.Reach + 2.0)) then
+            play.cast[id], busy[player] = false, nil
+        end
+    end
     for _, role in ipairs(scene.roles) do
         if not play.cast[role.id] and not role.ped then
             tell(play.starter, 'missing', locale('role_' .. role.id))

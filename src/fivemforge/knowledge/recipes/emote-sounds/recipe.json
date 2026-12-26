@@ -4,7 +4,7 @@
   "summary": "Claps, steps, knocks and loops heard at the right moment of an animation, whoever plays it: players and other peds, from any emote menu or script, without network traffic",
   "words": ["emote sound", "animation sound", "anim sound", "sound sync", "synced sound", "timed sound", "foley", "clap sound", "in step", "cue", "rpemotes sound"],
   "vars": {
-    "sounds": {"help": "resource with the sounds, made by fivemforge audio sounds", "default": "emote_sounds"}
+    "sounds": {"help": "resource with the sounds, made by fivemforge audio sounds", "default": "emote_sounds", "in": ["client/cues.lua", "SOUNDS <const> = '([^']+)'"]}
   },
   "parts": {"cues": ""},
   "use": "Cues.add('dictionary', 'clip', { { at = 0.45, name = 'clap' } })",

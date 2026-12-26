@@ -14,6 +14,10 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 | Servers: create, start, update, back up, database, `live`, `real`, `probe` | done; no run with a licence key and players |
 | Acceptance: five fresh agents with real jobs and a critic, then interior, car, clothing, weapon, prop and map once more from nothing | done; about 100 findings, most repaired with a test |
 
+## Release
+
+0.1.1 is the first release: tag `v0.1.1` on `2033264`, CI run 51876924975, CodeQL 51876925016, release run 51878518261, zip SHA-256 `abc6d2cde5afc2df5d3c9281ca8209b3d9c6cb56c8117d2cff22f22672b265e9`. The published zip was downloaded, checked, installed and used (setup, `new shop`, `check`, `test`). 0.1.0 is only a tag without a release. The social preview picture (`docs/presentation/social-preview.jpg`) can only be set by hand in the repository settings.
+
 ## Resume here
 
 1. `PLAN.md` holds what is open, `DECISIONS.md` why things are as they are.

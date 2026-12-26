@@ -163,6 +163,7 @@ class Command(Temp):
             },
         )
         before = sorted(p.name for p in shop.iterdir())
+        others = set((util.home() / "tmp").glob("real-*"))  # an interrupted run leaves its folder
         r = run("real", shop, "--seconds", "1", "--set", "shop:tax=3", "--run", "stock water", "--lua", "exports[GetCurrentResourceName()]:price(5)",
                 "--lua", "nothing.here", code=1)
         self.assertEqual([x["ok"] for x in r["lua"]], [True, False])
@@ -171,7 +172,7 @@ class Command(Temp):
         self.assertNotIn("errors", r)
         self.assertEqual(sorted(p.name for p in shop.iterdir()), before)
         self.assertTrue(r["not_checked"])
-        self.assertEqual(list((util.home() / "tmp").glob("real-*")), [])
+        self.assertEqual(set((util.home() / "tmp").glob("real-*")) - others, set())
 
     def test_what_ends_the_server_is_told_and_leaves_no_window(self):
         shop = self.resource("shop", {"server.lua": "CreateThread(function() Wait(0) TriggerClientEvent('x', -1) end)\n"})

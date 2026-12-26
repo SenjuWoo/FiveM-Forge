@@ -352,14 +352,14 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
             choices=[
                 "install", "remove", "status", "players", "lua", "restart", "errors",
                 "where", "look", "entities", "entity", "tp", "spawn", "clear",
-                "handling", "shot", "orbit", "pins", "ui", "perf",
+                "handling", "shot", "orbit", "pins", "ui", "attach", "ped", "perf",
             ],
         ),
         arg(
             "words",
             nargs="*",
             metavar="what",
-            help="lua: code; restart: resource; entity: net id; tp/orbit: x y z; spawn: model; handling: field=val",
+            help="lua: code; restart: res; entity: net; tp/orbit: x y z; spawn/attach/ped: model; handling: f=v",
         ),
         arg("--server", metavar="DIR", help="server folder (default: cwd or last started)"),
         arg("--player", type=int, metavar="ID", help="player id (default first); lua: run on client"),
@@ -367,17 +367,22 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
         arg("--model", metavar="NAME", help="entities: filter model"),
         arg("--near", type=float, metavar="M", help="entities: within M metres of player"),
         arg("--script", action="store_true", help="entities: script-created only"),
-        arg("--at", nargs=3, type=float, metavar=("X", "Y", "Z"), help="spawn/shot: world position"),
+        arg("--at", nargs=3, type=float, metavar=("X", "Y", "Z"), help="spawn/shot/ped: world position"),
         arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="shot: camera target"),
         arg("--radius", type=float, default=12.0, metavar="M", help="orbit: camera distance (12)"),
         arg("--height", type=float, default=2.5, metavar="M", help="orbit: height above target (2.5)"),
-        arg("--clear", action="store_true", help="pins: clear stored pins after fetching"),
+        arg("--clear", action="store_true", help="pins/attach/ped: clear after fetching or remove preview"),
+        arg("--bone", default="PH_R_Hand", metavar="BONE", help="attach: bone name or id (PH_R_Hand)"),
+        arg("--pos", nargs=3, type=float, default=None, metavar=("X", "Y", "Z"), help="attach: position offset"),
+        arg("--rot", nargs=3, type=float, default=None, metavar=("X", "Y", "Z"), help="attach: rotation offset"),
+        arg("--scenario", default="", metavar="NAME", help="ped: WORLD_* scenario to play"),
+        arg("--anim", default="", metavar="DICT CLIP", help="ped: 'dict clip' animation to play"),
         arg("--page", default="", metavar="TEXT", help="ui: NUI page URL/title filter"),
         arg("--port", type=int, default=13172, metavar="N", help="ui: CEF DevTools port (13172)"),
         arg("--enter", action="store_true", help="spawn: seat player in vehicle"),
         arg("--seconds", type=float, metavar="S", help="restart (3), perf (10), lua (15)"),
         arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit: width (1600)"),
-        arg("--out", metavar="PATH", help="shot: file; orbit/pins: folder; perf: recording"),
+        arg("--out", metavar="PATH", help="shot/attach/ped: file; orbit/pins: folder; perf: recording"),
         arg("--limit", type=int, default=30, metavar="N", help="entities: max rows (30)"),
     ],
     examples=[
@@ -618,6 +623,27 @@ def _live_ui(link, a, words) -> dict:
     code = " ".join(words[1:]) if sub == "eval" else ""
     out = Path(a.out) if a.out else None
     return link.ui(sub, page=a.page, code=code, port=a.port, out=out, seconds=a.seconds or 2.0)
+
+
+def _live_attach(link, folder, a, words) -> dict:
+    if a.clear:
+        return link.attach(folder, clear=True, player=a.player)
+    model = _one(words, "one prop model name", "fivemforge live attach prop_ld_flow_bottle --bone PH_R_Hand")
+    pos = tuple(a.pos) if a.pos else (0.0, 0.0, 0.0)
+    rot = tuple(a.rot) if a.rot else (0.0, 0.0, 0.0)
+    out = Path(a.out) if a.out else None
+    return link.attach(folder, model, bone=a.bone, pos=pos, rot=rot, player=a.player, out=out, width=min(max(320, a.width), 3840))
+
+
+def _live_ped(link, folder, a, words) -> dict:
+    if a.clear:
+        return link.preview_ped(folder, clear=True, player=a.player)
+    model = _one(words, "one ped model name", "fivemforge live ped s_m_y_cop_01 --scenario WORLD_HUMAN_COP_IDLES")
+    out = Path(a.out) if a.out else None
+    return link.preview_ped(
+        folder, model, scenario=a.scenario, anim=a.anim, at=a.at,
+        player=a.player, out=out, width=min(max(320, a.width), 3840),
+    )
 
 
 def _live_perf(link, folder, a, words) -> dict:

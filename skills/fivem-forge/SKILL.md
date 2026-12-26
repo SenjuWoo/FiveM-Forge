@@ -8,8 +8,8 @@ Use the `fivemforge` command, not memory: FiveM's platform and frameworks change
 
 1. `fivemforge plan "<the request>"` gives the route, the guide and the traps. `fivemforge survey <folder>` first when the server or resource already exists.
 2. Look things up: `fivemforge native`, `api`, `data`, `search`, `guide`, `vanilla`, `catalog`, `explain "<error text>"`.
-3. Start from what already passes: `fivemforge new --list`; cars, maps (`refs`, `atlas`, `merge`), clothing (`id`, `catalog`), weapons and sounds have their own commands.
-4. Prove it: `fivemforge check <path>`, `catalog --check`, `test`, `boot`, `ui`, `asset view`, `live` (`look`, `orbit`, `pins`, `ui`), and look at the pictures.
+3. Start from what already passes: `fivemforge new --list`; cars, maps (`refs`, `atlas`, `merge`), clothing (`id`, `catalog`), peds (`find`, `view`, `scan`), weapons and sounds have their own commands.
+4. Prove it: `fivemforge check <path>`, `catalog --check`, `test`, `boot`, `ui`, `asset view`, `live` (`look`, `orbit`, `pins`, `ui`, `attach`, `ped`), and look at the pictures.
 5. Ship it: `fivemforge package <path>`.
 
 `fivemforge capabilities` lists all commands, `fivemforge capabilities <command>` the options. Output is JSON; a failure carries `fix` and `next`. Exit 1 means findings, 2 bad input. `fivemforge doctor` says what is not set up.

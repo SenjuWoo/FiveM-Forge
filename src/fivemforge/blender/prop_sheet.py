@@ -91,18 +91,25 @@ def _add_floor(lo, hi, span):
 
 
 def _add_label(cam, text_str, ink_mat, plate_mat):
+    # Place HUD bar at z=-0.10 (> clip_start 0.02, < min cam dist 0.35) so small props never occlude it
+    d = 0.10
+    half = d * (cam.data.sensor_width * 0.5) / cam.data.lens
+    bar_h = half * 0.34
+    y_bot = -half
+    y_top = y_bot + bar_h
     curve = bpy.data.curves.new("label", "FONT")
     curve.body = text_str
     curve.align_x = "CENTER"
-    curve.align_y = "BOTTOM"
-    curve.size = 0.044
+    curve.align_y = "CENTER"
+    curve.size = half * 0.095
+    curve.space_line = 1.15
     curve.materials.append(ink_mat)
     t_obj = bpy.data.objects.new("label", curve)
     t_obj.parent = cam
-    t_obj.location = (0.0, -0.45, -1.0)
+    t_obj.location = (0.0, (y_bot + y_top) * 0.5, -d)
     SCENE.collection.objects.link(t_obj)
     p_me = bpy.data.meshes.new("plate")
-    p_me.from_pydata([(-0.49, -0.49, -1.01), (0.49, -0.49, -1.01), (0.49, -0.34, -1.01), (-0.49, -0.34, -1.01)], [], [(0, 1, 2, 3)])
+    p_me.from_pydata([(-half, y_bot, -d - 0.001), (half, y_bot, -d - 0.001), (half, y_top, -d - 0.001), (-half, y_top, -d - 0.001)], [], [(0, 1, 2, 3)])
     p_me.materials.append(plate_mat)
     p_obj = bpy.data.objects.new("plate", p_me)
     p_obj.parent = cam
@@ -140,7 +147,7 @@ def _render_tile(item, tex_map, out_path):
     lo, hi = _bounds(meshes)
     dim = hi - lo
     mid = (lo + hi) * 0.5
-    span = max(dim.x, dim.y, dim.z, 0.3)
+    span = max(dim.x, dim.y, dim.z, 0.16)
     _add_floor(lo, hi, span)
     _add_arrow(max(dim.y * 0.75, span * 0.55), lo.z + 0.005)
     cam_data = bpy.data.cameras.new("cam")
@@ -151,7 +158,7 @@ def _render_tile(item, tex_map, out_path):
     SCENE.camera = cam
     # 3/4 view looking toward the model from south-west so +Y forward arrow points away/up-right
     way = Vector((-0.72, -0.88, 0.62)).normalized()
-    dist = max(span * 2.15, 0.9)
+    dist = max(span * 2.35, 0.42)
     cam.location = mid + way * dist - Vector((0.0, 0.0, span * 0.12))
     cam.rotation_euler = (mid - Vector((0.0, 0.0, span * 0.08)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     label = f"{item['name']}\n{dim.x:.2f} x {dim.y:.2f} x {dim.z:.2f} m"

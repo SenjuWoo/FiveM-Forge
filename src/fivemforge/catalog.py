@@ -9,8 +9,8 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import luaparse as lp, vanilla
-from .clothing import catalog as cloth_cat
+from . import data, luaparse as lp, vanilla
+from .clothing import catalog as cloth_cat, ped_catalog
 from .maps.canvas import Canvas
 from .resources import find_resources, is_resource
 from .server import startup
@@ -27,6 +27,35 @@ _ITEM_ROW_RX = re.compile(r"""^\s*(?:\[\s*['"]([^'"]+)['"]\s*\]|([A-Za-z_][A-Za-
 _CURRENCY_ALIASES = {"money", "cash", "bank", "black_money", "dirty_money", "markedbills"}
 _VALID_STREAM_HEADERS = (b"RSC7", b"FXAP", b"<?xml", b"<CMap", b"<CMlo", b"<CBou", b"<C")
 _CHECK_EXTS = (".ycd", ".ymap", ".ytyp", ".ybn")
+_OVERSIZE_EXTS = (".yft", ".ytd", ".ydr", ".ydd")
+_OVERSIZE_WARN = 12 * 1024 * 1024
+_OVERSIZE_ERR = 16 * 1024 * 1024
+_EMOTE_SECTION_RX = re.compile(r"^\s*(?:RP|DP)\.([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{")
+_EMOTE_ENTRY_RX = re.compile(r"""^\s*\[\s*['"]([^'"]+)['"]\s*\]\s*=\s*\{(.*)$""")
+_SCENARIO_CALL_RX = re.compile(
+    r"""(?:\bTaskStartScenario(?:InPlace|AtPosition)\s*\([^,\n]+,\s*|\bscenario\s*=\s*)['"]((?:WORLD|PROP)_[A-Z0-9_]+)['"]"""
+)
+_BLIP_SPRITE_RX = re.compile(r"""\bSetBlipSprite\s*\([^,\n]+,\s*(\d+)\)""")
+_BLIP_CFG_RX = re.compile(r"""\bsprite\s*=\s*(\d+)""", re.I)
+_BLIP_COLOR_RX = re.compile(r"""\b(?:colou?r|SetBlipColour)\s*(?:=|\([^,\n]+,)\s*(\d+)""", re.I)
+_BLIP_LABEL_RX = re.compile(r"""\b(?:label|name|title|text)\s*=\s*['"]([^'"]{1,64})['"]""", re.I)
+_BLIP_VEC_RX = re.compile(r"""\b(?:vec|vector)[234]\s*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*(-?\d+(?:\.\d+)?))?""")
+_CARCOLS_SEC_RX = re.compile(r"<(Kits|Sirens)\b[^>]*>(.*?)</\1>", re.S | re.I)
+_CARCOLS_ID_RX = re.compile(r"""<id\s+value\s*=\s*["'](\d+)["']""", re.I)
+
+
+def _filtered_resources(server: Path, res_root: Path, profile: dict) -> list:
+    ignored = {str(x).replace("\\", "/").strip("/") for x in (profile.get("ignore_dirs") or ()) if str(x).strip()}
+    out = []
+    for res in find_resources(res_root):
+        try:
+            rel = res.path.relative_to(server).as_posix()
+        except ValueError:
+            rel = res.path.name
+        if any(rel == d or rel.startswith(d + "/") for d in ignored):
+            continue
+        out.append(res)
+    return out
 
 
 def _root_and_profile(path) -> tuple[Path, Path, dict]:
@@ -64,7 +93,7 @@ def _resolve_profile_files(server: Path, res_root: Path, profile: dict, key: str
     if isinstance(cfg.get(key), list):
         return [server / p for p in cfg[key] if (server / p).is_file()]
     hits: list[Path] = []
-    for res in find_resources(res_root):
+    for res in _filtered_resources(server, res_root, profile):
         for rel in res.files:
             low = rel.replace("\\", "/").lower()
             if any(low.endswith(pat) for pat in auto_patterns):
@@ -91,7 +120,7 @@ def _item_image_dirs(server: Path, res_root: Path, profile: dict) -> list[Path]:
     elif isinstance(cfg.get("item_images"), list):
         dirs += [server / p for p in cfg["item_images"] if (server / p).is_dir()]
     if not dirs:
-        for res in find_resources(res_root):
+        for res in _filtered_resources(server, res_root, profile):
             for rel in ("web/images", "html/images", "images"):
                 cand = res.path / rel
                 if cand.is_dir():
@@ -195,7 +224,7 @@ def _known_vanilla_vehicles() -> set[str]:
 
 def scan_vehicles(server: Path, res_root: Path, profile: dict) -> list[dict]:
     meta_models: dict[str, str] = {}
-    for res in find_resources(res_root):
+    for res in _filtered_resources(server, res_root, profile):
         for rel in res.files:
             if not rel.lower().endswith("vehicles.meta"):
                 continue
@@ -264,7 +293,7 @@ def scan_weapons(server: Path, res_root: Path, profile: dict) -> list[dict]:
                 if name not in seen:
                     seen.add(name)
                     out.append({"name": name, "source": "script", "defined_in": f"{rel}:{lineno}"})
-    for res in find_resources(res_root):
+    for res in _filtered_resources(server, res_root, profile):
         for rel in res.files:
             if not rel.lower().endswith(".meta") or "weapon" not in rel.lower():
                 continue
@@ -319,29 +348,197 @@ def _scan_roles_table(server: Path, res_root: Path, profile: dict, key: str, pat
     return out
 
 
-def scan_emotes(server: Path, res_root: Path) -> dict:
-    emotes = 0
+def _parse_emote_file(path: Path, rel: str) -> list[dict]:
+    """Fast streaming parser for rpemotes-reborn (`RP.*`) and dpemotes (`DP.*`) Lua tables."""
+    text = read_text(path)
+    if not text:
+        return []
+    entries: list[dict] = []
+    section = ""
+    cur: dict | None = None
+    brace_depth = 0
+    for lineno, line in enumerate(text.splitlines(), 1):
+        stripped = line.lstrip()
+        if stripped.startswith("--"):
+            continue
+        sm = _EMOTE_SECTION_RX.match(line)
+        if sm:
+            section = sm.group(1)
+            brace_depth = line.count("{") - line.count("}")
+            cur = None
+            continue
+        if not section:
+            continue
+        if cur is None and brace_depth == 1:
+            em = _EMOTE_ENTRY_RX.match(line)
+            if em:
+                tail = em.group(2)
+                cur = {
+                    "name": em.group(1).lower(),
+                    "category": section,
+                    "dict": "",
+                    "clip": "",
+                    "label": "",
+                    "prop": "",
+                    "bone": None,
+                    "defined_in": f"{rel}:{lineno}",
+                    "_strings": [],
+                }
+                for sm_s in re.finditer(r"""['"]([^'"]*)['"]""", tail):
+                    cur["_strings"].append(sm_s.group(1))
+                pm = re.search(r"""\bProp\s*=\s*['"]([^'"]+)['"]""", tail)
+                if pm:
+                    cur["prop"] = pm.group(1)
+                bm = re.search(r"""\bPropBone\s*=\s*(\d+)""", tail)
+                if bm:
+                    cur["bone"] = int(bm.group(1))
+                delta = line.count("{") - line.count("}")
+                brace_depth += delta
+                if brace_depth <= 1:
+                    _finish_emote(cur, entries)
+                    cur = None
+                continue
+        if cur is not None:
+            if not cur["prop"]:
+                pm = re.search(r"""\bProp\s*=\s*['"]([^'"]+)['"]""", line)
+                if pm:
+                    cur["prop"] = pm.group(1)
+            if cur["bone"] is None:
+                bm = re.search(r"""\bPropBone\s*=\s*(\d+)""", line)
+                if bm:
+                    cur["bone"] = int(bm.group(1))
+            if len(cur["_strings"]) < 3 and "=" not in stripped:
+                for sm_s in re.finditer(r"""['"]([^'"]*)['"]""", stripped):
+                    cur["_strings"].append(sm_s.group(1))
+            brace_depth += line.count("{") - line.count("}")
+            if brace_depth <= 1:
+                _finish_emote(cur, entries)
+                cur = None
+        else:
+            brace_depth += line.count("{") - line.count("}")
+            if brace_depth <= 0:
+                section = ""
+                brace_depth = 0
+    return entries
+
+
+def _finish_emote(cur: dict, out: list[dict]) -> None:
+    vals = cur.pop("_strings", [])
+    if vals:
+        cur["dict"] = vals[0]
+    if len(vals) >= 2:
+        cur["clip"] = vals[1]
+    if len(vals) >= 3:
+        cur["label"] = vals[2]
+    if not cur["prop"]:
+        cur.pop("prop", None)
+    if cur["bone"] is None:
+        cur.pop("bone", None)
+    out.append(cur)
+
+
+def scan_emotes(server: Path, res_root: Path, profile: dict | None = None) -> dict:
+    prof = profile or {}
+    files = _resolve_profile_files(
+        server, res_root, prof, "emotes",
+        ("shared/animations.lua", "animationlist.lua", "animationlistcustom.lua", "emotes.lua"),
+    )
+    entries: list[dict] = []
+    seen_files: set[Path] = set()
+    for p in files:
+        if p in seen_files or _is_encrypted_lua(p):
+            continue
+        seen_files.add(p)
+        rel = p.relative_to(server).as_posix() if server in p.parents else str(p)
+        parsed = _parse_emote_file(p, rel)
+        entries.extend(parsed)
     corrupt_ycds: list[str] = []
-    for res in find_resources(res_root):
+    for res in _filtered_resources(server, res_root, prof):
         for rel in res.files:
             low = rel.lower()
-            if "animationlist" in low and low.endswith(".lua") and not _is_encrypted_lua(res.path / rel):
-                emotes += len(re.findall(r"""^\s*\[\s*['"][^'"]+['"]\s*\]\s*=\s*\{""", read_text(res.path / rel), re.M))
-            elif low.endswith(".ycd") and "stream" in low:
+            if low.endswith(".ycd") and "stream" in low:
                 try:
                     head = (res.path / rel).read_bytes()[:4]
                 except OSError:
                     continue
                 if head not in (b"RSC7", b"FXAP"):
                     corrupt_ycds.append(f"{res.name}/{rel}")
-    return {"emotes_approx": emotes, "corrupt_ycds": corrupt_ycds}
+    return {"emotes_count": len(entries), "emotes_approx": len(entries), "emotes": entries, "corrupt_ycds": corrupt_ycds}
 
 
-def scan_sounds(server: Path, res_root: Path) -> dict:
+def _table_id_map(name: str) -> dict[int, str]:
+    try:
+        tbl = data.table(name)
+    except Exception:
+        return {}
+    out: dict[int, str] = {}
+    for row in tbl.rows:
+        try:
+            out[int(row[0])] = str(row[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+    return out
+
+
+def scan_blips(server: Path, res_root: Path, profile: dict) -> list[dict]:
+    """Scan scripts for SetBlipSprite calls and config blip tables with resolved sprite/color names."""
+    sprites = _table_id_map("blips")
+    colors = _table_id_map("blip-colours")
+    out: list[dict] = []
+    seen: set[tuple[str, int, int]] = set()
+    for res in _filtered_resources(server, res_root, profile):
+        for rel in res.files:
+            parts = set(rel.replace("\\", "/").split("/"))
+            if parts & (_SKIP_DIRS | {"stream", "stream_enhanced"}):
+                continue
+            p = res.path / rel
+            if p.suffix.lower() not in (".lua", ".js", ".ts") or not p.is_file() or _is_encrypted_lua(p):
+                continue
+            text = read_text(p)
+            if not text or len(text) > 2_000_000 or "blip" not in text.lower() and "sprite" not in text.lower():
+                continue
+            lines = text.splitlines()
+            for idx, line in enumerate(lines):
+                if line.lstrip().startswith(("--", "//")):
+                    continue
+                hit_ids: list[int] = []
+                for m in _BLIP_SPRITE_RX.finditer(line):
+                    hit_ids.append(int(m.group(1)))
+                if not hit_ids and ("blip" in line.lower() or "sprite" in line.lower()):
+                    for m in _BLIP_CFG_RX.finditer(line):
+                        hit_ids.append(int(m.group(1)))
+                if not hit_ids:
+                    continue
+                window = "\n".join(lines[max(0, idx - 2):min(len(lines), idx + 3)])
+                cm = _BLIP_COLOR_RX.search(window)
+                cid = int(cm.group(1)) if cm else None
+                lm = _BLIP_LABEL_RX.search(window)
+                label = lm.group(1) if lm else ""
+                vm = _BLIP_VEC_RX.search(window)
+                coords = [round(float(vm.group(1)), 2), round(float(vm.group(2)), 2)] + ([round(float(vm.group(3)), 2)] if vm.group(3) else []) if vm else None
+                at = f"{res.name}/{rel}"
+                for sid in hit_ids:
+                    key = (at, idx + 1, sid)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    out.append({
+                        "resource": res.name,
+                        "at": f"{at}:{idx + 1}",
+                        "sprite": sid,
+                        "sprite_name": sprites.get(sid, ""),
+                        **({"color": cid, "color_name": colors.get(cid, "")} if cid is not None else {}),
+                        **({"label": label} if label else {}),
+                        **({"coords": coords} if coords else {}),
+                    })
+    return out
+
+
+def scan_sounds(server: Path, res_root: Path, profile: dict | None = None) -> dict:
     awc_count = 0
     rel_count = 0
     missing_refs: list[str] = []
-    for res in find_resources(res_root):
+    for res in _filtered_resources(server, res_root, profile or {}):
         for rel in res.files:
             low = rel.lower()
             if low.endswith(".awc"):
@@ -362,8 +559,9 @@ def scan_sounds(server: Path, res_root: Path) -> dict:
 
 
 def check_consistency(server: Path, res_root: Path, profile: dict) -> list[dict]:
-    """Run 6 cross-resource consistency checks across the server."""
+    """Run 10 cross-resource consistency checks across the server."""
     findings: list[dict] = []
+    resources = _filtered_resources(server, res_root, profile)
     items, _ = scan_items(server, res_root, profile)
     item_names = {i["name"].lower() for i in items} | _CURRENCY_ALIASES
 
@@ -380,7 +578,7 @@ def check_consistency(server: Path, res_root: Path, profile: dict) -> list[dict]
 
     # 2. ITEM-UNKNOWN (only when we actually found an item list)
     if items:
-        for res in find_resources(res_root):
+        for res in resources:
             for rel in res.files:
                 if not rel.lower().endswith(".lua") or _is_encrypted_lua(res.path / rel):
                     continue
@@ -415,7 +613,7 @@ def check_consistency(server: Path, res_root: Path, profile: dict) -> list[dict]
 
     # 4. RES-DUPLICATE
     by_name: dict[str, list[str]] = defaultdict(list)
-    for res in find_resources(res_root):
+    for res in resources:
         rel = res.path.relative_to(res_root).as_posix() if res_root in res.path.parents else res.name
         by_name[res.name.lower()].append(rel)
     for name, paths in sorted(by_name.items()):
@@ -428,29 +626,50 @@ def check_consistency(server: Path, res_root: Path, profile: dict) -> list[dict]
                 "fix": "keep one copy and remove the duplicates",
             })
 
-    # 5. STREAM-CORRUPT (.ycd, .ymap, .ytyp, .ybn)
-    for res in find_resources(res_root):
+    # 5. STREAM-CORRUPT (.ycd, .ymap, .ytyp, .ybn) & 6. STREAM-OVERSIZE (.yft, .ytd, .ydr, .ydd)
+    for res in resources:
         for rel in res.files:
             low = rel.lower()
-            if not low.endswith(_CHECK_EXTS):
-                continue
             parts = set(low.split("/"))
             if not (parts & {"stream", "stream_enhanced"}):
                 continue
-            try:
-                head = (res.path / rel).read_bytes()[:8]
-            except OSError:
-                continue
-            if not any(head.startswith(sig) for sig in _VALID_STREAM_HEADERS):
-                findings.append({
-                    "rule": "STREAM-CORRUPT",
-                    "level": "error",
-                    "at": f"{res.name}/{rel}",
-                    "message": f"invalid header {head[:4]!r} (expected RSC7, FXAP or XML)",
-                    "fix": "restore the original or run `fivemforge asset repack`",
-                })
+            fp = res.path / rel
+            if low.endswith(_CHECK_EXTS):
+                try:
+                    head = fp.read_bytes()[:8]
+                except OSError:
+                    continue
+                if not any(head.startswith(sig) for sig in _VALID_STREAM_HEADERS):
+                    findings.append({
+                        "rule": "STREAM-CORRUPT",
+                        "level": "error",
+                        "at": f"{res.name}/{rel}",
+                        "message": f"invalid header {head[:4]!r} (expected RSC7, FXAP or XML)",
+                        "fix": "restore the original or run `fivemforge asset repack`",
+                    })
+            if low.endswith(_OVERSIZE_EXTS):
+                try:
+                    sz = fp.stat().st_size
+                except OSError:
+                    continue
+                if sz > _OVERSIZE_ERR:
+                    findings.append({
+                        "rule": "STREAM-OVERSIZE",
+                        "level": "error",
+                        "at": f"{res.name}/{rel}",
+                        "message": f"streamed file is {sz / 1048576:.1f} MiB (exceeds 16 MiB FiveM limit)",
+                        "fix": "split textures or run `fivemforge asset optimize`",
+                    })
+                elif sz > _OVERSIZE_WARN:
+                    findings.append({
+                        "rule": "STREAM-OVERSIZE",
+                        "level": "warning",
+                        "at": f"{res.name}/{rel}",
+                        "message": f"streamed file is {sz / 1048576:.1f} MiB (close to 16 MiB FiveM limit)",
+                        "fix": "compress textures with `fivemforge asset optimize`",
+                    })
 
-    # 6. MIRROR-DRIFT
+    # 7. MIRROR-DRIFT
     for group in profile.get("mirrors") or ():
         if not isinstance(group, list) or len(group) < 2:
             continue
@@ -469,6 +688,92 @@ def check_consistency(server: Path, res_root: Path, profile: dict) -> list[dict]
                 "message": f"mirror group out of sync; differs from {ref_rel}: {', '.join(drifted)}",
                 "fix": "apply the same fix to every copied module in the group",
             })
+
+    # 8. PED-UNKNOWN
+    ped_scan = ped_catalog.scan_server_peds(server, full=True)
+    for p_row in ped_scan.get("peds") or ():
+        if not p_row.get("valid"):
+            findings.append({
+                "rule": "PED-UNKNOWN",
+                "level": "error",
+                "at": ", ".join(p_row.get("resources") or ()),
+                "message": f"ped model {p_row['model']!r}: {p_row.get('issue') or 'unknown ped model'}",
+                "fix": "check spelling with `fivemforge ped find` or stream the add-on ped",
+            })
+
+    # 9. SCENARIO-UNKNOWN
+    try:
+        valid_scenarios = {str(r[0]).upper() for r in data.table("scenarios").rows if r}
+    except Exception:
+        valid_scenarios = set()
+    if valid_scenarios:
+        seen_scen: set[tuple[str, str]] = set()
+        for res in resources:
+            for rel in res.files:
+                parts = set(rel.replace("\\", "/").split("/"))
+                if parts & (_SKIP_DIRS | {"stream", "stream_enhanced"}):
+                    continue
+                fp = res.path / rel
+                if fp.suffix.lower() not in (".lua", ".js", ".ts") or not fp.is_file() or _is_encrypted_lua(fp):
+                    continue
+                text = read_text(fp)
+                if not text or len(text) > 2_000_000:
+                    continue
+                if "WORLD_" not in text and "PROP_" not in text:
+                    continue
+                for lineno, line in enumerate(text.splitlines(), 1):
+                    if line.lstrip().startswith(("--", "//")):
+                        continue
+                    for m in _SCENARIO_CALL_RX.finditer(line):
+                        sc = m.group(1)
+                        if sc.upper() not in valid_scenarios:
+                            key = (res.name, sc)
+                            if key not in seen_scen:
+                                seen_scen.add(key)
+                                findings.append({
+                                    "rule": "SCENARIO-UNKNOWN",
+                                    "level": "warning",
+                                    "at": f"{res.name}/{rel}:{lineno}",
+                                    "message": f"unknown scenario {sc!r}",
+                                    "fix": "check valid names with `fivemforge data scenarios`",
+                                })
+
+    # 10. VEHICLE-KIT-CLASH (carcols.meta Kits & Sirens IDs across resources)
+    kit_owners: dict[int, set[str]] = defaultdict(set)
+    siren_owners: dict[int, set[str]] = defaultdict(set)
+    for res in resources:
+        for rel in res.files:
+            low = rel.lower()
+            if not low.endswith(".meta") or "carcols" not in low:
+                continue
+            fp = res.path / rel
+            try:
+                if fp.stat().st_size > 10_000_000:
+                    continue
+                text = read_text(fp)
+            except OSError:
+                continue
+            for sm in _CARCOLS_SEC_RX.finditer(text):
+                sec = sm.group(1).lower()
+                body = sm.group(2)
+                for im in _CARCOLS_ID_RX.finditer(body):
+                    val = int(im.group(1))
+                    if val == 0:
+                        continue
+                    if sec == "kits":
+                        kit_owners[val].add(res.name)
+                    else:
+                        siren_owners[val].add(res.name)
+    for kind_label, owners in (("modkit", kit_owners), ("siren", siren_owners)):
+        for vid, res_set in sorted(owners.items()):
+            if len(res_set) > 1:
+                findings.append({
+                    "rule": "VEHICLE-KIT-CLASH",
+                    "level": "error",
+                    "at": ", ".join(sorted(res_set)),
+                    "message": f"duplicate {kind_label} id {vid} across {len(res_set)} resources",
+                    "fix": "run `fivemforge vehicle ids <resources> --apply` to assign free ids",
+                })
 
     order = {"error": 0, "warning": 1, "info": 2}
     findings.sort(key=lambda f: (order[f["level"]], f["rule"], f["at"]))
@@ -549,11 +854,36 @@ def run_catalog(path, kind: str = "summary", query: str = "", *, check: bool = F
             d["not_shown"] = f"{len(rows) - len(shown)} more: --full or --limit"
         return d
 
+    if kind == "peds":
+        return ped_catalog.scan_server_peds(
+            server, query, out=out, item_range=item_range, limit=limit, full=full,
+        )
+
+    if kind == "blips":
+        rows = _filter(scan_blips(server, res_root, profile), query)
+        shown = rows if full else rows[:max(1, limit)]
+        d = {"ok": True, "total": len(rows), "blips": shown}
+        if len(rows) > len(shown):
+            d["not_shown"] = f"{len(rows) - len(shown)} more: --full or --limit"
+        return d
+
     if kind == "emotes":
-        return {"ok": True, **scan_emotes(server, res_root)}
+        em = scan_emotes(server, res_root, profile)
+        rows = _filter(em["emotes"], query)
+        shown = rows if full else rows[:max(1, limit)]
+        d = {
+            "ok": True,
+            "total": len(rows),
+            "emotes_count": em["emotes_count"],
+            "corrupt_ycds": len(em["corrupt_ycds"]),
+            "emotes": shown,
+        }
+        if len(rows) > len(shown):
+            d["not_shown"] = f"{len(rows) - len(shown)} more: --full or --limit"
+        return d
 
     if kind == "sounds":
-        return {"ok": True, **scan_sounds(server, res_root)}
+        return {"ok": True, **scan_sounds(server, res_root, profile)}
 
     if kind == "clothing":
         return cloth_cat.catalog_summary(server, full=full)
@@ -568,13 +898,15 @@ def run_catalog(path, kind: str = "summary", query: str = "", *, check: bool = F
     wpns = scan_weapons(server, res_root, profile)
     jobs = _scan_roles_table(server, res_root, profile, "jobs", ("shared/jobs.lua", "config/jobs.lua", "jobs.lua"))
     gangs = _scan_roles_table(server, res_root, profile, "gangs", ("shared/gangs.lua", "config/gangs.lua", "gangs.lua"))
-    emotes = scan_emotes(server, res_root)
-    sounds = scan_sounds(server, res_root)
+    emotes = scan_emotes(server, res_root, profile)
+    sounds = scan_sounds(server, res_root, profile)
+    blips = scan_blips(server, res_root, profile)
+    ped_sum = ped_catalog.scan_server_peds(server, limit=1)
     return {
         "ok": True,
         "server": str(server),
         "counts": {
-            "resources": len(find_resources(res_root)),
+            "resources": len(_filtered_resources(server, res_root, profile)),
             "items": len(items),
             "items_with_image": sum(1 for i in items if i["has_image"]),
             "vehicles": len(vehs),
@@ -582,7 +914,10 @@ def run_catalog(path, kind: str = "summary", query: str = "", *, check: bool = F
             "weapons": len(wpns),
             "jobs": len(jobs),
             "gangs": len(gangs),
-            "emotes_approx": emotes["emotes_approx"],
+            "peds_used": ped_sum["counts"]["unique_peds"],
+            "peds_unknown": ped_sum["counts"]["unknown_peds"],
+            "blips": len(blips),
+            "emotes": emotes["emotes_count"],
             "corrupt_ycds": len(emotes["corrupt_ycds"]),
             "awc_files": sounds["awc_files"],
             "missing_audio_refs": len(sounds["missing_audio_refs"]),

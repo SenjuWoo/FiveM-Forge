@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import http.client
 import json
+import math
 import os
 import re
 import secrets
@@ -412,6 +413,99 @@ def ui(action: str = "list", *, page: str = "", code: str = "", port: int = 1317
         return {"ok": not any(e["kind"] in ("error", "exception") for e in events), "url": chosen.get("url"), "events": events[:40]}
     finally:
         sock.sock.close()
+
+
+_FALLBACK_BONES = {
+    "ph_r_hand": 28422,
+    "ph_l_hand": 60309,
+    "skel_r_hand": 57005,
+    "skel_l_hand": 18905,
+    "skel_head": 31086,
+    "skel_spine3": 24818,
+    "skel_pelvis": 11816,
+    "skel_root": 0,
+}
+
+
+def resolve_bone_id(bone: str | int) -> int:
+    """Resolve a ped bone name or numeric ID via the bundled bones table."""
+    if isinstance(bone, int):
+        return bone
+    text = str(bone or "PH_R_Hand").strip()
+    if text.isdigit():
+        return int(text)
+    if text.lower().startswith("0x"):
+        try:
+            return int(text, 16)
+        except ValueError:
+            pass
+    low = text.lower()
+    if low in _FALLBACK_BONES:
+        return _FALLBACK_BONES[low]
+    try:
+        from .. import data
+        tbl = data.table("bones")
+        for row in tbl.rows:
+            if str(row[1]).lower() == low:
+                return int(row[0])
+    except Exception:
+        pass
+    raise ForgeError(f"unknown ped bone {bone!r}", "use a bone ID or name such as PH_R_Hand, SKEL_R_Hand or SKEL_Head")
+
+
+def attach(server: Path, model: str = "", *, bone: str | int = "PH_R_Hand",
+           pos: tuple[float, float, float] = (0.0, 0.0, 0.0),
+           rot: tuple[float, float, float] = (0.0, 0.0, 0.0),
+           clear: bool = False, player: int | None = None,
+           out: Path | None = None, width: int = 1600) -> dict:
+    """Attach a preview prop to a player's ped bone in-game and optionally capture a screenshot."""
+    if clear:
+        return call(server, "attach", {"clear": True, "player": player})
+    if not model:
+        raise ForgeError("live attach needs a prop model name", "fivemforge live attach prop_ld_flow_bottle --bone PH_R_Hand")
+    bone_id = resolve_bone_id(bone)
+    res = call(server, "attach", {
+        "model": model,
+        "bone": bone_id,
+        "pos": [float(v) for v in pos],
+        "rot": [float(v) for v in rot],
+        "player": player,
+    }, timeout=30)
+    if out:
+        res["shot"] = shot(server, player, out, width)
+    return res
+
+
+def preview_ped(server: Path, model: str = "", *, scenario: str = "", anim: str = "",
+                at: list[float] | None = None, clear: bool = False,
+                player: int | None = None, out: Path | None = None, width: int = 1600) -> dict:
+    """Spawn a frozen preview ped in front of the player (with optional scenario/anim) and optionally photograph it."""
+    if clear:
+        return call(server, "ped", {"clear": True, "player": player})
+    if not model:
+        raise ForgeError("live ped needs a ped model name", "fivemforge live ped s_m_y_cop_01 --scenario WORLD_HUMAN_COP_IDLES")
+    anim_dict, anim_clip = "", ""
+    if anim:
+        parts = anim.strip().split(None, 1)
+        if len(parts) == 2:
+            anim_dict, anim_clip = parts[0], parts[1]
+        else:
+            raise ForgeError("live ped --anim needs 'dict clip'", 'fivemforge live ped ig_bankman --anim "mp_common givetake1_a"')
+    res = call(server, "ped", {
+        "model": model,
+        "scenario": scenario,
+        "dict": anim_dict,
+        "anim": anim_clip,
+        "at": at,
+        "player": player,
+    }, timeout=30)
+    if out and isinstance(res.get("pos"), dict):
+        p = res["pos"]
+        h = math.radians(float(res.get("heading") or 0.0))
+        cam_at = [round(p["x"] - math.sin(h) * 2.6, 2), round(p["y"] + math.cos(h) * 2.6, 2), round(p["z"] + 0.55, 2)]
+        cam_look = [p["x"], p["y"], round(p["z"] + 0.15, 2)]
+        res["shot"] = shot(server, player, out, width, at=cam_at, look=cam_look)
+    return res
 
 
 def record(server: Path, seconds: float, out: Path | None, edition: str) -> Path:

@@ -593,33 +593,110 @@ def view_place(x: float, y: float, z: float | None = None, out=None, radius: flo
     }
 
 
-def preview_models(model_names: list[str], out_file, size: int = 384) -> dict:
-    """Render a labeled contact sheet PNG of up to 16 vanilla models with front (+Y) arrow and dimensions."""
-    if not vanilla.ready():
-        raise ForgeError("the game is not indexed yet", "about a minute, reads your GTA V Legacy without changing it", next="fivemforge vanilla index")
+def _resolve_weapon_model(name: str) -> str:
+    low = name.lower()
+    if not low.startswith(("weapon_", "gadget_")):
+        return name
+    try:
+        from . import data
+        tbl = data.table("weapons")
+        cols = list(tbl.columns)
+        idx_name = cols.index("name")
+        idx_model = cols.index("model")
+        for r in tbl.rows:
+            if str(r[idx_name]).lower() == low and r[idx_model]:
+                return str(r[idx_model])
+    except Exception:
+        pass
+    return name
+
+
+def _server_asset(server_path, name: str) -> tuple[Path | None, Path | None]:
+    """Find a custom <name>.ydr/.yft and optional <name>.ytd inside a server's resources."""
+    if not server_path:
+        return None, None
+    try:
+        root = _server_root(server_path)
+    except ForgeError:
+        return None, None
+    low = name.lower()
+    model_p: Path | None = None
+    ytd_p: Path | None = None
+    for res in find_resources(root):
+        if not (res.path / "stream").is_dir():
+            continue
+        for rel in res.files:
+            fn = rel.replace("\\", "/").rsplit("/", 1)[-1].lower()
+            if fn in (f"{low}.ydr", f"{low}.yft") and model_p is None:
+                model_p = res.path / rel
+            elif fn == f"{low}.ytd" and ytd_p is None:
+                ytd_p = res.path / rel
+            if model_p and ytd_p:
+                return model_p, ytd_p
+    return model_p, ytd_p
+
+
+def preview_models(model_names: list[str], out_file, size: int = 384, server=None) -> dict:
+    """Render a labeled contact sheet PNG of up to 16 props, vehicles, weapons or peds."""
     chosen = list(dict.fromkeys(m.strip() for m in model_names if m.strip()))[:16]
     if not chosen:
         raise ForgeError("no models given", "fivemforge vanilla preview prop_desk_01a prop_off_chair_01 --out sheet.png")
-    files, books, missing, meta_items = {}, set(), [], []
+
+    # Route pure ped preview lists to the single-outfit ped contact sheet renderer.
+    from .clothing import ped_catalog
+    if all(ped_catalog.is_known_ped(m, server) for m in chosen):
+        return ped_catalog.view_peds(chosen, out_file, server=server, size=size)
+
+    files, books, missing, meta_items, local_items = {}, set(), [], [], []
+    need_vehshare = False
     for raw in chosen:
         name = raw
-        if raw.lower().startswith("0x"):
+        if raw.lower().startswith("0x") and vanilla.ready():
             known_names = vanilla.names(int(raw, 16))
             name = known_names[0]["name"] if known_names else raw
+        name = _resolve_weapon_model(name)
+
+        srv_model, srv_ytd = _server_asset(server, name)
+        if srv_model is not None:
+            local_items.append({"name": raw, "stem": name.lower(), "model": srv_model, "ytd": srv_ytd,
+                                "ext": srv_model.suffix.lower().lstrip(".")})
+            if srv_model.suffix.lower() == ".yft" and vanilla.ready():
+                need_vehshare = True
+            continue
+
+        if not vanilla.ready():
+            missing.append(raw)
+            continue
         hit = vanilla.file(name, "ydr") or vanilla.file(name, "yft")
         if not hit:
             missing.append(raw)
             continue
+        ext = "yft" if hit["at"].lower().endswith(".yft") else "ydr"
         files[name] = hit["at"]
         arch = vanilla.archetype(name) or {}
         if arch.get("txd"):
             txd = vanilla.file(arch["txd"], "ytd")
             if txd:
                 books.add(txd["at"])
-        meta_items.append({"name": name, "ext": "yft" if hit["at"].lower().endswith(".yft") else "ydr"})
-    if not meta_items:
+        # Always pull <name>.ytd for vehicles and weapons whose textures share the model name.
+        own_ytd = vanilla.file(name, "ytd")
+        if own_ytd:
+            books.add(own_ytd["at"])
+        if ext == "yft" and ("vehicles.rpf" in hit["at"].lower() or vanilla.has("vehicle", name)):
+            need_vehshare = True
+        meta_items.append({"name": raw, "stem": name, "ext": ext})
+
+    if need_vehshare and vanilla.ready():
+        vs = vanilla.file("vehshare", "ytd")
+        if vs:
+            books.add(vs["at"])
+
+    if not meta_items and not local_items:
+        if not vanilla.ready():
+            raise ForgeError("the game is not indexed yet", "about a minute, reads your GTA V Legacy without changing it", next="fivemforge vanilla index")
         raise ForgeError(f"none of {', '.join(missing)} found in the indexed game", "check names with `fivemforge vanilla find <words>`")
-    got = fetch([*files.values(), *sorted(books)])
+
+    got = fetch([*files.values(), *sorted(books)]) if (files or books) else {}
     out_path = Path(out_file).resolve()
     if out_path.suffix.lower() != ".png":
         out_path = out_path / "prop_sheet.png"
@@ -629,17 +706,27 @@ def preview_models(model_names: list[str], out_file, size: int = 384) -> dict:
         textures.mkdir()
         render_items = []
         jobs = []
+        ytd_jobs = []
+        for it in local_items:
+            xml_name = f"{it['stem']}.{it['ext']}.xml"
+            jobs.append((it["model"], tmp / xml_name))
+            if it["ytd"]:
+                ytd_jobs.append(it["ytd"])
+            render_items.append({"name": it["name"], "file": xml_name})
         for it in meta_items:
-            p = got.get(files[it["name"]])
+            p = got.get(files[it["stem"]])
             if not p:
                 missing.append(it["name"])
                 continue
-            xml_name = f"{it['name']}.{it['ext']}.xml"
+            xml_name = f"{it['stem']}.{it['ext']}.xml"
             jobs.append((p, tmp / xml_name))
             render_items.append({"name": it["name"], "file": xml_name})
+        for b in sorted(books):
+            if b in got:
+                ytd_jobs.append(got[b])
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(lambda j: rage.to_xml(j[0], j[1]), jobs))
-            list(pool.map(lambda p: rage.to_xml(p, textures / f"{p.stem}.ytd.xml"), [got[b] for b in sorted(books) if b in got]))
+            list(pool.map(lambda p: rage.to_xml(p, textures / f"{p.stem}.ytd.xml"), ytd_jobs))
         for d in sorted(tmp.rglob("*.dds"), key=lambda d: "game" in d.parts):
             if d.parent != textures:
                 dest = textures / d.name

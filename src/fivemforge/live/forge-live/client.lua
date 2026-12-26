@@ -298,6 +298,113 @@ RegisterCommand('pin', function(_, rawArgs)
     print(('^2[forge-live] pinned: %s^7'):format(note ~= '' and note or '(no note)'))
 end, false)
 
+local previewProp, previewPed
+
+local function clearPreviewProp()
+    if previewProp and DoesEntityExist(previewProp) then DeleteEntity(previewProp) end
+    previewProp = nil
+end
+
+local function clearPreviewPed()
+    if previewPed and DoesEntityExist(previewPed) then DeleteEntity(previewPed) end
+    previewPed = nil
+end
+
+local function waitForModel(hash, timeoutMs)
+    if not IsModelInCdimage(hash) then error('model is not in cdimage', 0) end
+    RequestModel(hash)
+    local stop = GetGameTimer() + (timeoutMs or 5000)
+    while not HasModelLoaded(hash) do
+        if GetGameTimer() > stop then error('model failed to load in time', 0) end
+        Wait(10)
+    end
+end
+
+function ops.attach(args)
+    if args.clear then
+        clearPreviewProp()
+        return { ok = true, cleared = true }
+    end
+    local modelName = tostring(args.model or '')
+    if modelName == '' then error('no prop model given', 0) end
+    local boneId = tonumber(args.bone) or 28422
+    local pos = type(args.pos) == 'table' and args.pos or { 0.0, 0.0, 0.0 }
+    local rot = type(args.rot) == 'table' and args.rot or { 0.0, 0.0, 0.0 }
+    local hash = joaat(modelName)
+    waitForModel(hash, 5000)
+    clearPreviewProp()
+    local ped = PlayerPedId()
+    local c = GetEntityCoords(ped)
+    previewProp = CreateObject(hash, c.x, c.y, c.z, false, false, false)
+    SetModelAsNoLongerNeeded(hash)
+    AttachEntityToEntity(
+        previewProp, ped, GetPedBoneIndex(ped, boneId),
+        (tonumber(pos[1]) or 0.0) + 0.0, (tonumber(pos[2]) or 0.0) + 0.0, (tonumber(pos[3]) or 0.0) + 0.0,
+        (tonumber(rot[1]) or 0.0) + 0.0, (tonumber(rot[2]) or 0.0) + 0.0, (tonumber(rot[3]) or 0.0) + 0.0,
+        true, true, false, true, 1, true
+    )
+    return { ok = true, model = modelName, bone = boneId, pos = pos, rot = rot, handle = previewProp }
+end
+
+function ops.ped(args)
+    if args.clear then
+        clearPreviewPed()
+        return { ok = true, cleared = true }
+    end
+    local modelName = tostring(args.model or '')
+    if modelName == '' then error('no ped model given', 0) end
+    local hash = joaat(modelName)
+    if not IsModelAPed(hash) then error('model is not a ped: ' .. modelName, 0) end
+    waitForModel(hash, 5000)
+    clearPreviewPed()
+    local playerPed = PlayerPedId()
+    local pc = GetEntityCoords(playerPed)
+    local pHead = GetEntityHeading(playerPed)
+    local rad = math.rad(pHead)
+    local x, y, z, heading
+    if type(args.at) == 'table' and #args.at >= 3 then
+        x, y, z = args.at[1] + 0.0, args.at[2] + 0.0, args.at[3] + 0.0
+        heading = (tonumber(args.at[4]) or (pHead + 180.0)) % 360.0
+    else
+        x = pc.x - math.sin(rad) * 2.2
+        y = pc.y + math.cos(rad) * 2.2
+        z = pc.z - 1.0
+        heading = (pHead + 180.0) % 360.0
+    end
+    previewPed = CreatePed(4, hash, x, y, z, heading, false, false)
+    SetModelAsNoLongerNeeded(hash)
+    SetPedDefaultComponentVariation(previewPed)
+    FreezeEntityPosition(previewPed, true)
+    SetEntityInvincible(previewPed, true)
+    SetBlockingOfNonTemporaryEvents(previewPed, true)
+    if type(args.scenario) == 'string' and args.scenario ~= '' then
+        TaskStartScenarioInPlace(previewPed, args.scenario, 0, true)
+    elseif type(args.dict) == 'string' and args.dict ~= '' and type(args.anim) == 'string' and args.anim ~= '' then
+        RequestAnimDict(args.dict)
+        local stop = GetGameTimer() + 5000
+        while not HasAnimDictLoaded(args.dict) and GetGameTimer() < stop do Wait(10) end
+        if HasAnimDictLoaded(args.dict) then
+            TaskPlayAnim(previewPed, args.dict, args.anim, 8.0, -8.0, -1, 1, 0.0, false, false, false)
+            RemoveAnimDict(args.dict)
+        end
+    end
+    return {
+        ok = true,
+        model = modelName,
+        pos = Live.pos(GetEntityCoords(previewPed)),
+        heading = Live.round(heading, 1),
+        scenario = args.scenario ~= '' and args.scenario or nil,
+        anim = (args.dict ~= '' and args.anim ~= '') and (args.dict .. ' ' .. args.anim) or nil,
+    }
+end
+
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then
+        clearPreviewProp()
+        clearPreviewPed()
+    end
+end)
+
 RegisterNUICallback('shot', function(data, cb)
     local done = pictures[data.id]
     if done then

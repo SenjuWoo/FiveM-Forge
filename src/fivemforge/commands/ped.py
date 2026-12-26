@@ -10,36 +10,49 @@ from ..registry import arg, command
 from ..util import ForgeError, clip
 
 ACTIONS = {
-    "new": "a folder with name.yft, name.ymt and the models (packed or streamed) -> add-on resource with peds.meta",
-    "info": "components, textures, props and triangles of the peds in a folder or resource",
-    "check": "peds.meta, files, props and .ymt of a resource or a whole server",
+    "new": "folder with name.yft, name.ymt and models -> add-on resource with peds.meta",
+    "info": "components, textures, props and triangles of peds in a folder or resource",
+    "check": "peds.meta, files, props and .ymt of a resource or server",
+    "find": "search vanilla and add-on peds with who/role, gender, voice and walk",
+    "view": "render a labeled contact sheet PNG of 1 to 16 peds (packed or streamed)",
+    "scan": "scan server scripts for NPC/ped models, coords, scenarios and missing refs",
 }
 UNPROVEN = "whether the ped loads, moves and animates in the game"
 
 
 @command(
     "ped",
-    "Make and check add-on peds: " + ", ".join(ACTIONS),
+    "Make, check, search, view and scan peds: " + ", ".join(ACTIONS),
     "assets",
     args=[
         arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
-        arg("what", nargs="*", help="folder or resource"),
-        arg("--out", metavar="DIR", help="new: resource folder to write"),
-        arg("--name", metavar="NAME", help="new: model name; a replacement for a ped of the game becomes a ped of its own this way"),
-        arg("--gender", choices=["male", "female"], help="new: walk, gestures and voice; not needed when the folder has the ped's own peds.meta"),
+        arg("what", nargs="*", help="folder/resource, search words, ped names, or server dir"),
+        arg("--out", metavar="PATH", help="new: resource folder; view/scan: output .png sheet"),
+        arg("--name", metavar="NAME", help="new: model name (avoids replacing a game ped)"),
+        arg("--gender", choices=["male", "female", "animal", "unknown"], help="new: male/female walk & voice; find: filter gender"),
+        arg("--group", metavar="WORD", help="find: filter group/category/ped_type"),
+        arg("--server", metavar="DIR", help="find/view: include custom add-on peds from this server"),
+        arg("--build", type=int, metavar="N", help="find/scan: filter or validate against game build"),
+        arg("--variant", type=int, default=0, metavar="N", help="view: drawable variant index per slot (0)"),
+        arg("--closeup", action="store_true", help="view: frame head and upper body"),
+        arg("--size", type=int, default=384, metavar="PX", help="view/scan: tile size (384)"),
+        arg("--range", dest="item_range", metavar="A-B", help="scan: slice of unique peds for --out sheet"),
+        arg("--limit", type=int, default=25, metavar="N", help="find/scan: max rows (25)"),
         arg("--edition", choices=["legacy", "enhanced", "both"], default="legacy", help="which game the files are for"),
         arg("--full", action="store_true", help="every row"),
         arg("--force", action="store_true", help="replace existing output"),
     ],
     examples=[
+        "fivemforge ped find cop",
+        "fivemforge ped view s_m_y_cop_01 ig_bankman --out peds.png",
+        "fivemforge ped scan server",
         "fivemforge ped new downloads/hipster --name street_dancer --gender male --out resources/street_dancer",
         "fivemforge ped check resources",
-        "fivemforge ped info resources/street_dancer",
     ],
     notes="Spawning, menus and saving a ped model: fivemforge guide peds",
 )
 def ped(a) -> dict:
-    return {"new": _new, "info": _info, "check": _check}[a.action](a)
+    return {"new": _new, "info": _info, "check": _check, "find": _find, "view": _view, "scan": _scan}[a.action](a)
 
 
 def _one(a) -> Path:
@@ -58,6 +71,8 @@ def _new(a) -> dict:
     source = _one(a)
     if not a.out:
         raise ForgeError("where should the resource go?", "add --out resources/<name>")
+    if a.gender and a.gender not in ("male", "female"):
+        raise ForgeError(f"ped new --gender must be male or female, not {a.gender}", "use --gender male or --gender female")
     out = Path(a.out)
     pack.check_out(out, [source], a.force, peds.RECORD)
     got = peds.new(source, out, a.name, a.gender, a.edition)
@@ -171,3 +186,51 @@ def _check(a) -> dict:
         "findings": clip(rows, 500 if a.full else 15, "--full shows all"),
         "not_checked": UNPROVEN,
     }
+
+
+def _find(a) -> dict:
+    from ..clothing import ped_catalog
+
+    return ped_catalog.find_peds(
+        " ".join(a.what or ()),
+        server=a.server,
+        group=a.group or "",
+        gender=a.gender or "",
+        build=a.build,
+        limit=a.limit,
+        full=a.full,
+    )
+
+
+def _view(a) -> dict:
+    from ..clothing import ped_catalog
+
+    if not a.what:
+        raise ForgeError("view which peds?", "give 1 to 16 ped model names", next="fivemforge ped view s_m_y_cop_01 ig_bankman --out peds.png")
+    if not a.out:
+        raise ForgeError("ped view needs --out <file.png>", "where to save the contact sheet",
+                         next="fivemforge ped view " + " ".join(a.what[:3]) + " --out peds.png")
+    return ped_catalog.view_peds(
+        a.what,
+        a.out,
+        server=a.server,
+        variant=a.variant,
+        closeup=a.closeup,
+        size=a.size,
+    )
+
+
+def _scan(a) -> dict:
+    from ..clothing import ped_catalog
+
+    target = a.what[0] if a.what else "."
+    query = " ".join(a.what[1:]) if len(a.what) > 1 else ""
+    return ped_catalog.scan_server_peds(
+        target,
+        query,
+        build=a.build,
+        out=a.out,
+        item_range=a.item_range,
+        limit=a.limit,
+        full=a.full,
+    )

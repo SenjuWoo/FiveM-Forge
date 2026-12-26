@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 - 2026-12-26
+
+Ped identity and visual contact sheets, server NPC scanner, universal visual preview (props, vehicles, weapons, peds), expanded catalog with four new consistency checks, and live prop-attach / ped preview helpers.
+
+**Ped identity, visual sheets & NPC scanner**
+- `ped find [words] [--gender male|female|animal] [--group <word>] [--server <dir>] [--build <N>]` decodes GTA V ped prefixes, story/character names and stem roles into human-readable identities (`who`), gender, voice, walk, ped type and build, merging custom add-on `peds.meta` resources.
+- `ped view <model...> --out sheet.png [--server <dir>] [--variant N] [--closeup]` renders a front 3/4 single-outfit PNG contact sheet for up to 16 packed or streamed vanilla and add-on peds.
+- `ped scan <server> [query] [--build N] [--out sheet.png] [--range A-B]` scans server scripts for `CreatePed` and config ped references, attaches nearby coordinates and scenarios, checks validity and build requirements, and optionally renders a sheet.
+
+**Universal visual preview**
+- `vanilla preview <name...> --out sheet.png [--server <dir>]` now supports props, vehicles (automatically pulling `<name>.ytd` + `vehshare.ytd`), weapons (resolving `WEAPON_*` names to world models), custom server assets, and routes pure ped lists to the single-outfit ped renderer.
+- Fixed square-tile label bar frustum math in `ped_sheet.py` and `prop_sheet.py` so labels sit cleanly inside the bottom edge with no clipping, and tightened camera distance for small weapon props.
+
+**Expanded catalog & 4 new consistency checks**
+- `catalog` and `ped scan` honor `.fivemforge.json` `"ignore_dirs"` (skipping backup/snapshot folders while still catching real duplicate resources).
+- `catalog <server> emotes [query]` uses a fast streaming parser for `rpemotes-reborn` (`RP.*`) and `dpemotes` (`DP.*`) tables, extracting dict, clip, label, prop and bone.
+- Added `catalog <server> peds [query]` and `catalog <server> blips [query]` (resolving sprite and colour IDs via bundled tables).
+- `catalog <server> --check` adds four rules: `PED-UNKNOWN`, `SCENARIO-UNKNOWN`, `STREAM-OVERSIZE` (>12 MiB warning / >16 MiB error on `.yft`/`.ytd`/`.ydr`/`.ydd`), and `VEHICLE-KIT-CLASH` (duplicate non-zero `carcols.meta` kit/siren IDs across resources).
+
+**Live prop-attach & ped preview helpers**
+- `live attach <prop> [--bone PH_R_Hand] [--pos x y z] [--rot x y z] [--out shot.jpg] [--clear]` attaches a preview prop to a named or numeric ped bone in game (cleaning up on stop).
+- `live ped <model> [--scenario WORLD_* | --anim "dict clip"] [--at x y z] [--out shot.jpg] [--clear]` spawns a frozen preview ped facing the player and optionally photographs it.
+
 ## 0.3.0 - 2026-12-26
 
 Server-wide clothing ID mapping and contact sheets, unified server catalog and consistency doctor, live in-game NUI inspection, and one-command dev cloning / safe deploy staging.

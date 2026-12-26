@@ -4,28 +4,29 @@ from __future__ import annotations
 from .. import catalog as cat
 from ..registry import arg, command
 
-KINDS = ("summary", "items", "vehicles", "weapons", "jobs", "gangs", "emotes", "clothing", "maps", "sounds", "all")
+KINDS = ("summary", "items", "vehicles", "weapons", "jobs", "gangs", "peds", "blips", "emotes", "clothing", "maps", "sounds", "all")
 
 
 @command(
     "catalog",
-    "Index a server's items, vehicles, weapons, jobs, emotes, clothing, maps, sounds and check links",
+    "Index a server's items, vehicles, weapons, jobs, peds, blips, emotes, clothing, maps, sounds",
     "server",
     args=[
         arg("path", nargs="?", default=".", help="server or resources folder"),
         arg("kind", nargs="?", default="summary", choices=list(KINDS), help="what to list (default summary)"),
         arg("query", nargs="*", help="optional search words"),
         arg("--check", action="store_true", help="run cross-resource consistency checks"),
-        arg("--out", metavar="PNG", help="items: save a labeled icon contact sheet"),
-        arg("--range", dest="item_range", metavar="A-B", help="items sheet slice (max 48)"),
+        arg("--out", metavar="PNG", help="items/peds: save a labeled contact sheet PNG"),
+        arg("--range", dest="item_range", metavar="A-B", help="items/peds sheet slice"),
         arg("--limit", type=int, default=30, metavar="N", help="max rows (default 30)"),
         arg("--full", action="store_true", help="show all rows or findings"),
     ],
     examples=[
         "fivemforge catalog .",
         "fivemforge catalog . items lockpick",
-        "fivemforge catalog . items --range 0-39 --out items.png",
-        "fivemforge catalog . vehicles missing",
+        "fivemforge catalog . peds",
+        "fivemforge catalog . blips",
+        "fivemforge catalog . emotes wave",
         "fivemforge catalog . --check",
     ],
     notes="Reads optional server-root .fivemforge.json for custom catalog paths, mirrors and build number.",

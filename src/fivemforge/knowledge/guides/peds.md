@@ -6,6 +6,9 @@ keywords: ped, addon ped, custom ped, peds.meta, streamed ped, packed ped, yft, 
 runs: yes
 ---
 ```bash
+fivemforge ped find cop --gender female                                      # who/role, gender, voice, walk, build
+fivemforge ped view s_m_y_cop_01 ig_bankman player_zero --out peds.png       # single-outfit front 3/4 sheet
+fivemforge ped scan server --out npcs.png --range 0-15                       # NPCs used in scripts + validity check
 fivemforge ped new downloaded_ped --name my_guard --out resources/my_guard   # renames, writes peds.meta and the manifest
 fivemforge ped info resources/my_guard                                       # parts, textures, props, triangles
 fivemforge ped check resources                                               # missing files, names used twice

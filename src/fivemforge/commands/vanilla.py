@@ -23,7 +23,7 @@ ACTIONS = ("status", "index", "find", "at", "building", "view", "preview")
         arg("--limit", type=int, default=20, help="names, or objects"),
         arg("--radius", type=float, default=15.0, metavar="M", help="at/building/view: search radius in metres"),
         arg("--square", type=float, default=10.0, metavar="M", help="at: side of the square free below the ground"),
-        arg("--server", metavar="DIR", help="building/view: include custom maps and interiors from this server"),
+        arg("--server", metavar="DIR", help="building/view/preview: include custom maps, interiors or assets from this server"),
         arg("--out", metavar="PATH", help="view: output folder; preview: output .png path"),
         arg("--size", type=int, default=960, metavar="PX", help="view: picture width (960); preview: tile size (384)"),
         arg("--full", action="store_true", help="building: show every candidate"),
@@ -115,7 +115,7 @@ def _preview(a) -> dict:
         raise ForgeError("vanilla preview needs --out <file.png>", "where to save the contact sheet",
                          next="fivemforge vanilla preview " + " ".join(a.words[:3]) + " --out sheet.png")
     tile = a.size if a.size != 960 else 384
-    return place.preview_models(a.words, a.out, size=tile)
+    return place.preview_models(a.words, a.out, size=tile, server=a.server)
 
 
 def _status() -> dict:

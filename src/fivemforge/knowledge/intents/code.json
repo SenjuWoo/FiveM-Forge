@@ -19,7 +19,7 @@
   {
     "id": "secure-script",
     "title": "Close a script against cheaters: money, items, events, SQL",
-    "match": ["fix holes", "close the holes in my scripts", "is my script secure", "make my script safe", "players give themselves money", "someone is spawning items", "money dupe", "item duplication glitch", "fix an exploit",
+    "match": ["players spawn money with a mod menu", "money from a menu", "cheater gives himself money", "fix holes", "close the holes in my scripts", "is my script secure", "make my script safe", "players give themselves money", "someone is spawning items", "money dupe", "item duplication glitch", "fix an exploit",
               "exploitable event", "cheaters trigger my events", "protect server events", "lua injector", "executor triggers events", "stop hackers", "anti cheat checks in my script", "sql injection",
               "secure my server events", "add a rate limit", "add a cooldown on the server", "check the distance on the server", "validate what the client sends",
               "how do i stop modders from triggering events", "players get free cash", "exploiters", "is this event safe", "dupe bug in my shop",
@@ -85,7 +85,7 @@
   {
     "id": "faster",
     "title": "Make a script cheaper: high resmon, idle loops, low fps from one resource",
-    "match": ["my script has high resmon", "optimize my script", "optimise resource", "resmon 0.5 ms", "fps drops near a place", "script uses too much cpu", "reduce ms", "improve performance",
+    "match": ["script uses 2ms", "script eats ms", "high resmon", "my script has high resmon", "optimize my script", "optimise resource", "resmon 0.5 ms", "fps drops near a place", "script uses too much cpu", "reduce ms", "improve performance",
               "memory of a resource keeps growing", "script is slow", "laggs", "make my loop cheaper", "profiler", "resmon shows many ms on one script", "reduce the ms of my script",
               "idle resmon should be 0.00", "my loop runs every frame", "Wait(0) loop"],
     "steps": [
@@ -103,7 +103,7 @@
   {
     "id": "does-nothing",
     "title": "A script does not work and shows no error",
-    "match": ["my script does nothing", "script not working no error", "nothing happens when I press E", "event does not trigger", "event is not firing", "command does not work",
+    "match": ["medic cannot revive or carry dead people", "my script does nothing", "script not working no error", "nothing happens when I press E", "event does not trigger", "event is not firing", "command does not work",
               "my client script doesnt run", "marker does not show", "server event not received", "callback returns nil", "export returns nil", "variable is nil",
               "why is source nil", "script worked yesterday", "debug my script", "how to debug fivem script", "script doesnt load", "it just stopped working", "works alone but not with other players"],
     "steps": [
@@ -170,7 +170,7 @@
   {
     "id": "command-key",
     "title": "Add a command or a key",
-    "match": ["add a command", "make a slash command", "admin command", "command only for admins", "bind a key", "keybind", "key mapping", "open menu with F6", "press E to interact",
+    "match": ["two scripts use the same key", "key conflict", "key is taken by another script", "add a command", "make a slash command", "admin command", "command only for admins", "bind a key", "keybind", "key mapping", "open menu with F6", "press E to interact",
               "change the default key", "hold a key", "register command", "chat command with arguments", "restrict a command to police", "ace permission for a command", "hotkey"],
     "steps": [
       {"run": "fivemforge guide events#commands-and-keys", "why": "both with their traps: + and - commands, the key is only a proposal, permission on the server"},

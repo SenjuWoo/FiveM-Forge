@@ -35,7 +35,7 @@ fivemforge live players
 |---|---|
 | Where does the player stand? | `fivemforge live where` gives a `vector4` to paste |
 | What is the crosshair pointing at? | `fivemforge live look` raycasts hit coords, normal, model, interior and room |
-| Save issues while walking around | type `/pin <note>` in game, then `fivemforge live pins --clear` pulls screenshots + metadata |
+| Save issues while walking around | type `/pin <note>` in game, then `fivemforge live pins --clear` saves pictures and places in `.fivemforge/pins` or `--out <folder>`; only pins that were saved are cleared |
 | What does this value hold? | `fivemforge live lua "GlobalState.weather"`, in the game: `--player 1` |
 | Which entities are around, who owns them? | `fivemforge live entities --kind vehicle --near 50`, then `live entity <net>` |
 | Go there | `fivemforge live tp 215.8 -810.1 30.7`, `live tp waypoint`, `live tp player 2` |
@@ -70,7 +70,7 @@ By hand, in the server console or in F8: `profiler record 500`, wait, `profiler 
 `resmon`, `strdbg`, `netgraph` and other commands answer `Access denied` until developer mode is on. Legacy: start the game with `FiveM.exe +set moo 31337`, or use a Beta or Latest client. Enhanced: `sv_devMode true` in server.cfg, which every new Enhanced server of the forge has.
 
 - UI: `nui_devtools` in F8, or http://localhost:13172 in a browser while the game runs.
-- Automated NUI inspection: `fivemforge live ui list`, `live ui shot --page <name> --out nui.png`, `live ui eval "document.title"`, `live ui errors`.
+- Automated NUI inspection: `fivemforge live ui list`, `live ui shot --page <name> --out nui.png`, `live ui eval "document.title"`, `live ui errors` (errors from the moment it connects; reload the page to see those of its start).
 - Two players on one PC (Legacy): a second client with `FiveM.exe -cl2`. Both have the same identifiers.
 - Client log: `FiveM.app/logs/CitizenFX_log_*.log`. `fivemforge server logs --file <log>` explains it.
 

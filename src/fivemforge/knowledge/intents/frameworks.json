@@ -160,7 +160,7 @@
   {
     "id": "inventory-script",
     "title": "Use the inventory from a script",
-    "match": ["open a stash from a script", "item metadata", "item with durability", "ox_inventory hook", "stop players from moving an item", "usable item with a progress bar", "item opens a menu when used", "backpack item", "key item for a car", "switch from qb-inventory to ox_inventory", "ox_inventory with qbcore", "players have no inventory", "inventory does not open", "crafting bench items",
+    "match": ["trade items between players", "player to player trading", "items gone after a restart", "inventory wiped after a restart", "open a stash from a script", "item metadata", "item with durability", "ox_inventory hook", "stop players from moving an item", "usable item with a progress bar", "item opens a menu when used", "backpack item", "key item for a car", "switch from qb-inventory to ox_inventory", "ox_inventory with qbcore", "players have no inventory", "inventory does not open", "crafting bench items",
               "usable item does nothing", "item info metadata", "open the trunk of a car", "trunk storage",
               "bigger inventory", "more weight for players", "more slots"],
     "steps": [

@@ -8,12 +8,14 @@ runs: yes
 ```bash
 fivemforge ped find cop --gender female                                      # who/role, gender, voice, walk, build
 fivemforge ped view s_m_y_cop_01 ig_bankman player_zero --out peds.png       # single-outfit front 3/4 sheet
-fivemforge ped scan server --out npcs.png --range 0-15                       # NPCs used in scripts + validity check
+fivemforge ped scan server --out npcs.png --range 0-15                       # NPCs of all scripts: place, scenario, unknown names
 fivemforge ped new downloaded_ped --name my_guard --out resources/my_guard   # renames, writes peds.meta and the manifest
 fivemforge ped info resources/my_guard                                       # parts, textures, props, triangles
 fivemforge ped check resources                                               # missing files, names used twice
 fivemforge asset view resources/my_guard/stream/my_guard.ydd                 # look at it (all variants at once)
 ```
+
+`ped view` draws up to 16 at once and `--closeup` head and shoulders; it names those it could not find. `ped scan` prints as many rows as fit and says how many more there are.
 
 A single-player replacement (the files of `ig_bankman`) becomes a ped of its own with `--name`: nothing of the game is replaced, and two such packs do not collide. `ped new` takes the `peds.meta` that came with the model when there is one and writes a complete one when not.
 

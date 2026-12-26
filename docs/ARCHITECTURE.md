@@ -27,9 +27,12 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/jshtml.py`, `ownreads.py`, `stakes.py` | helpers of the rules: page values that become HTML, files a script reads itself, who gains from a state a client writes |
 | `src/fivemforge/realrun.py`, `server/hidden.py` | server scripts in the genuine FXServer in monitor mode, no key, on a desktop of its own |
 | `src/fivemforge/probe.py`, `golden.py`, `live/` | resources that measure assets in a running game; control of a development server |
-| `src/fivemforge/server/` | builds, start and scan of a server, update, backup, migrations, txAdmin recipes, database |
+| `src/fivemforge/server/` | builds, start and scan of a server, update, backup, migrations, txAdmin recipes, database; `changes.py`: what changed since a commit, for `deploy-plan` and `push`; `scope.py`: the resources a server really starts, in order |
 | `src/fivemforge/rage.py`, `dotnet/rage/` | asset converter (CodeWalker.Core, built on this PC) and texture encoder |
 | `src/fivemforge/vanilla.py`, `place.py`, `clothing/body.py` | the installed game, only read: index of its archives; what stands at a place, single files into the cache; the freemode body |
+| `src/fivemforge/pictures.py` | contact sheets, and the one place that decides whether a picture may be written over (`place`, `folder`, `sign`) |
+| `src/fivemforge/graphics.py`, `optimize.py` | timecycle and visual settings; the scorecard for code, pages and assets |
+| `src/fivemforge/nanguard.py` | does a guard in a dispatcher cover a value of the client |
 | `src/fivemforge/blend.py`, `blender/` | headless Blender with Sollumz in its own profile |
 | `src/fivemforge/packing.py`, `handover.py` | `package`: what ships and what is refused; the overview for several resources and what belongs into files of others |
 | `src/fivemforge/scaffold.py`, `templates/` | `new`: one folder per template; `_parts/` holds what several templates and recipes share |

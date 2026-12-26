@@ -2,7 +2,7 @@
  {
   "id": "new-script",
   "title": "Make a new script",
-  "match": ["bank transfer between characters", "swim faster", "super jump", "parachute", "zombie mode", "wave survival", "bodycam", "lie detector", 
+  "match": ["carry a dead or downed player", "fuel prices", "sell a house to another player", "gas station", "golf", "starter pack for new players", "claim a gift once", "sleep in a hotel", "combat logging", "players log out in a fight", "prison", "jail time", "revive a player", "bank transfer between characters", "swim faster", "super jump", "parachute", "zombie mode", "wave survival", "bodycam", "lie detector", 
    "make a script that",
    "write me a fivem script",
    "create a new resource",
@@ -368,7 +368,7 @@
  {
   "id": "garage-script",
   "title": "A garage for owned cars",
-  "match": [
+  "match": ["garage for the cars of players", "cars disappear after parking", "parked cars are gone", 
    "garage script",
    "vehicle garage system",
    "store and take out my car",
@@ -418,7 +418,7 @@
  {
   "id": "delivery-script",
   "title": "A loop of stops: delivery, taxi, garbage",
-  "match": [
+  "match": ["moving truck job", "furniture movers", "tow truck job", "repo man job", 
    "postal job", "delivery job",
    "taxi job script",
    "garbage job",
@@ -882,7 +882,7 @@
  {
   "id": "dispatch",
   "title": "Tell the police about a crime",
-  "match": [
+  "match": ["police hear gunshots", "cops respond to gunshots", "shots fired alert", 
    "dispatch alert",
    "alert the cops when somebody robs a store",
    "alert police during a robbery",

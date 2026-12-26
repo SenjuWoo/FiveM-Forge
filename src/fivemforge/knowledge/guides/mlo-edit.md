@@ -14,9 +14,9 @@ Bought maps with asset escrow (a `.fxap` file) have locked models, but their yty
 
 1. Work on a copy or commit first.
 2. `fivemforge map info <resource> --picture plan.png --annotate` (add `--interior <name>` when a resource holds several MLOs, and `--refs <server>` to overlay script coordinates): rooms, portals, sets and `#N` object markers. `--room <name>` lists the objects of one room: number, model, place in the interior (`at`), place in the world (`world`).
-3. `fivemforge map view <resource> --out before --annotate` (add `--interior <name>`, `--portal <id>`, `--object <id>` or `--camera x y z --look x y z` to inspect one angle closely).
-4. Pick matching props visually with `fivemforge vanilla preview <model1> <model2> --out sheet.png` (shows a red `+Y` front arrow and dimensions).
-5. Write `changes.json`, run `fivemforge map edit <resource> changes.json`. Without `--out` it only tells what would happen and reports `placement_warnings` (portal blocking, overlap, floating).
+3. `fivemforge map view <resource> --out before --annotate` (add `--interior <name>`, `--portal <id>`, `--object <id>` or `--camera x y z --look x y z`, one of them at a time; `--room` takes a number, a name or part of one). The camera may be given in the interior or in the world. Pictures the forge did not make are only replaced with `--force`.
+4. Pick matching props visually with `fivemforge vanilla preview <model1> <model2> --out sheet.png` (shape, size, and a red arrow along `+Y`, where heading 0 points. Chairs, machines and doors of the game mostly face the other way, `-Y`: look at the picture).
+5. Write `changes.json`, run `fivemforge map edit <resource> changes.json`. Without `--out` it only tells what would happen and reports `placement_warnings`: a changed object that now blocks a doorway, stands in another one or hangs in the air. What was like that before, and what hangs on a wall or ceiling, is not reported.
 6. The same with `--out <copy>`. The answer lists findings that were not there before.
 7. `fivemforge map view <copy> --out after --annotate`, compare, `fivemforge check <copy>`.
 8. On the server: `ensure`, then reconnect. A restart alone does not show changed interiors.

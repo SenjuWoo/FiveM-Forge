@@ -158,7 +158,7 @@
   {
     "id": "addon-ped",
     "title": "Add a ped model",
-    "match": ["add a custom ped", "addon ped", "stream a ped", "peds.meta", "add a character model", "i downloaded a ped", "make a replacement ped addon", "custom ped not showing", "ped is invisible", "play as an animal", "dog ped for k9", "ped pack", "convert single player ped to fivem", "ped from gta5-mods", "custom npc model",
+    "match": ["ped has no voice", "ped does not speak", "add a custom ped", "addon ped", "stream a ped", "peds.meta", "add a character model", "i downloaded a ped", "make a replacement ped addon", "custom ped not showing", "ped is invisible", "play as an animal", "dog ped for k9", "ped pack", "convert single player ped to fivem", "ped from gta5-mods", "custom npc model",
               "streamed ped", "ped menu", "add ped to vmenu", "ped crashes the game", "anime ped", "add peds to illenium", "superhero skin for my server", "ig_ ped replace", "setplayermodel does nothing"],
     "steps": [
       {"run": "fivemforge ped new <folder> --name <new_name> --out resources/<new_name>", "why": "renames the files, writes peds.meta and the manifest, checks the parts"},

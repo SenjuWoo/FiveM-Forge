@@ -46,7 +46,7 @@
   {
     "id": "stuck-joining",
     "title": "Players hang or are refused while they connect",
-    "match": ["players stuck on connecting", "stuck on checking license", "connecting never finishes", "unknown error when joining the server", "connection rejected by server", "deferrals not finishing", "whitelist card does not show", "player hangs at the door", "joining stops at a text", "kicked before the loading screen", "stuck at handshaking", "nobody can join since the update"],
+    "match": ["players time out after some minutes", "timed out", "connection lost after ten minutes", "players stuck on connecting", "stuck on checking license", "connecting never finishes", "unknown error when joining the server", "connection rejected by server", "deferrals not finishing", "whitelist card does not show", "player hangs at the door", "joining stops at a text", "kicked before the loading screen", "stuck at handshaking", "nobody can join since the update"],
     "steps": [
       {"do": "read the text the player sees: the word before the colon is the resource that holds or refuses them"},
       {"run": "fivemforge explain \"<that text, or the red line of the server console>\""},

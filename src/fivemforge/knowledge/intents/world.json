@@ -2,7 +2,7 @@
   {
     "id": "world-population",
     "title": "Less traffic, fewer peds, no police or wanted level",
-    "match": ["too many cars on the street", "empty streets", "more traffic", "fewer npcs", "no random cops", "remove npc traffic", "remove npc cars", "disable ambient peds and cars", "no cops", "disable wanted level", "turn off police dispatch", "empty streets", "lower traffic density", "less traffic"],
+    "match": ["disable cops", "disable police", "trains do not stop", "no trains", "turn off the train", "too many cars on the street", "empty streets", "more traffic", "fewer npcs", "no random cops", "remove npc traffic", "remove npc cars", "disable ambient peds and cars", "no cops", "disable wanted level", "turn off police dispatch", "empty streets", "lower traffic density", "less traffic"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "another resource may already set the density; two of them fight"},
       {"run": "fivemforge new script <name>"},
@@ -18,7 +18,7 @@
   {
     "id": "world-sky",
     "title": "Synced clock and weather, blackout, snow",
-    "match": ["sync time and weather", "weather sync script", "freeze time", "always night", "blackout", "power outage", "snow on the server", "day night cycle length",
+    "match": ["wrong time of day", "time is wrong", "night is too dark", "sync time and weather", "weather sync script", "freeze time", "always night", "blackout", "power outage", "snow on the server", "day night cycle length",
               "make the rain stop", "always sunny", "stop the time", "thunderstorm event"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "frameworks bring a weather resource; replace it or use its exports, never run two"},

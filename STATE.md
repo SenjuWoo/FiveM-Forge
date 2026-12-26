@@ -11,7 +11,9 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 | Foundation: CLI, parser, simulator, converter, Blender runner, `check`, `new`, `plan`, `guide` | done; genuine ESX, QBCore and Qbox boot in the simulator |
 | Look-ups, rules, `surface`, `audit`, templates, `add`, `survey` | done |
 | Assets: maps and interiors (new ones and changes to existing ones), vehicles, clothing, weapons, audio | done; read back and looked at as pictures, never seen in the game |
-| Servers: create, start, update, back up, database, `live`, `real`, `probe` | done; no run with a licence key and players |
+| Servers: create, start, update, back up, database, `live`, `real`, `probe`, `devcopy`, `deploy-plan`, `push` | done; no run with a licence key and players, `push` never against a rented host |
+| Graphics, optimization, model LODs | done; the look of a grade was computed, never seen in the game |
+| Audit of 0.2.0 to 0.5.0 | done; repairs with tests, listed in `CHANGELOG.md` 0.5.0 |
 | Acceptance: five fresh agents with real jobs and a critic, then interior, car, clothing, weapon, prop and map once more from nothing | done; about 100 findings, most repaired with a test |
 
 ## Release

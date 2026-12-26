@@ -2,7 +2,7 @@
   {
     "id": "graphics-visuals",
     "title": "Server-side graphics, shading, colour grading, post-processing and HDR",
-    "match": [
+    "match": ["nights too dark", "brighter nights", 
       "server side graphics",
       "nopixel graphics",
       "nopixel style visuals",

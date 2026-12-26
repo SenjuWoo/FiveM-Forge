@@ -84,6 +84,28 @@ ROUTES = {
     "mugshot": ["id card with a photo of the player"],
     "game-text": ["my label shows NULL", "custom font for drawtext"],
     "world-panel": ["i want a tv in my house showing youtube", "web page on a prop"],
+    "ui-loading": ["custom loading screen with music"],
+    "graphics-visuals": ["better graphics for everyone without a mod"],
+    "read-error": ["my script gives attempt to index nil"],
+    "audit-download": ["find out if a script has a backdoor"],
+    "faster": ["script eats 2ms"],
+    "stuck-joining": ["my friend times out after 10 minutes"],
+}
+
+# short and vague, as people really type; any of these routes helps
+LOOSE = {
+    "make cops respond to gunshots": ("dispatch",),
+    "trade items between players": ("inventory-script", "new-script"),
+    "upside down car": ("vehicle-fix", "admin-commands"),
+    "wrong time of day": ("world-sky",),
+    "cayo perico": ("interior-use", "find-data"),
+    "add a new hospital": ("mlo-build", "map-place"),
+    "night is too dark": ("graphics-visuals", "world-sky"),
+    "cars disappear when i park them": ("garage-script", "owned-vehicles"),
+    "prop floats above the ground": ("map-place", "mlo-change"),
+    "two scripts use the same key": ("command-key",),
+    "make the ui smaller": ("ui-restyle", "ui-look", "ui-fix"),
+    "wardrobe in the house": ("appearance", "job-outfits"),
 }
 
 
@@ -97,6 +119,10 @@ class Routes(unittest.TestCase):
                 if got != want:
                     wrong.append(f"{q!r}: {got}, expected {want}")
         self.assertEqual(wrong, [])
+
+    def test_short_requests_reach_a_route_that_helps(self):
+        got = {q: run("plan", q, code=None).get("route") for q in LOOSE}
+        self.assertEqual({}, {q: r for q, r in got.items() if r not in LOOSE[q]})
 
     def test_what_somebody_does_not_want(self):
         for text, framework in (("a shop script, not for qb or esx", None), ("a garage script without esx on qbox", "qbox"), ("esx shop with no database", "esx")):

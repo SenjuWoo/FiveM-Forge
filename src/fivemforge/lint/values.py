@@ -132,8 +132,10 @@ def memory(code: Code, res) -> dict:
 @server_checker
 def believed(rep):
     code = Code.of(rep)
-    pairs = [(e, p) for r in rep.resources for e in code.entries(r) if e.side == "server" and e.fn for p in judge(code, e, code.trace(e))]
     by_name = {r.name: r for r in rep.resources}
+    pairs = [(e, p if p["resource"] in by_name else {**p, "resource": r.name, "file": e.rel, "line": e.line, "cause": None,
+                                                     "message": f"{p['message']}, in {p['resource']}/{p['file']}:{p['line']}"})
+             for r in rep.resources for e in code.entries(r) if e.side == "server" and e.fn for p in judge(code, e, code.trace(e))]
     groups: dict[tuple, list] = {}
     for p in gather(pairs):
         groups.setdefault((p["rule"], p["resource"], p["cause"] or (p["file"], p["line"])), []).append(p)

@@ -117,7 +117,7 @@
   {
     "id": "server-performance",
     "title": "Find what makes a server or the game slow",
-    "match": ["server is lagging", "server lag", "hitch warning", "server thread hitch warning", "which script uses the most ms", "resmon too high", "fps drops on my server", "optimize my server", "profile my resource", "profiler json", "players rubber banding", "high cpu usage fxserver", "performance of my scripts",
+    "match": ["the map loads slowly", "loading the world takes long", "server is lagging", "server lag", "hitch warning", "server thread hitch warning", "which script uses the most ms", "resmon too high", "fps drops on my server", "optimize my server", "profile my resource", "profiler json", "players rubber banding", "high cpu usage fxserver", "performance of my scripts",
               "too much lag with many players"],
     "steps": [
       {"run": "fivemforge live perf --seconds 20", "why": "records server and client on a development server, as a table per resource"},

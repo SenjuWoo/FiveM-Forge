@@ -2,7 +2,7 @@
 
 ## 0.5.0 - 2026-12-26
 
-Server-side graphics/shading/colour-grading/HDR tooling, 3D model LOD optimizer (`asset lod`), unified optimization scorecard (`optimize`), hot-loop & graphics lint rules, Qbox `v1.25.0` update, and `map view` camera/prop-ranking fixes.
+Server-side graphics and colour grading, model LODs, an optimization scorecard, and an audit of everything added since 0.2.0: server uploads, clones, catalog, clothing numbers, peds, maps and world lookups were repaired and got tests.
 
 **Server-side graphics, colour grading, post-processing & HDR**
 - Added verified GTA V build 3889 tables `timecycle-vars` (427 variables from `w_extrasunny.xml` / `timecycle_mods_1.xml`) and `visualsettings` (1,118 keys and stock float defaults from `visualsettings.dat`) via `fivemforge data`.
@@ -20,6 +20,35 @@ Server-side graphics/shading/colour-grading/HDR tooling, 3D model LOD optimizer 
 - Adopted Qbox updates: `qbx_core v1.25.0`, `qbx_vehicles 53aca14310`, `qbx_garages 5215769ebf`, `qbx_vehiclekeys c756e1b24f`, `qbx` recipe `4947503966`; rebuilt `knowledge/frameworks/index.json` (0 added/removed symbols).
 - Marked `sim-glm`, `sim-lua-cmsgpack`, `sim-lua-rapidjson`, `sim-msgpack-c`, `sim-rapidjson` and `ox-source` as `manual` in `upstreams.json` because they intentionally track `citizenfx/fivem` vendor submodules / the `ox_core v1.5.14` release tag commit.
 - Fixed `map view` prop priority ordering (interior & closest props fetched within the 150-model cap), world-to-interior `--camera`/`--look` coordinate conversion (`camera_given_in`), stand-in occlusion box removal around the camera, and blank single-colour render warnings (`tests/test_view_camera.py`).
+
+**Audit: servers**
+- `server push` checks every file it would write, new ones included, before the first upload; it sends what is committed, refuses a broken `.fivemforge.json`, stops when git deleted files, and no longer takes a slow answer for a stopped server.
+- `server devcopy` never removes anything but what an earlier run wrote, leaves out keys, passwords and rights of real people, and keeps the order and game build of the original.
+- `server deploy-plan` handles bracketed folders in `server_owned`, work copies that are a part of a repository, deleted resources and untracked files. `restart_commands` stop what is gone.
+- `server logs` stays below 8 KB; `live pins --clear` clears only what was saved; `live ui` says what it could not see; `live attach` and `live ped` are known to the resource in the game.
+- `test --against` no longer calls it a fix when the old code only lacked a dependency (`cannot_compare`), and says when a spec did not exist yet.
+
+**Audit: catalog, clothing and peds**
+- Items, vehicles, weapons, jobs, blips and emotes are read from the parsed Lua instead of line patterns: entries over several lines, tables of all inventories, comments and strings.
+- Clothing numbers follow the order in which the server starts its packs, also for packs split over several resources. Packs that are not started get no numbers.
+- `STREAM-OVERSIZE` became `STREAM-SIZE`: it measures the memory a file asks for, not its size on disk. `STREAM-FILE` names empty or broken files.
+- `ped scan` finds models behind `joaat`, `GetHashKey`, back-ticks and lists, with place and scenario; hashed part names of packed peds are resolved; wrong identities in the list were corrected.
+
+**Audit: maps and world**
+- `map refs` reads coordinates of every form (`vec3`, tables over several lines, bare rows, JavaScript, JSON), skips sizes, rotations and comments, names the smallest room, and lists the encrypted scripts it could not read.
+- `map view`: the right copy of an interior that stands at several places, rooms by number or part of a name, scale of objects, object cameras that see their object, textures of parent dictionaries, no more white blobs inside trees.
+- `vanilla at` and `vanilla building` find the ground under a roof; `building` lists real buildings instead of ground, plants and overlays. `vanilla view` shows real textures, rotation and scale.
+- `vanilla preview` takes props, cars, weapons and peds in one call and names the command for the peds.
+- `map edit` warns about what a change made worse (a doorway, another object, air below), not about everything that was there before. Two numbers in `at` find the floor by the furniture standing on it.
+- `map merge` proposes the game's own file as the base when the game is indexed.
+
+**Audit: everything**
+- A picture the forge did not make is only replaced with `--force`, in every command that draws.
+- `check` on one resource no longer fails when a value ends up in an export of a resource that was not asked for: it is reported at the call, with the place in the other resource.
+- `check` on large servers is faster, and answers of the new commands stay below 8 KB.
+- `CLIENT-NAN` accepts a guard in a dispatcher only when it really covers the value (`nanguard.py`).
+- `plan` knows about 370 more ways to ask; short requests are part of the tests.
+- Guides of the changed commands say what they do now.
 
 ## 0.4.0 - 2026-12-26
 

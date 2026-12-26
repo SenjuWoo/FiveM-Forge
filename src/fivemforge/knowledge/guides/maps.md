@@ -22,8 +22,8 @@ A shell of walls placed as a prop is no interior: rain falls in, daylight and st
 
 ## Order of work
 
-1. `fivemforge survey <server>` for maps that are already there. `fivemforge vanilla at <x> <y>` tells what the game has at the place: ground height, props and doors with their ymap, free room below. `fivemforge vanilla building <x> <y> --server <server>` checks merged-block risk, owning collision/occluders and starter interior fit. `fivemforge vanilla view <x> <y> --out views --server <server>` renders N/S/E/W street views, overview, top ortho and a labeled site plan.
-2. `fivemforge map atlas <server> [query]` finds custom MLOs, vanilla interiors and zones by name; `fivemforge map refs <server> --interior <name>` finds script coordinates inside any interior.
+1. `fivemforge survey <server>` for maps that are already there. `fivemforge vanilla at <x> <y>` tells what the game has at the place: ground height, props and doors with their ymap, free room below. Without a height it finds the ground below a roof (`ground`, `roof`). `fivemforge vanilla building <x> <y> --server <server>` lists the buildings there, whether one is a merged block, which collision and occluders belong to it, and how large an interior fits. `fivemforge vanilla view <x> <y> --out views --server <server>` renders N/S/E/W street views, overview, top ortho and a labeled site plan; interiors of the server are drawn as magenta edges, and `--size` sets the width.
+2. `fivemforge map atlas <server> [query]` finds custom MLOs, vanilla interiors and zones by name; `fivemforge map refs <server>` lists the coordinates in all scripts and the room each one is in; `--interior <name>`, `--near <x> <y>` and `--resource <name>` narrow it. Encrypted scripts cannot be read and are named under `unread`.
 3. `fivemforge new map <name>` or a file from an editor.
 4. `fivemforge map build <map.json or file> --out <resource>`.
 5. `fivemforge map info <resource> --picture plan.png` and look at the plan: distances, overlaps, names.

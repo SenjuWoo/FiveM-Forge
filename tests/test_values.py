@@ -104,6 +104,25 @@ RegisterNetEvent('fair:wheel', function() charge(source, 5) end)"""
             self.assertIn(way, rows[0]["message"])
         self.assertNotIn("florist:rent", rows[0]["message"])  # it checks before it asks for the money
 
+    def test_a_place_in_a_resource_nobody_asked_for(self):
+        """`check` on one resource: what its value does in the export of a neighbour is said at the call."""
+        self.resource("depot", {"server.lua": """local shelf = { bun = { count = 20 } }
+exports('take', function(item, n)
+    local row = shelf[item]
+    if not row or n <= 0 or n > row.count then return false end
+    row.count = row.count - n
+    return true
+end)"""})
+        self.resource("till", {"server.lua": """RegisterNetEvent('till:buy', function(item, n)
+    if type(item) ~= 'string' then return end
+    exports.depot:take(item, n)
+end)"""}, "dependency 'depot'")
+        every = find_resources(self.dir)
+        till = [r for r in every if r.name == "till"]
+        rows = [f for f in lint.run(till, every).findings if f["rule"] == "CLIENT-NAN"]
+        self.assertEqual([("till", "server.lua", 1)], [(f["resource"], f["file"], f["line"]) for f in rows], rows)
+        self.assertIn("depot/server.lua:5", rows[0]["message"])
+
     def test_functions_of_frameworks(self):
         text = """local QBCore = exports['qb-core']:GetCoreObject()
 RegisterNetEvent('fair:pay', function(n)

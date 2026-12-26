@@ -15,7 +15,7 @@
  "watch": ["players must reconnect after a change of weapon files", "one resource with many weapons is safer than many with one: `fivemforge weapon merge`"],
  "done": ["`weapon check` clean, `weapon show <resource>` has the numbers you want, the pictures are right; the feel needs the game"]},
 
-{"id": "weapon-tune", "title": "Change damage, recoil or other numbers of weapons", "match": [
+{"id": "weapon-tune", "title": "Change damage, recoil or other numbers of weapons", "match": ["helmet blocks headshots", "one shot headshots", "headshot damage", 
   "change weapon damage", "gun does less dmg", "less damage", "nerf the sniper", "buff the pistol", "weapon damage too high", "too many shots to kill", "headshot damage", "one shot headshot", "add recoil",
   "more recoil", "no recoil", "realistic recoil", "recoil script", "fire rate of a gun", "bigger magazine", "clip size", "weapon range", "bullet spread",
   "balance guns for pvp", "bat does too much damage", "melee damage", "knife damage too low", "taser cooldown and range", "weapon damage modifier", "disable headshots", "reload faster", "make the pistol weaker", "longer range for the taser",

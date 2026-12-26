@@ -12,10 +12,12 @@ fivemforge clothing build work --out resources/street                         # 
 fivemforge clothing view resources/street --item street_m/jbib_000            # look at it before anybody joins
 fivemforge clothing check resources                                           # also finds packs that collide with each other
 fivemforge clothing catalog server --ped male --slot jbib --range 0-23 --out tops.png  # numbered sheet of global IDs
-fivemforge clothing id "m/jbib 450" --server server                           # resolve global ID <-> collection/local on custom packs
+fivemforge clothing id "m/jbib 450" --server server                           # number in a menu <-> collection and number in its pack
 ```
 
 Tested here: files are written, read back, compared with the game's own and rendered. Not tested: how it moves in the game.
+
+The number that menus and saved outfits use counts through all packs in the order the server starts them. `clothing catalog <server>` and `clothing id --server` work that order out from server.cfg; a pack that is not started has no numbers. Adding a pack in front of others moves theirs.
 
 ## Slots
 

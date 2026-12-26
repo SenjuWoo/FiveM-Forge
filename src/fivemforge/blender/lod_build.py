@@ -92,6 +92,32 @@ def light_from(me, src) -> None:
     me.normals_split_custom_set(out)
 
 
+def boxes(me) -> dict:
+    """Material -> the lowest and highest corner of what it covers."""
+    out = {}
+    for p in me.polygons:
+        lo, hi = out.setdefault(p.material_index, ([1e9] * 3, [-1e9] * 3))
+        for v in p.vertices:
+            for i, x in enumerate(me.vertices[v].co):
+                lo[i], hi[i] = min(lo[i], x), max(hi[i], x)
+    return out
+
+
+def hold_in(me, src) -> None:
+    """Joining edges can throw a vertex far out, a spike of nearly no surface: none leaves the box its materials filled before."""
+    box, of = boxes(src), {}
+    for p in me.polygons:
+        for v in p.vertices:
+            of.setdefault(v, set()).add(p.material_index)
+    for v, mats in of.items():
+        rows = [box[m] for m in mats if m in box]
+        if rows:
+            co = me.vertices[v].co
+            for i in range(3):
+                co[i] = min(max(co[i], min(lo[i] for lo, _ in rows)), max(hi[i] for _, hi in rows))
+    me.update()
+
+
 def decimate_copy(obj, src_me, ratio: float, suffix: str):
     me = src_me.copy()
     me.name = f"{src_me.name}_{suffix}"
@@ -108,6 +134,7 @@ def decimate_copy(obj, src_me, ratio: float, suffix: str):
         mod.use_collapse_triangulate = True
         bpy.ops.object.modifier_apply(modifier=mod.name)
         new_me = tmp.data
+        hold_in(new_me, src_me)
         light_from(new_me, src_me)
         new_me.calc_loop_triangles()
         return new_me

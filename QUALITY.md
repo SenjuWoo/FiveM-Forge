@@ -21,7 +21,7 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Agent contract | 4 | run: about 1,100 calls of five strangers, one JSON document each, errors with the next command; `test_agent_contract` (27/27) green on all 50 commands including `ped find/view/scan`, `catalog peds/blips/emotes`, `live attach/ped`; a few answers were longer than they should be |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Never against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.5.1: 1,379 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.5.1: 1,380 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

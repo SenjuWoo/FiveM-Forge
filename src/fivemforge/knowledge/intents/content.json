@@ -41,7 +41,7 @@
   {
     "id": "add-shop-stash",
     "title": "Add a shop or a stash with ox_inventory",
-    "match": ["add a shop", "new store that sells items", "add a stash", "job locker", "storage for the gang", "personal locker", "shop location", "24/7 store", "supermarket"],
+    "match": ["add a shop", "new store that sells items", "add a stash", "job locker", "storage for the gang", "personal locker", "shop location", "24/7 store", "supermarket", "locker", "locker for the job", "locker for officers"],
     "steps": [
       {"run": "fivemforge add shop <Name> --server <server> --sells \"water:3,bread:5\" --at \"x, y, z\"", "why": "fixed prices and endless stock: an entry in the config of ox_inventory, no script"},
       {"run": "fivemforge new shop <name> --set framework=<framework>", "why": "instead, a script of its own: limited stock, buying from players, rules you add, or a server without ox_inventory"},

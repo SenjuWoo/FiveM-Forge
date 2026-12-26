@@ -385,6 +385,30 @@ class AssetLod(Temp):
             self.assertLess(surface("Low"), 1.3 * surface("Medium"))
 
     @needs("rage", "blender")
+    def test_no_vertex_is_thrown_out(self):
+        """An apartment house of the game, made much lighter, got a spike 2.7 m below its floor."""
+        import shutil
+
+        from fivemforge import rage, vanilla
+
+        real = next(iter(sorted(vanilla._cache().glob("places/*/74b5c887_db_apart_03_.ydr"))), None)
+        if real is None:
+            self.skipTest("the house of the game is not in the cache")
+        src = self.dir / "abc_house.ydr"
+        shutil.copyfile(real, src)
+        run("asset", "lod", src, "--max-tris", "700", "--force", "--out", self.dir / "out", code=0)
+
+        def box(file, level):
+            rage.to_xml(file, self.dir / "box.xml")
+            rows = [[float(v) for v in r.split()[:3]] for g in ET.parse(self.dir / "box.xml").getroot().findall(f"DrawableModels{level}/Item/Geometries/Item")
+                    for r in g.findtext("VertexBuffer/Data").strip().splitlines()]
+            return [min(c) for c in zip(*rows)], [max(c) for c in zip(*rows)]
+        lo, hi = box(src, "High")
+        for level in ("High", "Medium"):
+            low, high = box(self.dir / "out/abc_house.ydr", level)
+            self.assertLess(max([a - b for a, b in zip(lo, low)] + [b - a for a, b in zip(hi, high)]), 0.02, level)
+
+    @needs("rage", "blender")
     def test_materials_are_found_again(self):
         """Five models of the game have a material without a preset, and those were written anew, without some of their textures. A model whose
         materials cannot be found is left out, and the others are still made."""

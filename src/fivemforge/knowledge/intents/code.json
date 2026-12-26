@@ -87,7 +87,7 @@
     "title": "Make a script cheaper: high resmon, idle loops, low fps from one resource",
     "match": ["script uses 2ms", "script eats ms", "high resmon", "my script has high resmon", "optimize my script", "optimise resource", "resmon 0.5 ms", "fps drops near a place", "script uses too much cpu", "reduce ms", "improve performance",
               "memory of a resource keeps growing", "script is slow", "laggs", "make my loop cheaper", "profiler", "resmon shows many ms on one script", "reduce the ms of my script",
-              "idle resmon should be 0.00", "my loop runs every frame", "Wait(0) loop", "script uses 5 ms", "script takes too many ms"],
+              "idle resmon should be 0.00", "my loop runs every frame", "Wait(0) loop"],
     "steps": [
       {"run": "fivemforge check <resources> --rule CLIENT-IDLE-LOOP --rule SERVER-FRAME-LOOP", "why": "loops that run every frame or tick without need"},
       {"run": "fivemforge boot <resource> --players 2", "why": "native calls per tick while nobody does anything"},

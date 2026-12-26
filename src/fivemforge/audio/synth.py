@@ -454,7 +454,20 @@ def load(path: Path) -> list[tuple[str, dict]]:
         data = data["description"]
     many = data.get("sounds") if isinstance(data, dict) else None
     if isinstance(many, dict) and many:
-        return list(many.items())
+        return [(name, _whole(name, r)) for name, r in many.items()]
     if not isinstance(data, dict) or "layers" not in data:
         raise ForgeError(f"{path.name} describes no sound", 'an object with "layers", or {"sounds": {"name": {"layers": [...]}}}', next="fivemforge audio make door-knock --show")
-    return [(str(data.get("name", path.stem)), data)]
+    name = str(data.get("name", path.stem))
+    return [(name, _whole(name, data))]
+
+
+def _whole(name: str, recipe) -> dict:
+    """What is read before a sound is made: how many takes, how long, and that there is something to make."""
+    if not isinstance(recipe, dict) or not (recipe.get("layers") or isinstance(recipe.get("prompt"), str)):
+        raise ForgeError(f"{name} describes no sound", 'an object with "layers", or with "prompt" for a local model', next="fivemforge audio make door-knock --show")
+    takes, seconds = recipe.get("takes", 1), recipe.get("seconds", 1)
+    if isinstance(takes, bool) or not isinstance(takes, int) or not 1 <= takes <= 20:
+        raise ForgeError(f"{name}: takes is {takes!r}", "a whole number from 1 to 20")
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise ForgeError(f"{name}: seconds is {seconds!r}", "a number")
+    return recipe

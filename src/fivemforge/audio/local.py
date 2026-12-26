@@ -34,7 +34,7 @@ class Wish:
     language: str = "English"
     single: bool = False
     deep: bool = False  # what lies below 70 Hz belongs to it
-    whole: bool = False  # nothing is cut off: a loop, or a length somebody asked for
+    once: bool = False  # it happens one time: what comes after a silence is the model doing it again
 
     def asked(self) -> int:
         """Lengths are rounded up, so that sounds share a run: starting the model takes longer than making a sound."""
@@ -189,10 +189,12 @@ def make(wishes: list[Wish]) -> dict[str, list[tuple[wave.Sound, dict]]]:
             if s is None:
                 continue
             s = wave.trimmed(s, wave.stats(s))
-            s = first_event(s) if w.single else s if w.speaker or w.whole else once(s)
+            long = s.seconds
+            s = first_event(s) if w.single else once(s) if w.once else s
+            cut = {"cut": f"{long - s.seconds:.1f} s after a silence or before the start, taken for a repeat; --seconds {max(1, round(w.seconds))} keeps them"} if w.once and long - s.seconds > 0.25 else {}
             note = path.with_suffix(".json")
             known = load_json(note) if note.is_file() else {}
-            rows.append((s, {"made_by": SPEAKERS.get(w.speaker, "MOSS-SoundEffect") + " on this computer", **({"judged": known["judged"]} if known.get("judged") else {})}))
+            rows.append((s, {"made_by": SPEAKERS.get(w.speaker, "MOSS-SoundEffect") + " on this computer", **({"judged": known["judged"]} if known.get("judged") else {}), **cut}))
         if not rows:
             raise ForgeError(f"the local model made nothing usable for {w.name}", "another --seed, more --takes, other words, or --engine synth for a ready sound")
         out[w.name] = rows

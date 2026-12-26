@@ -387,6 +387,14 @@
 ["the police fine is paid even when the player has no money", ["client-choices"]]
 ],
   "short": [
+    ["sounds for my roleplay server", ["sound-make"]],
+    ["roleplay sounds", ["sound-make"]],
+    ["add sounds to my roleplay server", ["sound-make"]],
+    ["make sounds for rp scenes", ["sound-make"]],
+    ["roleplay scene with sounds", ["roleplay-scene"]],
+    ["make a new emote where my character claps", ["anim-own"]],
+    ["custom emote where two players shake hands", ["anim-own"]],
+    ["sync a sound with my emote", ["anim-sounds"]],
     ["make my server look better at night", ["graphics-visuals"]],
     ["make the game look like nopixel", ["graphics-visuals"]],
     ["better colors on my server", ["graphics-visuals"]],

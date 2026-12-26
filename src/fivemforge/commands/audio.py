@@ -1,6 +1,7 @@
 """audio: native sounds for scripts, guns and engines, built from ordinary sound files."""
 from __future__ import annotations
 
+import hashlib
 import re
 import tempfile
 import unicodedata
@@ -139,10 +140,11 @@ def _make(a) -> dict:
     if a.engine in local.SPEAKERS:
         raise ForgeError(f"--engine {a.engine} speaks", "for a voice: audio say", next="fivemforge audio say \"(laughs)\" --out wav")
     jobs, wishes = [], []
-    names = _names([n for n, *_ in wanted], "sound")
+    looping = {name: bool(recipe.get("loop") or a.loop and not recipe.get("layers")) for name, recipe, _ in wanted}
+    names = _names(list(looping), "sound", {n for n, loop in looping.items() if loop or _loops(more)}, {n for n, recipe, _ in wanted if recipe})
     for name, recipe, folder in wanted:
-        loop = bool(recipe.get("loop") or a.loop and not recipe.get("layers"))
-        takes = 1 if loop else a.takes or int(recipe.get("takes", 1) if isinstance(recipe.get("takes", 1), int) else 1)
+        loop = looping[name]
+        takes = 1 if loop else a.takes or recipe.get("takes", 1)
         wish = _wish(a, name, recipe, min(takes, local.TAKES), loop)
         wishes += [wish] if wish else []
         for t in range(1, min(takes, 20) + 1):
@@ -184,13 +186,24 @@ def _loops(steps: list) -> bool:
     return any(name == "loop" for name, _ in steps)
 
 
-def _names(texts: list[str], usual: str) -> dict[str, str]:
-    """A file name for each text, no two alike. A number at the end would make takes of one sound of them, so letters tell them apart."""
+def _names(texts: list[str], usual: str, loops: set[str] = frozenset(), given: set[str] = frozenset()) -> dict[str, str]:
+    """A file name for each text, no two alike, without the _loop that a loop gets.
+
+    `audio sounds` reads a number at the end as a take and _loop as a loop. A name somebody gave means that; words that end so do not.
+    Words that do not fit into the name leave a few letters of their own, so that two calls do not write to one file.
+    """
     out: dict[str, str] = {}
     for text in texts:
         plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
         stem = bank.ident("_".join(re.findall(r"[A-Za-z0-9]+", plain)[:6])[:40] or usual)
-        stem = re.sub(r"_(\d+)$", r"_no\1", stem)
+        if len(stem.replace("_", "")) < sum(c.isalnum() for c in text):
+            stem = stem.rstrip("_") + "_" + "".join(chr(97 + b % 16) for b in hashlib.sha256(text.encode()).digest()[:4])
+        if text in loops:
+            stem = stem.removesuffix("_loop") or usual
+        else:
+            stem = re.sub(r"_loop$", "_looped", stem)
+        if text not in given:
+            stem = re.sub(r"_(\d+)$", r"_no\1", stem)
         name, n = stem, 0
         while name in out.values():
             name, n = f"{stem}_{'bcdefghijklmnopqrstuvwxyz'[n % 25] * (1 + n // 25)}", n + 1
@@ -211,7 +224,7 @@ def _wish(a, name: str, recipe: dict, takes: int, loop: bool) -> local.Wish | No
     if not row or a.engine == "auto" and recipe.get("layers") and not local.ready().get("sfx"):
         return None
     seconds = a.seconds or row.get("seconds") or (10 if loop else 3)
-    return local.Wish(name, row["prompt"] + (", steady, without a pause" if loop else ", close, dry recording"), seconds, takes, a.seed - 1, single=bool(row.get("single")), deep=bool(row.get("deep")), whole=loop or bool(a.seconds))
+    return local.Wish(name, row["prompt"] + (", steady, without a pause" if loop else ", close, dry recording"), seconds, takes, a.seed - 1, single=bool(row.get("single")), deep=bool(row.get("deep")), once=not (loop or a.seconds) and bool(row.get("once") or not recipe and re.search(r"\b(once|single)\b", name)))
 
 
 def _finished(a, out: Path, made: list, more: list) -> dict:
@@ -247,13 +260,13 @@ def _say(a) -> dict:
             called = f"{line} {len(parts[line])}"
             parts[line].append(called)
             if noise and a.engine == "auto":  # a voice model reads words; the effect model laughs, gasps and screams
-                wishes.append(local.Wish(called, f"{voice or 'a person'} {noise[1]}, close, dry recording", 2 if part != line else 3, takes, a.seed - 1))
+                wishes.append(local.Wish(called, f"{voice or 'a person'} {noise[1]}, close, dry recording", 2 if part != line else 3, takes, a.seed - 1, once=True))
             else:
                 speaker = "qwen3-tts" if a.engine == "auto" else a.engine
                 wishes.append(local.Wish(called, part.strip(), takes=takes, seed=a.seed - 1, speaker=speaker, voice=voice if speaker != "dia" else "", language=language))
         if not parts[line]:
             raise ForgeError(f"nothing to say in {line!r}", 'words, or a noise in brackets: "(laughs) Not today."')
-    names = _names(list(parts), "line")
+    names = _names(list(parts), "line", set(parts) if _loops(more) else set())
     paths = {line: [_own(out / f"{names[line]}{f'_{t}' if takes > 1 else ''}{'_loop' if _loops(more) else ''}.wav", a.force) for t in range(1, takes + 1)] for line in parts}
     model = local.make(wishes)
     for line, files in paths.items():

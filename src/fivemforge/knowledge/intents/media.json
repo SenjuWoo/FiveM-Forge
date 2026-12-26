@@ -80,7 +80,7 @@
  "done": ["`audio check` and the spec pass and the wave pictures are clean; loudness needs an ear in the game"]},
 
 {"id": "sound-make", "title": "Make a sound that does not exist yet", "match": [
-  "make a sound", "generate a sound effect", "create a sound for my scene", "sound for a roleplay scene", "sounds for rp", "ai sound effects", "text to sound", "sound from a description",
+  "make a sound", "generate a sound effect", "create a sound for my scene", "sound for a roleplay scene", "sounds for rp", "roleplay sounds", "make sounds for rp scenes", "sounds for my roleplay server", "add sounds to my roleplay server", "ai sound effects", "text to sound", "sound from a description",
   "generate a voice line", "text to speech for an npc", "tts voice", "npc voice line without recording", "make a dispatcher voice", "radio effect on a voice", "handcuff sound", "door knock sound",
   "coughing sound", "scream sound", "heartbeat sound", "footstep sounds", "change the pitch of a sound", "cut a wav file", "make a loop out of a sound", "foley for my animation"],
  "steps": [

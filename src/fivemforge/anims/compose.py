@@ -695,13 +695,18 @@ def make(data: dict, name: str = "clip") -> list[Made]:
             raise _bad(where, f"cues: {c!r}", '[{"at": 0.6, "sound": "gulp"}], with seconds of this clip')
         if not isinstance(c.get("sound", ""), str) or not re.fullmatch(r"[A-Za-z0-9_-]{0,40}", c.get("sound", "")):
             raise _bad(where, f"cues: no sound can be called {c['sound']!r}", "a name of letters, digits, - and _, as audio make writes it")
+        level = c.get("level", 0)
+        if isinstance(level, bool) or not isinstance(level, (int, float)) or not -60 <= level <= 20:
+            raise _bad(where, f"cues: level is {level!r}", "dB, from -60 to 20; 0 leaves the sound as it is")
     second = data.get("partner")
     people = [data]
     if second is not None:
         _only(second, ["right", "front", "heading", "base", "keys", "note"], where, "partner")
         for k, most in (("right", 3), ("front", 3), ("heading", 360)):
-            if k in second:
-                _angle(second[k], where, f"partner.{k}", most)
+            if k == "heading" and k in second:
+                _angle(second[k], where, "partner.heading", most)
+            elif k in second and (isinstance(second[k], bool) or not isinstance(second[k], (int, float)) or abs(second[k]) > most):
+                raise _bad(where, f"partner.{k} is {second[k]!r}", f"metres, from -{most} to {most}")
         people.append(second)
     channels = [_tracks(p, seconds, loop, where + (", partner" if i else ""), second is not None) for i, p in enumerate(people)]
     times = [i / FPS for i in range(count)]

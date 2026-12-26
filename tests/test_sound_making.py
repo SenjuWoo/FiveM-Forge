@@ -3,6 +3,7 @@ import json
 import math
 import os
 import random
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -135,6 +136,11 @@ class Models(Temp):
         row = run("audio", "make", "cough", "--out", self.dir / "w", code=0)["sounds"]["items"][0]
         self.assertLess(row["length_s"], 0.8)
         self.assertLess(row["strikes_at"][0], 0.05)
+        self.assertIn("--seconds", row["cut"])
+        for name in ("spray-can", "a can is shaken, then it sprays"):  # two things that belong together
+            row = run("audio", "make", name, "--out", self.dir / "w3", code=0)["sounds"]["items"][0]
+            self.assertGreater(row["length_s"], 1.5)
+            self.assertNotIn("cut", row)
         row = run("audio", "make", "cough", "--seconds", "4", "--out", self.dir / "w2", code=0)["sounds"]["items"][0]
         self.assertGreater(row["length_s"], 1.5)
 
@@ -172,13 +178,36 @@ class Models(Temp):
         """Lines that begin alike or have no Latin letter in them, a word given twice, and the ending a loop gets."""
         got = run("audio", "say", "Руки вверх!", "Не двигаться!", "Get out of the car now, sir", "Get out of the car now, madam", "Unit 7", "--language", "Russian", "--out", self.dir / "v", code=0)
         names = [r["file"] for r in got["sounds"]["items"]]
-        self.assertEqual(names, ["line.wav", "line_b.wav", "get_out_of_the_car_now.wav", "get_out_of_the_car_now_b.wav", "unit_no7.wav"])
+        self.assertEqual(len(set(names)), 5)
+        self.assertEqual([re.sub(r"_[a-p]{4}\.wav$", "", n) for n in names], ["line", "line", "get_out_of_the_car_now", "get_out_of_the_car_now", "unit_no7.wav"])
+        again = run("audio", "say", "Не двигаться!", "--language", "Russian", "--out", self.dir / "v", code=0)["sounds"]["items"][0]["file"]
+        self.assertEqual(again, names[1])  # a call of its own writes to its own file
+        self.assertEqual(run("audio", "say", "Stay in the loop", "--out", self.dir / "s", code=0)["sounds"]["items"][0]["file"], "stay_in_the_looped.wav")
         self.assertEqual(sorted(names), sorted(p.name for p in (self.dir / "v").iterdir()))
         self.assertEqual(run("audio", "make", "clap", "clap", "--takes", "1", "--out", self.dir / "w", code=0)["sounds"]["total"], 1)
         mine = self.write("own/clap_loop.wav", "mine")
         for argv in (("make", "clap", "--engine", "synth", "--takes", "1"), ("say", "clap")):
             self.assertIn("not made by the forge", run("audio", *argv, "--do", "loop", "--out", self.dir / "own", code=2)["error"])
         self.assertEqual(mine.read_text(encoding="utf-8"), "mine")
+
+    def test_the_names_of_descriptions(self):
+        """A number somebody gave is a take, and rain beside rain_loop are two files."""
+        one = {"seconds": 0.05, "layers": [{"kind": "tone", "hz": 400, "seconds": 0.05}]}
+        files = [self.write(f"{n}.json", json.dumps({**one, **more})) for n, more in (("step_1", {}), ("step_2", {}), ("rain_loop", {"loop": False}))]
+        made = run("audio", "make", "rain", *files, "--engine", "synth", "--out", self.dir / "w", code=0)["sounds"]["items"]
+        self.assertEqual([r["file"] for r in made], ["rain_loop.wav", "step_1.wav", "step_2.wav", "rain_looped.wav"])
+
+    def test_odd_files(self):
+        """What a file says is refused with words or made, also what only the way to a model reads."""
+        whole = {"name": "x", "seconds": 0.05, "takes": 1, "loop": False, "prompt": "a click", "about": "x", "layers": [{"kind": "tone", "hz": 400, "seconds": 0.05}]}
+        for data in ({"sounds": {"a": v}} for v in (5, None, "", [], {}, whole)):
+            self.assertIn(run("audio", "make", self.write("x.json", json.dumps(data)), "--out", self.dir / "o")["_exit"], (0, 2), data)
+        for key in whole:
+            for odd in Odd.ODD:
+                data = json.dumps({**whole, key: odd})
+                for engine in ("auto", "synth"):
+                    with self.subTest(key=key, odd=odd, engine=engine):
+                        self.assertIn(run("audio", "make", self.write("x.json", data), "--engine", engine, "--out", self.dir / "o")["_exit"], (0, 2))
 
     def test_what_cannot_be_meant_is_said_before_a_model_starts(self):
         for argv in (("say", "Hello", "--do", "pitch 999"), ("say", "Hello", "--language", "x&calc"), ("make", "a gate opens", "--do", "pitch 999"), ("make", "a gate opens", "--out", self.write("file.txt", ""))):

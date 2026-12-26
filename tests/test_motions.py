@@ -186,6 +186,15 @@ class Odd(Temp):
         self.assertIn("edit needs --dict", run("anim", "edit", "salute", "--do", "mirror", code=2)["error"])
         self.assertIn("at most 120", run("anim", "edit", "salute", "--do", "hold 500", "--dict", "me@x_01", "--out", out, code=2)["fix"])
 
+    def test_cues_without_a_sound_and_odd_levels(self):
+        for cue, code in (({"at": 0.1, "fx": "smoke"}, 0), ({"at": 0.1, "sound": "clap", "level": "x"}, 2), ({"at": 0.1, "sound": "clap", "level": 1e9}, 2)):
+            path = self.write("m.json", json.dumps({**self.WHOLE, "cues": [cue]}))
+            for action in ("preview", "timing"):
+                run("anim", action, path, code=code)
+        with self.assertRaises(ForgeError) as e:
+            compose.make({**self.WHOLE, "partner": {**self.WHOLE["partner"], "front": 9}}, "x")
+        self.assertIn("metres", e.exception.fix)
+
     def test_a_motion_without_sounds_has_a_preview(self):
         got = run("anim", "preview", "point", code=0)
         self.assertNotIn("sounds", got)
@@ -200,6 +209,7 @@ class InStep(Temp):
         run("new", "emotes", "both", "--in", self.dir, "--set", "sounds=my_bank", code=0)
         self.assertIn("already has sounds=my_bank", run("recipe", "emote-sounds", "--into", res, "--set", "sounds=other", code=2)["error"])
         self.assertEqual(run("recipe", "emote-sounds", "--into", res, code=0)["options"], {"sounds": "my_bank"})
+        self.assertEqual(run("recipe", "emote-sounds", "--into", res, "--force", code=0)["options"], {"sounds": "my_bank"})
         result = run("test", res)
         self.assertEqual(result["failed"], 0, result)
 

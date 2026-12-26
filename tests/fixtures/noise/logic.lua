@@ -174,6 +174,8 @@ RegisterCommand('again', function() ExecuteCommand(line) end, true) --!
 RegisterCommand('again', function(_, args)
     if args[1] ~= GetCurrentResourceName() then ExecuteCommand('restart ' .. args[1]) end
 end, true)
+--@ SELF-RESTART good shared.lua
+if not IsDuplicityVersion() then ExecuteCommand('restart ' .. GetCurrentResourceName()) end
 --@ SELF-RESTART good server.lua
 RegisterCommand('off', function() StopResource('some_other_resource') end, true)
 print('started ' .. GetCurrentResourceName())

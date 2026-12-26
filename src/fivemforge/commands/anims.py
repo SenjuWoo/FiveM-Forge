@@ -238,7 +238,7 @@ def _any(what: str) -> tuple[str, dict, ycd.Clip, list, tuple | None]:
     if what.lower().endswith(".json") or what in compose.ready():
         name, data = _described(what)[0]
         made = compose.make(data, name)
-        return name, made[0].motion.tracks, _clip(name, made[0].motion), made[0].cues, _beside(data, made)
+        return name, made[0].motion.tracks, _clip(name, made[0].motion), [c for c in made[0].cues if c.get("sound")], _beside(data, made)
     _, clip = edit.opened(what)
     tracks = edit.frames(clip)
     return clip.name, tracks, _clip(clip.name, pose.motion(edit.full(tracks))), [], None

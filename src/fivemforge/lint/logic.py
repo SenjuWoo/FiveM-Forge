@@ -176,7 +176,7 @@ def self_restart(ctx):
         if side is not Code.of(ctx.run).side(ctx.res, "server"):
             continue
         for c in s.calls:
-            if c.k != "Call" or not c.args:
+            if c.k != "Call" or not c.args or not side.live(c, s):
                 continue
             if lp.callee(c) == "ExecuteCommand" and command(c.args[0]):
                 report("SELF-RESTART", s, c.line, "the resource is torn down while this script still runs: the server can crash",

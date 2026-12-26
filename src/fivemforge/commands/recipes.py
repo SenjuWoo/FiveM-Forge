@@ -71,7 +71,7 @@ def _use(r: dict, values: dict):
     return {k: scaffold.render(line, values) for k, line in r["use"].items() if k in taken}
 
 
-def _present(res: Resource, r: dict, given: list[str]) -> list[str]:
+def _present(res: Resource, r: dict, given: list[str], force: bool) -> list[str]:
     """Options that a file of the resource has settled already: "in" names the file and the pattern that finds the value."""
     out = []
     for k, v in (r.get("vars") or {}).items():
@@ -80,7 +80,7 @@ def _present(res: Resource, r: dict, given: list[str]) -> list[str]:
         if not m:
             continue
         other = next((g.partition("=")[2] for g in given if g.partition("=")[0] == k), m[1])
-        if other != m[1]:
+        if other != m[1] and not force:
             raise ForgeError(f"{file} of {res.name} already has {k}={m[1]}", f"leave out --set {k}, change it in {file}, or --force to replace that file")
         out.append(f"{k}={m[1]}")
     return out
@@ -165,7 +165,7 @@ def recipe(a) -> dict:
     if not (folder / "fxmanifest.lua").is_file():
         raise ForgeError(f"{folder} is not a resource: no fxmanifest.lua", "pass a resource folder, or make one first", next="fivemforge new script <name>")
     res = Resource(folder)
-    values, note = _values(name, r, [*([] if a.force else _present(res, r, a.set)), *a.set], res.name, framework_of([res]), res.path)
+    values, note = _values(name, r, [*_present(res, r, a.set, a.force), *a.set], res.name, framework_of([res]), res.path)
     made = scaffold.with_parts(r, values)
     shared = set(made) - set(scaffold.folder_files(r["dir"], r, values))
     kept = [] if a.force else _kept(res, r, made, values)

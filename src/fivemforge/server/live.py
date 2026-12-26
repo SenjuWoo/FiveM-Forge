@@ -517,7 +517,10 @@ def preview_ped(server: Path, model: str = "", *, scenario: str = "", anim: str 
     if scenario:
         from .. import data
 
-        known = {str(row[0]).upper(): str(row[0]) for row in data.table("scenarios").rows if row}
+        try:
+            known = {str(row[0]).upper(): str(row[0]) for row in data.table("scenarios").rows if row}
+        except ForgeError:  # the list is not on this PC and could not be fetched: the game will tell
+            known = {scenario.upper(): scenario}
         if scenario.upper() not in known:
             close = difflib.get_close_matches(scenario.upper(), known, 3, 0.5)
             raise ForgeError(f"the game has no scenario {scenario}", f"close: {', '.join(close)}" if close else "fivemforge data scenarios",

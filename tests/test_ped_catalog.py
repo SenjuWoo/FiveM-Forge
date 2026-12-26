@@ -70,15 +70,16 @@ class PedCatalogTests(Temp):
         (bak / "fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\nclient_script 'main.lua'\n", encoding="utf-8")
         (bak / "main.lua").write_text("CreatePed(4, 'a_m_y_ignored_01', 0, 0, 0, 0, false, false)\n", encoding="utf-8")
 
-        r = run("ped", "scan", self.dir, code=1)
+        r = run("ped", "scan", self.dir, code=1 if ready("gamedata") else 0)
         models = {p["model"] for p in r["peds"]}
         self.assertIn("ig_bankman", models)
         self.assertIn("s_m_y_notarealped_99", models)
         self.assertNotIn("a_m_y_ignored_01", models)
         if ready("gamedata"):
             self.assertEqual(r["counts"]["unknown_peds"], 1)
-        else:
-            self.assertGreaterEqual(r["counts"]["unknown_peds"], 1)
+        else:  # named, and not judged
+            self.assertEqual((0, None), (r["counts"]["unknown_peds"], next(p["valid"] for p in r["peds"] if p["model"] == "s_m_y_notarealped_99")))
+            self.assertIn("setup gamedata", r["note"])
 
 
 class CatalogV4Tests(Temp):
@@ -132,7 +133,7 @@ class CatalogV4Tests(Temp):
         self.assertEqual(summ["counts"]["resources"], 2)
         self.assertEqual(summ["counts"]["emotes"], 2)
         self.assertEqual(summ["counts"]["blips"], 1)
-        self.assertEqual(summ["counts"]["peds_unknown"], 1)
+        self.assertEqual(summ["counts"]["peds_unknown"], 1 if ready("gamedata") else 0)
 
         em = run("catalog", self.dir, "emotes", "coffee", code=0)
         self.assertEqual(em["total"], 1)
@@ -148,7 +149,7 @@ class CatalogV4Tests(Temp):
         chk = run("catalog", self.dir, "--check", "--full", code=1)
         rules = {f["rule"] for f in chk["findings"]}
         self.assertNotIn("RES-DUPLICATE", rules)
-        self.assertIn("PED-UNKNOWN", rules)
+        self.assertEqual(ready("gamedata"), "PED-UNKNOWN" in rules)
         self.assertIn("STREAM-FILE", rules)
         self.assertIn("VEHICLE-KIT-CLASH", rules)
         if ready("gamedata"):

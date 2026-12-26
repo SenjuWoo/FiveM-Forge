@@ -505,7 +505,7 @@ def check(ix: Index) -> list[dict]:
     streamed(ix, add)
     mirrors(ix, add)
     for row in ped_catalog.used(ix.scope, tree=ix.tree)[0]:
-        if not row["valid"]:
+        if row["valid"] is False:
             add("PED-UNKNOWN", "error", ", ".join(row["at"]), f"ped {row['model']!r}: {row.get('issue') or 'no such model'}",
                 "check the spelling with `fivemforge ped find`, or stream the add-on ped")
     scenarios(ix, add)
@@ -677,7 +677,7 @@ def _summary(ix: Index) -> dict:
             "jobs": len(ix.roles("jobs")),
             "gangs": len(ix.roles("gangs")),
             "peds_used": len(peds),
-            "peds_unknown": sum(1 for p in peds if not p["valid"]),
+            "peds_unknown": sum(1 for p in peds if p["valid"] is False),
             "blips": len(ix.blips),
             "emotes": len(ix.emotes),
             "corrupt_ycds": len(ix.broken_animations),

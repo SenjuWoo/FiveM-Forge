@@ -68,6 +68,7 @@ class Pins(Temp):
                 live.pins(self.dir, clear=True, out_dir=self.dir / "pins")
         self.assertEqual(len(list((self.dir / "pins").glob("*.jpg"))), 2)
 
+    @needs("gamedata")
     def test_a_scenario_the_game_does_not_have(self):
         with self.assertRaises(ForgeError) as e:
             live.preview_ped(self.dir, "s_m_y_cop_01", scenario="WORLD_HUMAN_COP_IDLE")

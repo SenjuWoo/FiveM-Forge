@@ -859,7 +859,7 @@ def used(s: scope.Scope, build: int | None = None, tree=None) -> tuple[list[dict
                 name = h["model"]
                 known = name in rows or name in addons or name in _EXACT_WHO
                 strange = h["via"] != "config" or h["sure"] and _PED_PREFIX_RX.match(name) or re.match(r"[agsu]_[mfc]_|csb_|ig_", name)
-                if not known and not (strange and rows) or (name, h["line"]) in seen:
+                if not known and not strange or (name, h["line"]) in seen:
                     continue
                 seen.add((name, h["line"]))
                 total += 1
@@ -868,9 +868,9 @@ def used(s: scope.Scope, build: int | None = None, tree=None) -> tuple[list[dict
                     info = addons.get(name) or describe_ped(name, rows.get(name), source="vanilla" if known else "unknown")
                     late = build and info["build"] and info["build"] > build
                     row = refs[name] = {
-                        **{k: info[k] for k in ("who", "gender", "category", "source")}, "valid": bool(known and not late),
+                        **{k: info[k] for k in ("who", "gender", "category", "source")}, "valid": bool(known and not late) if known or rows else None,
                         **({"issue": f"needs game build {info['build']}, the server runs {build}" if late else "no such model in the game or this server"}
-                           if late or not known else {}),
+                           if late or not known and rows else {}),
                         "count": 0, "at": [], "resources": [],
                     }
                 row["count"] += 1
@@ -897,7 +897,7 @@ def scan_server_peds(server_path, query: str = "", *, build: int | None = None, 
     rows, facts = used(s, build)
     words = query.lower().split()
     rows = [r for r in rows if all(w in json.dumps(r, ensure_ascii=False).lower() for w in words)]
-    unknown = [r for r in rows if not r["valid"]]
+    unknown = [r for r in rows if r["valid"] is False]
     result = {
         "ok": not unknown,
         **({"build": facts["build"]} if facts["build"] else {}),
@@ -911,12 +911,12 @@ def scan_server_peds(server_path, query: str = "", *, build: int | None = None, 
         **({"unread": clip(facts["unread"], 10)} if facts["unread"] else {}),
     }
     if out:
-        good = [r["model"] for r in rows if r["valid"]]
+        good = [r["model"] for r in rows if r["valid"] is not False]
         low, high = pictures.part(item_range, len(good), 16)
         sheet = view_peds(good[low:high], out, server=s.server, size=size, force=force)
         return {**sheet, **result, "range": f"{low}-{high - 1} of {len(good)}",
                 **({"unknown": clip([{k: r[k] for k in ("model", "issue", "at")} for r in unknown], 10)} if unknown else {})}
-    rows.sort(key=lambda r: r["valid"])  # what is wrong comes first
+    rows.sort(key=lambda r: r["valid"] is not False)  # what is wrong comes first
     rows = [{**r, "resources": r["resources"][:5]} for r in rows]
     shown = rows if full else rows[:fitting(rows, limit, 30, 6000)]
     return {**result, "peds": shown, **({"not_shown": f"{len(rows) - len(shown)} more: add words, --full or --limit"} if len(rows) > len(shown) else {})}

@@ -214,6 +214,34 @@ def to_bin(xml, out, tex=None, gen9: bool = False) -> dict:
         return call("to-bin", copy, out, *_opts(tex or xml.resolve().parent, gen9=gen9))
 
 
+LEVELS = {"High": "High", "Medium": "Med", "Low": "Low", "VeryLow": "Vlow"}  # DrawableModels... -> Flags..., LodDist...
+
+
+def draw_masks(xml) -> bool:
+    """Flags<level> of every model in the file: one bit for each render bucket (solid, glass, decal, cutout ...) the level uses.
+    So it stands in every file of the game; Sollumz writes the number of models there. True when something was wrong."""
+    text = read_text(Path(xml))
+    root = ET.fromstring(text.lstrip("\ufeff").encode("utf-8"))
+
+    def buckets(e) -> list[int]:
+        return [int(s.find("RenderBucket").get("value")) for s in e.findall("ShaderGroup/Shaders/Item")]
+    shared = next((b for e in root.iter() if (b := buckets(e))), [])  # the parts of a fragment use the shaders of the whole
+    models, was = [e for e in root.iter() if e.find("FlagsHigh") is not None], text
+    for level, short in LEVELS.items():
+        want = []
+        for e in models:
+            own, mask = buckets(e) or shared, 0
+            for i in e.findall(f"DrawableModels{level}/Item/Geometries/Item/ShaderIndex"):
+                mask |= 1 << own[int(i.get("value"))] if int(i.get("value")) < len(own) else 0
+            want.append(mask)
+        if len(re.findall(rf"<Flags{short} value=", text)) == len(want):
+            line = iter(want)
+            text = re.sub(rf'(<Flags{short} value=")[^"]*', lambda m: f"{m[1]}{next(line)}", text)
+    if text != was:
+        Path(xml).write_bytes(text.encode("utf-8"))
+    return text != was
+
+
 def to_xml(binary, out, tex=None, names=None) -> dict:
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     return call("to-xml", binary, out, *_opts(tex, names))
@@ -222,6 +250,29 @@ def to_xml(binary, out, tex=None, names=None) -> dict:
 def regen(src, dst, to: str) -> dict:
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     return call("regen", src, dst, "--to", to)
+
+
+def legacy_copies(files, folder) -> list[Path]:
+    """Blender and the XML know the models of Legacy only: an Enhanced file comes back as a Legacy copy in `folder`, others as they are.
+    What was made of it goes through `like` at the end."""
+    out = []
+    for i, f in enumerate(map(Path, files)):
+        if header(f).get("edition") == "enhanced":
+            copy = Path(folder) / str(i) / f.name
+            regen(f, copy, "gen8")
+            f = copy
+        out.append(f)
+    return out
+
+
+def like(original, made) -> None:
+    """Turns the file just made into one for the edition of the original."""
+    if header(original).get("edition") == "enhanced":
+        made = Path(made)
+        legacy = made.with_name(f"{made.stem}.gen8{made.suffix}")
+        made.replace(legacy)
+        regen(legacy, made, "gen9")
+        legacy.unlink()
 
 
 def inspect(files, names=None) -> list[dict]:

@@ -13,11 +13,11 @@ from unittest import mock
 
 from support import FIXTURES, ROOT, Temp, needs, run
 
-from fivemforge import lint
+from fivemforge import lint, rage
 from fivemforge.registry import load
 from fivemforge.resources import Resource
 from fivemforge.util import ForgeError, dumps, joaat
-from fivemforge.vehicles import checks, convert, data, edit, handling, metas, model, packs, schema, siren
+from fivemforge.vehicles import checks, convert, data, edit, handling, livery, metas, model, packs, schema, siren
 from fivemforge.vehicles.fleet import Fleet, surroundings
 
 HERE = FIXTURES / "vehicles"
@@ -634,6 +634,17 @@ class Models(unittest.TestCase):
         self.assertEqual(levels, sorted(levels, reverse=True))
         self.assertEqual(len(levels), 5)
         self.assertGreater(r["collision"]["mass"], 0)
+
+    def test_a_livery_layer_on_an_enhanced_car(self):
+        """The file is changed in place, and it came back as one for Legacy."""
+        files = []
+        for f in sorted((self.copy() / "stream").glob("*.yft")):
+            files.append(self.dir / "gen9" / f.name)
+            run("asset", "convert", f, "--to", "enhanced", "--out", self.dir / "gen9", code=0)
+        livery.add_layer(files, "abc_sign_1")
+        for f in files:
+            self.assertEqual("enhanced", rage.header(f)["edition"], f.name)
+            self.assertEqual("abc_sign_1", model.liveries(model.read(f), None)["sampler"], f.name)
 
     def test_liveries(self):
         car = self.copy()

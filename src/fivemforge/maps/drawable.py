@@ -88,7 +88,8 @@ class Shader:
         for k, v in params.items():
             x, y, z, w = (*v, 0, 0, 0)[:4]
             rows.append(f'<Item name="{k}" type="Vector" x="{num(x)}" y="{num(y)}" z="{num(z)}" w="{num(w)}"/>')
-        return (f'<Item><Name>{self.name}</Name><FileName>{self.name}.sps</FileName><RenderBucket value="{bucket}"/>\n<Parameters>'
+        # the shader is the family; cutout.sps, alpha.sps ... are only presets of it, and no shader of that name exists
+        return (f'<Item><Name>{family}</Name><FileName>{self.name}.sps</FileName><RenderBucket value="{bucket}"/>\n<Parameters>'
                 + "\n".join(rows) + "</Parameters></Item>\n")
 
 
@@ -261,7 +262,9 @@ class Drawable:
         out = [f'<?xml version="1.0" encoding="UTF-8"?>\n<Drawable>\n<Name>{self.name}</Name>\n', vec("BoundingSphereCenter", mid),
                f'<BoundingSphereRadius value="{num(radius)}"/>\n', vec("BoundingBoxMin", lo), vec("BoundingBoxMax", hi)]
         out += [f'<LodDist{_LOD_TAGS[n]} value="{num(self.distances.get(n, 9998))}"/>\n' for n in LODS]
-        out += [f'<Flags{_LOD_TAGS[n]} value="{int(n in self.lods)}"/>\n' for n in LODS]
+        for n in LODS:  # one bit for each render bucket the level uses, as in the game's own files
+            used = {SHADERS[s.name][1] for s in self.lods[n].parts} if n in self.lods else ()
+            out.append(f'<Flags{_LOD_TAGS[n]} value="{sum(1 << b for b in used)}"/>\n')
         out.append("<ShaderGroup>\n" + ("<TextureDictionary>\n" + "".join(t.xml() for t in self.textures) + "</TextureDictionary>\n" if self.textures
                                         else "")
                    + "<Shaders>\n" + "".join(s.xml() for s in shaders) + "</Shaders>\n</ShaderGroup>\n")

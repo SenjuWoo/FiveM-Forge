@@ -5,14 +5,16 @@ import math
 import re
 import shutil
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from .. import blend, rage
-from ..util import ForgeError
+from ..util import ForgeError, joaat
 from . import inspect, mib
 
 
 LEVELS = {"high": "High", "medium": "Med", "low": "Low", "very_low": "Vlow"}  # name -> ending of the XML fields
+TAGS = dict(zip(LEVELS, rage.LEVELS))
 
 
 def _distances(xml: Path, levels: list[str]) -> dict:
@@ -31,6 +33,38 @@ def _distances(xml: Path, levels: list[str]) -> dict:
             text = re.sub(rf'(<LodDist{LEVELS[n]} value=")[^"]+', rf"\g<1>{v:g}", text, count=1)
         xml.write_bytes(text.encode("utf-8"))
     return dict(zip(levels, now))
+
+
+def _preset(name: str) -> int:
+    return int(name[5:], 16) if name.lower().startswith("hash_") else joaat(name)
+
+
+def _graft(old: Path, new: Path, levels: list[str], out: Path) -> bool:
+    """The file as it was, with nothing but these levels from Blender's export. False when the materials of both do not match."""
+    a, b = (ET.fromstring(p.read_bytes()) for p in (old, new))
+
+    def shaders(root) -> list:
+        return [(_preset(s.findtext("FileName") or ""), *((p.findtext("Name") or "").lower() for p in s.findall("Parameters/Item") if p.get("type") == "Texture"))
+                for s in root.findall("ShaderGroup/Shaders/Item")]
+    was, now = shaders(a), shaders(b)
+    place = {i: i if i < len(was) and was[i] == s else was.index(s) if was.count(s) == 1 else None for i, s in enumerate(now)}
+    order = [f"DrawableModels{n}" for n in rage.LEVELS]
+    for level in levels:
+        tag = f"DrawableModels{TAGS[level]}"
+        fresh = b.find(tag)
+        if fresh is None:
+            return False
+        for i in fresh.iter("ShaderIndex"):
+            to = place.get(int(i.get("value")))
+            if to is None:
+                return False
+            i.set("value", str(to))
+        for gone in a.findall(tag):
+            a.remove(gone)
+        before = {"ShaderGroup", "Skeleton", "Joints", *order[: order.index(tag)]}
+        a.insert(max((n + 1 for n, e in enumerate(a) if e.tag in before), default=len(a)), fresh)
+    out.write_bytes(ET.tostring(a, encoding="utf-8", xml_declaration=True))
+    return True
 
 
 def _collect_ydr(target) -> list[Path]:
@@ -86,8 +120,8 @@ def build_lods(
         in_dir, xml_out, bin_out = tmp / "in", tmp / "out", tmp / "bin"
         in_dir.mkdir()
         bin_out.mkdir()
-        for f, _ in usable:
-            rage.to_xml(f, in_dir / f"{f.name}.xml", tex=in_dir)
+        for (f, _), plain in zip(usable, rage.legacy_copies([f for f, _ in usable], tmp / "gen8")):
+            rage.to_xml(plain, in_dir / f"{f.name}.xml", tex=in_dir)
         answer = blend.run(
             "lod_build.py",
             {
@@ -101,7 +135,7 @@ def build_lods(
                 "force": force,
             },
         )
-        made, drawn_to = [], {}
+        made, drawn_to, whole = [], {}, []
         for f, info in usable:
             xml = xml_out / f"{f.name}.xml"
             if not xml.is_file():
@@ -109,7 +143,12 @@ def build_lods(
                     f"Sollumz did not export {f.name}",
                     "; ".join(answer.get("blender_warnings", [])[:4]) or "check the model in Blender",
                 )
-            after = answer["summary"][f.name]["after"]
+            did = answer["summary"][f.name]
+            levels = ["high"] * ("high(capped)" in did["lods_added"]) + [n for n in did["lods_added"] if n in LEVELS]
+            if not _graft(in_dir / f"{f.name}.xml", xml, levels, xml):
+                whole.append(f.name)
+            rage.draw_masks(xml)
+            after = did["after"]
             drawn_to[f.name] = _distances(xml, [n for n in LEVELS if n in after])
             r = rage.to_bin(xml, bin_out / f.name, tex=in_dir)
             if r.get("not_imported"):
@@ -117,6 +156,7 @@ def build_lods(
                     f"{f.name}: converter dropped fields {r['not_imported'][:3]}",
                     "nothing was written",
                 )
+            rage.like(f, bin_out / f.name)
             made.append((f, info, bin_out / f.name))
 
         after = inspect([m[2] for m in made])
@@ -127,14 +167,20 @@ def build_lods(
             shutil.copyfile(new_path, dst)
             old_m = (old_info.get("models") or [{}])[0]
             new_m = (new_info.get("models") or [{}])[0]
+            tris = {k: v["triangles"] for k, v in (new_m.get("lods") or {}).items()}
+            steps = [(b, tris[b] / tris[a]) for a, b in zip(tris, list(tris)[1:]) if tris[a] and b in answer["summary"][f.name]["lods_added"]]
+            heavy = [n for n, part in steps if part > 0.85]
             rows.append({
                 "file": f.name,
                 "triangles_before": {k: v["triangles"] for k, v in (old_m.get("lods") or {}).items()},
-                "triangles_after": {k: v["triangles"] for k, v in (new_m.get("lods") or {}).items()},
+                "triangles_after": tris,
                 "drawn_up_to_m": drawn_to[f.name],
                 "memory_mib_before": mib(old_info.get("virtual_bytes", 0) + old_info.get("physical_bytes", 0)),
                 "memory_mib_after": mib(new_info.get("virtual_bytes", 0) + new_info.get("physical_bytes", 0)),
-                "lods_added": answer.get("summary", {}).get(f.name, {}).get("lods_added", []),
+                "lods_added": answer["summary"][f.name]["lods_added"],
+                **({"kept_whole": k} if (k := answer["summary"][f.name]["kept_whole"]) else {}),
+                **({"little_gained": heavy} if heavy else {}),
+                **({"thin_after_max_tris": t} if (t := answer["summary"][f.name]["thin"]) else {}),
                 "collision_kept": bool(new_m.get("collision")) == bool(old_m.get("collision")),
             })
     first_out = str(out_dir / rows[0]["file"]) if rows else str(out_dir)
@@ -144,6 +190,10 @@ def build_lods(
         "out": str(out_dir),
         "files": rows,
         **({"skipped": skipped} if skipped else {}),
+        **({"written_new": {"files": whole, "note": "the materials came back in another order, so the whole model is Sollumz's export: compare it with the old one"}}
+           if whole else {}),
+        **({"kept_whole_means": "thinning would eat these materials (a hole, a lost glow or soft edge), so the level keeps them as they are"}
+           if any("kept_whole" in r for r in rows) else {}),
         "not_tested": "loading and LOD switching inside a live FiveM client",
         "next": f"fivemforge asset view {q}",
     }

@@ -58,6 +58,12 @@ def quoted(p) -> str:
     return f'"{p}"' if " " in str(p) else str(p)
 
 
+def file_out(out, src: Path) -> Path:
+    """Where one changed file goes: `out` when it ends like the file, else the folder `out` with the file's own name."""
+    path = Path(out).resolve()
+    return path if path.suffix.lower() == src.suffix.lower() and not path.is_dir() else path / src.name
+
+
 def game_files(target, kinds=KNOWN) -> tuple[Path, list[Path]]:
     """(root, files) for a file or folder. Below a folder: every game file, dot folders and node_modules left out."""
     p = Path(target).resolve()

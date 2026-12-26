@@ -91,6 +91,7 @@ def build(file, name: str, stream: Path, options: dict | None = None) -> dict:
         stream.mkdir(parents=True, exist_ok=True)
         to_bin(td / f"{name}.ytd.xml", stream / f"{name}.ytd")
         for x in sorted(wanted):
+            rage.draw_masks(td / x)
             to_bin(td / x, stream / x.removesuffix(".xml"))
     main, close = model.read(stream / f"{name}.yft"), model.read(stream / f"{name}_hi.yft")
     ytd = model.textures(stream / f"{name}.ytd")

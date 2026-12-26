@@ -87,8 +87,8 @@ def _shader(t: dict) -> str:
     values = {"HardAlphaBlend": (1,), "useTessellation": (0,), "wetnessMultiplier": (1,), "bumpiness": (1,), "specMapIntMask": (1, 0, 0), "specularIntensityMult": (0.6,),
               "specularFalloffMult": (40,), "specularFresnel": (0.75,)}
     rows += [f'<Item name="{k}" type="Vector" x="{v[0]}" y="{(*v, 0)[1]}" z="{(*v, 0, 0)[2]}" w="0"/>' for k, v in values.items()]
-    name, bucket = ("normal_spec_cutout", 3) if t.get("alpha") else ("normal_spec", 0)
-    return f'<Item><Name>{name}</Name><FileName>hash_{joaat(name + ".sps"):08X}</FileName><RenderBucket value="{bucket}"/><Parameters>\n' + "\n".join(rows) + "</Parameters></Item>\n"
+    preset, bucket = ("normal_spec_cutout", 3) if t.get("alpha") else ("normal_spec", 0)  # both are presets of one shader
+    return f'<Item><Name>normal_spec</Name><FileName>hash_{joaat(preset + ".sps"):08X}</FileName><RenderBucket value="{bucket}"/><Parameters>\n' + "\n".join(rows) + "</Parameters></Item>\n"
 
 
 def _read(folder: Path, g: dict, shift) -> tuple[list, list]:
@@ -146,7 +146,8 @@ def drawable(name: str, folder: Path, geoms: list, textures: dict, bones: list, 
     lo, hi = [min(p[k] for p in points) for k in range(3)], [max(p[k] for p in points) for k in range(3)]
     mid = [(a + b) / 2 for a, b in zip(lo, hi)]
     radius = max(math.dist(p, mid) for p in points)
-    dist = "".join(f'<LodDist{k} value="9998"/>' for k in ("High", "Med", "Low", "Vlow")) + f'<FlagsHigh value="{len(used)}"/><FlagsMed value="0"/><FlagsLow value="0"/><FlagsVlow value="0"/>'
+    mask = sum({1 << (3 if textures[m].get("alpha") else 0) for m in used})  # a bit for each render bucket, see _shader
+    dist = "".join(f'<LodDist{k} value="9998"/>' for k in ("High", "Med", "Low", "Vlow")) + f'<FlagsHigh value="{mask}"/><FlagsMed value="0"/><FlagsLow value="0"/><FlagsVlow value="0"/>'
     xml = [f'<?xml version="1.0" encoding="UTF-8"?>\n<Drawable>\n<Name>{name}.#dr</Name>\n',
            "".join(f'<{t} x="{num(p[0])}" y="{num(p[1])}" z="{num(p[2])}"/>' for t, p in (("BoundingSphereCenter", mid), ("BoundingBoxMin", lo), ("BoundingBoxMax", hi))),
            f'<BoundingSphereRadius value="{num(radius)}"/>{dist}\n<ShaderGroup><Shaders>\n', *(_shader(textures[m]) for m in used), "</Shaders></ShaderGroup>\n",

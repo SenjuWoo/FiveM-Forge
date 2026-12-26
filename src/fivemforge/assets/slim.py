@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .. import rage
 from ..util import ForgeError, clip, rel, save_json
-from . import TEXTURED, check, editions, game_files, images, inspect, is_twin, mib
+from . import TEXTURED, check, editions, file_out, game_files, images, inspect, is_twin, mib
 
 VEHICLE = 1024  # what a client shows of a vehicle texture by default, FiveM's str_maxVehicleTextureRes
 
@@ -37,7 +37,7 @@ def optimize(target, out, most: int = 2048, force: bool = False, limit: int = 15
     src = Path(target).resolve()
     if not paths:
         raise ForgeError(f"no textures below {src.name}", "ytd, ydr, ydd, yft and ypt files hold textures")
-    dest = Path(out).resolve() if out else src.with_name(src.stem + "-optimized" + (src.suffix if src.is_file() else ""))
+    dest = (file_out(out, src) if src.is_file() else Path(out).resolve()) if out else src.with_name(src.stem + "-optimized" + (src.suffix if src.is_file() else ""))
     if dest == src or (src.is_dir() and dest.is_relative_to(src)):
         raise ForgeError("the smaller files go into a copy, outside the original", "choose another --out")
     if dest.exists() and not force:

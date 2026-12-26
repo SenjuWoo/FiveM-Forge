@@ -17,7 +17,7 @@ from pathlib import Path
 from .. import rage
 from ..resources import is_resource
 from ..util import ForgeError, clip, load_json, save_json, sha256
-from . import TEXTURED, quoted
+from . import TEXTURED, file_out, quoted
 
 FOLDERS = {"legacy": "stream", "enhanced": "stream_enhanced"}
 RECORD = ".forge.json"
@@ -30,7 +30,7 @@ def places(target, to: str, out) -> tuple[Path, Path]:
     other = "enhanced" if to == "legacy" else "legacy"
     if p.is_file():
         twin = [FOLDERS[to] if x == FOLDERS[other] else x for x in p.parts]
-        return p, Path(out).resolve() if out else Path(*twin) if list(p.parts) != twin else p.parent / to / p.name
+        return p, file_out(out, p) if out else Path(*twin) if list(p.parts) != twin else p.parent / to / p.name
     if not p.is_dir():
         raise ForgeError(f"no such file or folder: {target}", "check the path")
     if not is_resource(p):

@@ -1,6 +1,6 @@
 # State
 
-Version: **0.5.0**. Updated 2026-12-26. Results of the last full test run: `QUALITY.md`.
+Version: **0.5.1**. Updated 2026-12-26. Results of the last full test run: `QUALITY.md`.
 
 What it is for: give an AI agent every tool and fact it needs to make or edit anything for FiveM, easy to use, without filling its context. Say what a check is: the simulator, the headless browser and reading files back are not the game.
 
@@ -13,7 +13,7 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 | Assets: maps and interiors (new ones and changes to existing ones), vehicles, clothing, weapons, audio | done; read back and looked at as pictures, never seen in the game |
 | Servers: create, start, update, back up, database, `live`, `real`, `probe`, `devcopy`, `deploy-plan`, `push` | done; no run with a licence key and players, `push` never against a rented host |
 | Graphics, optimization, model LODs | done; the look of a grade was computed, never seen in the game |
-| Audit of 0.2.0 to 0.5.0 | done; repairs with tests, listed in `CHANGELOG.md` 0.5.0 |
+| Audit of 0.2.0 to 0.5.0 | done; repairs with tests, listed in `CHANGELOG.md` 0.5.0 and 0.5.1 (shader names, draw masks, distance models: compared with the game's files) |
 | Acceptance: five fresh agents with real jobs and a critic, then interior, car, clothing, weapon, prop and map once more from nothing | done; about 100 findings, most repaired with a test |
 
 ## Release

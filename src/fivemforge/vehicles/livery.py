@@ -245,8 +245,8 @@ def add_layer(files: list[Path], texture: str) -> dict:
     """Give the body paint of these files (a .yft and its _hi) a livery layer that shows `texture`. The files change only when both convert."""
     with tempfile.TemporaryDirectory(prefix="forge-livery-") as t:
         td, roots, parts = Path(t), [], []
-        for f in files:
-            rage.to_xml(f, td / f"{f.name}.xml", tex=td / "tex")
+        for f, plain in zip(files, rage.legacy_copies(files, td / "gen8")):
+            rage.to_xml(plain, td / f"{f.name}.xml", tex=td / "tex")
             root = ET.parse(td / f"{f.name}.xml").getroot()
             shaders = _shaders(root)
             picked = {i for i, s in enumerate(shaders) if s.findtext("Name") in PLAIN and _body(s)}
@@ -274,6 +274,7 @@ def add_layer(files: list[Path], texture: str) -> dict:
                 _repaint(shaders[i], texture)
             write_text(td / f"{f.name}.xml", '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, "unicode"))
             lost = rage.to_bin(td / f"{f.name}.xml", td / "out" / f.name, tex=td / "tex").get("not_imported")
+            rage.like(f, td / "out" / f.name)
             back = model.read(td / "out" / f.name)
             old = model.read(f)
             if (

@@ -69,8 +69,8 @@ def run(paths, script, out, force: bool = False) -> dict:
     with tempfile.TemporaryDirectory(prefix="forge-shape-") as td:
         tmp = Path(td)
         (tmp / "in").mkdir()
-        for f in files:
-            rage.to_xml(f, tmp / "in" / f"{f.name}.xml", tex=tmp / "in")
+        for f, plain in zip(files, rage.legacy_copies(files, tmp / "gen8")):
+            rage.to_xml(plain, tmp / "in" / f"{f.name}.xml", tex=tmp / "in")
         answer = blend.run("reshape.py", {"folder": str(tmp / "in"), "files": [f"{f.name}.xml" for f in files], "script": str(script.resolve()),
                                           "places": spots, "out": str(tmp / "out")})
         made = []
@@ -78,9 +78,12 @@ def run(paths, script, out, force: bool = False) -> dict:
             xml = tmp / "out" / f"{f.name}.xml"
             if not xml.is_file():
                 raise ForgeError(f"Sollumz did not export {f.name}", "; ".join(answer.get("blender_warnings", [])[:4]) or "did the script delete it?")
+            if f.suffix.lower() == ".ydr":
+                rage.draw_masks(xml)
             r = rage.to_bin(xml, tmp / "new" / f.name, tex=tmp / "in")
             if r.get("not_imported"):
                 raise ForgeError(f"{f.name}: the converter ignored {r['not_imported'][:3]}", "nothing was written")
+            rage.like(f, tmp / "new" / f.name)
             made.append(tmp / "new" / f.name)
         rows = []
         for f, old, new in zip(files, before, inspect(made)):

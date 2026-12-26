@@ -14,10 +14,12 @@ from pathlib import Path
 
 from .. import budgets, rage, vanilla
 from ..maps import models
+from ..maps.drawable import SHADERS
 from ..util import rel
 from . import TEXTURED, is_twin, mib, quoted
 from .show import size
 
+NO_SHADER = {name: family for name, (family, _) in SHADERS.items() if name != family}  # presets, each belongs to a shader
 RAW = {"RGBA", "X8R8G8B8", "A1R5G5B5"}
 LEVELS = ("error", "warning", "info")
 FINE = {"AWC audio", "PSO meta", "RBF meta", "GXT2 text"}  # formats of the game that are no RSC7 resource
@@ -233,6 +235,14 @@ class Checker:
                 f"{name}: {m['triangles_against_normals']} of {triangles} triangles face away from their normals: "
                 "holes from outside, seen from inside",
                 "recalculate the normals (Shift+N in Blender) and export again",
+            )
+        lost = sorted({x["shader"].lower() for x in m["materials"]} & NO_SHADER.keys())
+        if lost:
+            self.say(
+                "error",
+                path,
+                f"{name} names a shader the game does not have: {', '.join(lost)} (a preset of {', '.join(sorted({NO_SHADER[x] for x in lost}))})",
+                "FiveM-Forge before 0.5.1 wrote this into see-through materials: build the model again with this version",
             )
         if any("Colour0" not in x for x in m["vertex_layouts"]):
             self.say(

@@ -3,7 +3,7 @@ import json
 import re
 import sys
 import unittest
-from pathlib import Path
+import xml.etree.ElementTree as ET
 
 from support import ROOT, Temp, needs, run
 
@@ -245,6 +245,110 @@ class AssetLod(Temp):
         self.assertTrue(0 < far[0] < far[1] < far[2], far)  # all 9998 would mean that the new levels are never drawn
         ac = run("asset", "check", out_dir / "test_sphere.ydr", code=None)
         self.assertEqual(ac["errors"], 0, ac)
+
+    @needs("rage", "blender")
+    def test_glow_and_the_model_itself_survive(self):
+        """A sign: a finely cut board, and a strip whose vertex alpha is the glow, zero at both edges. Thinning took the middle of the
+        strip first, and the export wrote the high model anew."""
+        from fivemforge import rage
+        from fivemforge.maps.drawable import Drawable, Shader
+
+        d, up = Drawable("abc_sign"), (0.0, 0.0, 1.0)
+        board, glow = Shader.of("default", {"DiffuseSampler": "abc_board"}), Shader.of("emissive_alpha", {"DiffuseSampler": "abc_glow"})
+
+        def face(shader, spots, z, alphas):
+            d.mesh().polygon([(x, y, z) for x, y in spots], [(x, y) for x, y in spots], shader, [(255, 255, 255, a) for a in alphas], up)
+        for i in range(24):
+            for k in range(24):
+                x, y = i / 6, k / 6
+                face(board, [(x, y), (x + 1 / 6, y), (x + 1 / 6, y + 1 / 6), (x, y + 1 / 6)], 0.02 * ((i * 7 + k * 3) % 5), [255] * 4)
+            x = i / 6
+            face(glow, [(x, 0), (x + 1 / 6, 0), (x + 1 / 6, 0.1), (x, 0.1)], 0.3, [0, 0, 191, 191])
+            face(glow, [(x, 0.1), (x + 1 / 6, 0.1), (x + 1 / 6, 0.2), (x, 0.2)], 0.3, [191, 191, 0, 0])
+        src = self.dir / "abc_sign.ydr"
+        rage.to_bin(d.write(self.dir), src)
+        row = run("asset", "lod", src, "--out", self.dir / "out", code=0)["files"][0]
+        tris = row["triangles_after"]
+        self.assertTrue(tris["high"] == row["triangles_before"]["high"] and tris["high"] > tris["medium"] >= tris["low"], tris)
+
+        def read(p):
+            rage.to_xml(p, self.dir / f"{p.parent.name}.xml")
+            return ET.parse(self.dir / f"{p.parent.name}.xml").getroot()
+        old, new = read(src), read(self.dir / "out/abc_sign.ydr")
+        for part in ("ShaderGroup", "DrawableModelsHigh"):
+            self.assertEqual(ET.tostring(old.find(part)), ET.tostring(new.find(part)), part)
+        self.assertEqual(["3"] * 3 + ["0"], [new.find(f"Flags{n}").get("value") for n in ("High", "Med", "Low", "Vlow")])
+        shaders = [s.findtext("Name") for s in new.findall("ShaderGroup/Shaders/Item")]
+        for level in ("Medium", "Low"):
+            strip = next(g for g in new.findall(f"DrawableModels{level}/Item/Geometries/Item")
+                         if shaders[int(g.find("ShaderIndex").get("value"))] == "emissive")
+            at = 3 + 3 * (strip.find("VertexBuffer/Layout/Normal") is not None) + 3
+            alphas = [float(r.split()[at]) for r in strip.findtext("VertexBuffer/Data").strip().splitlines()]
+            self.assertTrue(min(alphas) == 0 and max(alphas) > 150, (level, alphas[:9]))
+
+    @needs("rage", "blender")
+    def test_an_enhanced_model_stays_one(self):
+        """It came back as a file for Legacy without a word, from asset lod, asset script and vehicle livery."""
+        from fivemforge import rage
+        from fivemforge.maps.drawable import Drawable, Shader
+
+        d = Drawable("abc_box")
+        for i in range(20):
+            for k in range(20):
+                d.mesh().polygon([(i, k, i % 3), (i + 1, k, i % 3), (i + 1, k + 1, i % 3)], [(0, 0), (1, 0), (1, 1)], Shader.of("cutout", {"DiffuseSampler": "a"}))
+        old = self.dir / "old/abc_box.ydr"
+        rage.to_bin(d.write(self.dir), old)
+        run("asset", "convert", old, "--to", "enhanced", "--out", self.dir / "new", code=0)
+        new = self.dir / "new/abc_box.ydr"  # a folder in --out keeps the name of the file
+        self.assertEqual("enhanced", rage.header(new)["edition"])
+        row = run("asset", "lod", new, "--out", self.dir / "lod", code=0)["files"][0]
+        self.assertEqual(["medium", "low"], row["lods_added"])
+        self.write("change.py", "pass\n")
+        run("asset", "script", new, "--run", self.dir / "change.py", "--out", self.dir / "script", code=0)
+        for folder in ("lod", "script"):
+            made = self.dir / folder / "abc_box.ydr"
+            self.assertEqual("enhanced", rage.header(made)["edition"], folder)
+            m = rage.inspect([made])[0]["models"][0]
+            self.assertEqual((400, ["default"]), (m["lods"]["high"]["triangles"], [x["shader"] for x in m["materials"]]), folder)
+
+    @needs("rage")
+    def test_a_shader_the_game_does_not_have(self):
+        """cutout.sps is a preset of the shader `default`; versions before 0.5.1 wrote it as a shader of its own."""
+        from fivemforge import rage
+        from fivemforge.maps.drawable import Drawable, Shader
+
+        d = Drawable("abc_leaf")
+        d.mesh().polygon([(0, 0, 0), (1, 0, 0), (1, 1, 0)], [(0, 0), (1, 0), (1, 1)], Shader.of("cutout", {"DiffuseSampler": "a"}))
+        good, bad = d.write(self.dir), self.dir / "abc_old.ydr.xml"
+        bad.write_text(good.read_text(encoding="utf-8").replace("<Name>default</Name>", "<Name>cutout</Name>"), encoding="utf-8")
+        for xml, hits in ((good, 0), (bad, 1)):
+            made = self.dir / xml.name.removesuffix(".xml")
+            rage.to_bin(xml, made)
+            found = json.dumps(run("asset", "check", made, code=None))
+            self.assertEqual(hits, found.count("names a shader the game does not have: cutout (a preset of default)"), found[:900])
+
+    def test_the_mask_of_render_buckets(self):
+        """Every one of 2,000 levels in the game's own files holds the bits of the buckets it uses, not the number of its models."""
+        from fivemforge import rage
+        from fivemforge.maps.drawable import Drawable, Shader
+
+        d = Drawable("abc_pane")
+        for name in ("default", "cutout"):
+            d.mesh().polygon([(0, 0, 0), (1, 0, 0), (1, 1, 0)], [(0, 0)] * 3, Shader.of(name, {"DiffuseSampler": "a"}))
+        d.mesh("Low").polygon([(0, 0, 0), (1, 0, 0), (1, 1, 0)], [(0, 0)] * 3, Shader.of("cutout", {"DiffuseSampler": "a"}))
+        text = d.to_xml()
+
+        def flags(t):
+            return re.findall(r'<Flags(?:High|Med|Low|Vlow) value="(\d+)"', t)
+        self.assertEqual(["9", "0", "8", "0"], flags(text))
+        self.assertEqual([("default", "default.sps"), ("default", "cutout.sps")], re.findall(r"<Name>(\w+)</Name><FileName>([^<]+)", text))
+        p = self.dir / "car.yft.xml"  # as Sollumz writes it, with a second part that borrows the shaders of the first
+        plain = re.sub(r'(<Flags(?:High|Low) value=")\d+', r"\g<1>1", text)
+        part = re.sub(r"<ShaderGroup>.*</ShaderGroup>\n", "", plain[plain.index("<Drawable>"):], flags=re.S)
+        p.write_text("<Fragment>" + plain[plain.index("<Drawable>"):] + "<Children><Item>" + part + "</Item></Children></Fragment>", encoding="utf-8")
+        self.assertTrue(rage.draw_masks(p))
+        self.assertEqual(["9", "0", "8", "0"] * 2, flags(p.read_text(encoding="utf-8")))
+        self.assertFalse(rage.draw_masks(p))
 
 
 if __name__ == "__main__":

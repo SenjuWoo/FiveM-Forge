@@ -2,8 +2,8 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.5.0
-Commit: the one tag `v0.5.0` points to
+Version: 0.5.1
+Commit: the one tag `v0.5.1` points to
 Date: 2026-12-26
 Assessor: audit of everything added from 0.2.0 to 0.5.0, repairs, then the release gate
 Verdict: usable-with-gaps
@@ -21,7 +21,7 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Agent contract | 4 | run: about 1,100 calls of five strangers, one JSON document each, errors with the next command; `test_agent_contract` (27/27) green on all 50 commands including `ped find/view/scan`, `catalog peds/blips/emotes`, `live attach/ped`; a few answers were longer than they should be |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Never against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.5.0: 1,365 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.5.1: 1,370 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

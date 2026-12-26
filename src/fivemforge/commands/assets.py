@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from .. import rage, reload
-from ..assets import KNOWN, check, editions, game_files, images, inspect, mib, names_file, quoted, show, slim, view
+from ..assets import KNOWN, check, editions, file_out, game_files, images, inspect, mib, names_file, quoted, show, slim, view
 from ..registry import arg, command
 from ..resources import is_resource
 from ..util import ForgeError, clip, home, rel
@@ -409,7 +409,7 @@ def texture(a) -> dict:
         raise ForgeError(f"{first.name} is a picture, {a.action} works on a game file", "fivemforge texture make <pictures> --out <file.ytd>")
     if a.action == "extract":
         return texture_extract(first, a)
-    out = Path(a.out).resolve() if a.out else first.resolve()
+    out = file_out(a.out, first) if a.out else first.resolve()
     if out.exists() and not a.force:
         raise ForgeError(f"{out.name} would be changed", "--force changes it, --out <file> writes a new one")
     before = rage.header(first)

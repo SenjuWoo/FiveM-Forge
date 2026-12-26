@@ -43,7 +43,7 @@ Every drawable must carry `Colour0` vertex colours, valid normals facing outward
 
 1. **Scorecard**: `fivemforge optimize <target> --deep` (single resource or full server).
 2. **Textures**: `fivemforge asset optimize <resource> --max 1024` (`--max 512` for clothing). Always inspect the copy with `asset view`.
-3. **Model LODs**: `fivemforge asset lod <model.ydr> --out <dir> --med 0.5 --low 0.2` (add `--max-tris 7000` for oversized props; `--force` also rebuilds LODs the model has). It also sets the distances at which the levels change when the model had none. Check the output with `asset view`: thin and layered parts can break in the low level, `--low 0.35` keeps more.
+3. **Model LODs**: `fivemforge asset lod <model.ydr> --out <dir> --med 0.5 --low 0.2` (add `--max-tris 7000` for oversized props; `--force` also rebuilds LODs the model has). It also sets the distances at which the levels change when the model had none. Everything else in the file stays as it was. `kept_whole` names materials that thinning would eat (decals with soft edges, glow, leaves), `little_gained` levels that are hardly lighter than the one before: leave those out with `--low 0`. `thin_after_max_tris` names what lost much of its surface to `--max-tris`: raise it. Check the output with `asset view`: thin and layered parts can break in the low level, `--low 0.35` keeps more.
 4. **Scripts & NUI**: fix `PERF-LOOP-NATIVE`, `PERF-LOOP-EXPORT`, `PERF-BROADCAST-LOOP`, `CLIENT-IDLE-LOOP`, `NUI-SPAM`, and `PERF-NUI-BACKDROP`.
 5. **Measure before & after**: capture `profiler saveJSON before.json` and `after.json` (or `fivemforge live perf`), then run `fivemforge profile after.json --compare before.json`.
 

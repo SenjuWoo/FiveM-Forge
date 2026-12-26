@@ -11,11 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fivemforge import place
 from fivemforge.clothing import ped_catalog
 from fivemforge.server import live
-from support import Temp, run
+from support import Temp, needs, ready, run
 
 
 class PedCatalogTests(Temp):
-    def test_describe_and_find_peds_with_addon(self):
+    def test_describe_and_find_addon_peds(self):
         # Identity decoding never returns empty `who`
         card = ped_catalog.describe_ped("s_m_y_cop_01", {"label": "LSPD", "ped_type": "cop", "group": "service male"})
         self.assertTrue(card["who"])
@@ -24,7 +24,7 @@ class PedCatalogTests(Temp):
         self.assertIn("Ambient Young Female", unknown["who"])
         self.assertEqual(unknown["gender"], "female")
 
-        # Add-on ped resource discovered by `ped find --server`
+        # Add-on ped resource discovered by `ped find --server` (works without gamedata)
         addon_dir = self.resource("my_guard_ped", {
             "peds.meta": (
                 '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -41,13 +41,15 @@ class PedCatalogTests(Temp):
         self.assertEqual(r["total"], 1)
         self.assertEqual(r["peds"][0]["source"], "my_guard_ped")
 
+    @needs("gamedata")
+    def test_find_vanilla_peds(self):
         r_cop = run("ped", "find", "cop", "--gender", "female", code=0)
         self.assertTrue(r_cop["total"] >= 1)
         for p in r_cop["peds"]:
             self.assertEqual(p["gender"], "female")
             self.assertTrue(p["who"])
 
-    def test_ped_scan_and_build_check(self):
+    def test_ped_scan_and_ignore_dirs(self):
         (self.dir / ".fivemforge.json").write_text(
             json.dumps({"build": 3000, "ignore_dirs": ["ignored_bak"]}),
             encoding="utf-8",
@@ -69,15 +71,18 @@ class PedCatalogTests(Temp):
         (bak / "main.lua").write_text("CreatePed(4, 'a_m_y_ignored_01', 0, 0, 0, 0, false, false)\n", encoding="utf-8")
 
         r = run("ped", "scan", self.dir, code=1)
-        self.assertEqual(r["counts"]["unknown_peds"], 1)
         models = {p["model"] for p in r["peds"]}
         self.assertIn("ig_bankman", models)
         self.assertIn("s_m_y_notarealped_99", models)
         self.assertNotIn("a_m_y_ignored_01", models)
+        if ready("gamedata"):
+            self.assertEqual(r["counts"]["unknown_peds"], 1)
+        else:
+            self.assertGreaterEqual(r["counts"]["unknown_peds"], 1)
 
 
 class CatalogV4Tests(Temp):
-    def test_emotes_blips_ignore_dirs_and_four_new_checks(self):
+    def test_emotes_blips_ignore_dirs_and_checks(self):
         (self.dir / ".fivemforge.json").write_text(
             json.dumps({"ignore_dirs": ["private"]}),
             encoding="utf-8",
@@ -141,25 +146,30 @@ class CatalogV4Tests(Temp):
         bl = run("catalog", self.dir, "blips", code=0)
         self.assertEqual(bl["total"], 1)
         self.assertEqual(bl["blips"][0]["sprite"], 60)
-        self.assertTrue(bl["blips"][0]["sprite_name"])
+        if ready("gamedata"):
+            self.assertTrue(bl["blips"][0]["sprite_name"])
 
         chk = run("catalog", self.dir, "--check", "--full", code=1)
         rules = {f["rule"] for f in chk["findings"]}
         self.assertNotIn("RES-DUPLICATE", rules)
         self.assertIn("PED-UNKNOWN", rules)
-        self.assertIn("SCENARIO-UNKNOWN", rules)
         self.assertIn("STREAM-OVERSIZE", rules)
         self.assertIn("VEHICLE-KIT-CLASH", rules)
+        if ready("gamedata"):
+            self.assertIn("SCENARIO-UNKNOWN", rules)
 
 
 class PreviewAndLiveHelpersTests(unittest.TestCase):
-    def test_weapon_model_resolution_and_bone_id(self):
-        self.assertEqual(place._resolve_weapon_model("WEAPON_PISTOL").lower(), "w_pi_pistol")
+    def test_bone_id_and_known_ped(self):
         self.assertEqual(live.resolve_bone_id("PH_R_Hand"), 28422)
         self.assertEqual(live.resolve_bone_id("SKEL_Head"), 31086)
         self.assertEqual(live.resolve_bone_id("57005"), 57005)
         self.assertTrue(ped_catalog.is_known_ped("s_m_y_cop_01"))
         self.assertFalse(ped_catalog.is_known_ped("totally_fake_ped_xyz"))
+
+    @needs("gamedata")
+    def test_weapon_model_resolution(self):
+        self.assertEqual(place._resolve_weapon_model("WEAPON_PISTOL").lower(), "w_pi_pistol")
 
 
 if __name__ == "__main__":

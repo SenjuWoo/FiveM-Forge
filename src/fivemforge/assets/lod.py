@@ -17,18 +17,26 @@ LEVELS = {"high": "High", "medium": "Med", "low": "Low", "very_low": "Vlow"}  # 
 TAGS = dict(zip(LEVELS, rage.LEVELS))
 
 
+def _ends(text: str, levels) -> dict:
+    return {n: float(re.search(rf'<LodDist{LEVELS[n]} value="([^"]+)"', text)[1]) for n in levels}
+
+
+def _rising(ends) -> bool:
+    ends = list(ends)
+    return all(0 < a < b for a, b in zip(ends, ends[1:]))
+
+
 def _distances(xml: Path, old: list[str], levels: list[str]) -> dict:
     """Up to how many metres each level is drawn. In the game's files the last level always ends at 9998 and the ones before it where the
     author said. Those stay, and a new level gets its place among them. A model that had one level gets the steps of `map prop`."""
     from ..maps.props import lod_distance
 
     text = xml.read_bytes().decode("utf-8")
-    was = {n: float(re.search(rf'<LodDist{end} value="([^"]+)"', text)[1]) for n, end in LEVELS.items()}
+    was = _ends(text, LEVELS)
     now = [was[n] for n in levels]
-    if len(levels) < 2 or levels == old and all(0 < a < b for a, b in zip(now, now[1:])):
+    if len(levels) < 2 or levels == old and _rising(now):
         return dict(zip(levels, now))
-    ends = [was[n] for n in old]
-    if len(old) > 1 and all(0 < a < b for a, b in zip(ends, ends[1:])):
+    if len(old) > 1 and _rising(was[n] for n in old):
         set_ = {n: was[n] for n in old[:-1]} | {levels[-1]: was[old[-1]]}
         now = []
         for k, n in enumerate(levels):
@@ -102,6 +110,42 @@ def _collect_ydr(target) -> list[Path]:
     return files
 
 
+def _round(tmp: Path, usable: list, options: dict) -> tuple[list, list]:
+    """Files with different names through Blender. ([(file, facts, result, what was done, distances)], [(file, why it was left out)])"""
+    in_dir, xml_out, bin_out = tmp / "in", tmp / "out", tmp / "bin"
+    in_dir.mkdir(parents=True)
+    bin_out.mkdir()
+    for (f, _), plain in zip(usable, rage.legacy_copies([f for f, _ in usable], tmp / "gen8")):
+        rage.to_xml(plain, in_dir / f"{f.name}.xml", tex=in_dir)
+    answer = blend.run("lod_build.py", {"folder": str(in_dir), "files": [f"{f.name}.xml" for f, _ in usable], "out": str(xml_out), **options})
+    made, bad = [], []
+    for f, info in usable:
+        source, xml, did = in_dir / f"{f.name}.xml", xml_out / f"{f.name}.xml", answer["summary"].get(f.name) or {}
+        try:
+            if did.get("error") or not xml.is_file():
+                raise ForgeError(did.get("error") or "Sollumz did not export it: " + "; ".join(answer.get("blender_warnings", [])[:4]))
+            old, levels, changed = list(did["before"]), [n for n in LEVELS if n in did["after"]], did["lods_replaced"] + did["lods_added"]
+            was = _ends(source.read_bytes().decode("utf-8"), old)
+            odd = len(old) > 1 and not _rising(was.values())
+            if changed and not _graft(source, xml, changed, xml):
+                raise ForgeError("the materials came back from Blender as others, so the new levels cannot be put into the file")
+            if not changed:
+                shutil.copyfile(source, xml)
+            drawn = {"now": _distances(xml, old, levels), **({"was": was} if odd else {})}
+            if changed or odd:
+                rage.draw_masks(xml)
+                r = rage.to_bin(xml, bin_out / f.name, tex=in_dir)
+                if r.get("not_imported"):
+                    raise ForgeError(f"the converter dropped {r['not_imported'][:3]}")
+                rage.like(f, bin_out / f.name)
+            else:  # nothing to do: the very same file
+                shutil.copyfile(f, bin_out / f.name)
+            made.append((f, info, bin_out / f.name, did, drawn))
+        except ForgeError as e:
+            bad.append((f, str(e)))
+    return made, bad
+
+
 def build_lods(
     target,
     out,
@@ -121,83 +165,59 @@ def build_lods(
     src = Path(target).resolve()
     if out_dir == src or (src.is_dir() and out_dir.is_relative_to(src)):
         raise ForgeError("LOD outputs must go outside the source folder", "choose another --out folder")
+    if src.is_file() and out_dir == src.parent:
+        raise ForgeError("the original would be replaced", "choose another --out folder, then copy the result")
+
+    def rel(f: Path) -> str:  # a folder keeps its folders: two files of one name stay two
+        return f.resolve().relative_to(src).as_posix() if src.is_dir() else f.name
     for f in files:
-        if (out_dir / f.name).exists() and not force:
-            raise ForgeError(f"{out_dir / f.name} already exists", "use --force or another --out folder")
+        if (out_dir / rel(f)).exists() and not force:
+            raise ForgeError(f"{out_dir / rel(f)} already exists", "use --force or another --out folder")
 
     before = inspect(files)
     usable = []
     skipped = []
     for f, info in zip(files, before):
         if not info.get("ok") or info.get("kind"):
-            skipped.append({"file": f.name, "why": info.get("error") or info.get("kind") or "unreadable"})
+            skipped.append({"file": rel(f), "why": info.get("error") or info.get("kind") or "unreadable"})
         else:
             usable.append((f, info))
     if not usable:
         raise ForgeError("no readable .ydr files to optimize", "escrowed or damaged files cannot be decimated")
 
+    options = {"med": med, "low": low, "vlow": vlow, "max_tris": max_tris, "force": force}
+    rounds: list[dict] = []  # Blender knows a file by its name, so files of one name go in different rounds
+    for f, info in usable:
+        free = next((r for r in rounds if f.name.lower() not in r), None)
+        if free is None:
+            rounds.append(free := {})
+        free[f.name.lower()] = (f, info)
     with tempfile.TemporaryDirectory(prefix="forge-lod-") as td:
-        tmp = Path(td)
-        in_dir, xml_out, bin_out = tmp / "in", tmp / "out", tmp / "bin"
-        in_dir.mkdir()
-        bin_out.mkdir()
-        for (f, _), plain in zip(usable, rage.legacy_copies([f for f, _ in usable], tmp / "gen8")):
-            rage.to_xml(plain, in_dir / f"{f.name}.xml", tex=in_dir)
-        answer = blend.run(
-            "lod_build.py",
-            {
-                "folder": str(in_dir),
-                "files": [f"{f.name}.xml" for f, _ in usable],
-                "out": str(xml_out),
-                "med": med,
-                "low": low,
-                "vlow": vlow,
-                "max_tris": max_tris,
-                "force": force,
-            },
-        )
-        made, drawn_to = [], {}
-        for f, info in usable:
-            xml, did = xml_out / f"{f.name}.xml", answer["summary"].get(f.name) or {}
-            try:
-                if did.get("error") or not xml.is_file():
-                    raise ForgeError(did.get("error") or "Sollumz did not export it: " + "; ".join(answer.get("blender_warnings", [])[:4]))
-                levels = did["lods_replaced"] + did["lods_added"]
-                if not levels:  # nothing to do: the very same file
-                    shutil.copyfile(f, bin_out / f.name)
-                    at = ET.fromstring((in_dir / f"{f.name}.xml").read_bytes())
-                    drawn_to[f.name] = {n: float(at.find(f"LodDist{LEVELS[n]}").get("value")) for n in did["after"]}
-                else:
-                    if not _graft(in_dir / f"{f.name}.xml", xml, levels, xml):
-                        raise ForgeError("the materials came back from Blender as others, so the new levels cannot be put into the file")
-                    rage.draw_masks(xml)
-                    drawn_to[f.name] = _distances(xml, list(did["before"]), [n for n in LEVELS if n in did["after"]])
-                    r = rage.to_bin(xml, bin_out / f.name, tex=in_dir)
-                    if r.get("not_imported"):
-                        raise ForgeError(f"the converter dropped {r['not_imported'][:3]}")
-                    rage.like(f, bin_out / f.name)
-                made.append((f, info, bin_out / f.name))
-            except ForgeError as e:
-                skipped.append({"file": f.name, "why": str(e)})
+        made = []
+        for i, group in enumerate(rounds):
+            good, bad = _round(Path(td) / str(i), list(group.values()), options)
+            made += good
+            skipped += [{"file": rel(f), "why": why} for f, why in bad]
         if not made:
             raise ForgeError(f"nothing written: {skipped[-1]['file']}: {skipped[-1]['why']}", "check the model in Blender; `fivemforge asset check` names damage")
 
         after = inspect([m[2] for m in made])
         out_dir.mkdir(parents=True, exist_ok=True)
         rows = []
-        for (f, old_info, new_path), new_info in zip(made, after):
-            dst = out_dir / f.name
+        for (f, old_info, new_path, did, drawn), new_info in zip(made, after):
+            dst = out_dir / rel(f)
+            dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(new_path, dst)
             old_m = (old_info.get("models") or [{}])[0]
             new_m = (new_info.get("models") or [{}])[0]
-            did = answer["summary"][f.name]
             tris = {k: v["triangles"] for k, v in (new_m.get("lods") or {}).items()}
             heavy = [b for a, b in zip(tris, list(tris)[1:]) if tris[a] and tris[b] > 0.85 * tris[a] and b in did["lods_added"] + did["lods_replaced"]]
             rows.append({
-                "file": f.name,
+                "file": rel(f),
                 "triangles_before": {k: v["triangles"] for k, v in (old_m.get("lods") or {}).items()},
                 "triangles_after": tris,
-                "drawn_up_to_m": drawn_to[f.name],
+                "drawn_up_to_m": drawn["now"],
+                **({"distances_were": drawn["was"]} if "was" in drawn else {}),
                 "memory_mib_before": mib(old_info.get("virtual_bytes", 0) + old_info.get("physical_bytes", 0)),
                 "memory_mib_after": mib(new_info.get("virtual_bytes", 0) + new_info.get("physical_bytes", 0)),
                 "lods_added": did["lods_added"],
@@ -214,8 +234,10 @@ def build_lods(
         "out": str(out_dir),
         "files": rows,
         **({"skipped": skipped} if skipped else {}),
-        **({"not_needed_means": "the level would not be lighter than the one before it, so it was not made"}
+        **({"not_needed_means": "it would not be lighter than the level before it, so the model has no such level"}
            if any("not_needed" in r for r in rows) else {}),
+        **({"distances_were_means": "they did not rise from level to level, so levels never showed; new ones by the size of the model"}
+           if any("distances_were" in r for r in rows) else {}),
         **({"kept_whole_means": "thinning would eat these materials (a hole, a lost glow or soft edge), so the level keeps them as they are"}
            if any("kept_whole" in r for r in rows) else {}),
         "not_tested": "loading and LOD switching inside a live FiveM client",

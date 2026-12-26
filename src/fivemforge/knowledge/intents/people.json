@@ -66,7 +66,7 @@
     "id": "clothing-trouble",
     "title": "Clothes are invisible, wrong, broken or crash the game",
     "match": ["hat floats above the head", "glasses float", "hair clips through the hat", "clothes are invisible", "addon clothes not showing", "clothing not loading", "clothes dont show up", "eup invisible", "my clothing pack is broken", "clothes stretched", "shirt glitches", "arms go through jacket", "missing arms", "body parts missing with jacket", "hole in my character", "clothing textures missing",
-              "black clothes texture", "clothing crashes the game", "crash when joining because of clothes", "other players see invisible clothes", "clothes work on my test server but not on the live server", "too many clothes", "drawable limit", "128 limit clothing", "check my clothing pack", "is this clothing pack good", "hat clips through hair", "heels sink into the ground", "feet flat in heels"],
+              "black clothes texture", "clothing crashes the game", "crash when joining because of clothes", "other players see invisible clothes", "clothes work on my test server but not on the live server", "too many clothes", "drawable limit", "128 limit clothing", "check my clothing pack", "is this clothing pack good", "hat clips through hair", "heels sink into the ground", "feet flat in heels", "mask covers the whole face", "hat cuts through the hair"],
     "steps": [
       {"run": "fivemforge clothing check <resources folder>", "why": "names, gaps, .ymt against files, weights, textures, collections that collide between resources"},
       {"run": "fivemforge clothing view <resource> --item <collection>/<item>", "why": "see the one that is wrong"},
@@ -86,6 +86,7 @@
       {"run": "fivemforge clothing info resources/<pack>", "why": "what is in it; repeat for each"},
       {"run": "fivemforge new clothing-migrate clothing-migrate", "why": "players have the old numbers saved: let it learn them while the old packs still run"},
       {"run": "fivemforge clothing merge <pack> <pack> --out resources/<name>", "why": "few collections, and remap.json with old place -> new place"},
+      {"run": "fivemforge clothing split <pack> --out resources", "why": "the other way: a pack too large into parts by ped, slot or count"},
       {"run": "fivemforge clothing check resources/<name>"},
       {"run": "fivemforge asset optimize resources/<name> --max 512", "why": "only when textures are larger than they need to be"}
     ],
@@ -113,7 +114,7 @@
     "id": "job-outfits",
     "title": "Uniforms and outfits for jobs",
     "match": ["job outfits", "uniform locker", "eup menu", "work clothes for the job", "change clothes when going on duty", "wardrobe for my job", "work clothes", "locker room with uniforms", "outfits by grade", "sheriff uniform menu", "put on uniform", "duty clothes",
-              "outfit system for jobs", "save uniforms", "swat gear outfit", "uniforms per rank"],
+              "outfit system for jobs", "save uniforms", "swat gear outfit", "uniforms per rank", "cop uniform", "police uniform", "nurse clothes"],
     "steps": [
       {"run": "fivemforge new outfits <name> --set job=police", "why": "lockers, grades checked on the server, own clothes come back, outfits stored by collection"},
       {"do": "put the lockers into config/shared.lua, then dress up in the game and /saveoutfit police patrol 0 Patrol", "why": "once per gender"},
@@ -148,6 +149,7 @@
       {"run": "fivemforge tattoo places", "why": "names for the places on the body"},
       {"run": "fivemforge tattoo view <picture.png> --place left-forearm --size 14", "why": "on a plain body, four sides, before anything is built"},
       {"run": "fivemforge tattoo build <folder> --out resources/<name>", "why": "textures, overlay file, shop data and rows for illenium-appearance"},
+      {"run": "fivemforge tattoo info resources/<name>", "why": "the names a script needs"},
       {"run": "fivemforge tattoo check resources", "why": "also what collides with packs that are there"}
     ],
     "guides": ["tattoos"],
@@ -184,5 +186,19 @@
     "guides": ["clothing", "lookups"],
     "watch": ["global numbers move with the game build and with every pack: store collection and local number"],
     "done": ["the file or collection is named, and the picture shows the item that was meant"]
+  },
+  {
+    "id": "ped-who",
+    "title": "Find out who a ped is, what it looks like and which scripts use it",
+    "match": ["who is this ped", "which ped is this", "what does this ped look like", "find a ped that looks like a cop", "female doctor ped", "ped for a shop keeper", "picture of all peds", "contact sheet of peds", "ped model for a bank guard", "which npc is that", "list the npcs of my server", "which peds does my server use", "npc model that does not exist", "find a ped by voice or walk", "old man ped", "what gender is this ped"],
+    "steps": [
+      {"run": "fivemforge ped find cop --gender female", "why": "game and add-on peds by role, looks, gender, voice and walk; also by model name"},
+      {"run": "fivemforge ped view <model> <model> --out peds.png", "why": "up to 16 peds in one labelled picture; look at it before you choose. --closeup shows the faces"},
+      {"run": "fivemforge ped scan <server> --out npcs.png", "why": "every NPC in the scripts of a server: file, place, scenario, and names that do not exist"},
+      {"run": "fivemforge live ped <model> --scenario WORLD_HUMAN_CLIPBOARD --out npc.jpg", "why": "with the game open: how it stands there"}
+    ],
+    "guides": ["peds"],
+    "watch": ["a name says little about the looks: draw it first", "a freemode ped has no looks of its own, only the clothes a script puts on"],
+    "done": ["the picture shows the ped you name"]
   }
 ]

@@ -43,8 +43,8 @@ Every drawable must carry `Colour0` vertex colours, valid normals facing outward
 
 1. **Scorecard**: `fivemforge optimize <target> --deep` (single resource or full server).
 2. **Textures**: `fivemforge asset optimize <resource> --max 1024` (`--max 512` for clothing). Always inspect the copy with `asset view`.
-3. **Model LODs**: `fivemforge asset lod <model.ydr> --out <dir> --med 0.5 --low 0.2` (add `--max-tris 7000` for oversized props; `--force` also rebuilds LODs the model has). Levels and distances the model has stay, and so does the rest of the file; a model with one level gets distances for its size. In the answer:
-   - `not_needed`: a level that would not be lighter than the one before it was not made. Game props often have a medium level of a few dozen triangles already.
+3. **Model LODs**: `fivemforge asset lod <model.ydr> --out <dir> --med 0.5 --low 0.2` (add `--max-tris 7000` for oversized props; `--force` also rebuilds LODs the model has). Levels and distances the model has stay, and so does the rest of the file; a model with one level gets distances for its size, and so does one whose distances do not rise (`distances_were`). A folder keeps its folders. In the answer:
+   - `not_needed`: a level that would not be lighter than the one before is not made. Game props often have a medium level of a few dozen triangles already.
    - `kept_whole`: thinning would eat these materials (decals with soft edges, glow, leaves), so the level keeps them. `little_gained`: the level is hardly lighter for it; leave it out with `--low 0`.
    - `thin_after_max_tris`: these lost much of their surface to `--max-tris`. `above_max_tris`: fewer was not possible without losing a material. Raise the number for both.
    - `skipped`: not written, with the reason.

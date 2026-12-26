@@ -202,8 +202,8 @@ class Update(Temp):
         self.write("srv/resources/shop/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\n")
         lost = {"lines": ["Fatal Error: no key"], "ended": "match", "code": 0, "seconds": 1.0}
         whole = {**lost, "lines": ["[           resources] Scanning resources.", *lost["lines"]]}
-        for answers, starts in (([lost, lost, whole], 3), ([lost] * 4, 4), ([{**lost, "ended": "timeout"}], 1)):
-            with mock.patch.object(scan, "run_until", side_effect=answers) as started:
+        for answers, starts in (([lost, lost, whole], 3), ([lost] * 8, 8), ([{**lost, "ended": "timeout"}], 1)):
+            with mock.patch.object(scan, "run_until", side_effect=answers) as started, mock.patch.object(scan.time, "sleep"):
                 if answers[-1] is whole:
                     scan.scan(self.dir / "srv", "legacy", 1, exe=Path("FXServer.exe"))
                 else:

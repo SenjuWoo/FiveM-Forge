@@ -335,6 +335,56 @@ class AssetLod(Temp):
         self.assertEqual((["high", "medium"], ["medium"]), (list(r["triangles_after"]), r["lods_added"]), "a file has no low level without a medium one")
 
     @needs("rage", "blender")
+    def test_files_of_one_name_and_distances_that_do_not_rise(self):
+        import shutil
+
+        levels = {"High": 1, "Medium": 2}
+        for folder, far in (("a", {"High": 0, "Med": 0}), ("b", {"High": 300, "Med": 200})):
+            src = self.plate("abc_same", levels if folder == "a" else {"High": 1, "Medium": 4}, far)
+            (self.dir / "all" / folder).mkdir(parents=True)
+            shutil.move(src, self.dir / "all" / folder / src.name)
+        r = run("asset", "lod", self.dir / "all", "--out", self.dir / "out", "--low", "0", code=0)
+        self.assertEqual([("a/abc_same.ydr", 200, {"high": 0.0, "medium": 0.0}), ("b/abc_same.ydr", 50, {"high": 300.0, "medium": 200.0})],
+                         [(x["file"], x["triangles_after"]["medium"], x["distances_were"]) for x in r["files"]])
+        for x in r["files"]:
+            self.assertTrue(0 < x["drawn_up_to_m"]["high"] < x["drawn_up_to_m"]["medium"] == 9998, x)
+            self.assertTrue((self.dir / "out" / x["file"]).is_file())
+        run("asset", "lod", self.dir / "all/a/abc_same.ydr", "--out", self.dir / "all/a", "--force", code=2)
+        self.write("change.py", "pass\n")
+        self.assertIn("twice", run("asset", "script", self.dir / "all", "--run", self.dir / "change.py", "--out", self.dir / "s", code=2)["error"])
+
+    @needs("rage", "blender")
+    def test_a_railing_does_not_become_a_sheet(self):
+        """Two railings of the game got a low level with three times the surface of the one before, a metre outside a rail 20 cm thick. No model made here
+        does that, so it needs the game's own, which `vanilla` keeps on a PC with the game."""
+        import shutil
+
+        from fivemforge import rage, vanilla
+
+        real = next(iter(sorted(vanilla._cache().glob("places/*/39d4dfe5_sc1_03_railings_01.ydr"))), None)
+        if real is None:
+            self.skipTest("the railing of the game is not in the cache")
+        src = self.dir / "abc_rail.ydr"
+        shutil.copyfile(real, src)
+        run("asset", "lod", src, "--out", self.dir / "out", code=0)
+        rage.to_xml(self.dir / "out/abc_rail.ydr", self.dir / "back.xml")
+        root = ET.parse(self.dir / "back.xml").getroot()
+
+        def surface(level) -> float:
+            total = 0.0
+            for g in root.findall(f"DrawableModels{level}/Item/Geometries/Item"):
+                spots = [[float(v) for v in r.split()[:3]] for r in g.findtext("VertexBuffer/Data").strip().splitlines()]
+                index = [int(i) for i in g.findtext("IndexBuffer/Data").split()]
+                for t in range(0, len(index), 3):
+                    a, b, c = (spots[i] for i in index[t:t + 3])
+                    u, v = [q - p for p, q in zip(a, b)], [q - p for p, q in zip(a, c)]
+                    total += sum((u[i - 2] * v[i - 1] - u[i - 1] * v[i - 2]) ** 2 for i in range(3)) ** 0.5 / 2
+            return total
+        self.assertGreater(surface("Medium"), 2 * surface("High"), "the medium level of the game is wide itself, and it stays")
+        if root.find("DrawableModelsLow/Item") is not None:
+            self.assertLess(surface("Low"), 1.3 * surface("Medium"))
+
+    @needs("rage", "blender")
     def test_materials_are_found_again(self):
         """Five models of the game have a material without a preset, and those were written anew, without some of their textures. A model whose
         materials cannot be found is left out, and the others are still made."""

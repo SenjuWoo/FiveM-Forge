@@ -19,7 +19,7 @@
     "id": "world-sky",
     "title": "Synced clock and weather, blackout, snow",
     "match": ["wrong time of day", "time is wrong", "night is too dark", "sync time and weather", "weather sync script", "freeze time", "always night", "blackout", "power outage", "snow on the server", "day night cycle length",
-              "make the rain stop", "always sunny", "stop the time", "thunderstorm event"],
+              "make the rain stop", "always sunny", "stop the time", "thunderstorm event", "set the time to noon", "change the time of day"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "frameworks bring a weather resource; replace it or use its exports, never run two"},
       {"run": "fivemforge new script <name>"},
@@ -34,7 +34,7 @@
   {
     "id": "world-blips",
     "title": "Map blips, markers, floating text",
-    "match": ["add a blip to the map", "blips for shops and gas stations", "marker where players press E", "map icon", "marker on the ground", "3d text", "floating text above", "gps route to a point"],
+    "match": ["add a blip to the map", "blips for shops and gas stations", "marker where players press E", "map icon", "marker on the ground", "3d text", "floating text above", "gps route to a point", "flashing marker"],
     "steps": [
       {"run": "fivemforge data blips", "why": "sprite and colour numbers"},
       {"do": "create blips once at start; draw markers and text only near the player"},

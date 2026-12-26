@@ -51,7 +51,7 @@
     "id": "inventory-hardening",
     "title": "Close the holes cheaters use in inventory shops and recipes",
     "match": ["players buy from my shop from across the map", "people buy guns without being at the shop", "buy from an ox shop without standing there", "someone crafts instantly without waiting", "stop remote buying in ox_inventory", "exploit makes items for free", "ox_inventory shop exploit", "qb-inventory exploit", "cheaters open stashes that are not theirs",
-              "secure my ox_inventory shops", "items cost nothing in my shop", "recipe takes no ingredients", "tool should not be consumed when i craft", "hook does not stop the purchase", "buy half an item", "make shops cheater proof", "dupe with the shop"],
+              "secure my ox_inventory shops", "items cost nothing in my shop", "recipe takes no ingredients", "tool should not be consumed when i craft", "hook does not stop the purchase", "buy half an item", "make shops cheater proof", "dupe with the shop", "players duplicate items", "item dupe", "dupe glitch", "duplicated items"],
     "steps": [
       {"run": "fivemforge check <resource or resources folder>", "why": "names shops without a place or price, ingredients with 0, hooks that fail or wait, stashes anyone can open"},
       {"run": "fivemforge recipe inventory-guard --into <resource> --set framework=qbox", "why": "buying only where the shop was opened, whole amounts, crafting time on the server; framework=qbcore for qb-inventory"},

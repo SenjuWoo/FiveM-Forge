@@ -20,10 +20,10 @@
       "fix blinding sirens",
       "remove fog",
       "custom shaders fivem",
-      "reshade server side"
-    ],
+      "reshade server side", "make my server look better", "better graphics", "make the game look better", "look like nopixel", "better colors in the game", "motion blur", "night is too dark", "make the night prettier", "enb look for everybody", "more realistic lighting", "depth of field", "sun is too bright"],
     "steps": [
       {"run": "fivemforge graphics presets", "why": "choose a lightweight preset (0.00 ms idle, no heavy textures)"},
+      {"run": "fivemforge graphics inspect <file>", "why": "what a timecycle XML or visualsettings.dat that is already there changes"},
       {"run": "fivemforge graphics new my_visuals --preset hdr-filmic", "why": "scaffolds TIMECYCLEMOD_FILE XML, visualsettings.dat, one-shot loader, /visuals KVP toggle and specs"},
       {"run": "fivemforge data timecycle-vars postfx_tonemap", "why": "verify real GTA V timecycle variable names before editing XML"},
       {"run": "fivemforge data visualsettings bloom", "why": "verify real visualsettings.dat keys and stock defaults"},

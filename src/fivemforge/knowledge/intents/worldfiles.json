@@ -31,7 +31,7 @@
   {
     "id": "asset-budget",
     "title": "How heavy a model or texture may be",
-    "match": ["how many polygons can a car have", "how big can a ytd be", "how many mib can a ytd have", "texture budget", "triangle limit for props", "poly count for clothing", "how heavy is my vehicle", "is this model too heavy", "maximum size of a stream file", "asset exceeds 16 mib", "texture size limit"],
+    "match": ["how many polygons can a car have", "how big can a ytd be", "how many mib can a ytd have", "texture budget", "triangle limit for props", "poly count for clothing", "how heavy is my vehicle", "is this model too heavy", "maximum size of a stream file", "asset exceeds 16 mib", "texture size limit", "model has too many polygons", "too many triangles", "high poly model"],
     "steps": [
       {"run": "fivemforge check <resource>", "why": "memory, triangles, draw calls and texture sides next to what the game's own files of that kind take"},
       {"run": "fivemforge asset info <file>", "why": "one file in detail"},

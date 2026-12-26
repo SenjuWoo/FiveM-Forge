@@ -41,7 +41,7 @@
               "car rolls over in corners", "better brakes", "0-100 time", "acceleration of a vehicle", "awd to rwd", "rear wheel drive", "realistic handling", "race handling", "handling editor", "handling flags", "tune the suspension",
               "lower the car", "drag car launch", "offroad handling", "truck feels too light", "wheelspin", "car understeers", "nerf the fastest cars", "balance car speeds on my server", "limit the top speed", "bike wheelies too much", "boat too slow",
               "helicopter handling", "handling for all cars", "what does fInitialDriveForce do", "explain handling values", "nerf all supercars", "car with a top speed of 290 km/h",
-              "speed limit on cars", "limit the speed of a car", "make cars faster", "drift tires", "cars flip too easily", "more horsepower"],
+              "speed limit on cars", "limit the speed of a car", "make cars faster", "drift tires", "cars flip too easily", "more horsepower", "car is too fast", "the car is too fast", "slow a car down"],
     "steps": [
       {"run": "fivemforge vehicle handling <game car or resource>", "why": "every value next to the middle of its class; add a word such as traction to see what fields mean"},
       {"run": "fivemforge vehicle handling <resource> --style <drift|race|grip|offroad|drag|realistic|arcade|heavy>", "why": "or --top-speed 260 --zero-to-100 4.5 --drive rwd, or --set field=value; shows before, after and the predicted speed"},
@@ -80,6 +80,7 @@
     "steps": [
       {"run": "fivemforge audit <folder>", "why": "scripts inside downloaded cars; they are not merged"},
       {"run": "fivemforge vehicle merge <folder with cars> --name <pack> --out <resources folder>", "why": "or: fivemforge vehicle split <pack> [vehicle ...] --out <folder>"},
+      {"run": "fivemforge vehicle split <pack> <vehicle> --out <resources folder>", "why": "the other way: one resource per car"},
       {"run": "fivemforge vehicle check <pack>"},
       {"do": "replace the old resources in server.cfg with the new one, then restart the server"}
     ],

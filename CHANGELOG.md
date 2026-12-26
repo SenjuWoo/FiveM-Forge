@@ -7,11 +7,15 @@ Repairs in the models the forge writes. **Build props, interiors and weapons wit
 - Cut-out, see-through and glowing materials of `map prop`, `map mlo` and `weapon` named a shader the game does not have (`cutout` instead of `default` with the preset `cutout.sps`). All 19 materials were compared with the shaders of the game and with 832 of its models. Only the files were examined, not what the game did with them. Clothing and vehicles were right.
 - The field that tells which kinds of surface a level draws (`FlagsHigh` and its siblings) now holds what it holds in all 2,000 levels of the game's files that were compared. The number of models stood there, also in what Sollumz exports for `vehicle`, `asset script` and `asset lod`.
 - `asset lod` puts new levels into the file and leaves the rest as it was. The high model, embedded textures, lights and collision came back changed before.
-- `asset lod` keeps the levels and distances a model has. It moved the distances, filled up a medium level that leaves parts out on purpose, and could put a low level behind it that was several times as heavy. A level that would not be lighter is not made now (`not_needed`).
-- `asset lod` no longer tears holes or eats decals, signs, glow and leaves: triangles that hang loose in game files are joined before thinning, the light comes from the original, the surface is measured against the original, and the answer names what could not be thinned.
+- `asset lod` keeps the levels and distances a model has. It moved the distances, filled up a medium level that leaves parts out on purpose, and could put a low level behind it that was several times as heavy. A new level that would not be lighter is not made now (`not_needed`).
+- Two files of one name in different folders are two files in the output of `asset lod`; the second replaced the first. `asset script` refuses them.
+- `asset lod` tears fewer holes and no longer eats decals, signs, glow and leaves: triangles that hang loose in game files are joined before thinning, the light comes from the original, the surface is measured against the original, and the answer names what could not be thinned.
 - `asset lod --med 0` works: the low level takes the free place of the medium one. One model that cannot be done is `skipped` and no longer stops a folder. `--max-tris` says when it could not be reached.
 - `asset script` works on props with a single box or sphere as collision, and writing a collision that lists the same surface twice is no longer refused.
-- `check` no longer fails when another program has its cache open.
+- `plan` leads to every command, and a test keeps it so. Nobody who began with `plan` learned of `ped find|view|scan`, `catalog`, most of `live`, `texture make`, `vehicle split` or `doctor`. New routes: who a ped is, what a server has, lining things up in the running game, getting the forge ready.
+- `plan` understands more short requests ("who is this ped", "make my server look better at night", "door wont open").
+- `server scan` tries more often when the server loses what it printed, which happens on a PC under load.
+- `check` no longer fails when another program has its cache open, or when the cache is damaged.
 - `asset lod`, `asset script` and `vehicle livery` give back a file for Enhanced when they got one. It was one for Legacy.
 - `asset convert`, `asset optimize` and `texture set|remove` on one file take a folder in `--out`. They wrote a file without an ending.
 

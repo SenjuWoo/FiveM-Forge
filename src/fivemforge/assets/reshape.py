@@ -55,6 +55,9 @@ def run(paths, script, out, force: bool = False) -> dict:
         files += [f for f in found if f not in files]
     if not files or any(f.suffix.lower() not in KINDS or not f.is_file() for f in files):
         raise ForgeError("asset script opens .ydr and .ybn files", "name the files, or a folder that holds them")
+    names = [f.name.lower() for f in files]
+    if twice := next((n for n in names if names.count(n) > 1), ""):
+        raise ForgeError(f"{twice} is there twice, and both would be written to the same place", "name one of the two folders")
     script, out = Path(script), Path(out)
     if not script.is_file():
         raise ForgeError(f"no script {script}", "a Python file, for example: cut([3.9, 1, 0], [4.3, 2.1, 2.2])", next="fivemforge guide mlo-edit")

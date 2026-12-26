@@ -22,10 +22,13 @@
     "id": "run-server",
     "title": "Start, stop and look after a server, and read why it does not start",
     "match": ["start my server", "server does not start", "server wont start", "fxserver closes immediately", "server crashes on startup", "restart the server", "stop the server", "read the server log", "server console command", "no license key specified", "licence key error",
-              "where do i put my license key", "port 30120 already in use", "is the server running", "run a command in the server console", "txadmin log errors", "start it later when i put my key in", "server startet nicht", "port already in use"],
+              "where do i put my license key", "port 30120 already in use", "is the server running", "run a command in the server console", "txadmin log errors", "start it later when i put my key in", "server startet nicht", "port already in use", "how do i restart a script", "restart a resource"],
     "steps": [
       {"run": "fivemforge server start <folder>", "why": "waits until players can join, or gives the line that stopped it with the fix"},
       {"run": "fivemforge server logs <folder> --tail 60", "why": "with --file it reads a log from txAdmin or a hoster"},
+      {"run": "fivemforge server status <folder>", "why": "is it running, which port, errors so far"},
+      {"run": "fivemforge server restart <folder>"},
+      {"run": "fivemforge server stop <folder>"},
       {"run": "fivemforge server scan <folder>", "why": "when the start fails before any script: manifests and server.cfg, read by the real server"},
       {"run": "fivemforge explain \"<the line>\"", "why": "for a single message"}
     ],
@@ -37,7 +40,7 @@
     "id": "publish-server",
     "title": "Open a server to players and secure it",
     "match": ["how many slots can i have", "more player slots", "make my server public", "make my server public", "friends cant join my server", "nobody can connect to my server", "server not showing in the list", "port forwarding for fivem", "go live with my server", "launch the server", "secure my server", "harden the server", "protect my server against cheaters and dumpers",
-              "is my server safe", "more than 48 slots", "server list name and banner", "check my server for backdoors"],
+              "is my server safe", "more than 48 slots", "server list name and banner", "check my server for backdoors", "put my server online", "let my friends join"],
     "steps": [
       {"run": "fivemforge live remove <folder>", "why": "the development resource runs any code and must not stay"},
       {"run": "fivemforge check <folder>", "why": "server.cfg, secrets, all your resources"},
@@ -55,7 +58,7 @@
     "id": "server-config",
     "title": "Change server.cfg: settings, start order, game build, pools",
     "match": ["what goes in server.cfg", "fix my server.cfg", "server.cfg explained", "order of resources in server cfg", "which convars do i need", "enable onesync", "set the game build", "newest dlc cars on my server", "sv_enforcegamebuild", "increase pool size", "txdstore pool",
-              "change max players", "set or setr", "server convar", "entity lockdown", "state bag strict mode", "ensure order"],
+              "change max players", "set or setr", "server convar", "entity lockdown", "state bag strict mode", "ensure order", "rename my server", "server name", "change the name of the server"],
     "steps": [
       {"run": "fivemforge check <server folder>", "why": "finds wrong, dead, misspelled and late lines, with the line number"},
       {"run": "fivemforge server setting <name>", "why": "what a setting does, its default, whether it still works"},
@@ -90,6 +93,8 @@
       {"run": "fivemforge db start <server folder>", "why": "a local MariaDB with its own login, when there is none; `fivemforge setup mariadb` first"},
       {"run": "fivemforge db check <file.sql>", "why": "line and reason of every fault, without touching a server"},
       {"run": "fivemforge db import <server folder> <file.sql>"},
+      {"run": "fivemforge db dump <server folder>", "why": "a copy as .sql before a change"},
+      {"run": "fivemforge db stop <server folder>"},
       {"run": "fivemforge db query \"DESCRIBE <table>\" --server <server folder>"}
     ],
     "guides": ["database-server"],
@@ -108,6 +113,8 @@
       {"run": "fivemforge live restart <resource>", "why": "refresh, restart, and the errors of server and client"},
       {"run": "fivemforge live shot", "why": "a picture of the game; look at it"},
       {"run": "fivemforge live errors", "why": "what came up since the last look"},
+      {"run": "fivemforge live lua \"GetPlayerName(1)\"", "why": "ask the server; in the game with --player 1"},
+      {"run": "fivemforge live handling fInitialDriveForce=0.32", "why": "for a car: change, drive, repeat"},
       {"run": "fivemforge live remove <server folder>", "why": "before the server is shared or opened"}
     ],
     "guides": ["live-testing"],
@@ -118,7 +125,7 @@
     "id": "server-performance",
     "title": "Find what makes a server or the game slow",
     "match": ["the map loads slowly", "loading the world takes long", "server is lagging", "server lag", "hitch warning", "server thread hitch warning", "which script uses the most ms", "resmon too high", "fps drops on my server", "optimize my server", "profile my resource", "profiler json", "players rubber banding", "high cpu usage fxserver", "performance of my scripts",
-              "too much lag with many players"],
+              "too much lag with many players", "high ping", "lower the ping of my server"],
     "steps": [
       {"run": "fivemforge live perf --seconds 20", "why": "records server and client on a development server, as a table per resource"},
       {"run": "fivemforge profile <run.json>", "why": "the same table for a recording from any server: `profiler record 500`, then `profiler saveJSON run.json` in its console"},
@@ -157,5 +164,27 @@
     "guides": ["txadmin"],
     "watch": ["txAdmin events are server events, never RegisterNetEvent them", "a recipe: fivemforge plan \"txadmin recipe\""],
     "done": ["the handlers run in a spec, and players are saved before the program ends"]
+  },
+  {
+    "id": "live-place",
+    "title": "Find positions, line things up and mark faults in the running game",
+    "match": ["what am i looking at", "get the coordinates i am looking at", "line up a prop in the hand", "find the right bone and offset", "position a prop on a player", "mark spots while walking around", "pin a bug in the game", "take notes while i walk through the map", "pictures of a place from all sides", "which entity is this", "who owns this entity", "where am i standing", "vector4 of my position", "preview an npc in game", "clear what i spawned", "inspect the nui page in the game"],
+    "steps": [
+      {"run": "fivemforge live status", "why": "the server runs and a player is connected; else `fivemforge plan \"test it in the game\"`"},
+      {"run": "fivemforge live where", "why": "a vector4 to paste"},
+      {"run": "fivemforge live look", "why": "what the crosshair hits: place, model, interior, room"},
+      {"run": "fivemforge live entities --kind object --near 20", "why": "then `live entity <net>` for one: owner, script, state"},
+      {"run": "fivemforge live entity <net>"},
+      {"run": "fivemforge live attach <prop> --bone PH_R_Hand --pos 0 0 0 --rot 0 0 0 --out hand.jpg", "why": "change the numbers until the picture is right, then paste them"},
+      {"run": "fivemforge live spawn <model>", "why": "try it; `live clear` removes it"},
+      {"run": "fivemforge live clear"},
+      {"run": "fivemforge live tp <x> <y> <z>"},
+      {"run": "fivemforge live orbit <x> <y> <z>", "why": "five pictures around a place"},
+      {"run": "fivemforge live pins --clear", "why": "what the player marked with /pin <note>, with pictures and places"},
+      {"run": "fivemforge live ui list", "why": "the open NUI pages; `live ui shot`, `live ui errors`"}
+    ],
+    "guides": ["live-testing"],
+    "watch": ["`--clear` of attach and ped takes the preview away again"],
+    "done": ["the picture shows it where it belongs, and the numbers are in the script"]
   }
 ]

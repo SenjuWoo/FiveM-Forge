@@ -21,7 +21,7 @@
     "id": "ui-dialog",
     "title": "Ask the player something: confirmation, input form, list to choose from",
     "match": ["input dialog", "yes no popup", "confirm window before selling", "ask the player for a number", "form with text fields in game", "context menu for my script", "simple menu without a framework", "popup with buttons", "amount input box",
-              "are you sure dialog", "keyboard input for a reason", "replace qb-input", "replace ox_lib input dialog", "list menu with options"],
+              "are you sure dialog", "keyboard input for a reason", "replace qb-input", "replace ox_lib input dialog", "list menu with options", "progress bar", "loading circle while doing something"],
     "steps": [
       {"run": "fivemforge api lib.inputDialog", "why": "with ox_lib on the server, its dialogs, alerts and context menus need no page of your own"},
       {"run": "fivemforge new ui <name> --set kind=dialog --in <resources folder>", "why": "for a look of your own: three exports, confirm, input and choose, for every script"},
@@ -37,7 +37,7 @@
     "title": "Make or change a HUD: health, needs, speedometer, compass, voice",
     "match": ["make a hud with health and hunger", "speedometer for cars", "carhud", "hud for my server", "show hunger and thirst", "fuel gauge on screen", "compass with street names", "status bars above the minimap", "voice range indicator", "custom health bar",
               "hud like nopixel", "show speed in mph", "stress icon", "seatbelt and fuel hud", "hud thats not laggy", "move the hud", "player can customize hud", "rpm and gear display", "hud wrong position on ultrawide", "armor bar", "speedometer shows the wrong speed",
-              "make players hungry", "hunger and thirst", "speedometer", "fuel gauge", "stress bar", "status bars", "stamina bar"],
+              "make players hungry", "hunger and thirst", "speedometer", "fuel gauge", "stress bar", "status bars", "stamina bar", "new hud", "make a hud", "hud", "hunger bar", "thirst bar"],
     "steps": [
       {"run": "fivemforge new hud <name> --in <resources folder>", "why": "works with ESX, QBCore, Qbox, ox_core or alone; every player moves and hides its parts"},
       {"run": "fivemforge ui <resource>", "why": "on foot, low on everything, driving, at four screen sizes with the minimap drawn in"},
@@ -101,7 +101,7 @@
     "title": "An interface does not open, does nothing, or keeps the mouse",
     "match": ["my nui does not open", "nui does not open", "my ui doesnt open", "nui focus", "nui focus problem", "nui page is stuck and mouse cursor stays", "menu wont close", "ui not showing", "cursor stuck on screen", "cant move after closing the menu", "html page is blank", "buttons in my ui do nothing", "nui callback not working", "fetch failed in nui",
               "white screen after opening menu", "escape does not close the ui", "ui works in browser but not in game", "react build blank page fivem", "404 on index.js nui", "SendNUIMessage not received", "setnuifocus not working", "ui broken on enhanced", "page is black instead of transparent",
-              "images not loading in nui", "menu opens but is empty", "my hud flickers"],
+              "images not loading in nui", "menu opens but is empty", "my hud flickers", "ui does not update", "page shows old data", "json is not updating in the ui"],
     "steps": [
       {"run": "fivemforge check <resource> --edition both", "why": "files that are not listed, wrong base path, focus that is never given back, callbacks without an answer"},
       {"run": "fivemforge ui <resource> --command <command that opens it>", "why": "script and page together: console errors, failed requests, a picture, whether Escape works"},
@@ -117,7 +117,7 @@
     "id": "ui-restyle",
     "title": "Make an existing interface look better",
     "match": ["make the ui smaller", "hud is too big", "bigger text in the menu", "my menu is ugly make it look modern", "redesign my hud", "restyle this ui", "better looking interface", "change the colors of the menu", "make the ui match my server theme", "ui looks bad on 1440p", "text too small in menu", "make it look professional",
-              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look"],
+              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look", "prettier menu", "make the menu prettier", "menu looks old"],
     "steps": [
       {"run": "fivemforge ui <resource>", "why": "pictures of how it is now, and what is measurably wrong. --new writes a first scenario when there is none"},
       {"run": "fivemforge guide ui-design"},

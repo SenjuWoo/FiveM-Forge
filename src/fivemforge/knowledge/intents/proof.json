@@ -23,6 +23,7 @@
   {"run": "fivemforge check <resource>", "why": "most faults show without the game"},
   {"run": "fivemforge probe make <resource> --out <name>_probe", "why": "a copy that loads and measures every asset by itself"},
   {"do": "ask the person: without a server (Legacy) copy it to FiveM.app/usermaps/resources, start FiveM, F8, localGame <name>_probe; or ensure it on a test server with up to 10 slots and join"},
+  {"run": "fivemforge probe run <resource>", "why": "instead of the two steps before, when a player is on your test server with `live install`: loads every asset there"},
   {"run": "fivemforge probe read", "why": "the newest client log of this PC; with a server give it <server>/resources/<name>_probe/result.json"}],
  "guides": ["proof#probe", "live-testing"],
  "watch": ["somebody is already on your test server: `fivemforge probe run <resource> --pictures shots` does it in their game", "until a person ran it, the assets count as not tested in the game"],

@@ -453,6 +453,9 @@ class Files(Server):
         with mock.patch.dict(os.environ, FIVEM_FORGE_HOME=str(self.dir / "home")), \
                 mock.patch.object(streams, "load_json", side_effect=PermissionError(13, "Permission denied")):
             self.assertEqual([new], list(streams.read([new])))
+        store.write_text('{"format": 2, "fil', encoding="utf-8")  # broke off
+        with mock.patch.dict(os.environ, FIVEM_FORGE_HOME=str(self.dir / "home")):
+            self.assertEqual([new], list(streams.read([new])))
 
     def test_a_file_the_manifest_asks_for_may_lie_in_stream(self):
         self.resource("noise", {"stream/audio/abc_game.dat151.rel": "x", "stream/notes.rar": "x"},

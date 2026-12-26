@@ -21,9 +21,12 @@
               "image to dds", "photoshop file to game texture", "swap the logo on a model", "normal map to dds", "change texture of a car", "open a ytd", "ytd editor", "pack images for drawsprite", "my own neon sign texture", "own sign for a shop front", "custom billboard picture"],
     "steps": [
       {"run": "fivemforge asset info <file.ytd or model>", "why": "names, sizes and formats of what is in it"},
+      {"run": "fivemforge texture info <picture or file>", "why": "which format and size it should have"},
+      {"run": "fivemforge texture make <pictures> --out <new>.ytd", "why": "a new texture dictionary from pictures"},
       {"run": "fivemforge texture extract <file> --png --out art", "why": "only when an existing texture is the starting point"},
       {"do": "make the pictures; their file names are the texture names"},
       {"run": "fivemforge texture set <file> art --out <new file>", "why": "for a new dictionary: texture make art --out <name>.ytd"},
+      {"run": "fivemforge texture remove <file.ytd> <name> --out <new file>", "why": "take textures out"},
       {"run": "fivemforge asset view <model>", "why": "see the texture on the model"},
       {"run": "fivemforge check <resource>"}
     ],
@@ -76,6 +79,7 @@
       {"run": "fivemforge asset xml <file> --out xml"},
       {"do": "change the values in the XML; keep the file name <asset>.<type>.xml"},
       {"run": "fivemforge asset bin xml/<asset>.<type>.xml --out <file> --force", "why": "read back and compared; a misspelt field is an error"},
+      {"run": "fivemforge asset repack <file> --out <new file>", "why": "a ytyp, ymap, ymt, ybn or ycd that lost its RSC7 header"},
       {"run": "fivemforge check <resource>"}
     ],
     "guides": ["assets#change-a-file", "assets#take-files-out-of-an-archive", "streaming#manifest-lines"],

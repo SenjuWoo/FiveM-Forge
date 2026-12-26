@@ -748,8 +748,7 @@
    "car keeps despawning",
    "vehicles disappear",
    "parked cars vanish",
-   "car is gone when i walk away"
-  ],
+   "car is gone when i walk away", "spawn a helicopter", "spawn a vehicle", "spawn a car"],
   "steps": [
    {
     "run": "fivemforge recipe spawn-vehicle --into <resource>",
@@ -848,8 +847,7 @@
    "thermite minigame",
    "players skip the minigame",
    "hack a terminal",
-   "safe cracking"
-  ],
+   "safe cracking", "lockpick game", "lockpick", "wire cutting game"],
   "steps": [
    {
     "run": "fivemforge recipe minigame --into <resource>",

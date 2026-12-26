@@ -11,6 +11,7 @@ from fivemforge.registry import COMMANDS, load
 from fivemforge.util import dumps
 
 EVAL = json.loads((FIXTURES / "plan_eval.json").read_text(encoding="utf-8"))["requests"]
+SHORT = json.loads((FIXTURES / "plan_eval.json").read_text(encoding="utf-8"))["short"]
 
 
 def fits(route: dict, wants: list[str]) -> bool:
@@ -42,6 +43,26 @@ class Plan(unittest.TestCase):
         self.assertGreater(counted, 40)
         self.assertGreaterEqual(len(r["first"]) / counted, 0.90, r["near"] + r["wrong"])
         self.assertGreaterEqual((len(r["first"]) + len(r["near"])) / counted, 0.97, r["wrong"])
+
+    def test_short_requests(self):
+        """Three or four words, as people type them. They were used to choose the phrases, so they only show that nothing gets worse."""
+        lost = []
+        for text, wants in SHORT:
+            ranked, _ = planning.rank(text)
+            if not ranked or not fits(ranked[0][1], wants):
+                lost.append((text, wants, [it["id"] for _, it in ranked[:3]]))
+        self.assertGreaterEqual(1 - len(lost) / len(SHORT), 0.95, lost)
+
+    def test_a_route_leads_to_every_command(self):
+        """`ped find`, `catalog` and most of `live` were there, and nobody who began with `plan` ever read of them."""
+        load()
+        runs = [s["run"].split()[1:] for it in guides.intents() for s in it["steps"] if s.get("run")]
+        lost = [name for name in COMMANDS if name not in {"plan", "capabilities"} and not any(r[0] == name for r in runs)]
+        for name in COMMANDS:
+            answer = run("capabilities", name, code=0)
+            actions = next((o["choices"] for o in answer["options"] if o["name"] == "action" and o.get("choices")), [])
+            lost += [f"{name} {a}" for a in actions if [name, a] not in [r[:2] for r in runs]]
+        self.assertEqual([], lost)
 
     def test_a_framework_is_context(self):
         r = run("plan", "add a mechanic job to my qbox server", code=0)

@@ -24,7 +24,7 @@
               "secure my server events", "add a rate limit", "add a cooldown on the server", "check the distance on the server", "validate what the client sends",
               "how do i stop modders from triggering events", "players get free cash", "exploiters", "is this event safe", "dupe bug in my shop",
               "fix the holes",
-              "close security holes", "script has to be cheater proof", "make it safe from cheaters", "which of my events are open and how do i close them", "someone keeps giving himself money, find out how", "cheater safe script", "close the holes an executor uses", "can players give themselves items through my event", "tell me if something is unsafe"],
+              "close security holes", "script has to be cheater proof", "make it safe from cheaters", "which of my events are open and how do i close them", "someone keeps giving himself money, find out how", "cheater safe script", "close the holes an executor uses", "can players give themselves items through my event", "tell me if something is unsafe", "stop money hacks"],
     "steps": [
       {"run": "fivemforge surface <resource>", "why": "every way in with its checks, the riskiest first"},
       {"run": "fivemforge check <resource> --level warning", "why": "CLIENT-, REWARD-, RACE and SQL findings are the open doors"},
@@ -41,7 +41,7 @@
     "title": "Look into foreign code before it runs: backdoors, malware, leaks",
     "match": ["is this downloaded script safe", "check a leaked script for backdoors", "does this resource have a backdoor", "virus in a fivem script", "malware scan", "scan my server for backdoors",
               "obfuscated code in a resource", "suspicious script", "is this script a virus", "check free script before installing", "cipher panel", "blum panel", "encrypted lua in my script",
-              "script loads code from the internet", "PerformHttpRequest load", "check resources for malware", "bakcdoor", "review a script before I buy it", "look into a script I bought"],
+              "script loads code from the internet", "PerformHttpRequest load", "check resources for malware", "bakcdoor", "review a script before I buy it", "look into a script I bought", "this resource looks shady", "is this resource safe", "leaked script"],
     "steps": [
       {"run": "fivemforge audit <folder>", "why": "reads only: known backdoors, hidden loaders, droppers, webhooks, changed txAdmin files, each with file and line"},
       {"do": "open every place it names, and read small unreadable files and everything around load, PerformHttpRequest and ExecuteCommand", "why": "no pattern finds everything"},
@@ -87,7 +87,7 @@
     "title": "Make a script cheaper: high resmon, idle loops, low fps from one resource",
     "match": ["script uses 2ms", "script eats ms", "high resmon", "my script has high resmon", "optimize my script", "optimise resource", "resmon 0.5 ms", "fps drops near a place", "script uses too much cpu", "reduce ms", "improve performance",
               "memory of a resource keeps growing", "script is slow", "laggs", "make my loop cheaper", "profiler", "resmon shows many ms on one script", "reduce the ms of my script",
-              "idle resmon should be 0.00", "my loop runs every frame", "Wait(0) loop"],
+              "idle resmon should be 0.00", "my loop runs every frame", "Wait(0) loop", "script uses 5 ms", "script takes too many ms"],
     "steps": [
       {"run": "fivemforge check <resources> --rule CLIENT-IDLE-LOOP --rule SERVER-FRAME-LOOP", "why": "loops that run every frame or tick without need"},
       {"run": "fivemforge boot <resource> --players 2", "why": "native calls per tick while nobody does anything"},
@@ -171,7 +171,7 @@
     "id": "command-key",
     "title": "Add a command or a key",
     "match": ["two scripts use the same key", "key conflict", "key is taken by another script", "add a command", "make a slash command", "admin command", "command only for admins", "bind a key", "keybind", "key mapping", "open menu with F6", "press E to interact",
-              "change the default key", "hold a key", "register command", "chat command with arguments", "restrict a command to police", "ace permission for a command", "hotkey"],
+              "change the default key", "hold a key", "register command", "chat command with arguments", "restrict a command to police", "ace permission for a command", "hotkey", "key to open the trunk", "key for a function", "open something with a key"],
     "steps": [
       {"run": "fivemforge guide events#commands-and-keys", "why": "both with their traps: + and - commands, the key is only a proposal, permission on the server"},
       {"run": "fivemforge data key-mapper <key>", "why": "the exact key names"},

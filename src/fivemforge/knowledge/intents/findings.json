@@ -42,8 +42,7 @@
       "save before the server stops",
       "onResourceStop saves only the first row",
       "money rolls back after a restart",
-      "restart loses the last minutes"
-    ],
+      "restart loses the last minutes", "item disappears after restart", "things are gone after a restart", "inventory empty after restart"],
     "steps": [
       {"run": "fivemforge check <resource> --rule STOP-WAIT", "why": "finds work behind a wait in a stop handler: the resource is gone at the first one"},
       {"do": "save when a value changes, and every few minutes; keep the stop handler for the rest"},

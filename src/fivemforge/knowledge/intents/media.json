@@ -19,7 +19,7 @@
   "change weapon damage", "gun does less dmg", "less damage", "nerf the sniper", "buff the pistol", "weapon damage too high", "too many shots to kill", "headshot damage", "one shot headshot", "add recoil",
   "more recoil", "no recoil", "realistic recoil", "recoil script", "fire rate of a gun", "bigger magazine", "clip size", "weapon range", "bullet spread",
   "balance guns for pvp", "bat does too much damage", "melee damage", "knife damage too low", "taser cooldown and range", "weapon damage modifier", "disable headshots", "reload faster", "make the pistol weaker", "longer range for the taser",
-              "gun does no damage", "gun is too strong", "more ammo in a magazine", "one shot kill", "slower fire rate"],
+              "gun does no damage", "gun is too strong", "more ammo in a magazine", "one shot kill", "slower fire rate", "knife damage", "damage of a weapon"],
  "steps": [
   {"run": "fivemforge weapon show <weapon>", "why": "numbers and shots to kill by distance and armour"},
   {"run": "fivemforge weapon patch <WEAPON_X> --set damage=<n>,headshot=<n> --out resources", "why": "a vanilla weapon for the whole server"},
@@ -215,7 +215,7 @@
 
 {"id": "game-text", "title": "Notifications, help text, subtitles, fonts", "match": ["show names above heads", "name tags", "player ids above heads", "floating names", 
   "notification", "show a notification", "notify the player", "help text top left", "press e text", "subtitle", "addtextentry", "custom font", "font for drawtext", "gxt", "text shows squares",
-  "coloured text", "text colours", "loading spinner bottom right", "label shows null", "advanced notification with picture", "drawtext on screen", "text with key icon", "ttf font in fivem"],
+  "coloured text", "text colours", "loading spinner bottom right", "label shows null", "advanced notification with picture", "drawtext on screen", "text with key icon", "ttf font in fivem", "show a message to everyone", "message on the screen", "announcement for all players"],
  "steps": [
   {"run": "fivemforge guide text", "why": "which kind of text for what, with code"},
   {"run": "fivemforge data text-format", "why": "colours and key labels"},

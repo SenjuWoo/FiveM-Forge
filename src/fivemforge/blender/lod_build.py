@@ -16,6 +16,7 @@ MIN_TRIS = 24
 KEEP_AREA = 0.6  # of what a material covered
 KEEP_ALPHA = 0.12  # its mean vertex alpha may move by this much
 KEEP_GAP = 0.05  # this much of its surface may have nothing near it any more
+STRAY = 0.05  # this much of the new surface may lie where the old one has none
 NEAR = 0.015  # of the size of the part: farther away is a hole
 LIGHTER = 0.85  # a level beside those of the author has to be lighter than this times the one before
 LIGHTER_AT_ALL = 0.97
@@ -134,13 +135,15 @@ def name_of(me, m: int) -> str:
     return slot.name if slot else str(m)
 
 
-def gaps(src, me) -> dict:
+def gaps(src, me, facing=True) -> dict:
     """Material -> the share of its surface in `src` that has no surface of the same material near it in `me`
     that looks the same way: holes, slits, torn edges, the front of a tube whose back is still there.
     Measured at about 2,000 points spread evenly over the model."""
     src.calc_loop_triangles()
     me.calc_loop_triangles()
     points, spots = [v.co.copy() for v in src.vertices], [v.co.copy() for v in me.vertices]
+    if not points:
+        return {}
     size = (Vector([max(p[i] for p in points) for i in range(3)]) - Vector([min(p[i] for p in points) for i in range(3)])).length
     faces, out = {}, {}
     for t in me.loop_triangles:
@@ -160,7 +163,7 @@ def gaps(src, me) -> dict:
             a, b, c = (points[i] for i in t.vertices)
             row[0] += 1
             near = tree.find_nearest_range(a + (b - a) * u + (c - a) * v, NEAR * size) if tree else ()
-            row[1] += not any(way.dot(t.normal) > 0.2 for _, way, _, _ in near)
+            row[1] += not any(not facing or way.dot(t.normal) > 0.2 for _, way, _, _ in near)
     return {m: bare / seen if seen >= 12 else 0.0 for m, (seen, bare) in out.items()}
 
 
@@ -200,8 +203,9 @@ def thinned(obj, src_me, ratio: float, suffix: str, kept: set, before=None, leas
 
     def eaten(made, of) -> set:
         now, bare = look_of(made), gaps(src_me, made) if gap < 1 else {}
+        stray = gaps(made, src_me, facing=False)  # surface where the model has none: a railing that became a sheet
         return {m for m in of if was[m][0] > 0 and (now.get(m, (0, 0))[0] < least * was[m][0] or abs(now[m][1] - was[m][1]) > alpha
-                                                    or bare.get(m, 0) > gap)}
+                                                    or bare.get(m, 0) > gap or stray.get(m, 0) > STRAY or now[m][0] > 1.5 * was[m][0])}
     bad = eaten(me, was)
     if not bad:
         return me
@@ -240,7 +244,7 @@ def weigh(meshes: dict) -> int:
 def process_drawable(top) -> dict:
     """A level belongs to the whole model: one the file has stays as it is, with every part it leaves out, unless `force` is given."""
     cap, force = int(args.get("max_tris", 0) or 0), bool(args.get("force", False))
-    added, replaced, wanted, kept, thin, before, after = [], [], [], {}, set(), {}, {}
+    added, replaced, skipped, kept, thin, before, after = [], [], 0, {}, set(), {}, {}
     slots = {}
     for o in (top, *top.children_recursive):
         if o.type == "MESH" and "bound" not in getattr(o, "sollum_type", "").lower() and getattr(o, "sz_lods", None) is not None:
@@ -275,8 +279,8 @@ def process_drawable(top) -> dict:
         if part <= 0 and not over:
             continue
         want = base * (part or usual)
-        wanted.append(name)
         if not old and (total <= MIN_TRIS * 2 or want > (LIGHTER if authored else 1) * heavy):
+            skipped += 1
             continue
         if want > heavy:
             want = heavy * 0.5
@@ -288,6 +292,7 @@ def process_drawable(top) -> dict:
             made[o] = src.copy() if goal >= tris_of(src) else thinned(o, src, goal / tris_of(src), name, names, level[o])
         if weigh(made) > LIGHTER_AT_ALL * heavy:
             if not old:
+                skipped += 1
                 continue
             made = {o: me.copy() for o, me in level.items()}  # a level the file has must stay one
         if not old:  # no gap between the levels: a file cannot hold a low one without a medium one
@@ -299,7 +304,7 @@ def process_drawable(top) -> dict:
         level, heavy = made, weigh(made)
         after[name] = heavy
         (replaced if old else added).append(name)
-    return {"before": before, "after": after, "lods_added": added, "lods_replaced": replaced, "not_needed": [n for n in wanted if n not in after],
+    return {"before": before, "after": after, "lods_added": added, "lods_replaced": replaced, "not_needed": [n for n in ("medium", "low", "very_low") if n not in after][:skipped],
             "kept_whole": {k: sorted(v) for k, v in kept.items() if v}, "thin": sorted(thin)}
 
 

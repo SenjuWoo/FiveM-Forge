@@ -69,5 +69,19 @@
     "guides": ["existing-server"],
     "watch": ["make a copy or a git commit before the first change"],
     "done": ["you can name the framework, the inventory and the resource that owns the feature"]
+  },
+  {
+    "id": "server-catalog",
+    "title": "List what a server has: items, cars, weapons, jobs, peds, clothing, maps, sounds",
+    "match": ["what items does my server have", "list all cars on my server", "list of all jobs", "which weapons are on the server", "is there already a car like this on the server", "catalog of my server", "inventory of everything on the server", "which emotes do we have", "items without a picture", "item is used but does not exist", "jobs that do not exist", "list the blips of my server", "which gangs are there", "find an item on my server", "contact sheet of item pictures"],
+    "steps": [
+      {"run": "fivemforge catalog <server>", "why": "how many of each kind, and where they are defined"},
+      {"run": "fivemforge catalog <server> items bread", "why": "one kind with search words: items, vehicles, weapons, jobs, gangs, peds, blips, emotes, clothing, maps, sounds"},
+      {"run": "fivemforge catalog <server> --check", "why": "items, jobs and models a script names and nothing defines"},
+      {"run": "fivemforge catalog <server> items --out items.png", "why": "the pictures side by side"}
+    ],
+    "guides": ["existing-server"],
+    "watch": ["look here before adding something: it may be there under another name", "it reads files; what a script makes while running is not in it"],
+    "done": ["you can name the file that defines the thing"]
   }
 ]

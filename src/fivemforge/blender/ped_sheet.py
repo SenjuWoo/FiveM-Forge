@@ -1,9 +1,10 @@
 """Labeled contact sheet of GTA V / FiveM peds (packed or streamed): single-outfit front 3/4 view.
 
-args: folder (scratch), models: [{name, who, dir, textures, files, variant}], out (png), size (tile px), columns, closeup
+args: folder (scratch), models: [{name, who, dir, textures, files, variant, closeup}], out (png), size (tile px), columns
 """
 import math
 import re
+import textwrap
 from pathlib import Path
 
 import bpy
@@ -13,10 +14,47 @@ from mathutils import Vector
 SCENE = bpy.context.scene
 SIZE = int(args.get("size") or 384)
 ITEMS = args["models"]
-CLOSEUP = bool(args.get("closeup"))
+VARIANTS = {}
 COLS = int(args.get("columns") or min(4, max(1, math.ceil(math.sqrt(len(ITEMS))))))
 DIFFUSE = ("DiffuseSampler", "DiffuseSampler_layer0", "DiffuseSampler_layer1", "TextureSampler_layer0", "ColorTexture")
-_SLOT_RX = re.compile(r"(head|berd|hair|uppr|lowr|hand|feet|teef|accs|task|decl|jbib)_(\d{3})", re.I)
+SLOTS = "head berd hair uppr lowr hand feet teef accs task decl jbib".split()
+_SLOT_RX = re.compile(r"(" + "|".join(SLOTS) + r")_(?:diff_)?(\d{3})", re.I)
+
+
+def _joaat(text):
+    h = 0
+    for c in text.encode():
+        h = (h + c) & 0xFFFFFFFF
+        h = (h + (h << 10)) & 0xFFFFFFFF
+        h ^= h >> 6
+    h = (h + (h << 3)) & 0xFFFFFFFF
+    h ^= h >> 11
+    return (h + (h << 15)) & 0xFFFFFFFF
+
+
+# a packed .ydd only keeps the hash of a drawable's name, and Sollumz calls it hash_XXXXXXXX
+HASHES = {f"{_joaat(f'{s}_{i:03d}_{kind}'):08x}": (s, i) for s in SLOTS for i in range(100) for kind in "rum"}
+
+
+def _part(o):
+    """(slot, number) of a mesh: by its name or a parent's, by the hash of it, or by the texture it wears."""
+    names, up = [], o
+    while up:
+        names.append(up.name)
+        up = up.parent
+    for name in names:
+        m = _SLOT_RX.search(name)
+        if m:
+            return m[1].lower(), int(m[2])
+        m = re.search(r"(?:hash_|0x)?\b([0-9a-f]{8})\b", name.replace("hash_", ""), re.I)
+        if m and m[1].lower() in HASHES:
+            return HASHES[m[1].lower()]
+    for mat in o.data.materials:
+        for n in mat.node_tree.nodes if mat and mat.node_tree else ():
+            m = _SLOT_RX.search(getattr(n, "sollumz_texture_name", "") or (n.image.name if n.type == "TEX_IMAGE" and n.image else ""))
+            if m:
+                return m[1].lower(), int(m[2])
+    return None
 
 
 def _clear_scene():
@@ -37,28 +75,20 @@ def _mat(name, rgba):
 
 
 def _pick_single_outfit(meshes, variant):
-    """For packed .ydd peds containing multiple variations per slot, show only one drawable per slot."""
-    by_slot = {}
-    for o in meshes:
-        m = _SLOT_RX.search(o.name)
-        if not m:
-            continue
-        slot, idx = m.group(1).lower(), int(m.group(2))
-        by_slot.setdefault(slot, {}).setdefault(idx, []).append(o)
-    chosen = {}
-    for slot, variants in by_slot.items():
-        chosen[slot] = variant if variant in variants else min(variants)
+    """(meshes of one drawable per slot, how many drawables the fullest slot has)."""
+    parts = {o.name: _part(o) for o in meshes}
+    slots = {}
+    for part in filter(None, parts.values()):
+        slots.setdefault(part[0], set()).add(part[1])
+    chosen = {slot: variant if variant in numbers else min(numbers) for slot, numbers in slots.items()}
     visible = []
     for o in meshes:
-        m = _SLOT_RX.search(o.name)
-        if m:
-            slot, idx = m.group(1).lower(), int(m.group(2))
-            if idx != chosen[slot]:
-                o.hide_render = True
-                o.hide_viewport = True
-                continue
-        visible.append(o)
-    return visible or meshes
+        part = parts[o.name]
+        if part and part[1] != chosen[part[0]]:
+            o.hide_render = o.hide_viewport = True
+        else:
+            visible.append(o)
+    return visible or meshes, max((len(n) for n in slots.values()), default=0)
 
 
 def _fix_materials(tex_map):
@@ -169,7 +199,7 @@ def _render_tile(item, out_path):
             o.hide_viewport = True
             continue
         all_meshes.append(o)
-    visible = _pick_single_outfit(all_meshes, int(item.get("variant") or 0))
+    visible, VARIANTS[item["name"]] = _pick_single_outfit(all_meshes, int(item.get("variant") or 0))
     _fix_materials(tex_map)
     lo, hi = _bounds(visible)
     dim = hi - lo
@@ -183,8 +213,7 @@ def _render_tile(item, out_path):
     SCENE.collection.objects.link(cam)
     SCENE.camera = cam
 
-    # Keep only the highest-detail mesh when one slot contains duplicate suffixes or LODs
-    if CLOSEUP:
+    if item.get("closeup"):
         target = Vector((mid.x, mid.y, hi.z - max(dim.z * 0.18, 0.16)))
         dist = max(dim.z * 0.65, 0.72)
         way = Vector((0.28, -1.0, 0.08)).normalized()
@@ -195,8 +224,7 @@ def _render_tile(item, out_path):
     cam.location = target + way * dist
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
 
-    short_who = (item.get("who") or "")[:34]
-    label = f"{item['name']}\n{short_who}"
+    label = "\n".join([item["name"], *textwrap.wrap(item.get("who") or "", 36, max_lines=2, placeholder=" ...")])
     _add_label(cam, label, _mat("ink", (0.06, 0.07, 0.09, 1.0)), _mat("paper", (0.97, 0.98, 0.99, 1.0)))
     SCENE.render.filepath = str(out_path)
     bpy.ops.render.render(write_still=True)
@@ -235,4 +263,4 @@ for i, item in enumerate(ITEMS):
 out_file = Path(args["out"])
 out_file.parent.mkdir(parents=True, exist_ok=True)
 _stitch(tiles, COLS, out_file)
-done({"sheet": str(out_file), "count": len(ITEMS), "sizes": sizes, "columns": COLS, "tile_px": SIZE})
+done({"sheet": str(out_file), "count": len(ITEMS), "sizes": sizes, "variants": VARIANTS, "columns": COLS, "tile_px": SIZE})

@@ -115,8 +115,9 @@ class UnifiedCatalog(Temp):
                 "  { model = 'missingcar99', category = 'sports', price = 10000, class = 'C' },\n"
                 "}\n"
             ),
-            "data/vehicles.meta": "<CVehicleModelInfo__InitDataList><modelName>myaddoncar</modelName></CVehicleModelInfo__InitDataList>\n",
-        })
+            "data/vehicles.meta": "<CVehicleModelInfo__InitDataList><InitDatas><Item><modelName>myaddoncar</modelName></Item></InitDatas>"
+                                  "</CVehicleModelInfo__InitDataList>\n",
+        }, "files { 'data/vehicles.meta' }\ndata_file 'VEHICLE_METADATA_FILE' 'data/vehicles.meta'\n")
         # Duplicate resource names across category folders
         self.resource("resources/[a]/dup_res", {})
         self.resource("resources/[b]/dup_res", {})
@@ -147,7 +148,7 @@ class UnifiedCatalog(Temp):
         self._build_server()
         r = run("catalog", self.dir, "--check", "--full", code=1)
         rules = {f["rule"] for f in r["findings"]}
-        for expected in ("ITEM-NO-IMAGE", "ITEM-UNKNOWN", "VEH-UNKNOWN", "RES-DUPLICATE", "STREAM-CORRUPT", "MIRROR-DRIFT"):
+        for expected in ("ITEM-NO-IMAGE", "ITEM-UNKNOWN", "VEH-UNKNOWN", "RES-DUPLICATE", "STREAM-FILE", "MIRROR-DRIFT"):
             self.assertIn(expected, rules, f"missing {expected} in {rules}")
 
 
@@ -261,6 +262,9 @@ class MockCdpServer:
                     elif method == "Runtime.evaluate":
                         self._send_ws(conn, {"id": mid, "result": {"result": {"value": "Test NUI"}}})
                     elif method in ("Log.enable", "Runtime.enable"):
+                        if method == "Runtime.enable":  # what happened before comes ahead of the answer
+                            self._send_ws(conn, {"method": "Runtime.exceptionThrown", "params": {"exceptionDetails": {
+                                "text": "Uncaught", "url": "nui://shop/app.js", "lineNumber": 11, "exception": {"description": "TypeError: x is null"}}}})
                         self._send_ws(conn, {"id": mid, "result": {}})
                         if method == "Runtime.enable":
                             self._send_ws(conn, {"method": "Runtime.consoleAPICalled", "params": {"type": "error", "args": [{"value": "boom"}]}})
@@ -282,7 +286,7 @@ class LiveUiCdp(Temp):
             ev = run("live", "ui", "eval", "document.title", "--port", srv.http_port, code=0)
             self.assertEqual(ev["value"], "Test NUI")
             err = run("live", "ui", "errors", "--port", srv.http_port, "--seconds", 0.6, code=1)
-            self.assertEqual(err["events"][0]["text"], "boom")
+            self.assertEqual([e["text"] for e in err["events"]], ["TypeError: x is null (nui://shop/app.js:12)", "boom"])
         finally:
             srv.close()
 

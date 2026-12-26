@@ -1,86 +1,64 @@
-"""Upload changed resource files from a local git work copy onto a hosted server over SFTP in one sign-in.
+"""Upload changed resource files from a git work copy to a hosted server over SFTP, in one sign-in.
 
 Order:
-  1. Diff git `<since>` (default `live`) .. HEAD using `git diff --name-status --no-renames -z`.
-  2. Keep ONLY files inside detected resources (never docs/notes/tests), block `server_owned` globs.
-  3. Read blobs with one `git cat-file --batch` call (never `git show`, which misparses `[brackets]`).
-  4. Wait until `--info` (e.g. /dynamic.json) stops answering if given.
-  5. Open ONE SFTP session (user types password directly for remote hosts; never stored or echoed).
-  6. Read every existing remote file first; refuse upload if any differs from both `<since>` and `HEAD`.
-  7. Put every file using whole quoted paths (never `cd`), read all back, compare exact bytes.
+  1. What `<since>` (default the tag `live`) .. HEAD changed inside resources (changes.py); `server_owned` files stay out.
+  2. Wait until `--info` (/dynamic.json) stops answering, if given.
+  3. One SFTP session; a password is typed into sftp itself, never stored or shown.
+  4. Read every file that would be written, also the new ones. Is one neither `<since>` nor HEAD, somebody changed it there: nothing is written.
+  5. Make missing folders, put every file by its whole path (never `cd`), read all back, compare the bytes.
 """
 from __future__ import annotations
 
-import fnmatch
-import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
-from ..resources import find_resources, is_resource
-from ..util import ForgeError, read_text, run_proc, which
+from ..util import NO_WINDOW, ForgeError, clip, which
+from . import changes
+
+STOP_WITHIN = 900  # seconds to wait for the server to stop
+SLOWEST = 40_000   # bytes a second a transfer may crawl along with before it counts as stuck
 
 
-def _load_profile(repo: Path) -> dict:
-    p = repo / ".fivemforge.json"
-    if p.is_file():
-        try:
-            d = json.loads(read_text(p))
-            if isinstance(d, dict):
-                return d
-        except (OSError, ValueError):
-            pass
-    return {}
+def _check_info(url: str) -> None:
+    if not re.match(r"https?://[^/\s]+", url, re.I):
+        raise ForgeError(f"--info {url} is no web address", "--info http://<address>:30120/dynamic.json")
 
 
-def _match_any(rel_path: str, patterns: list[str]) -> bool:
-    norm = rel_path.replace("\\", "/")
-    name = Path(norm).name
-    return any(fnmatch.fnmatch(norm, p.replace("\\", "/")) or fnmatch.fnmatch(name, p) for p in patterns)
-
-
-def _git_bytes(repo: Path, args: list[str], data: bytes | None = None) -> bytes:
-    git_exe = which("git")
-    if not git_exe:
-        raise ForgeError("git is not installed or not on PATH", "install git first")
-    r = subprocess.run([git_exe, "-C", str(repo), *args], input=data, capture_output=True, timeout=60)
-    if r.returncode != 0:
-        raise ForgeError(
-            f"git {' '.join(args[:2])} failed",
-            r.stderr.decode("utf-8", errors="replace").strip()[:300] or "check the git ref",
-        )
-    return r.stdout
-
-
-def _read_blobs(repo: Path, rev: str, names: list[str]) -> dict[str, bytes]:
-    if not names:
-        return {}
-    req = "".join(f"{rev}:{n}\n" for n in names).encode("utf-8")
-    raw = _git_bytes(repo, ["cat-file", "--batch"], data=req)
-    out: dict[str, bytes] = {}
-    at = 0
-    for n in names:
-        end = raw.index(b"\n", at)
-        header = raw[at:end].decode("utf-8", errors="replace").split()
-        if len(header) < 3 or header[1] != "blob":
-            raise ForgeError(f"missing blob {rev}:{n}", "verify the git tag/commit exists and contains this file")
-        size = int(header[2])
-        start = end + 1
-        out[n] = raw[start:start + size]
-        at = start + size + 1
-    return out
-
-
-def _is_running(info_url: str) -> bool:
+def _is_running(url: str) -> bool | None:
+    """True: something answers. False: the port is closed. None: no answer in time, which can be either."""
     try:
-        with urllib.request.urlopen(info_url, timeout=4) as resp:
-            return bool(resp.read(16))
-    except OSError:
-        return False
+        with urllib.request.urlopen(url, timeout=4):
+            return True
+    except urllib.error.HTTPError as e:
+        e.close()
+        return True  # an answer, whatever it says
+    except (OSError, ValueError) as e:
+        why = getattr(e, "reason", e)
+        if isinstance(why, ConnectionRefusedError):
+            return False
+        if isinstance(why, OSError) and type(why).__name__ == "gaierror":
+            raise ForgeError(f"--info {url}: no such host", "check the address, or stop the server by hand and leave --info out") from e
+        return None
+
+
+def _wait_for_stop(url: str, within: float = STOP_WITHIN, pause: float = 5) -> None:
+    end, silent = time.monotonic() + within, 0
+    while True:
+        up = _is_running(url)
+        silent = silent + 1 if up is None else 0
+        if up is False or silent >= 3:
+            return
+        if time.monotonic() > end:
+            raise ForgeError(f"the server at {url} still runs after {within / 60:.0f} minutes; nothing was uploaded", "stop it, then run the same command again")
+        time.sleep(pause)
 
 
 def _find_sftp() -> str:
@@ -96,201 +74,219 @@ def _find_sftp() -> str:
 
 def _find_sftp_server() -> tuple[str, dict]:
     if os.name == "nt":
-        cand_dirs = [
-            Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git",
-            Path(r"C:\PROGRA~1\Git"),
-        ]
-        for g in cand_dirs:
+        for g in (Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git", Path(r"C:\PROGRA~1\Git")):
             srv = g / "usr" / "lib" / "ssh" / "sftp-server.exe"
             if srv.is_file():
-                srv_path = str(srv)
-                if " " in srv_path:
-                    short_cand = Path(r"C:\PROGRA~1\Git\usr\lib\ssh\sftp-server.exe")
-                    if short_cand.is_file():
-                        srv_path = str(short_cand)
-                env = {**os.environ, "PATH": str(g / "usr" / "bin") + os.pathsep + os.environ.get("PATH", "")}
-                return srv_path, env
+                short = Path(r"C:\PROGRA~1\Git\usr\lib\ssh\sftp-server.exe")
+                srv = short if " " in str(srv) and short.is_file() else srv
+                return str(srv), {**os.environ, "PATH": str(g / "usr" / "bin") + os.pathsep + os.environ.get("PATH", "")}
+    for p in ("/usr/lib/openssh/sftp-server", "/usr/libexec/openssh/sftp-server", "/usr/lib/ssh/sftp-server", "/usr/libexec/sftp-server"):
+        if os.name != "nt" and Path(p).is_file():
+            return p, dict(os.environ)
     exe = which("sftp-server")
     if exe:
         return exe, dict(os.environ)
-    raise ForgeError("sftp-server not found for --test rehearsal", "install Git for Windows (provides usr/lib/ssh/sftp-server.exe)")
+    raise ForgeError("sftp-server not found for --test rehearsal",
+                     "install Git for Windows (it brings usr/lib/ssh/sftp-server.exe), on Linux the package openssh-sftp-server")
 
 
-def push(repo_dir, target: str = "", *, base: str = "", info: str = "", local_prefix: str = "",
-         port: int = 22, since: str = "live", undo: bool = False, force: bool = False,
-         test_dir: str | None = None, dry_run: bool = False) -> dict:
-    """Upload or undo changed resource files between `<since>` and HEAD over one SFTP session."""
+END = "forge-end-of-block-"
+
+
+def _pattern(path: str) -> str:
+    """A path for `get`, which expands patterns: whatever has a meaning of its own becomes `?`. Quotes and backslashes do not do on Windows."""
+    return re.sub(r"[\[\]\s'\"#*\\{}]", "?", path)
+
+
+class Session:
+    """One sftp program that is fed through its input.
+
+    It keeps back what it says on stdout until it ends, but complains at once. So every block of commands ends with a `get` of a file that
+    cannot be there: the complaint about it tells that the block is through, whatever failed in it.
+    """
+
+    def __init__(self, cmd: list[str], **kw):
+        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace", **kw)
+        self.said: list[str] = []
+        self.through = 0
+        self.heard = time.monotonic()
+        self._threads = [threading.Thread(target=self._read, args=(s, e), daemon=True) for s, e in ((self.p.stdout, False), (self.p.stderr, True))]
+        for t in self._threads:
+            t.start()
+
+    def _read(self, stream, err: bool) -> None:
+        for line in stream:
+            self.heard = time.monotonic()
+            if err and END in line:
+                self.through += 1
+            elif err:
+                self.said.append(line.strip())
+
+    def do(self, lines: list[str], patience: float) -> list[str]:
+        """Run the lines; what sftp complained about. `patience`: seconds without a sign of life."""
+        want, first = self.through + 1, len(self.said)
+        self.heard = time.monotonic()
+        try:
+            self.p.stdin.write("\n".join([*lines, f"get {END}{want} {END}"]) + "\n")
+            self.p.stdin.flush()
+        except OSError:
+            pass  # it ended: said below
+        while self.through < want:
+            if self.p.poll() is not None:
+                self._threads[1].join(2)
+                raise ForgeError(f"the SFTP session ended: {' '.join(x for x in self.said[-4:] if x)[:300] or 'no reason given'}",
+                                 "check address, port and password; leave the server stopped and run server push again")
+            if time.monotonic() - self.heard > patience:
+                raise ForgeError(f"no sign of life from SFTP for {patience:.0f} s", "check the connection, then run server push again: it finishes what is missing")
+            time.sleep(0.02)
+        return [x for x in self.said[first:] if x]
+
+    def close(self) -> None:
+        try:
+            self.p.stdin.write("bye\n")
+            self.p.stdin.close()
+            self.p.wait(timeout=10)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+        if self.p.poll() is None:
+            self.p.kill()
+            self.p.wait(timeout=10)
+        for t in self._threads:
+            t.join(2)
+        for s in (self.p.stdout, self.p.stderr, self.p.stdin):
+            try:
+                s.close()
+            except OSError:
+                pass
+
+
+ABSENT = re.compile(r"not found|no such file", re.I)
+
+
+def _exchange(run: Session, stage: Path, far: dict[str, str], old: dict[str, bytes], new: dict[str, bytes], want: dict[str, bytes],
+              force: bool) -> tuple[dict, list[str]]:
+    """({what stands against writing}, [files that are not there as wanted afterwards])."""
+    files = list(far)
+
+    def fetch(kind: str) -> tuple[dict[str, bytes | None], list[str]]:
+        size = sum(map(len, want.values()))
+        said = run.do([f'get {_pattern(far[n])} {kind}{i:05d}' for i, n in enumerate(files)], 180 + size / SLOWEST)
+        there = {n: stage / f"{kind}{i:05d}" for i, n in enumerate(files)}
+        return {n: p.read_bytes() if p.is_file() else None for n, p in there.items()}, said
+
+    run.do([f'lcd "{stage.as_posix()}"'], 300)  # includes the time to type a password
+    before, said = fetch("before")
+    strange = [x for x in said if not ABSENT.search(x)]
+    foreign, missing = [], []
+    for n in files:
+        if before[n] is None:
+            if n in old:
+                missing.append(n)
+        elif before[n] not in (old.get(n), new[n]):
+            foreign.append(n)
+    if (foreign or missing or strange) and not force:
+        return {
+            "error": "NOTHING UPLOADED: " + ("files on the server were changed there" if foreign else "files that should be on the server are not there" if missing
+                                             else "the server could not be read"),
+            **({"foreign_changes": foreign[:30]} if foreign else {}),
+            **({"not_on_the_server": missing[:30]} if missing else {}),
+            **({"sftp_said": strange[:5]} if strange else {}),
+            "fix": "bring those changes into the git copy first, or pass --force to write over them" if foreign
+            else "is --base the resources folder of this server, and --since what runs there? --force uploads them anyway" if missing
+            else "check the rights of this account",
+        }, files
+    known = {str(Path(far[n]).parent.as_posix()) for n in files if before[n] is not None}
+    folders: list[str] = []
+    for n in files:
+        if before[n] is None:
+            up = far[n].split("/")[:-1]
+            deep = n.count("/")  # only folders below the base; the base itself has to exist
+            folders += [f for f in ("/".join(up[:k]) for k in range(max(1, len(up) - deep + 1), len(up) + 1)) if f not in folders and f not in known]
+    for i, n in enumerate(files):
+        (stage / f"put{i:05d}").write_bytes(want[n])
+    run.do([*(f'mkdir "{f}"' for f in sorted(folders, key=lambda f: f.count("/"))), *(f'put put{i:05d} "{far[n]}"' for i, n in enumerate(files))],
+           180 + sum(map(len, want.values())) / SLOWEST)
+    after, _ = fetch("after")
+    return {}, [n for n in files if after[n] != want[n]]
+
+
+def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: int = 22, since: str = "live", undo: bool = False,
+         force: bool = False, test_dir: str | None = None, dry_run: bool = False, full: bool = False) -> dict:
+    """Upload the changed resource files between `<since>` and HEAD, or bring back `<since>`."""
     repo = Path(repo_dir).resolve()
-    if not repo.is_dir():
-        raise ForgeError(f"no folder {repo}", "give a git repository folder")
+    if since == "working":
+        raise ForgeError("server push uploads what is committed", "commit first, then --since live")
     if not base:
         raise ForgeError("server push needs --base <remote resources folder>", "for example --base /resources or --base resources")
-    base_norm = base.rstrip("/")
-    profile = _load_profile(repo)
-    server_owned = [str(p) for p in (profile.get("server_owned") or ())]
-
-    git_exe = which("git")
-    if not git_exe:
-        raise ForgeError("git is not installed or not on PATH", "install git first")
-    r_diff = run_proc([git_exe, "-C", str(repo), "diff", "--name-status", "--no-renames", "-z", since, "HEAD"], timeout=30)
-    if r_diff["code"] != 0:
-        raise ForgeError(f"git diff {since} HEAD failed", r_diff.get("stderr") or f"create tag '{since}' or pass --since <ref>")
-
-    res_root = repo / "resources" if (repo / "resources").is_dir() and not is_resource(repo) else repo
-    all_res = find_resources(res_root)
-    res_prefixes = sorted(
-        [(res.path.relative_to(repo).as_posix() + "/", res.name) for res in all_res if repo in res.path.parents],
-        key=lambda x: -len(x[0]),
-    )
-    prefix_filter = local_prefix.replace("\\", "/").strip("/")
-    if prefix_filter:
-        prefix_filter += "/"
-
-    tokens = r_diff["stdout"].split("\0")
-    rows: list[tuple[str, str]] = []
-    for i in range(0, len(tokens) - 1, 2):
-        st, rel = tokens[i].strip(), tokens[i + 1].replace("\\", "/")
-        if rel:
-            rows.append((st, rel))
-
-    upload_rows: list[tuple[str, str, str]] = []
-    blocked, not_for_server, deleted, spaced = [], [], [], []
-    for st, rel in rows:
-        if _match_any(rel, server_owned):
-            blocked.append(rel)
-            continue
-        if prefix_filter and not rel.startswith(prefix_filter):
-            not_for_server.append(rel)
-            continue
-        matched = next((rn for pfx, rn in res_prefixes if rel.startswith(pfx)), None)
-        if not matched:
-            not_for_server.append(rel)
-            continue
-        if st.startswith("D"):
-            deleted.append(rel)
-            continue
-        if " " in rel:
-            spaced.append(rel)
-            continue
-        upload_rows.append((st, rel, matched))
-
-    if deleted or spaced:
+    base = base.replace("\\", "/").rstrip("/") or "/"
+    if ".." in base.split("/"):
+        raise ForgeError("--base must not hold ..", "name the folder as the SFTP program shows it")
+    if info:
+        _check_info(info)
+    if test_dir:
+        there = Path(test_dir).resolve()
+        if there == repo or repo in there.parents or there in repo.parents:
+            raise ForgeError("refusing --test folder equal to, inside, or parent of the repository", "use a separate temp folder outside the project")
+        base = base.lstrip("/")  # a rehearsal stays in its folder, also with --base /resources
+        if not (there / base).is_dir():
+            raise ForgeError(f"test folder {there} has no '{base}' subfolder", "create the matching remote base directory in --test")
+    ch = changes.read(repo, since)
+    odd = [n for n in ch.files if re.search(r'["\\\x00-\x1f]', n)]
+    if ch.deleted or odd:
         raise ForgeError(
-            "cannot auto-push deleted files or paths with spaces",
-            f"handle by hand: {', '.join([*deleted, *spaced][:10])}",
+            f"{len(ch.deleted) + len(odd)} files need a hand: deleted files are not deleted on the server, and names with quotes or backslashes cannot be sent",
+            f"do these by hand, commit, and set the tag: {', '.join([*ch.deleted, *odd][:10])}",
         )
-
-    fresh = {rel for st, rel, _ in upload_rows if st.startswith("A")}
-    files = [rel for _, rel, _ in upload_rows if not (undo and rel in fresh)]
-    known = [rel for rel in files if rel not in fresh]
-    remote_rel_base = prefix_filter or ("resources/" if (repo / "resources").is_dir() and not is_resource(repo) else "")
-    far = {rel: f"{base_norm}/{rel[len(remote_rel_base):] if remote_rel_base and rel.startswith(remote_rel_base) else rel}" for rel in files}
-
+    files = [n for n in ch.files if not (undo and n in ch.new)]
+    inside = {n: n.removeprefix(ch.root) for n in files}
+    far = {n: f"{base}/{rel}".replace("//", "/") if base else rel for n, rel in inside.items()}
+    most = None if full else 40
     plan = {
         "ok": True,
         "mode": "undo" if undo else "upload",
         "since": since,
-        "files": files,
-        "new_files": sorted(fresh),
-        "remote_paths": [far[n] for n in files],
-        "not_for_the_server": not_for_server,
-        "blocked_server_owned": blocked,
-        "resources": sorted({rn for _, rel, rn in upload_rows if rel in files}),
+        "files": files[:most],
+        "to": far[files[0]] if files else base,
+        **{k: v for k, v in ch.listed(full).items() if k not in ("safe_files", "deleted", "not_shown")},
+        "resources": sorted({ch.resource[n] for n in files}),
+        "total": len(files),
     }
-    if dry_run:
-        return plan
-    if not files:
-        return {**plan, "note": "nothing to upload"}
-    if not known:
-        raise ForgeError(
-            "only newly added files changed (no baseline file for foreign-change check)",
-            "upload the new resource/files by hand or commit with one modified file",
-        )
-
-    old_blobs = _read_blobs(repo, since, known)
-    new_blobs = _read_blobs(repo, "HEAD", files)
-    want = old_blobs if undo else new_blobs
+    if undo and ch.new:
+        plan["stays_on_the_server"] = sorted(ch.new)[:most]
+        del plan["new_files"]
+    if most and max(len(files), len(ch.others), len(ch.new)) > 30:
+        plan["not_shown"] = "--full lists every file"
+    if dry_run or not files:
+        return {**plan, **({} if files else {"note": "nothing to upload"})}
+    known = [n for n in files if n not in ch.new]
+    new = changes.blobs(repo, "HEAD", files)
+    old = changes.blobs(repo, since, known)
+    want = old if undo else new
 
     if test_dir:
-        there = Path(test_dir).resolve()
-        if not (there / base_norm.lstrip("/")).is_dir():
-            raise ForgeError(f"test folder {there} has no '{base_norm.lstrip('/')}' subfolder", "create the matching remote base directory in --test")
-        if there == repo or repo in there.parents or there in repo.parents:
-            raise ForgeError("refusing --test folder equal to, inside, or parent of the repository", "use a separate temp folder outside the project")
-        sftp_exe = _find_sftp()
-        srv_exe, srv_env = _find_sftp_server()
-        cmd = [sftp_exe, "-D", srv_exe]
-        popen_kw = {"cwd": str(there), "env": srv_env}
+        srv, env = _find_sftp_server()
+        cmd, kw = [_find_sftp(), "-D", srv], {"cwd": str(there), "env": env, "creationflags": NO_WINDOW}
     else:
-        if not target:
+        if not target or target.startswith("-") or re.search(r"\s", target):
             raise ForgeError("server push needs <user@host> (or --test <folder>)", "fivemforge server push user@host --base /resources")
-        sftp_exe = _find_sftp()
-        cmd = [sftp_exe, "-P", str(int(port)), "-o", "ServerAliveInterval=30", target]
-        popen_kw = {}
-        while info and _is_running(info):
-            time.sleep(5)
-
+        cmd, kw = [_find_sftp(), "-P", str(int(port)), "-o", "ServerAliveInterval=30", target], {}
+        if info:
+            _wait_for_stop(info)
     stage = Path(tempfile.mkdtemp(prefix="forge-sftp-"))
     try:
-        def _gets(kind: str, names: list[str]) -> list[str]:
-            # Windows sftp treats [category] as glob in get; replace brackets with ? (unquoted).
-            def _pat(p: str) -> str:
-                return p.replace("[", "?").replace("]", "?")
-            return [f"get {_pat(far[n])} {kind}{files.index(n):04d}" for n in names] + [f"get {_pat(far[known[0]])} {kind}_end"]
-
-        def _got(kind: str, name: str) -> bytes | None:
-            fp = stage / f"{kind}{files.index(name):04d}"
-            return fp.read_bytes() if fp.is_file() else None
-
-        with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, **popen_kw) as proc:
-            assert proc.stdin is not None
-
-            def _send(lines: list[str], end_file: str, wait_s: float = 120.0) -> None:
-                proc.stdin.write("\n".join(lines) + "\n")
-                proc.stdin.flush()
-                deadline = time.monotonic() + wait_s
-                while not (stage / end_file).exists():
-                    if proc.poll() is not None:
-                        err = proc.stderr.read().strip()[:300] if proc.stderr else ""
-                        raise ForgeError("SFTP session ended before completing", err or "leave the server stopped and run server push again")
-                    if time.monotonic() > deadline:
-                        raise ForgeError("SFTP transfer timed out", "check connection and try again")
-                    time.sleep(0.2)
-
-            def _bye() -> None:
-                try:
-                    proc.stdin.write("bye\n")
-                    proc.stdin.close()
-                except OSError:
-                    pass
-                proc.wait(timeout=15)
-
-            _send([f'lcd "{stage.as_posix()}"'] + _gets("before", known), "before_end")
-            foreign = [n for n in known if _got("before", n) not in (old_blobs[n], new_blobs[n])]
-            if foreign and not force:
-                _bye()
-                return {
-                    **plan,
-                    "ok": False,
-                    "uploaded": 0,
-                    "error": "NOTHING UPLOADED: remote files differ from both baseline and HEAD",
-                    "foreign_changes": foreign,
-                    "fix": "merge remote edits into the git copy first, or pass --force",
-                    "exit": 1,
-                }
-            for i, n in enumerate(files):
-                (stage / f"put{i:04d}").write_bytes(want[n])
-            put_lines = [f'put put{i:04d} "{far[n]}"' for i, n in enumerate(files)]
-            _send(put_lines + _gets("after", files), "after_end")
-            _bye()
-
-        wrong = [n for n in files if _got("after", n) != want[n]]
-        return {
-            **plan,
-            "ok": not wrong,
-            "uploaded": len(files) - len(wrong),
-            "verified": f"{len(files) - len(wrong)} of {len(files)} files match",
-            **({"mismatched": wrong, "exit": 1} if wrong else {}),
-        }
+        run = Session(cmd, **kw)
+        try:
+            against, wrong = _exchange(run, stage, {n: far[n] for n in files}, old, new, want, force)
+        finally:
+            run.close()
     finally:
         shutil.rmtree(stage, ignore_errors=True)
+    if against:
+        return {**plan, "ok": False, "uploaded": 0, **against, "exit": 1}
+    right = len(files) - len(wrong)
+    out = {**plan, "ok": not wrong, "uploaded": right, "verified": f"{right} of {len(files)} files match"}
+    if wrong:
+        said = [x for x in run.said if x and not ABSENT.search(x)]
+        out.update({"mismatched": clip(wrong, 30)["items"], **({"sftp_said": said[-5:]} if said else {}), "exit": 1,
+                    "fix": "the server holds old and new files now: run the same command again, or with --undo to go back; keep it stopped until then"})
+    return out

@@ -158,6 +158,13 @@ def parse(server: Path, start: str = "server.cfg", resources: dict[str, Resource
     return cfg
 
 
+def game_build(value: str) -> int | None:
+    """The number behind sv_enforceGameBuild, which also takes names such as mp2024_02."""
+    names = {a: int(b) for b, row in facts()["builds"]["legacy"].items() for n in row.split() for a in (n, n if n.startswith("mp") else "mp" + n)}
+    value = value.strip().lower()
+    return int(value) if value.isdigit() else names.get(value)
+
+
 def licence(cfg: Cfg) -> dict:
     """{"state": set | empty | missing, "file", "line"}; the value itself never leaves this function."""
     x = cfg.get("sv_licenseKey")
@@ -393,8 +400,7 @@ def check(server: Path, edition: str, resources: list[Resource] | None = None) -
     x = cfg.get("sv_enforceGameBuild")
     if x:
         value, builds = x.convar[1].lower(), data["builds"]
-        alias = {a: int(b) for b, names in builds["legacy"].items() for n in names.split() for a in (n, n if n.startswith("mp") else "mp" + n)}
-        build = int(value) if value.isdigit() else alias.get(value)
+        build = game_build(value)
         if edition == "enhanced" and build not in builds["enhanced"]:
             add("CFG-BUILD", x, f"Enhanced runs build {builds['default']} only (or 1, the game without DLC), not {value}", "remove the line")
         elif edition == "legacy" and str(build) not in builds["legacy"]:

@@ -25,8 +25,8 @@ ERROR = re.compile(
 )
 WARNING = re.compile(r"warning|hitch|deprecated|outdated|no longer|is a category, but has", re.I)
 _STARTED_RES_RX = re.compile(r"^Started resource\s+(\S+)", re.I)
-_NO_START_RX = re.compile(r"^Couldn't start resource\s+([^.\s]+)", re.I)
-_ENTITLE_RX = re.compile(r"you lack the required entitlement to use\s+([^.\s]+)", re.I)
+_NO_START_RX = re.compile(r"^Couldn't start resource\s+(\S+?)[.:]?(?:\s|$)", re.I)  # names such as PolyZone-2.6.1 hold dots
+_ENTITLE_RX = re.compile(r"you lack the required entitlement to use\s+(\S+?)[.:]?(?:\s|$)", re.I)
 _SCRIPT_ERR_RX = re.compile(r"script error|error loading script|error parsing script|syntax error", re.I)
 
 FATAL = re.compile(
@@ -92,8 +92,15 @@ def problems(lines: list[str], limit: int = 20) -> dict:
                 last["stack"].append(short(text, 200))
             continue
         last = None
-        if _STARTED_RES_RX.match(text):
+        up = _STARTED_RES_RX.match(text)
+        if up:
             started_count += 1
+            low = up[1].strip(".'\"").lower()
+            pending_reasons.pop(low, None)
+            if low in not_started_seen:  # a second attempt worked
+                not_started_seen.discard(low)
+                not_started[:] = [r for r in not_started if r["resource"].lower() != low]
+                rows[("error", "no_start", low)]["started_later"] = True
             continue
         em = _ENTITLE_RX.search(text)
         if em:
@@ -171,6 +178,7 @@ def problems(lines: list[str], limit: int = 20) -> dict:
     verdict = {
         "started": started_count,
         "not_started": not_started[:20],
+        **({"not_started_total": len(not_started)} if len(not_started) > 20 else {}),
         "script_errors": script_errors,
     }
     out = {

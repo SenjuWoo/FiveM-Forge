@@ -1,0 +1,68 @@
+[
+  {
+    "id": "graphics-visuals",
+    "title": "Server-side graphics, shading, colour grading, post-processing and HDR",
+    "match": [
+      "server side graphics",
+      "nopixel graphics",
+      "nopixel style visuals",
+      "lightweight shading",
+      "custom graphics pack",
+      "color grading",
+      "colour grading",
+      "post processing",
+      "hdr implementation",
+      "filmic tonemap",
+      "timecycle modifier",
+      "visualsettings.dat",
+      "setvisualsettingfloat",
+      "reduce bloom",
+      "fix blinding sirens",
+      "remove fog",
+      "custom shaders fivem",
+      "reshade server side"
+    ],
+    "steps": [
+      {"run": "fivemforge graphics presets", "why": "choose a lightweight preset (0.00 ms idle, no heavy textures)"},
+      {"run": "fivemforge graphics new my_visuals --preset hdr-filmic", "why": "scaffolds TIMECYCLEMOD_FILE XML, visualsettings.dat, one-shot loader, /visuals KVP toggle and specs"},
+      {"run": "fivemforge data timecycle-vars postfx_tonemap", "why": "verify real GTA V timecycle variable names before editing XML"},
+      {"run": "fivemforge data visualsettings bloom", "why": "verify real visualsettings.dat keys and stock defaults"},
+      {"run": "fivemforge graphics check my_visuals", "why": "catches fake data_file types, XML in stream/, unknown vars/keys and extreme values"},
+      {"run": "fivemforge check my_visuals --edition both"}
+    ],
+    "guides": ["graphics"],
+    "watch": [
+      "VISUALSETTINGS_FILE, WEATHER_FILE and FIVEM_LOVES_YOU_34359BR34 do not exist: load visualsettings.dat once via LoadResourceFile + SetVisualSettingFloat",
+      "A server can tune tonemapping, exposure, bloom and colour, but cannot switch on HDR output: neither PC version of the game has it. Windows Auto HDR or RTX HDR is a setting of the player"
+    ],
+    "done": ["graphics check, check --edition both and test pass; visual look verified in a live client"]
+  },
+  {
+    "id": "optimize-all",
+    "title": "Optimize Lua code, NUI, textures, streaming and 3D model LODs against FiveM quality bars",
+    "match": [
+      "optimize my server",
+      "optimize code and models",
+      "optimize 3d model lods",
+      "generate lods",
+      "model polycount too high",
+      "decimate ydr",
+      "fivem quality bars",
+      "optimization scorecard",
+      "hot loop optimization",
+      "resmon too high",
+      "fix lag and fps drops",
+      "model optimization",
+      "draw calls too high",
+      "optimize my resource"
+    ],
+    "steps": [
+      {"run": "fivemforge optimize <resource or server> --deep", "why": "scorecard against code, NUI, texture, model and streaming bars"},
+      {"run": "fivemforge asset optimize <resource> --max 1024", "why": "shrink/compress textures in a copy (--max 512 for clothing)"},
+      {"run": "fivemforge asset lod <file.ydr> --out <dir>", "why": "generate missing medium/low LOD meshes in Blender while preserving collision and vertex colours"},
+      {"run": "fivemforge profile after.json --compare before.json", "why": "prove CPU time dropped on the same scene"}
+    ],
+    "guides": ["optimization", "performance", "streaming"],
+    "done": ["optimize scorecard improved, asset view checked, check and test pass"]
+  }
+]

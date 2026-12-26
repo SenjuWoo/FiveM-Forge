@@ -254,11 +254,33 @@ describe('a player\'s game', function()
     end)
     p:command('pin move door left')
     sim:advance(600)
-    local ps = post(sim, 'pins', { clear = true }).json
+    p:command('pin later')
+    sim:advance(13000)
+    local ps = post(sim, 'pins').json
     expect(ps.ok, ps.error):is(true)
-    expect(#ps.result.pins):is(1)
+    expect(#ps.result.pins):is(2)
     expect(ps.result.pins[1].note):is('move door left')
-    expect(ps.result.cleared):is(true)
-    expect(#post(sim, 'pins').json.result.pins):is(0)
+    expect(post(sim, 'pins', { drop = { ps.result.pins[1].id } }).json.result.left):is(1)
+    expect(post(sim, 'pins').json.result.pins[1].note):is('later')
+  end)
+
+  it('attaches a prop and places a ped, and says what did not work', function()
+    local sim = world(nil, 1)
+    sim:mock('IsModelInCdimage', true, 'client')
+    sim:mock('IsModelAPed', true, 'client')
+    sim:mock('HasModelLoaded', true, 'client')
+    local attached = 0
+    sim:mock('AttachEntityToEntity', function() attached = attached + 1 end, 'client')
+    local at = post(sim, 'attach', { model = 'prop_ld_flow_bottle', bone = 28422, pos = { 0.1, 0, 0 } }).json
+    expect(at.ok, at.error):is(true)
+    expect(attached):is(1)
+    expect(post(sim, 'attach', { clear = true }).json.result.cleared):is(true)
+
+    local ped = post(sim, 'ped', { model = 's_m_y_cop_01', scenario = 'WORLD_HUMAN_COP_IDLES', dict = '', anim = '' }).json
+    expect(ped.ok, ped.error):is(true)
+    expect(ped.result.scenario):is('WORLD_HUMAN_COP_IDLES')
+    sim:mock('DoesAnimDictExist', false, 'client')
+    sim:mock('HasAnimDictLoaded', false, 'client')
+    expect(post(sim, 'ped', { model = 's_m_y_cop_01', scenario = '', dict = 'no_dict', anim = 'x' }).json.error):has('no_dict')
   end)
 end)

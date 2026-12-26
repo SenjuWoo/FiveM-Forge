@@ -21,6 +21,7 @@ ACTIONS = {
     "script": "change the geometry of ydr and ybn files with a Python script in Blender: script <files> --run change.py --out <folder>; "
     "cut() makes an opening in a wall, box() adds one (fivemforge guide mlo-edit)",
     "optimize": "smaller textures for a resource, written as a copy",
+    "lod": "generate missing medium/low LOD meshes (and optional --max-tris cap) on .ydr models via Blender",
     "xml": "game files as CodeWalker XML with their textures",
     "bin": "CodeWalker XML back to game files, read back and compared",
     "repack": "a ytyp, ymap, ymt, ybn or ycd that lost its RSC7 header, written as a file the game loads",
@@ -44,6 +45,10 @@ ACTIONS = {
         arg("--match", metavar="GLOB", help='rpf: only these files, e.g. "*.ytd|x64/levels/**"'),
         arg("--xml", action="store_true", help="rpf extract: also write XML"),
         arg("--max", type=int, default=2048, metavar="PX", help="optimize: longest texture side (default 2048)"),
+        arg("--med", type=float, default=0.5, metavar="R", help="lod: medium LOD triangle ratio (default 0.5)"),
+        arg("--low", type=float, default=0.2, metavar="R", help="lod: low LOD triangle ratio (default 0.2)"),
+        arg("--vlow", type=float, default=0.0, metavar="R", help="lod: very_low LOD ratio (0 skips, default 0)"),
+        arg("--max-tris", type=int, default=0, metavar="N", help="lod: cap the high LOD of a model at N triangles first"),
         arg("--size", type=int, default=640, metavar="PX", help="view: side of one picture (default 640)"),
         arg("--full", action="store_true", help="info: everything the converter knows"),
         arg("--limit", type=int, default=15, metavar="N", help="rows to print (default 15)"),
@@ -76,6 +81,7 @@ def asset(a) -> dict:
         "convert": convert,
         "script": reshaped,
         "optimize": lambda a: slim.optimize(a.path[0], a.out, a.max, a.force, a.limit) | reload.note_of(a.path[0]),
+        "lod": _lod,
     }[a.action](a)
 
 
@@ -199,6 +205,22 @@ def reshaped(a) -> dict:
         raise ForgeError("asset script needs --run <script.py> and --out <folder>", ACTIONS["script"], next="fivemforge guide mlo-edit")
     r = reshape.run(a.path, a.run, a.out, a.force)
     return {"ok": True, **r, "not_tested": "loading in the game", "next": f"fivemforge asset view {quoted(Path(a.out) / r['files'][0]['file'])}"}
+
+
+def _lod(a) -> dict:
+    from ..assets import lod
+
+    if not a.out:
+        raise ForgeError("asset lod needs --out <folder>", ACTIONS["lod"], next=f"fivemforge asset lod {quoted(a.path[0])} --out <folder>")
+    return lod.build_lods(
+        a.path[0],
+        a.out,
+        med=a.med,
+        low=a.low,
+        vlow=a.vlow,
+        max_tris=a.max_tris,
+        force=a.force,
+    ) | reload.note_of(a.path[0])
 
 
 def to_xml(a) -> dict:

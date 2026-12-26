@@ -6,14 +6,12 @@ import re
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .. import blend, data, place, rage, vanilla
-from ..resources import find_resources, is_resource
-from ..server import startup
-from ..util import ForgeError, clip, plain_comments, read_text
+from .. import blend, data, jslite, luaparse as lp, pictures, place, rage, vanilla
+from ..server import scope
+from ..util import ForgeError, clip, fitting, plain_comments, read_text
 from . import peds as addon_peds
 
 _SLOTS = ("head", "berd", "hair", "uppr", "lowr", "hand", "feet", "teef", "accs", "task", "decl", "jbib")
@@ -44,11 +42,10 @@ _EXACT_WHO: dict[str, str] = {
     "mp_m_execpa_01": "Male Executive Assistant",
     "mp_f_execpa_01": "Female Executive Assistant",
     "mp_f_execpa_02": "Female Executive Assistant (alt)",
-    "mp_m_famdd_01": "Families Gang Driver",
+    "mp_m_famdd_01": "Families Gang Member",
     "mp_m_fibsec_01": "FIB Security Agent",
     "mp_m_forgery_01": "Document Forgery Worker",
     "mp_f_forgery_01": "Female Document Forgery Worker",
-    "mp_m_freemode_01_male": "GTA Online Male Freemode",
     "mp_m_g_vagfun_01": "Vagos Gang Enforcer",
     "mp_m_marston_01": "John Marston (RDR heritage)",
     "mp_m_meth_01": "Meth Lab Worker",
@@ -76,15 +73,13 @@ _EXACT_WHO: dict[str, str] = {
     "ig_beverly": "Beverly Felton (paparazzi)",
     "ig_brad": "Brad Snider",
     "ig_bride": "Bride",
-    "ig_car3guy1": "Car Dealership Worker 1",
-    "ig_car3guy2": "Car Dealership Worker 2",
     "ig_casey": "Casey (Security)",
     "ig_chef": "Chef (Trevor's meth cook)",
     "ig_chef2": "Chef 2",
     "ig_chengsr": "Wei Cheng (Triad Boss)",
     "ig_chrisformage": "Cris Formage (Epsilon)",
     "ig_clay": "Clay Simons (Lost MC)",
-    "ig_claypain": "Clay (Pain)",
+    "ig_claypain": "Claypain",
     "ig_cletus": "Cletus Ewing (hunter)",
     "ig_dale": "Dale",
     "ig_davenorton": "Dave Norton (FIB)",
@@ -140,7 +135,7 @@ _EXACT_WHO: dict[str, str] = {
     "ig_paige": "Paige Harris",
     "ig_paper": "Agent ULP (IAA)",
     "ig_patricia": "Patricia Madrazo",
-    "ig_popov": "Maxim Rashkovsky / Popov",
+    "ig_popov": "Popov",
     "ig_priest": "Priest",
     "ig_prolsec_02": "Prologue Security Guard",
     "ig_ramp_gang": "Rampage Gang Member",
@@ -173,15 +168,12 @@ _EXACT_WHO: dict[str, str] = {
     "csb_burgerdrug": "Burger Shot / Fast Food Worker",
     "csb_customer": "Store Customer",
     "csb_mp_agent14": "Agent 14 (Online)",
-    "csb_paige": "Paige Harris (cutscene)",
     "csb_reporter": "News Reporter",
     "csb_stripper_01": "Stripper 1",
     "csb_stripper_02": "Stripper 2",
     "csb_tonyprince": "Gay Tony Prince",
-    "csb_trafficwarden": "Traffic Warden",
     "csb_undercover": "Undercover Officer",
     "csb_vincent": "Vincent Effenburger (Security)",
-    "csb_vagspeak": "Vagos Spokesperson",
     "a_c_chop": "Chop (Rottweiler)",
     "a_c_chop_02": "Chop (Older Rottweiler)",
     "a_c_husky": "Husky Dog",
@@ -204,7 +196,6 @@ _EXACT_WHO: dict[str, str] = {
     "u_m_y_fibmugger_01": "FIB Mugger",
     "u_m_y_guido_01": "Guido",
     "u_m_y_gunvend_01": "Gun Vendor (Ammu-Nation)",
-    "u_m_y_hippie_01": "Hippie",
     "u_m_y_justin": "Justin",
     "u_m_y_mani": "Mani",
     "u_m_y_militarybum": "Veteran / Military Bum",
@@ -236,6 +227,8 @@ _EXACT_WHO: dict[str, str] = {
     "s_m_m_gentransport": "Bus / Transport Driver",
     "s_m_m_autoshop_01": "Auto Shop Mechanic",
     "s_m_m_autoshop_02": "Auto Shop Mechanic 2",
+    "s_m_y_casino_01": "Casino Staff",
+    "s_f_y_casino_01": "Casino Staff",
     "s_m_y_cop_01": "LSPD Police Officer",
     "s_f_y_cop_01": "LSPD Female Police Officer",
     "s_m_y_sheriff_01": "Blaine County Sheriff Deputy",
@@ -254,22 +247,18 @@ _EXACT_WHO: dict[str, str] = {
     "s_m_y_blackops_01": "Black Ops Tactical Guard",
     "s_m_y_blackops_02": "Black Ops Tactical Guard 2",
     "s_m_y_blackops_03": "Black Ops Tactical Guard 3",
-    "s_m_m_chemsec_01": "Chemical Plant Security",
     "s_m_m_highsec_01": "High-Security Guard",
     "s_m_m_highsec_02": "High-Security Guard 2",
     "s_m_m_security_01": "Security Guard",
-    "s_m_y_bouncer_01": "Club Bouncer",
     "s_m_y_chef_01": "Chef",
     "s_m_m_linecook": "Line Cook",
     "s_m_y_barman_01": "Male Bartender",
     "s_f_y_bartender_01": "Female Bartender",
     "s_m_y_waiter_01": "Waiter",
-    "s_f_y_waitress_01": "Waitress",
     "s_m_y_valet_01": "Valet Attendant",
     "s_m_y_dealer_01": "Street Drug Dealer",
     "s_m_y_garbage": "Sanitation / Garbage Worker",
     "s_m_m_postal_01": "GoPostal / Mail Carrier",
-    "s_m_m_postal_02": "Post Op Courier",
     "s_m_m_trucker_01": "Trucker",
     "s_m_y_construct_01": "Construction Worker",
     "s_m_y_construct_02": "Construction Worker 2",
@@ -277,13 +266,7 @@ _EXACT_WHO: dict[str, str] = {
     "s_m_m_dockwork_01": "Senior Dock Worker",
     "s_m_y_airworker": "Airport Ground Worker",
     "s_m_m_pilot_01": "Airline Pilot",
-    "s_m_m_pilot_02": "Helicopter Pilot",
     "s_m_y_pilot_01": "Pilot",
-    "s_m_y_marine_01": "US Marine / Military",
-    "s_m_y_marine_02": "US Marine / Military 2",
-    "s_m_y_marine_03": "US Marine / Military 3",
-    "s_m_m_marine_01": "Marine Officer",
-    "s_m_m_marine_02": "Marine Officer 2",
     "s_m_y_prismuscl_01": "Muscular Prisoner",
     "s_m_y_prisoner_01": "Prisoner",
     "s_m_m_prisguard_01": "Prison Guard",
@@ -327,7 +310,6 @@ _STEM_WHO: dict[str, str] = {
     "autoshop": "Auto Shop Mechanic",
     "armoured": "Armoured Guard",
     "blackops": "Black Ops Guard",
-    "chemsec": "Chemical Security",
     "security": "Security Guard",
     "highsec": "High-Security Guard",
     "bouncer": "Club Bouncer",
@@ -462,7 +444,9 @@ _PREFIX_INFO: list[tuple[str, str, str]] = [
     ("g_m_m_", "Gang Male", "male"),
     ("g_m_o_", "Gang Older Male", "male"),
     ("g_f_y_", "Gang Female", "female"),
+    ("g_f_m_", "Gang Female", "female"),
     ("g_f_", "Gang Female", "female"),
+    ("g_m_", "Gang Male", "male"),
     ("u_m_y_", "Unique Male", "male"),
     ("u_m_m_", "Unique Male", "male"),
     ("u_m_o_", "Unique Older Male", "male"),
@@ -478,649 +462,461 @@ _PREFIX_INFO: list[tuple[str, str, str]] = [
     ("mp_g_", "Multiplayer Gang", "unknown"),
     ("hc_", "Heist Crew", "unknown"),
     ("player_", "Protagonist", "male"),
+    ("p_", "Protagonist", "male"),
 ]
 
 
-def _root_and_profile(server_path) -> tuple[Path, Path, dict]:
-    p = Path(server_path)
-    if not p.exists():
-        raise ForgeError(f"no server or resources folder {p}", "check the path")
-    server = p if (p / "resources").is_dir() and not is_resource(p) else (startup.server_of(p) or p)
-    res_root = server / "resources" if (server / "resources").is_dir() and not is_resource(server) else p
-    profile: dict = {}
-    for d in dict.fromkeys((p, server)):
-        cfg = d / ".fivemforge.json"
-        if cfg.is_file():
-            try:
-                loaded = json.loads(read_text(cfg))
-                if isinstance(loaded, dict):
-                    profile = loaded
-                    break
-            except (OSError, ValueError):
-                pass
-    return server, res_root, profile
-
-
-def _filtered_resources(server: Path, res_root: Path, profile: dict) -> list:
-    ignored = {str(x).replace("\\", "/").strip("/") for x in (profile.get("ignore_dirs") or ()) if str(x).strip()}
-    out = []
-    for res in find_resources(res_root):
-        try:
-            rel = res.path.relative_to(server).as_posix()
-        except ValueError:
-            rel = res.path.name
-        if any(rel == d or rel.startswith(d + "/") for d in ignored):
-            continue
-        out.append(res)
-    return out
+FEMALE = {"ig_paige", "csb_paige", "ig_talina"}  # the game files call their type civmale
+NOT_PEOPLE = "helper model of the game, no person"
 
 
 def _vanilla_rows() -> dict[str, dict]:
-    """Load vanilla ped metadata from the bundled/synced `peds` table."""
+    """The `peds` table by name; empty until `fivemforge setup gamedata` has run."""
     try:
-        tbl = data.table("peds")
-    except Exception:
+        t = data.table("peds")
+    except ForgeError:
         return {}
-    cols = list(tbl.columns)
-    out: dict[str, dict] = {}
-    for r in tbl.rows:
-        rec = dict(zip(cols, r))
-        name = str(rec.get("name") or "").strip().lower()
-        if name:
-            out[name] = rec
-    return out
+    return {str(r[0]).lower(): dict(zip(t.columns, r)) for r in t.rows if r and r[0]}
 
 
 def _prefix_meta(name: str) -> tuple[str, str, str]:
-    low = name.lower()
-    for pfx, cat, gender in _PREFIX_INFO:
-        if low.startswith(pfx):
-            return cat, gender, low[len(pfx):]
-    return "Custom / Other", "unknown", low
+    for prefix, category, gender in _PREFIX_INFO:
+        if name.startswith(prefix):
+            return category, gender, name[len(prefix):]
+    return "Custom / Other", "unknown", name
 
 
-def _clean_stem(stem: str) -> str:
-    tokens = [t for t in stem.split("_") if t and not t.isdigit()]
-    if not tokens:
-        return stem.replace("_", " ").title()
-    return " ".join(t.title() for t in tokens)
+def _same_person(name: str) -> str:
+    """The ig_ ped behind a cutscene double or a second version of it, else ""."""
+    stem = re.sub(r"^(?:cs|csb|ig)_", "", name)
+    if stem == name:
+        return ""
+    for s in (stem, re.sub(r"_0?\d+$", "", stem)):
+        for prefix in ("ig_", "cs_", "csb_"):
+            if prefix + s != name and prefix + s in _EXACT_WHO:
+                return prefix + s
+    return ""
+
+
+def _joined(label: str, said: str) -> str:
+    """The game's own word first; what the forge knows beside it, unless that says the same."""
+    def words(t):
+        return set(re.findall(r"[a-z0-9]+", t.lower()))
+    if not label or not said:
+        return label or said
+    if words(label) <= words(said):
+        return said
+    return label if words(said) <= words(label) else f"{label} ({said})"
 
 
 def describe_ped(name: str, row: dict | None = None, *, source: str = "vanilla") -> dict:
-    """Build a complete identity card for any vanilla or custom ped name."""
+    """An identity card: who it is, gender, group, voice, walk."""
     low = name.strip().lower()
     row = row or {}
-    cat, gender, stem = _prefix_meta(low)
-    ped_type = str(row.get("ped_type") or "").lower()
-    group = str(row.get("group") or "")
-    label = str(row.get("label") or "").strip()
-
+    category, gender, stem = _prefix_meta(low)
+    kind, group, label = (str(row.get(k) or "") for k in ("ped_type", "group", "label"))
     if gender == "unknown":
-        if "female" in ped_type or "female" in group.lower():
-            gender = "female"
-        elif "male" in ped_type or "male" in group.lower():
-            gender = "male"
-        elif "animal" in ped_type or "animal" in group.lower():
-            gender = "animal"
+        hay = f"{kind} {group}".lower()
+        gender = next((g for g in ("female", "male", "animal") if g in hay), gender)
+    if low in FEMALE:
+        gender = "female"
 
-    exact = _EXACT_WHO.get(low)
-    stem_hit = ""
-    if not exact:
-        base_stem = re.sub(r"_0?\d+[a-z]?$", "", stem)
-        for cand in (stem, base_stem, *stem.split("_")):
-            if cand in _STEM_WHO:
-                stem_hit = _STEM_WHO[cand]
-                break
-
-    if exact:
-        who = exact
-    elif label and stem_hit:
-        who = f"{label} ({stem_hit})" if stem_hit.lower() not in label.lower() else label
-    elif label:
-        who = f"{label} — {cat}" if cat not in label else label
-    elif stem_hit:
-        who = f"{stem_hit} ({cat})" if stem_hit.lower() not in cat.lower() else stem_hit
-    else:
-        who = f"{_clean_stem(stem)} ({cat})"
-
-    build_val = row.get("build")
-    build_num: int | None = None
-    if build_val not in (None, ""):
-        try:
-            build_num = int(build_val)
-        except (TypeError, ValueError):
-            build_num = None
-
+    twin = _same_person(low)
+    said = _EXACT_WHO.get(low) or (f"{_EXACT_WHO[twin]}, {'cutscene' if low.startswith('cs') else 'another version'}" if twin else "")
+    if low.startswith("slod_") or low == "mp_headtargets":
+        said, category = NOT_PEOPLE, "Helper"
+    if not said:
+        base = re.sub(r"_0?\d+[a-z]?$", "", stem)
+        said = next((_STEM_WHO[c] for c in (stem, base, *stem.split("_")) if c in _STEM_WHO), "")
+    plain = " ".join(t.title() for t in stem.split("_") if t and not t.isdigit()) or stem
+    who = _joined(label, said) or f"{plain} ({category})"
+    if who == said and low not in _EXACT_WHO and not twin and category.lower() not in who.lower() and said != NOT_PEOPLE:
+        who = f"{who} ({category})"
+    build = str(row.get("build") or "")
     return {
         "name": low,
         "who": who,
         "label": label,
-        "category": cat,
+        "category": category,
         "gender": gender,
-        "group": group or cat.lower(),
-        "ped_type": ped_type,
-        "voice": str(row.get("voice") or ""),
-        "walk": str(row.get("walk") or ""),
-        "relationship": str(row.get("relationship") or ""),
+        "group": group or category.lower(),
+        "ped_type": kind.lower(),
+        **{k: str(row.get(k) or "") for k in ("voice", "walk", "relationship", "dlc")},
         "head_blend": bool(row.get("head_blend")),
-        "dlc": str(row.get("dlc") or ""),
-        "build": build_num,
+        "build": int(build) if build.isdigit() else None,
         "source": source,
     }
 
 
-def scan_addon_peds(server_path) -> dict[str, dict]:
-    """Index custom add-on peds defined in peds.meta or stream/ across server resources."""
-    server, res_root, profile = _root_and_profile(server_path)
+def _addons(resources: list) -> dict[str, dict]:
+    """Peds that resources bring: from peds.meta and from stream/."""
     out: dict[str, dict] = {}
-    for res in _filtered_resources(server, res_root, profile):
-        meta_entries: dict[str, dict] = {}
+    for res in resources:
+        entries: dict[str, dict] = {}
         for rel in res.files:
-            if rel.lower().endswith(".meta") and "ped" in rel.lower():
-                p = res.path / rel
-                try:
-                    if not addon_peds.is_meta(p):
-                        continue
-                    root = ET.fromstring(plain_comments(p.read_bytes().lstrip(b"\xef\xbb\xbf \r\n\t")))
-                except (OSError, ValueError, ET.ParseError):
+            p = res.path / rel
+            if not rel.lower().endswith(".meta") or "ped" not in rel.lower():
+                continue
+            try:
+                if not addon_peds.is_meta(p):
                     continue
-                for item in root.iterfind("InitDatas/Item"):
-                    nm = (item.findtext("Name") or "").strip().lower()
-                    if not nm:
-                        continue
-                    meta_entries[nm] = {
-                        "ped_type": (item.findtext("Pedtype") or "").strip(),
-                        "walk": (item.findtext("MovementClipSet") or "").strip(),
-                        "voice": (item.findtext("PedVoiceGroup") or "").strip(),
-                        "relationship": (item.findtext("RelationshipGroup") or "").strip(),
-                    }
-        stream_files = [res.path / rel for rel in res.files if rel.lower().startswith(("stream/", "stream_enhanced/"))]
-        found = addon_peds.find(stream_files) if stream_files else []
-        by_name = {p.name.lower(): p for p in found}
-        for nm in sorted(set(meta_entries) | set(by_name)):
-            ped_obj = by_name.get(nm)
-            row = meta_entries.get(nm, {})
-            info = describe_ped(nm, row, source=res.name)
-            info["kind"] = "streamed" if (ped_obj and ped_obj.streamed) else "packed"
-            if ped_obj:
-                info["files"] = {k: str(v) for k, v in ped_obj.files.items()}
-                info["pieces"] = {k: str(v) for k, v in ped_obj.pieces.items()}
-            out[nm] = info
+                root = ET.fromstring(plain_comments(p.read_bytes().lstrip(b"\xef\xbb\xbf \r\n\t")))
+            except (OSError, ValueError, ET.ParseError):
+                continue  # `ped check` reports it
+            for item in root.iterfind("InitDatas/Item"):
+                name = (item.findtext("Name") or "").strip().lower()
+                if name:
+                    entries[name] = {k: (item.findtext(tag) or "").strip() for k, tag in (
+                        ("ped_type", "Pedtype"), ("walk", "MovementClipSet"), ("voice", "PedVoiceGroup"), ("relationship", "RelationshipGroup"))}
+        files = [res.path / f for f in res.files if f.lower().startswith(("stream/", "stream_enhanced/"))]
+        models = {p.name.lower(): p for p in (addon_peds.find(files) if files else ())}
+        for name in sorted({*entries, *models}):
+            ped = models.get(name)
+            info = describe_ped(name, entries.get(name), source=res.name)
+            info["kind"] = "streamed" if ped and ped.streamed else "packed"
+            if ped:
+                info["files"] = {k: str(v) for k, v in ped.files.items()}
+                info["pieces"] = {k: str(v) for k, v in ped.pieces.items()}
+            out[name] = info
     return out
+
+
+def scan_addon_peds(server_path) -> dict[str, dict]:
+    return _addons(scope.of(server_path).resources)
 
 
 def is_known_ped(name: str, server=None) -> bool:
-    """Return True if `name` is a known vanilla or server add-on ped."""
     low = name.strip().lower()
-    if not low:
-        return False
-    if low in _vanilla_rows() or low in _EXACT_WHO:
-        return True
-    if server:
-        try:
-            if low in scan_addon_peds(server):
-                return True
-        except ForgeError:
-            pass
-    return False
+    return bool(low) and (low in _vanilla_rows() or low in _EXACT_WHO or bool(server) and low in scan_addon_peds(server))
 
 
-def _profile_build(server_path) -> int | None:
-    if not server_path:
-        return None
-    try:
-        _, _, profile = _root_and_profile(server_path)
-    except ForgeError:
-        return None
-    b = profile.get("build")
-    try:
-        return int(b) if b is not None else None
-    except (TypeError, ValueError):
-        return None
-
-
-def find_peds(query: str = "", *, server=None, group: str = "", gender: str = "",
-              build: int | None = None, limit: int = 25, full: bool = False) -> dict:
-    """Search vanilla + optional server add-on peds with full human-readable identities."""
-    eff_build = build if build is not None else _profile_build(server)
-    vrows = _vanilla_rows()
-    all_peds: list[dict] = [describe_ped(nm, r, source="vanilla") for nm, r in vrows.items()]
-    if server:
-        addons = scan_addon_peds(server)
-        for nm, info in addons.items():
-            clean = {k: v for k, v in info.items() if k not in ("files", "pieces")}
-            all_peds.append(clean)
-    all_peds.sort(key=lambda r: (r["source"] == "vanilla", r["name"]))
-
-    words = [w.lower() for w in query.split() if w.strip()]
-    g_filter = group.strip().lower()
-    gen_filter = gender.strip().lower()
-
+def find_peds(query: str = "", *, server=None, group: str = "", gender: str = "", build: int | None = None, limit: int | None = None,
+              full: bool = False) -> dict:
+    """Search the peds of the game, and of a server when one is given."""
+    s = scope.of(server) if server else None
+    build = s.build_for(build) if s else build
+    rows = [*(_addons(s.resources).values() if s else ()), *(describe_ped(n, r) for n, r in sorted(_vanilla_rows().items()))]
+    if not rows:
+        raise ForgeError("the ped table is not here yet", "it comes with the game data", next="fivemforge setup gamedata")
+    words, group, gender = query.lower().split(), group.strip().lower(), gender.strip().lower()
     hits = []
-    for p in all_peds:
-        if eff_build is not None and p["build"] is not None and p["build"] > eff_build:
+    for p in rows:
+        text = " ".join(str(p[k] or "") for k in ("name", "who", "label", "category", "group", "ped_type", "voice", "relationship", "source")).lower()
+        if (build and p["build"] and p["build"] > build or gender and p["gender"] != gender or not all(w in text for w in words)
+                or group and group not in f"{p['group']} {p['category']} {p['ped_type']} {p['relationship']}".lower()):
             continue
-        if gen_filter and p["gender"] != gen_filter:
-            continue
-        if g_filter:
-            hay_g = f"{p['group']} {p['category']} {p['ped_type']} {p['relationship']}".lower()
-            if g_filter not in hay_g:
-                continue
-        if words:
-            hay = " ".join(str(p.get(k) or "") for k in (
-                "name", "who", "label", "category", "group", "ped_type", "voice", "relationship", "source",
-            )).lower()
-            if not all(w in hay for w in words):
-                continue
-        hits.append(p)
-
-    shown = hits if full else hits[:max(1, limit)]
-    compact = [
-        {
-            "name": p["name"],
-            "who": p["who"],
-            "gender": p["gender"],
-            "category": p["category"],
-            **({"ped_type": p["ped_type"]} if p["ped_type"] else {}),
-            **({"voice": p["voice"]} if p["voice"] else {}),
-            **({"walk": p["walk"]} if p["walk"] else {}),
-            **({"build": p["build"]} if p["build"] is not None else {}),
+        hits.append({
+            "name": p["name"], "who": p["who"], "gender": p["gender"], "category": p["category"],
+            **{k: p[k] for k in ("ped_type", "voice", "walk", "build") if p[k]},
             **({"source": p["source"]} if p["source"] != "vanilla" else {}),
-        }
-        for p in shown
-    ]
-    out: dict = {
+        })
+    shown = hits if full else hits[:fitting(hits, limit, 25, 6500)]
+    return {
         "ok": True,
         "total": len(hits),
-        "shown": len(compact),
-        **({"build": eff_build} if eff_build is not None else {}),
-        "peds": compact,
+        "shown": len(shown),
+        **({"build": build} if build else {}),
+        "peds": shown,
+        **({"not_shown": f"{len(hits) - len(shown)} more: add words, --full or --limit"} if len(hits) > len(shown) else {}),
     }
-    if len(hits) > len(compact):
-        out["not_shown"] = f"{len(hits) - len(compact)} more: add words, --full or --limit"
+
+
+# ---- pictures ----------------------------------------------------------------------------------------------------------------
+
+
+def _outfit(parts: list[tuple[str, str, object]], variant: int) -> tuple[list, list]:
+    """One drawable and its first texture per slot out of [(item, "ydd" or "ytd", where it is)]."""
+    models: dict[str, dict[int, tuple]] = {}
+    textures: dict[tuple[str, int], list] = {}
+    for item, kind, at in sorted(parts, key=lambda p: p[0]):
+        m = (_SLOT_PART_RX if kind == "ydd" else _SLOT_TEX_RX).match(item)
+        if m and kind == "ydd":
+            models.setdefault(m[1].lower(), {}).setdefault(int(m[2]), (item, at))
+        elif m:
+            textures.setdefault((m[1].lower(), int(m[2])), []).append((item, at))
+    ydds, ytds = [], []
+    for slot in _SLOTS:
+        if slot in models:
+            i = variant if variant in models[slot] else min(models[slot])
+            ydds.append(models[slot][i])
+            ytds += textures.get((slot, i), [])[:1]
+    return ydds, ytds
+
+
+def view_peds(model_names: list[str], out_file, *, server=None, variant: int = 0, closeup: bool = False, size: int | None = None,
+              force: bool = False) -> dict:
+    """A labelled contact sheet of up to 16 peds, one outfit each."""
+    asked = list(dict.fromkeys(m.strip() for m in model_names if m.strip()))
+    if not asked:
+        raise ForgeError("no ped names given", "fivemforge ped view s_m_y_cop_01 ig_bankman --out peds.png")
+    if variant < 0:
+        raise ForgeError(f"--variant {variant}", "variants count from 0")
+    target = pictures.place(out_file, "peds_sheet.png", force)
+    chosen, rows, addons = asked[:16], _vanilla_rows(), scan_addon_peds(server) if server else {}
+    found, missing = [], []
+    for raw in chosen:
+        name = raw.lower()
+        if name.startswith("0x"):
+            try:
+                name = next((n["name"].lower() for n in (vanilla.names(int(name, 16)) if vanilla.ready() else ())), name)
+            except ValueError:
+                raise ForgeError(f"{raw} is no hash", "0x and up to eight digits 0-9, a-f") from None
+        if name in addons:
+            info = addons[name]
+            files, pieces = info.get("files") or {}, info.get("pieces") or {}
+            if ".ydd" in files:
+                ydds = [(name, Path(files[".ydd"]))]
+                ytds = [(name, Path(files[".ytd"]))] if ".ytd" in files else []
+            else:
+                ydds, ytds = _outfit([(Path(p).stem.lower(), Path(p).suffix.lower()[1:], Path(p)) for k, p in pieces.items() if not k.startswith("p/")], variant)
+        elif not vanilla.ready():
+            ydds = []
+        else:
+            info = describe_ped(name, rows.get(name))
+            pack, book = vanilla.file(name, "ydd"), vanilla.file(name, "ytd")
+            if pack:
+                info["kind"], ydds, ytds = "packed", [(name, pack["at"])], [(name, book["at"])] if book else []
+            else:
+                info["kind"] = "streamed"
+                found_parts = vanilla._ask("SELECT name, kind, at FROM files WHERE name LIKE ? AND kind IN ('ydd', 'ytd')", f"{name}^%")
+                ydds, ytds = _outfit([(n.lower().rpartition("^")[2], kind, at) for n, kind, at in found_parts], variant)
+        if ydds:
+            found.append({"name": name, "info": info, "ydds": ydds, "ytds": ytds})
+        else:
+            missing.append(raw)
+    if not found:
+        if not vanilla.ready():
+            raise ForgeError("the game is not indexed yet", "about a minute, reads your GTA V Legacy without changing it", next="fivemforge vanilla index")
+        raise ForgeError(f"no ped is called {', '.join(missing)}", "check the name", next="fivemforge ped find <words>")
+
+    game = list(dict.fromkeys(at for e in found for _, at in (*e["ydds"], *e["ytds"]) if not isinstance(at, Path)))
+    got = place.fetch(game) if game else {}
+    with tempfile.TemporaryDirectory(prefix="forge-pedsheet-") as td:
+        tmp, jobs, scene = Path(td), [], []
+        for i, e in enumerate(found):
+            folder = tmp / f"ped{i:02d}"
+            textures = folder / "textures"
+            textures.mkdir(parents=True)
+            files = []
+            for ext, items, where in (("ydd", e["ydds"], folder), ("ytd", e["ytds"], textures)):
+                for stem, at in items:
+                    path = at if isinstance(at, Path) else got.get(at)
+                    if path:
+                        jobs.append((path, where / f"{stem}.{ext}.xml"))
+                        if ext == "ydd":
+                            files.append(f"{stem}.ydd.xml")
+            if not files:
+                missing.append(e["name"])
+                continue
+            scene.append({"name": e["name"], "who": e["info"]["who"], "dir": str(folder), "textures": str(textures), "files": files,
+                          "variant": variant, "kind": e["info"]["kind"], "closeup": closeup and e["info"]["gender"] != "animal"})
+        if not scene:
+            raise ForgeError("the files of these peds could not be taken out of the game", "fivemforge vanilla index reads it again")
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda j: rage.to_xml(*j), jobs))
+        for item in scene:
+            home = Path(item["textures"])
+            for d in sorted(Path(item["dir"]).rglob("*.dds"), key=lambda x: "game" in x.parts):
+                if not (home / d.name).exists():
+                    shutil.copyfile(d, home / d.name)
+        res = blend.run("ped_sheet.py", {"folder": str(tmp), "models": scene, "out": str(target), "size": max(192, min(int(size or 384), 768))})
+    pictures.sign(target)
+    has = res.get("variants") or {}
+    same = [it["name"] for it in scene if variant and it["kind"] == "packed" and variant >= has.get(it["name"], 0)] if variant else []
+    return {
+        "ok": True,
+        "sheet": str(target),
+        "count": res.get("count", len(scene)),
+        "peds": [{"name": it["name"], "who": it["who"], "kind": it["kind"], "size_m": res.get("sizes", {}).get(it["name"]),
+                  **({"variants": has[it["name"]]} if it["name"] in has else {})} for it in scene],
+        **({"missing": missing} if missing else {}),
+        **({"without_this_variant": same} if same else {}),
+        **({"not_shown": asked[16:]} if len(asked) > 16 else {}),
+        "note": "one outfit from the front; the light differs in the game"
+                + ("; animals are shown whole" if closeup and any(not it["closeup"] for it in scene) else ""),
+    }
+
+
+# ---- which peds the scripts of a server use ------------------------------------------------------------------------------------
+
+_SPAWN = {"CreatePed": (1, 0), "CreatePedInsideVehicle": (2, 1), "SetPlayerModel": (1,)}
+_KEY = re.compile(r"(?i)ped|npc|teller|model|driver|skin")
+_SURE = re.compile(r"(?i)ped|npc|teller")
+_PLAIN = r"""(?:(?:GetHashKey|joaat)\s*\(\s*)?["'`](\w+)["'`]"""
+_JS_SPAWN = re.compile(r"\b(?:CreatePed(?:InsideVehicle)?|SetPlayerModel)\s*\((?:[^,\n]+,\s*){1,2}?" + _PLAIN)
+_JS_KEY = re.compile(r"""["']?(\w*(?:ped|npc|teller|model|driver|skin)\w*)["']?\s*[:=]\s*(?:""" + _PLAIN + r"|\[([^\[\]]*)\])", re.I)
+
+
+def _model(node) -> str | None:
+    """'name', `name`, GetHashKey('name') or joaat('name')."""
+    if node is not None and node.k == "Call" and lp.callee(node) in ("GetHashKey", "joaat") and node.args:
+        node = node.args[0]
+    return node.value.lower() if node is not None and node.k in ("Str", "Hash") else None
+
+
+def _spot(node) -> list | None:
+    if node is None:
+        return None
+    values = node.args if node.k == "Call" and re.fullmatch(r"vec(tor)?[34]", lp.callee(node) or "") else None
+    if node.k == "Table":
+        named = {k.value: v for k, v in node.items if k is not None and k.k == "Str"}
+        values = [named[a] for a in "xyz"] if named.keys() >= set("xyz") else None
+    try:
+        out = [round(float(lp.constant(v)), 2) for v in (values or ())[:3]]
+    except (ValueError, TypeError):
+        return None
+    return out if len(out) == 3 else None
+
+
+def _in_lua(tree) -> list[dict]:
+    """{model, line, via, sure, coords, scenario} of every ped a script spawns or a config names."""
+    out = []
+
+    def beside(table) -> dict:
+        named = {k.value.lower(): v for k, v in table.items if k is not None and k.k == "Str"}
+        spot = next((s for k, v in named.items() if (s := _spot(v))), None)
+        scenario = named.get("scenario")
+        return {**({"coords": spot} if spot else {}), **({"scenario": scenario.value} if scenario is not None and scenario.k == "Str" else {})}
+
+    def go(n, key: str, near: dict):
+        if n.k == "Table":
+            near = {**near, **beside(n)}
+            for k, v in n.items:
+                name = k.value if k is not None and k.k == "Str" else key
+                model = _model(v)
+                if model and _KEY.search(name):
+                    out.append({"model": model, "line": v.line, "via": "config", "sure": bool(_SURE.search(name)), **near})
+                else:
+                    go(v, name, near)
+                if k is not None and k.k in ("Str", "Hash") and _SURE.search(key):  # Peds = { ['a_c_cat_01'] = {...} }
+                    out.append({"model": k.value.lower(), "line": k.line, "via": "config", "sure": False, **near})
+            return
+        if n.k == "Call" and lp.callee(n) in _SPAWN:
+            model = next((m for i in _SPAWN[lp.callee(n)] if i < len(n.args) and (m := _model(n.args[i]))), None)
+            if model:
+                spot = next((s for a in n.args if (s := _spot(a))), None)
+                if not spot and lp.callee(n) == "CreatePed":
+                    try:
+                        spot = [round(float(lp.constant(a)), 2) for a in n.args[-6:-3] if len(n.args) >= 7]
+                    except (ValueError, TypeError):
+                        spot = None
+                out.append({"model": model, "line": n.line, "via": lp.callee(n), "sure": True, **({"coords": spot} if spot else {})})
+        if n.k in ("Local", "Assign"):
+            names = [d.name for d in n.decls] if n.k == "Local" else [(lp.dotted(t) or "").rsplit(".", 1)[-1] for t in n.targets]
+            for name, v in zip(names, n.values):
+                model = _model(v)
+                if model and _KEY.search(name):
+                    out.append({"model": model, "line": v.line, "via": "config", "sure": bool(_SURE.search(name))})
+                else:
+                    go(v, name, {})
+            return
+        for child in lp.children(n):
+            go(child, "", {})
+
+    go(tree, "", {})
     return out
 
 
-# ---- visual contact sheets -------------------------------------------------------------------------------------------------------------
+def _in_js(src: str) -> list[dict]:
+    src = jslite.strip_comments(src)
+    out = [{"model": m[1].lower(), "line": jslite.line_of(src, m.start()), "via": "CreatePed", "sure": True} for m in _JS_SPAWN.finditer(src)]
+    for m in _JS_KEY.finditer(src):
+        for name in [m[2]] if m[2] else re.findall(_PLAIN, m[3] or ""):
+            out.append({"model": name.lower(), "line": jslite.line_of(src, m.start()), "via": "config", "sure": bool(_SURE.search(m[1]))})
+    return out
 
 
-def _pick_streamed_parts(ped_name: str, variant: int = 0) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-    """Select one drawable + diffuse texture per slot for a streamed vanilla ped."""
-    rows = vanilla._ask(
-        "SELECT name, kind, at FROM files WHERE name LIKE ? AND kind IN ('ydd', 'ytd')",
-        f"{ped_name.lower()}^%",
-    )
-    by_slot_ydd: dict[str, dict[int, tuple[str, str]]] = {}
-    by_slot_ytd: dict[str, dict[int, list[tuple[str, str, str]]]] = {}
-    for full_name, kind, at_path in rows:
-        _, _, item = full_name.lower().rpartition("^")
-        if kind == "ydd":
-            m = _SLOT_PART_RX.match(item)
-            if m:
-                slot, idx = m.group(1).lower(), int(m.group(2))
-                by_slot_ydd.setdefault(slot, {}).setdefault(idx, (item, at_path))
-        elif kind == "ytd":
-            m = _SLOT_TEX_RX.match(item)
-            if m:
-                slot, idx, letter = m.group(1).lower(), int(m.group(2)), m.group(3).lower()
-                by_slot_ytd.setdefault(slot, {}).setdefault(idx, []).append((letter, item, at_path))
-
-    ydds: list[tuple[str, str]] = []
-    ytds: list[tuple[str, str]] = []
-    for slot in _SLOTS:
-        options = by_slot_ydd.get(slot)
-        if not options:
-            continue
-        chosen_idx = variant if variant in options else min(options)
-        ydds.append(options[chosen_idx])
-        tex_opts = (by_slot_ytd.get(slot) or {}).get(chosen_idx)
-        if tex_opts:
-            tex_opts.sort(key=lambda t: t[0])
-            _, t_item, t_at = tex_opts[0]
-            ytds.append((t_item, t_at))
-    return ydds, ytds
-
-
-def _collect_addon_ped_assets(info: dict, variant: int) -> tuple[list[tuple[str, Path]], list[tuple[str, Path]]]:
-    files = info.get("files") or {}
-    pieces = info.get("pieces") or {}
-    if ".ydd" in files:
-        ydds = [(info["name"], Path(files[".ydd"]))]
-        ytds = [(info["name"], Path(files[".ytd"]))] if ".ytd" in files else []
-        return ydds, ytds
-    by_slot_ydd: dict[str, dict[int, tuple[str, Path]]] = {}
-    by_slot_ytd: dict[str, dict[int, list[tuple[str, str, Path]]]] = {}
-    for key, pstr in pieces.items():
-        if key.startswith("p/"):
-            continue
-        p = Path(pstr)
-        stem = p.stem.lower()
-        if p.suffix.lower() == ".ydd":
-            m = _SLOT_PART_RX.match(stem)
-            if m:
-                by_slot_ydd.setdefault(m.group(1).lower(), {}).setdefault(int(m.group(2)), (stem, p))
-        elif p.suffix.lower() == ".ytd":
-            m = _SLOT_TEX_RX.match(stem)
-            if m:
-                by_slot_ytd.setdefault(m.group(1).lower(), {}).setdefault(int(m.group(2)), []).append((m.group(3).lower(), stem, p))
-    ydds, ytds = [], []
-    for slot in _SLOTS:
-        opts = by_slot_ydd.get(slot)
-        if not opts:
-            continue
-        idx = variant if variant in opts else min(opts)
-        ydds.append(opts[idx])
-        topts = (by_slot_ytd.get(slot) or {}).get(idx)
-        if topts:
-            topts.sort(key=lambda t: t[0])
-            ytds.append((topts[0][1], topts[0][2]))
-    return ydds, ytds
-
-
-def view_peds(model_names: list[str], out_file, *, server=None, variant: int = 0,
-              closeup: bool = False, size: int = 384) -> dict:
-    """Render a labeled contact sheet PNG of 1 to 16 vanilla or add-on peds."""
-    chosen = list(dict.fromkeys(m.strip() for m in model_names if m.strip()))[:16]
-    if not chosen:
-        raise ForgeError("no ped model names given", "fivemforge ped view s_m_y_cop_01 ig_bankman --out peds.png")
-
-    vrows = _vanilla_rows()
-    addons = scan_addon_peds(server) if server else {}
-    need_vanilla = False
-    resolved: list[dict] = []
-    missing: list[str] = []
-    fetch_paths: list[str] = []
-
-    for raw in chosen:
-        name = raw.lower()
-        if name.startswith("0x") and vanilla.ready():
-            try:
-                known_names = vanilla.names(int(name, 16))
-                if known_names:
-                    name = known_names[0]["name"].lower()
-            except ValueError:
-                pass
-        if name in addons and (addons[name].get("files") or addons[name].get("pieces")):
-            info = addons[name]
-            ydds, ytds = _collect_addon_ped_assets(info, variant)
-            if ydds:
-                resolved.append({"name": name, "info": info, "local_ydds": ydds, "local_ytds": ytds, "kind": info.get("kind", "packed")})
+def used(s: scope.Scope, build: int | None = None, tree=None) -> tuple[list[dict], dict]:
+    """(one row per ped model the scripts of a server use, facts about the scan)."""
+    build, rows, addons = s.build_for(build), _vanilla_rows(), _addons(s.resources)
+    refs: dict[str, dict] = {}
+    unread, total = [], 0
+    names = re.compile(r"(?i)CreatePed|SetPlayerModel|\b(?:[agsu]_[mfc]_|ig_|csb?_|mp_[mfsg]_|player_|hc_)" + "".join(f"|{re.escape(n)}" for n in addons))
+    for r in s.resources:
+        for f in r.files:
+            p = r.path / f
+            if p.suffix.lower() not in (".lua", ".js", ".ts", ".json") or _SKIP_DIRS & set(f.lower().split("/")) or f.lower().endswith("_spec.lua"):
                 continue
-        if not vanilla.ready():
-            need_vanilla = True
-            missing.append(raw)
-            continue
-        pack_ydd = vanilla.file(name, "ydd")
-        if pack_ydd:
-            pack_ytd = vanilla.file(name, "ytd")
-            fetch_paths.append(pack_ydd["at"])
-            if pack_ytd:
-                fetch_paths.append(pack_ytd["at"])
-            resolved.append({
-                "name": name,
-                "info": describe_ped(name, vrows.get(name), source="vanilla"),
-                "ydd_ats": [(name, pack_ydd["at"])],
-                "ytd_ats": [(name, pack_ytd["at"])] if pack_ytd else [],
-                "kind": "packed",
-            })
-            continue
-        s_ydds, s_ytds = _pick_streamed_parts(name, variant)
-        if s_ydds:
-            fetch_paths += [at for _, at in s_ydds] + [at for _, at in s_ytds]
-            resolved.append({
-                "name": name,
-                "info": describe_ped(name, vrows.get(name), source="vanilla"),
-                "ydd_ats": s_ydds,
-                "ytd_ats": s_ytds,
-                "kind": "streamed",
-            })
-        else:
-            missing.append(raw)
-
-    if not resolved:
-        if need_vanilla:
-            raise ForgeError("the game is not indexed yet", "about a minute, reads your GTA V Legacy without changing it", next="fivemforge vanilla index")
-        raise ForgeError(f"none of {', '.join(missing)} could be resolved to ped models", "check names with `fivemforge ped find <words>`")
-
-    got = place.fetch(list(dict.fromkeys(fetch_paths))) if fetch_paths else {}
-    out_path = Path(out_file).resolve()
-    if out_path.suffix.lower() != ".png":
-        out_path = out_path / "peds_sheet.png"
-
-    with tempfile.TemporaryDirectory(prefix="forge-pedsheet-") as td:
-        tmp = Path(td)
-        textures = tmp / "textures"
-        textures.mkdir()
-        render_items = []
-        jobs_ydd = []
-        jobs_ytd = []
-
-        for entry in resolved:
-            pdir = tmp / entry["name"]
-            pdir.mkdir(exist_ok=True)
-            ptex = pdir / "textures"
-            ptex.mkdir(exist_ok=True)
-            xml_files = []
-            if "local_ydds" in entry:
-                for stem, path in entry["local_ydds"]:
-                    xname = f"{stem}.ydd.xml"
-                    jobs_ydd.append((path, pdir / xname))
-                    xml_files.append(xname)
-                for stem, path in entry["local_ytds"]:
-                    jobs_ytd.append((path, ptex / f"{stem}.ytd.xml"))
+            if p.stat().st_size > 5_000_000:
+                unread.append(f"{r.name}/{f}")
+                continue
+            src = read_text(p)
+            if src.startswith("FXAP") or not names.search(src):
+                continue
+            if p.suffix.lower() == ".lua":
+                try:
+                    parsed = tree(p) if tree else lp.parse(src)
+                except (lp.LuaSyntaxError, RecursionError):
+                    parsed = None
+                if parsed is None:
+                    unread.append(f"{r.name}/{f}")
+                    continue
+                hits = _in_lua(parsed)
             else:
-                for stem, at in entry["ydd_ats"]:
-                    p = got.get(at)
-                    if not p:
-                        continue
-                    xname = f"{stem}.ydd.xml"
-                    jobs_ydd.append((p, pdir / xname))
-                    xml_files.append(xname)
-                for stem, at in entry["ytd_ats"]:
-                    p = got.get(at)
-                    if p:
-                        jobs_ytd.append((p, ptex / f"{stem}.ytd.xml"))
-            if not xml_files:
-                missing.append(entry["name"])
-                continue
-            render_items.append({
-                "name": entry["name"],
-                "who": entry["info"]["who"],
-                "dir": str(pdir),
-                "textures": str(ptex),
-                "files": xml_files,
-                "variant": int(variant),
-                "kind": entry["kind"],
-            })
-
-        if not render_items:
-            raise ForgeError("no ped geometry could be extracted", "check that GTA V Legacy is indexed and accessible")
-
-        with ThreadPoolExecutor(4) as pool:
-            list(pool.map(lambda j: rage.to_xml(j[0], j[1]), jobs_ydd))
-            list(pool.map(lambda j: rage.to_xml(j[0], j[1]), jobs_ytd))
-        for item in render_items:
-            ptex = Path(item["textures"])
-            for d in sorted(Path(item["dir"]).rglob("*.dds"), key=lambda x: "game" in x.parts):
-                if d.parent != ptex:
-                    dest = ptex / d.name
-                    if not dest.exists():
-                        shutil.copyfile(d, dest)
-
-        res = blend.run("ped_sheet.py", {
-            "folder": str(tmp),
-            "models": render_items,
-            "out": str(out_path),
-            "size": max(192, min(int(size), 768)),
-            "closeup": bool(closeup),
-        })
-
-    sizes = res.get("sizes") or {}
-    return {
-        "ok": True,
-        "sheet": str(out_path),
-        "count": res.get("count", len(render_items)),
-        "peds": [
-            {"name": it["name"], "who": it["who"], "kind": it["kind"], "size_m": sizes.get(it["name"])}
-            for it in render_items
-        ],
-        **({"missing": missing} if missing else {}),
-        "note": "single-outfit front 3/4 view (packed peds filtered to one drawable per slot); lighting differs in game",
-    }
-
-
-# ---- server NPC ped scanner ------------------------------------------------------------------------------------------------------------
-
-_CREATE_PED_RX = re.compile(
-    r"""\bCreatePed(?:InsideVehicle)?\s*\([^,\n]+,\s*(?:[^,\n]+,\s*)?(?:`([a-zA-Z0-9_]+)`|['"]([a-zA-Z0-9_]+)['"])"""
-)
-_CFG_PED_RX = re.compile(
-    r"""\b(?:pedModel|TellerModel|npcModel|ped_model|Driver|PedPresets|model|ped)\s*=\s*(?:`([a-zA-Z0-9_]+)`|['"]([a-zA-Z0-9_]+)['"])""",
-    re.I,
-)
-_QUOTED_PED_RX = re.compile(r"""(?:`([a-zA-Z0-9_]+)`|['"]([a-zA-Z0-9_]+)['"])""")
-_VEC_RX = re.compile(r"""\b(?:vec|vector)[34]\s*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)""")
-_SCENARIO_RX = re.compile(r"""['"]((?:WORLD|PROP)_[A-Z0-9_]+)['"]""")
-_SCRIPT_EXTS = {".lua", ".js", ".ts", ".json"}
-
-
-def _is_encrypted_lua(path: Path) -> bool:
-    try:
-        return path.read_bytes()[:4] == b"FXAP"
-    except OSError:
-        return True
-
-
-def scan_server_peds(server_path, query: str = "", *, build: int | None = None,
-                     out=None, item_range: str | None = None, limit: int = 30, full: bool = False) -> dict:
-    """Scan server scripts for spawned/configured ped models, resolve identities and check validity."""
-    server, res_root, profile = _root_and_profile(server_path)
-    eff_build = build if build is not None else _profile_build(server)
-    vrows = _vanilla_rows()
-    addons = scan_addon_peds(server)
-    resources = _filtered_resources(server, res_root, profile)
-
-    refs: list[dict] = []
-    seen_ref: set[tuple[str, str, int]] = set()
-    by_model: dict[str, list[dict]] = {}
-
-    for res in resources:
-        for rel in res.files:
-            parts = set(rel.replace("\\", "/").split("/"))
-            if parts & _SKIP_DIRS:
-                continue
-            p = res.path / rel
-            if p.suffix.lower() not in _SCRIPT_EXTS or not p.is_file() or _is_encrypted_lua(p):
-                continue
-            text = read_text(p)
-            if not text or len(text) > 2_000_000:
-                continue
-            lines = text.splitlines()
-            for idx, raw in enumerate(lines):
-                stripped = raw.lstrip()
-                if stripped.startswith(("--", "//")):
+                hits = _in_js(src)
+            seen = set()
+            for h in hits:
+                name = h["model"]
+                known = name in rows or name in addons or name in _EXACT_WHO
+                strange = h["via"] != "config" or h["sure"] and _PED_PREFIX_RX.match(name) or re.match(r"[agsu]_[mfc]_|csb_|ig_", name)
+                if not known and not (strange and rows) or (name, h["line"]) in seen:
                     continue
-                found_names: list[tuple[str, str]] = []
-                for m in _CREATE_PED_RX.finditer(raw):
-                    nm = (m.group(1) or m.group(2) or "").lower()
-                    if nm and (nm in vrows or nm in addons or _PED_PREFIX_RX.match(nm)):
-                        found_names.append((nm, "CreatePed"))
-                for m in _CFG_PED_RX.finditer(raw):
-                    nm = (m.group(1) or m.group(2) or "").lower()
-                    if nm and (nm in vrows or nm in addons or _PED_PREFIX_RX.match(nm)):
-                        found_names.append((nm, "config"))
-                # Also catch ped arrays on lines mentioning Models/PedPresets/peds
-                if not found_names and re.search(r"\b(?:Models|PedPresets|pedModels|npcModels|peds)\b", raw, re.I):
-                    for m in _QUOTED_PED_RX.finditer(raw):
-                        nm = (m.group(1) or m.group(2) or "").lower()
-                        if nm and (nm in vrows or nm in addons or _PED_PREFIX_RX.match(nm)):
-                            found_names.append((nm, "list"))
-                if not found_names:
-                    continue
-                window = "\n".join(lines[max(0, idx - 1):min(len(lines), idx + 2)])
-                vm = _VEC_RX.search(window)
-                coords = [round(float(vm.group(1)), 2), round(float(vm.group(2)), 2), round(float(vm.group(3)), 2)] if vm else None
-                sm = _SCENARIO_RX.search(window)
-                scenario = sm.group(1) if sm else None
-                rel_key = f"{res.name}/{rel}"
-                for nm, via in dict.fromkeys(found_names):
-                    rk = (nm, rel_key, idx + 1)
-                    if rk in seen_ref:
-                        continue
-                    seen_ref.add(rk)
-                    if nm in addons:
-                        info = addons[nm]
-                        valid, issue = True, None
-                    elif nm in vrows:
-                        info = describe_ped(nm, vrows[nm], source="vanilla")
-                        if eff_build is not None and info["build"] is not None and info["build"] > eff_build:
-                            valid, issue = False, f"requires build {info['build']} > server build {eff_build}"
-                        else:
-                            valid, issue = True, None
-                    else:
-                        info = describe_ped(nm, None, source="unknown")
-                        valid, issue = False, "unknown ped model"
-                    entry = {
-                        "model": nm,
-                        "who": info["who"],
-                        "gender": info["gender"],
-                        "category": info["category"],
-                        "source": info["source"],
-                        "valid": valid,
-                        **({"issue": issue} if issue else {}),
-                        "resource": res.name,
-                        "at": f"{rel_key}:{idx + 1}",
-                        "via": via,
-                        **({"coords": coords} if coords else {}),
-                        **({"scenario": scenario} if scenario else {}),
+                seen.add((name, h["line"]))
+                total += 1
+                row = refs.get(name)
+                if row is None:
+                    info = addons.get(name) or describe_ped(name, rows.get(name), source="vanilla" if known else "unknown")
+                    late = build and info["build"] and info["build"] > build
+                    row = refs[name] = {
+                        **{k: info[k] for k in ("who", "gender", "category", "source")}, "valid": bool(known and not late),
+                        **({"issue": f"needs game build {info['build']}, the server runs {build}" if late else "no such model in the game or this server"}
+                           if late or not known else {}),
+                        "count": 0, "at": [], "resources": [],
                     }
-                    refs.append(entry)
-                    by_model.setdefault(nm, []).append(entry)
+                row["count"] += 1
+                if len(row["at"]) < 3:
+                    row["at"].append(f"{r.name}/{f}:{h['line']}")
+                if r.name not in row["resources"]:
+                    row["resources"].append(r.name)
+                for k in ("coords", "scenario"):
+                    if h.get(k):
+                        row.setdefault(k, h[k])
+    out = [{"model": n, **refs[n]} for n in sorted(refs)]
+    facts = {"build": build, "references": total, "unread": unread, "checked": bool(rows)}
+    return out, facts
 
-    words = [w.lower() for w in query.split() if w.strip()]
-    if words:
-        refs = [
-            r for r in refs
-            if all(w in json.dumps(r).lower() for w in words)
-        ]
-        by_model = {k: [r for r in v if r in refs] for k, v in by_model.items()}
-        by_model = {k: v for k, v in by_model.items() if v}
 
-    unique_rows = []
-    for nm in sorted(by_model):
-        sample = by_model[nm][0]
-        unique_rows.append({
-            "model": nm,
-            "who": sample["who"],
-            "gender": sample["gender"],
-            "category": sample["category"],
-            "source": sample["source"],
-            "valid": sample["valid"],
-            **({"issue": sample["issue"]} if sample.get("issue") else {}),
-            "count": len(by_model[nm]),
-            "resources": sorted({r["resource"] for r in by_model[nm]})[:5],
-        })
-
+def scan_server_peds(server_path, query: str = "", *, build: int | None = None, out=None, item_range: str | None = None, limit: int | None = None,
+                     full: bool = False, size: int | None = None, force: bool = False) -> dict:
+    """Which peds the scripts of a server spawn or list, who they are and whether they exist."""
+    if item_range and not out:
+        raise ForgeError("--range picks the peds of a sheet", "add --out <picture.png>")
+    s = scope.of(server_path)
+    if not s.resources:
+        raise ForgeError(f"no resources in {server_path}", "give the server folder, its resources folder or one resource")
+    rows, facts = used(s, build)
+    words = query.lower().split()
+    rows = [r for r in rows if all(w in json.dumps(r, ensure_ascii=False).lower() for w in words)]
+    unknown = [r for r in rows if not r["valid"]]
+    result = {
+        "ok": not unknown,
+        **({"build": facts["build"]} if facts["build"] else {}),
+        "counts": {
+            "unique_peds": len(rows),
+            "references": sum(r["count"] for r in rows),
+            "unknown_peds": len(unknown),
+            "addon_peds": sum(1 for r in rows if r["source"] not in ("vanilla", "unknown")),
+        },
+        **({} if facts["checked"] else {"note": "names are not checked before `fivemforge setup gamedata`"}),
+        **({"unread": clip(facts["unread"], 10)} if facts["unread"] else {}),
+    }
     if out:
-        from . import catalog as cloth_cat
-        valid_models = [r["model"] for r in unique_rows if r["valid"]]
-        lo, hi = cloth_cat._parse_range(item_range, len(valid_models))
-        slice_models = valid_models[lo:hi][:16]
-        return view_peds(slice_models, out, server=server)
-
-    counts = {
-        "unique_peds": len(unique_rows),
-        "references": len(refs),
-        "unknown_peds": sum(1 for r in unique_rows if not r["valid"]),
-        "addon_peds": sum(1 for r in unique_rows if r["source"] not in ("vanilla", "unknown")),
-    }
-    shown = unique_rows if full else unique_rows[:max(1, limit)]
-    out_d: dict = {
-        "ok": counts["unknown_peds"] == 0,
-        **({"build": eff_build} if eff_build is not None else {}),
-        "counts": counts,
-        "peds": shown,
-    }
-    if len(unique_rows) > len(shown):
-        out_d["not_shown"] = f"{len(unique_rows) - len(shown)} more: add words, --full or --limit"
-    return out_d
+        good = [r["model"] for r in rows if r["valid"]]
+        low, high = pictures.part(item_range, len(good), 16)
+        sheet = view_peds(good[low:high], out, server=s.server, size=size, force=force)
+        return {**sheet, **result, "range": f"{low}-{high - 1} of {len(good)}",
+                **({"unknown": clip([{k: r[k] for k in ("model", "issue", "at")} for r in unknown], 10)} if unknown else {})}
+    rows.sort(key=lambda r: r["valid"])  # what is wrong comes first
+    rows = [{**r, "resources": r["resources"][:5]} for r in rows]
+    shown = rows if full else rows[:fitting(rows, limit, 30, 6000)]
+    return {**result, "peds": shown, **({"not_shown": f"{len(rows) - len(shown)} more: add words, --full or --limit"} if len(rows) > len(shown) else {})}

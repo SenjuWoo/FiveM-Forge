@@ -17,7 +17,7 @@
   {
     "id": "texture-make",
     "title": "Put pictures into a ytd or model: signs, liveries, sprites, retextures",
-    "match": ["png to ytd", "make a ytd", "create texture dictionary", "add a texture to a ytd", "replace texture in ytd", "change the livery texture", "retexture a prop", "convert dds to png", "extract textures from ytd", "custom billboard texture",
+    "match": ["logo on a building", "billboard with my picture", "new picture on a wall", "png to ytd", "make a ytd", "create texture dictionary", "add a texture to a ytd", "replace texture in ytd", "change the livery texture", "retexture a prop", "convert dds to png", "extract textures from ytd", "custom billboard texture",
               "image to dds", "photoshop file to game texture", "swap the logo on a model", "normal map to dds", "change texture of a car", "open a ytd", "ytd editor", "pack images for drawsprite", "my own neon sign texture", "own sign for a shop front", "custom billboard picture"],
     "steps": [
       {"run": "fivemforge asset info <file.ytd or model>", "why": "names, sizes and formats of what is in it"},
@@ -52,7 +52,8 @@
     "id": "asset-fix",
     "title": "A model is invisible, broken or looks wrong",
     "match": ["model is invisible", "my ydr does not show", "prop has no texture", "model has holes", "car looks broken", "see through model", "texture is black", "model is white", "model disappears when i get close", "object disappears far away",
-              "check a ydr file", "is this ytd ok", "why does my model crash the game", "inspect yft", "whats inside this ydr", "look at a model without the game", "render ydr to picture", "streamed files dont load"],
+              "check a ydr file", "is this ytd ok", "why does my model crash the game", "inspect yft", "whats inside this ydr", "look at a model without the game", "render ydr to picture", "streamed files dont load",
+              "textures are missing", "white model", "purple texture", "prop is black"],
     "steps": [
       {"run": "fivemforge check <resource>", "why": "manifest lines, names, wrong edition, doubled files"},
       {"run": "fivemforge asset check <resource>", "why": "the inside: geometry, textures, boxes, collision, links between files"},

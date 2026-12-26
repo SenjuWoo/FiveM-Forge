@@ -296,11 +296,18 @@ end)
 function ops.pins(args)
     local out = {}
     for i = 1, #pins do out[i] = pins[i] end
-    if args and args.clear then pins = {} end
-    return { pins = out, total = #out, cleared = args and args.clear and true or false }
+    if args.drop then -- the ones that were saved, not those made since
+        local gone = {}
+        for _, id in ipairs(args.drop) do gone[id] = true end
+        for i = #pins, 1, -1 do
+            if gone[pins[i].id] then table.remove(pins, i) end
+        end
+        return { left = #pins }
+    end
+    return { pins = out, total = #out }
 end
 
-for _, op in ipairs({ 'handling', 'frames', 'where', 'look', 'probe', 'show' }) do
+for _, op in ipairs({ 'handling', 'frames', 'where', 'look', 'probe', 'show', 'attach', 'ped' }) do
     ops[op] = function(args) return ask(playerFor(args), op, args, (tonumber(args.seconds) or 0) + 15) end
 end
 

@@ -495,7 +495,8 @@ def _search(r: Recipe, t: Map) -> None:
             "a backslash before each of . * + ? ( ) [ ] { } | ^ $",
         )
         return
-    if re.search(r"(?<!\\)[.*+?()\[\]{}|^$]", s):
+    # Braces that count nothing (`{ name = 'x' }`) and a lone closing bracket are plain text in JavaScript.
+    if re.search(r"(?<!\\)(?:[.*+?()\[|^$]|\{\d+(?:,\d*)?\})", s):
         r.add(
             "TX-REGEX",
             "warning",

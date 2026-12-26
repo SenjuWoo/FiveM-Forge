@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.4.0
+Version: 0.5.0
 Commit: pending (updated after full gate)
 Date: 2026-12-26
-Assessor: release gate run on 0.4.0 additions (ped identity/sheets/NPC scanner, universal preview, expanded catalog + 4 new checks, live attach/ped helpers)
+Assessor: release gate run on 0.5.0 additions (server-side graphics/HDR/grading, asset lod, optimize scorecard, perf/graphics lint, Qbox v1.25.0, map view camera fixes)
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 

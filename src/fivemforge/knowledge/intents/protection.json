@@ -68,7 +68,7 @@
   {
     "id": "detect-cheaters",
     "title": "Notice teleports, speed, god mode and forbidden weapons on the server",
-    "match": [
+    "match": ["someone is hacking", "hacker in the city", 
       "log speedhackers but do not ban them",
       "speedhackers and teleporters",
       "only log cheaters first",
@@ -82,7 +82,13 @@
       "write my own anticheat",
       "simple anticheat script",
       "check players for cheats on the server",
-      "find out who is cheating"
+      "find out who is cheating",
+   "a player flies around",
+   "speedhack",
+   "aimbot",
+   "god mode player",
+   "money cheater",
+   "mod menu"
     ],
     "steps": [
       { "run": "fivemforge recipe sanity-checks --into <resource>", "why": "compares every two seconds what the server sees; writes a log, removes nobody" },

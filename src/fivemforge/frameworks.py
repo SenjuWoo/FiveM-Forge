@@ -48,11 +48,11 @@ SETS: dict[str, dict] = {
     "qbox": {
         "unlocks": "tests against Qbox (qbx_core with its qb-core bridge, qbx_vehicles, qbx_vehiclekeys, qbx_garages)", "size": "about 3 MB", "core": ["qbx_core", "ox_target", "ox_inventory", "qbx_vehicles"], "schema": ["recipe/qbox.sql"], "convars": {"inventory:framework": "qbx"},
         "parts": {
-            "qbx_core": ("zip", GH + "Qbox-project/qbx_core/releases/download/v1.24.1/qbx_core.zip", "5d0aec887c598a96917c7a67f132ced82190271414971a3b70ec123ecd03ece5"),
-            "qbx_vehicles": ("git", "Qbox-project/qbx_vehicles", "571282900c229a5caf75b1aff679ba4ec0456eb0"),
-            "qbx_garages": ("git", "Qbox-project/qbx_garages", "3dcd90313212d3867fd92b5b40447424dc42dc9e"),
-            "qbx_vehiclekeys": ("git", "Qbox-project/qbx_vehiclekeys", "898783c67611a1ae529a3e2f6c850361aef7e4cb"),
-            "recipe": ("git", "Qbox-project/txAdminRecipe", "0a12aa7c3e023b9d22264db4fb200d5183321b56"),
+            "qbx_core": ("zip", GH + "Qbox-project/qbx_core/releases/download/v1.25.0/qbx_core.zip", "09a81e43aba1315687d18ca646b5086d208fda2963bd1c76719749140422e856"),
+            "qbx_vehicles": ("git", "Qbox-project/qbx_vehicles", "53aca143103cd1b505aacd9b66f8ac5d100d0a88"),
+            "qbx_garages": ("git", "Qbox-project/qbx_garages", "5215769ebfbefe218f9ada46a8e0c69d2ace2959"),
+            "qbx_vehiclekeys": ("git", "Qbox-project/qbx_vehiclekeys", "c756e1b24f86e747890af0d9d4ab14d5b0665253"),
+            "recipe": ("git", "Qbox-project/txAdminRecipe", "49475039662d3177c96c520bfd0b37e049493399"),
         },
     },
     "nd": {

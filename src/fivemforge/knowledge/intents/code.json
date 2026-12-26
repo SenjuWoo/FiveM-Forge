@@ -19,7 +19,7 @@
   {
     "id": "secure-script",
     "title": "Close a script against cheaters: money, items, events, SQL",
-    "match": ["is my script secure", "make my script safe", "players give themselves money", "someone is spawning items", "money dupe", "item duplication glitch", "fix an exploit",
+    "match": ["fix holes", "close the holes in my scripts", "is my script secure", "make my script safe", "players give themselves money", "someone is spawning items", "money dupe", "item duplication glitch", "fix an exploit",
               "exploitable event", "cheaters trigger my events", "protect server events", "lua injector", "executor triggers events", "stop hackers", "anti cheat checks in my script", "sql injection",
               "secure my server events", "add a rate limit", "add a cooldown on the server", "check the distance on the server", "validate what the client sends",
               "how do i stop modders from triggering events", "players get free cash", "exploiters", "is this event safe", "dupe bug in my shop",
@@ -138,7 +138,8 @@
     "title": "Let client and server talk: events, callbacks, exports",
     "match": ["send data from client to server", "send data from server to client", "trigger server event", "get data from the server in a client script", "server callback", "lib.callback",
               "create an export", "call a function of another resource", "use exports", "talk between two resources", "RegisterNetEvent", "TriggerClientEvent to all players", "how do events work",
-              "get player money on the client", "ask the server for something", "event was not safe for net", "latent event"],
+              "get player money on the client", "ask the server for something", "event was not safe for net", "latent event",
+              "trigger an event from the server", "callback"],
     "steps": [
       {"run": "fivemforge guide events", "why": "which call goes where, with a complete example that runs"},
       {"run": "fivemforge api \"<what you need>\"", "why": "the event, export or callback a framework already has"},

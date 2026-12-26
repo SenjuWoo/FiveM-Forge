@@ -47,7 +47,7 @@ def _server(a, words: list[str]) -> Path:
             help="create: what the server is built on; own: a core of your own, `fivemforge new framework`, with ox_inventory"),
         arg("--edition", choices=["legacy", "enhanced"], help="create, scan, setting, artifacts (default: the folder's own, else legacy)"),
         arg("--name", metavar="TEXT", help="create: server name in /info.json"),
-        arg("--port", type=int, default=30120, metavar="N", help="create: game port (30120); push: SSH port (22)"),
+        arg("--port", type=int, metavar="N", help="create, devcopy: game port (30120); push: SSH port (22)"),
         arg("--public", action="store_true", help="start, restart: let other computers in, when server.cfg listens on more than 127.0.0.1"),
         arg("--build", type=int, metavar="N", help="start, scan: another installed server build"),
         arg("--install", metavar="BUILD", help="artifacts: recommended, latest, pinned or a number"),
@@ -58,7 +58,7 @@ def _server(a, words: list[str]) -> Path:
         arg("--wait", type=float, metavar="S", help="start: seconds until ready (120); run: seconds to listen (5)"),
         arg("--to", metavar="BUILD", help="update: recommended (default), latest, pinned, a number, or an archive you downloaded"),
         arg("--from", dest="source", metavar="ZIP", help="restore: the backup"),
-        arg("--out", metavar="PATH", help="backup: folder or .zip to write (default inside .fivemforge); linux: folder"),
+        arg("--out", metavar="PATH", help="backup: folder or .zip to write (default inside .fivemforge); linux, devcopy, deploy-plan: folder"),
         arg("--without", action="append", default=[], choices=["database", "resources"], help="backup, restore: leave this out"),
         arg("--txdata", metavar="DIR", help="backup: the data folder of txAdmin, found by itself when the server lies in it"),
         arg("--keep", type=int, metavar="N", help="backup: delete all but the newest N of this server in that folder"),
@@ -67,12 +67,12 @@ def _server(a, words: list[str]) -> Path:
         arg("--dry-run", action="store_true", help="add, update, backup, restore, push: only say what would happen"),
         arg("--link-streams", action="store_true", help="devcopy: link pure stream packs instead of copying"),
         arg("--keep-encrypted", action="store_true", help="devcopy: keep .fxap resources"),
-        arg("--since", default="HEAD~1", metavar="REF", help="deploy-plan: git ref or 'working'; push: baseline tag (live)"),
+        arg("--since", metavar="REF", help="deploy-plan: git ref (HEAD~1) or 'working'; push: what runs on the server, a tag (live)"),
         arg("--base", metavar="DIR", help="push: remote resources folder"),
         arg("--info", metavar="URL", help="push: /dynamic.json URL to wait for stop"),
         arg("--test", dest="test_dir", metavar="DIR", help="push: rehearse against a local folder outside the repo"),
-        arg("--force", action="store_true", help="devcopy/push: overwrite existing or ignore foreign changes"),
-        arg("--full", action="store_true", help="scan, logs, restore, deploy-plan: every row"),
+        arg("--force", action="store_true", help="devcopy: renew a copy the forge made; deploy-plan: into a folder with files; push: write over changes made on the server"),
+        arg("--full", action="store_true", help="scan, logs, restore, deploy-plan, push: every row"),
     ],
     examples=[
         "fivemforge server create myserver --framework qbox",
@@ -97,7 +97,7 @@ def _create(a) -> dict:
 
     if len(a.words) != 1:
         raise ForgeError("name one new folder", "fivemforge server create <folder> --framework qbox", next="fivemforge server create myserver")
-    return create.create(Path(a.words[0]), a.framework, a.edition or "legacy", a.name, a.port)
+    return create.create(Path(a.words[0]), a.framework, a.edition or "legacy", a.name, a.port or 30120)
 
 
 def _add(a) -> dict:
@@ -267,14 +267,14 @@ def _devcopy(a) -> dict:
 
     if not a.words or not a.out:
         raise ForgeError("server devcopy needs <source> and --out <folder>", "fivemforge server devcopy <src> --out <dest> [--link-streams]")
-    return dc.devcopy(a.words[0], a.out, link_streams=a.link_streams, keep_encrypted=a.keep_encrypted, port=a.port, force=a.force)
+    return dc.devcopy(a.words[0], a.out, link_streams=a.link_streams, keep_encrypted=a.keep_encrypted, port=a.port or 30120, force=a.force)
 
 
 def _deploy_plan(a) -> dict:
     from ..server import devcopy as dc
 
     repo = a.words[0] if a.words else "."
-    return dc.deploy_plan(repo, since=a.since, out=a.out, full=a.full)
+    return dc.deploy_plan(repo, since=a.since or "HEAD~1", out=a.out, full=a.full, force=a.force)
 
 
 def _push(a) -> dict:
@@ -282,19 +282,18 @@ def _push(a) -> dict:
 
     target = a.words[0] if a.words else ""
     repo = Path(a.server) if a.server else Path(".")
-    since = a.since if a.since != "HEAD~1" else "live"
-    port = 22 if a.port == 30120 else a.port
     return spush.push(
         repo,
         target,
         base=a.base or "",
         info=a.info or "",
-        port=port,
-        since=since,
+        port=a.port or 22,
+        since=a.since or "live",
         undo=a.undo,
         force=a.force,
         test_dir=a.test_dir,
         dry_run=a.dry_run,
+        full=a.full,
     )
 
 

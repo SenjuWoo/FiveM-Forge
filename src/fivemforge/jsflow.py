@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from . import luaparse as lp
 from .jslite import closing, line_of, strip
@@ -114,6 +115,7 @@ def _function(code: str, at: int, deep: bool = True) -> tuple[list[str], int, in
     return _named(code, name[0]) if name and deep else None
 
 
+@lru_cache(maxsize=16384)
 def _named(code: str, name: str) -> tuple[list[str], int, int] | None:
     there = re.search(
         rf"\bfunction\s+{re.escape(name)}\s*(?=\()|\b(?:const|let|var)\s+{re.escape(name)}\s*(?::[^=]+)?=\s*(?=async\b|function\b|\(|[\w$]+\s*=>)",
@@ -122,7 +124,8 @@ def _named(code: str, name: str) -> tuple[list[str], int, int] | None:
     return _function(code, there.end(), False) if there else None
 
 
-def asks(name: str, files: tuple, depth: int = 0) -> set[str]:
+@lru_cache(maxsize=16384)  # bundles call the same helpers thousands of times
+def asks(name: str, files: tuple, depth: int = 0) -> frozenset[str]:
     """Words in what a function of these files returns and tests: {'IsPlayerAceAllowed'} for `const ok = (src) => IsPlayerAceAllowed(src, right)`."""
     for code in files:
         fn = _named(code, name)
@@ -136,8 +139,8 @@ def asks(name: str, files: tuple, depth: int = 0) -> set[str]:
         if depth < 2:
             words |= {w for text in said for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\s*\(", text) if m[1] not in WORDS and m[1] != name
                       for w in asks(m[1], files, depth + 1)}
-        return words
-    return set()
+        return frozenset(words)
+    return frozenset()
 
 
 def _label(param: str) -> str:

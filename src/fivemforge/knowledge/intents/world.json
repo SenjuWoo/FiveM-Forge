@@ -2,7 +2,7 @@
   {
     "id": "world-population",
     "title": "Less traffic, fewer peds, no police or wanted level",
-    "match": ["remove npc traffic", "remove npc cars", "disable ambient peds and cars", "no cops", "disable wanted level", "turn off police dispatch", "empty streets", "lower traffic density", "less traffic"],
+    "match": ["too many cars on the street", "empty streets", "more traffic", "fewer npcs", "no random cops", "remove npc traffic", "remove npc cars", "disable ambient peds and cars", "no cops", "disable wanted level", "turn off police dispatch", "empty streets", "lower traffic density", "less traffic"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "another resource may already set the density; two of them fight"},
       {"run": "fivemforge new script <name>"},
@@ -18,7 +18,8 @@
   {
     "id": "world-sky",
     "title": "Synced clock and weather, blackout, snow",
-    "match": ["sync time and weather", "weather sync script", "freeze time", "always night", "blackout", "power outage", "snow on the server", "day night cycle length"],
+    "match": ["sync time and weather", "weather sync script", "freeze time", "always night", "blackout", "power outage", "snow on the server", "day night cycle length",
+              "make the rain stop", "always sunny", "stop the time", "thunderstorm event"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "frameworks bring a weather resource; replace it or use its exports, never run two"},
       {"run": "fivemforge new script <name>"},
@@ -47,7 +48,8 @@
   {
     "id": "npc",
     "title": "NPCs: shop keepers, guards, bodyguards, drivers",
-    "match": ["spawn an npc", "add a ped that sells", "spawn a dealer npc that sells drugs", "shopkeeper ped", "hostile guards", "bodyguard follows me", "ai enemies for a heist", "npc drives a car", "ped walks a route", "ped runs away"],
+    "match": ["spawn an npc", "add a ped that sells", "spawn a dealer npc that sells drugs", "shopkeeper ped", "hostile guards", "bodyguard follows me", "ai enemies for a heist", "npc drives a car", "ped walks a route", "ped runs away",
+              "pet dog", "a dog that follows me", "animal companion", "npc shopkeeper", "npc that talks", "taxi driver npc"],
     "steps": [
       {"run": "fivemforge guide npcs#decide-this-first", "why": "the wrong side is the most common mistake here"},
       {"run": "fivemforge new script <name>"},
@@ -63,7 +65,7 @@
   {
     "id": "camera",
     "title": "Cameras: previews, creators, intros, security cameras",
-    "match": ["scripted camera", "camera preview for a car", "character creator camera", "security camera", "cctv", "cinematic intro", "camera stuck", "camera fly over", "play a cutscene", "camera shots with skip", "skippable camera sequence", "cutscene with my ped"],
+    "match": ["helicopter camera", "cctv for a shop", "drone camera", "spectator camera", "scripted camera", "camera preview for a car", "character creator camera", "security camera", "cctv", "cinematic intro", "camera stuck", "camera fly over", "play a cutscene", "camera shots with skip", "skippable camera sequence", "cutscene with my ped"],
     "steps": [
       {"run": "fivemforge guide cameras"},
       {"run": "fivemforge recipe scene --into <path>", "why": "for a list of shots or a cutscene: skip, loading and the way back are in it"},

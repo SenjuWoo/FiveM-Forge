@@ -115,13 +115,9 @@ class CatalogV4Tests(Temp):
                 "carcols.meta": "<CVehicleModelInfoVarGlobal><Kits><Item><id value='500'/></Item></Kits></CVehicleModelInfoVarGlobal>",
             },
         )
-        # Oversized stream file (> 12 MiB warning)
         st = alpha / "stream"
         st.mkdir(exist_ok=True)
-        with (st / "big_car.ytd").open("wb") as f:
-            f.write(b"RSC7\x00\x00\x00\x00")
-            f.seek(13 * 1024 * 1024)
-            f.write(b"\x00")
+        (st / "big_car.ytd").write_bytes(b"BAD!")
 
         # Resource beta: duplicate carcols kit 500
         self.resource(
@@ -153,7 +149,7 @@ class CatalogV4Tests(Temp):
         rules = {f["rule"] for f in chk["findings"]}
         self.assertNotIn("RES-DUPLICATE", rules)
         self.assertIn("PED-UNKNOWN", rules)
-        self.assertIn("STREAM-OVERSIZE", rules)
+        self.assertIn("STREAM-FILE", rules)
         self.assertIn("VEHICLE-KIT-CLASH", rules)
         if ready("gamedata"):
             self.assertIn("SCENARIO-UNKNOWN", rules)

@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 
 import bpy
+import numpy
 from forge_bl import args, done
 from mathutils import Matrix, Quaternion, Vector
 
@@ -121,6 +122,9 @@ scene.view_settings.view_transform = "Standard" if args.get("flat") else "AgX"
 graph = bpy.context.evaluated_depsgraph_get()
 
 
+blank: list[str] = []  # pictures of one colour: the camera is in something or looks at nothing
+
+
 def shoot(name, eye, target, fov, sky_light, exposure, ortho=None, annotate_labels=None):
     camera.location = eye
     camera.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
@@ -135,6 +139,12 @@ def shoot(name, eye, target, fov, sky_light, exposure, ortho=None, annotate_labe
     path = OUT / f"{name}.png"
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+    shot = bpy.data.images.load(str(path))
+    pixels = numpy.empty(len(shot.pixels), dtype=numpy.float32)
+    shot.pixels.foreach_get(pixels)
+    bpy.data.images.remove(shot)
+    if pixels.reshape(-1, 4)[:, :3].std(axis=0).max() < 0.01:
+        blank.append(name)
     if annotate_labels:
         _stamp_labels(path, eye, annotate_labels)
     return str(path)
@@ -288,5 +298,5 @@ if args["outside"] and points:
         up = way.cross(right)
         back = max(c.dot(way) + max(abs(c.dot(right)) / wide, abs(c.dot(up)) / high) for c in corners)
         made.append({"view": name, "file": shoot(name, mid + way * back * 1.06, mid, 50, 0.8, 0)})
-done({"pictures": made, "lights": lights, **({"no_standing_room": blind} if blind else {}),
+done({"pictures": made, "lights": lights, **({"no_standing_room": blind} if blind else {}), **({"blank": blank} if blank else {}),
       **({"missing_textures": sorted(missing)[:20]} if missing else {})})

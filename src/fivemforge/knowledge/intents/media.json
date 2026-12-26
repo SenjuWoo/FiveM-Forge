@@ -18,7 +18,8 @@
 {"id": "weapon-tune", "title": "Change damage, recoil or other numbers of weapons", "match": [
   "change weapon damage", "gun does less dmg", "less damage", "nerf the sniper", "buff the pistol", "weapon damage too high", "too many shots to kill", "headshot damage", "one shot headshot", "add recoil",
   "more recoil", "no recoil", "realistic recoil", "recoil script", "fire rate of a gun", "bigger magazine", "clip size", "weapon range", "bullet spread",
-  "balance guns for pvp", "bat does too much damage", "melee damage", "knife damage too low", "taser cooldown and range", "weapon damage modifier", "disable headshots", "reload faster", "make the pistol weaker", "longer range for the taser"],
+  "balance guns for pvp", "bat does too much damage", "melee damage", "knife damage too low", "taser cooldown and range", "weapon damage modifier", "disable headshots", "reload faster", "make the pistol weaker", "longer range for the taser",
+              "gun does no damage", "gun is too strong", "more ammo in a magazine", "one shot kill", "slower fire rate"],
  "steps": [
   {"run": "fivemforge weapon show <weapon>", "why": "numbers and shots to kill by distance and armour"},
   {"run": "fivemforge weapon patch <WEAPON_X> --set damage=<n>,headshot=<n> --out resources", "why": "a vanilla weapon for the whole server"},
@@ -80,7 +81,8 @@
 
 {"id": "music-radio", "title": "Music, radio and speakers", "match": [
   "car radio with youtube", "radio station", "custom radio", "music player", "boombox", "play music in the club", "dj booth", "stream a web radio", "xsound", "play a song for everyone nearby",
-  "speaker prop with music", "background music", "music in the vehicle for all passengers", "loop a song in an area", "add my own songs to gta radio", "nightclub music", "spotify in the car"],
+  "speaker prop with music", "background music", "music in the vehicle for all passengers", "loop a song in an area", "add my own songs to gta radio", "nightclub music", "spotify in the car",
+              "spotify", "car radio with own music"],
  "steps": [
   {"run": "fivemforge guide audio#music-and-radio"},
   {"run": "fivemforge new radio <name>", "why": "speakers at places and in vehicles, in sync for late comers, volume by distance, allowed addresses on the server"},
@@ -106,9 +108,10 @@
  "watch": ["never invent a dictionary: `fivemforge data anims <words>` has them all"],
  "done": ["the code passes check and stops the animation and removes the prop on every way out"]},
 
-{"id": "anim-together", "title": "Animation for two players or a synchronised scene", "match": [
+{"id": "anim-together", "title": "Animation for two players or a synchronised scene", "match": ["two people in the same bed animation", "kiss animation", "dance together", 
   "hug another player", "handshake emote", "paired animation", "animation with two players together", "arrest animation with cuffs", "carry another player", "cpr on a player", "synced scene",
-  "synchronised scene", "synchronized scene with bag and laptop", "plant a bomb with bag animation", "networkcreatesynchronisedscene", "kiss animation", "high five", "heist animation"],
+  "synchronised scene", "synchronized scene with bag and laptop", "plant a bomb with bag animation", "networkcreatesynchronisedscene", "kiss animation", "high five", "heist animation",
+              "handcuffs", "cuff a player", "drag a player", "put a player into a car", "hostage"],
  "steps": [
   {"run": "fivemforge anim play <hug, handshake, arrest, cpr ...>", "why": "both halves with the measured distance and angle"},
   {"run": "fivemforge guide animations#synchronised-scene", "why": "players and props on one clock, with the ways it can fail"},
@@ -210,7 +213,7 @@
  "watch": ["only the client that took it has it; a picture others should see is sent as an image"],
  "done": ["every headshot is unregistered"]},
 
-{"id": "game-text", "title": "Notifications, help text, subtitles, fonts", "match": [
+{"id": "game-text", "title": "Notifications, help text, subtitles, fonts", "match": ["show names above heads", "name tags", "player ids above heads", "floating names", 
   "notification", "show a notification", "notify the player", "help text top left", "press e text", "subtitle", "addtextentry", "custom font", "font for drawtext", "gxt", "text shows squares",
   "coloured text", "text colours", "loading spinner bottom right", "label shows null", "advanced notification with picture", "drawtext on screen", "text with key icon", "ttf font in fivem"],
  "steps": [

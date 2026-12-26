@@ -18,8 +18,9 @@ KINDS = ("summary", "items", "vehicles", "weapons", "jobs", "gangs", "peds", "bl
         arg("--check", action="store_true", help="run cross-resource consistency checks"),
         arg("--out", metavar="PNG", help="items/peds: save a labeled contact sheet PNG"),
         arg("--range", dest="item_range", metavar="A-B", help="items/peds sheet slice"),
-        arg("--limit", type=int, default=30, metavar="N", help="max rows (default 30)"),
+        arg("--limit", type=int, metavar="N", help="most rows; default: up to 30 that fit in 8 KB"),
         arg("--full", action="store_true", help="show all rows or findings"),
+        arg("--force", action="store_true", help="--out: write over a picture the forge did not make"),
     ],
     examples=[
         "fivemforge catalog .",
@@ -36,9 +37,10 @@ def catalog_command(a) -> dict:
         a.path,
         kind=a.kind,
         query=" ".join(a.query or ()),
-        check=a.check,
+        check_all=a.check,
         out=a.out,
         item_range=a.item_range,
         limit=a.limit,
         full=a.full,
+        force=a.force,
     )

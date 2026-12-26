@@ -1,7 +1,6 @@
 """test and boot: resources executed offline in FiveM's own Lua runtime."""
 from __future__ import annotations
 
-import fnmatch
 import json
 import os
 import re
@@ -12,9 +11,9 @@ from pathlib import Path
 from .. import frameworks, simbuild, simrun
 from ..registry import arg, command, component
 from ..resources import MANIFESTS, find_resources, is_category, locate
-from ..server import quote, startup
+from ..server import changes, quote, startup
 from ..server.libraries import LIBRARIES
-from ..util import ForgeError, dumps, fitting, read_text
+from ..util import ForgeError, clip, dumps, fitting, read_text
 
 component("sim", "test, boot, exact syntax checks: run resources offline in FiveM's own Lua", simbuild.probe,
           size="about 15 MB of sources, 4 MB built", default=True)(simbuild.install)
@@ -102,37 +101,37 @@ def _is_escrowed(res) -> bool:
     return (res.path / ".fxap").is_file()
 
 
-def _skip_match(res, base: Path | None, patterns: list[str]) -> bool:
+def _skip_match(res, base: Path | None, pattern: str) -> bool:
+    """`[maps]` and `[maps]/*` mean the folder of that name, with or without `resources/` in front."""
     rel = res.path.relative_to(base).as_posix() if base and base in res.path.parents else res.name
-    for pat in patterns:
-        p = str(pat).replace("\\", "/")
-        if fnmatch.fnmatch(res.name, p) or fnmatch.fnmatch(rel, p) or rel.startswith(p.rstrip("/") + "/"):
-            return True
-    return False
+    return any(changes.owned(x, [pattern]) for x in {rel, rel.removeprefix("resources/"), res.name})
 
 
 def _filter_scripts(resources: list, profile: dict, profile_dir: Path | None, scripts_only: bool) -> tuple[list, list[str]]:
-    skip_pats = profile.get("skip") if isinstance(profile.get("skip"), list) else []
+    skip_pats = profile.get("skip") or []
+    if isinstance(skip_pats, str):
+        skip_pats = [skip_pats]
+    if not isinstance(skip_pats, list) or not all(isinstance(x, str) for x in skip_pats):
+        raise ForgeError('"skip" in .fivemforge.json is no list of texts', '"skip": ["[maps]/*"]')
     only = bool(scripts_only or profile.get("scripts_only"))
-    if not (only or skip_pats):
-        return resources, []
-    kept, dropped = [], []
+    kept, dropped, used = [], [], set()
     for r in resources:
-        if skip_pats and _skip_match(r, profile_dir, skip_pats):
+        hits = [p for p in skip_pats if _skip_match(r, profile_dir, p)]
+        used.update(hits)
+        if hits or only and (not _has_scripts(r) or _is_escrowed(r)):
             dropped.append(r.name)
-            continue
-        if only and (not _has_scripts(r) or _is_escrowed(r)):
-            dropped.append(r.name)
-            continue
-        kept.append(r)
+        else:
+            kept.append(r)
+    if len(resources) > 1 and (idle := [p for p in skip_pats if p not in used]):
+        raise ForgeError(f"\"skip\" in .fivemforge.json matches no resource: {', '.join(idle)}", 'patterns are paths below resources/: "[maps]/*", or a name: "shop_*"')
     return kept, dropped
 
 
-def _plan(target: str, libs: list[str], framework: str | None = None, spare: bool = False, scripts_only: bool = False) -> tuple[Path, list, dict]:
+def _plan(target: str, libs: list[str], framework: str | None = None, spare: bool = False, scripts_only: bool = False, home: Path | None = None) -> tuple[Path, list, dict]:
     """(root, the resources in question, {"resources", "missing", "framework"} and for one in a server "server", "startup", "lacking", "idle").
 
     `spare` leaves the framework of the server out when the resource has nothing to do with it: its character screen would move the players
-    of a spec that knows nothing about it."""
+    of a spec that knows nothing about it. `home`: the server it belongs to, when it does not lie in it (an older state in a folder of its own)."""
     root, found = locate(target)
     profile, profile_dir = _profile(root)
     skipped_profile: list[str] = []
@@ -141,22 +140,24 @@ def _plan(target: str, libs: list[str], framework: str | None = None, spare: boo
     if (
         framework is None
         and profile_dir is not None
-        and profile_dir != root
+        and (profile_dir != root or startup.server_of(root) == root and not any(r.name in CORES for r in found))
         and isinstance(profile.get("framework"), str)
         and profile["framework"] in frameworks.FRAMEWORKS
     ):
         framework = profile["framework"]
     wanted, lacking = framework or (framework_of(found, root) if framework is None else None), []
-    if spare and wanted and not framework and (home := startup.server_of(root)) and home != root and _alone(found, [home / "resources"]):
-        root, found, plan = _plan(target, libs, "", scripts_only=scripts_only)
+    if spare and wanted and not framework and (at := home or startup.server_of(root)) and at != root and _alone(found, [at / "resources"]):
+        root, found, plan = _plan(target, libs, "", scripts_only=scripts_only, home=home)
         return root, found, {**plan, "spared": wanted}
     if not framework and wanted and not frameworks.probe(wanted)["ready"]:
         lacking, wanted = frameworks.core(wanted)[:1], None
-    server = startup.server_of(root)
+    server = home or startup.server_of(root)
     search = [Path(x) for x in libs] + ([server / "resources"] if server else [d for d in (root, *root.parents) if d.name == "resources"][:1])
     search += frameworks.library_dirs(wanted)
     first = frameworks.core(wanted) if wanted and (framework or server != root) else []
     extra = {"skipped_resources": skipped_profile} if skipped_profile else {}
+    if profile.get("setup") is not None and not isinstance(profile["setup"], str):
+        raise ForgeError('"setup" in .fivemforge.json is no path', '"setup": "tests/_setup.lua"')
     if profile.get("setup") and profile_dir:
         extra["profile_setup"] = str((profile_dir / profile["setup"]).resolve())
     if server != root:
@@ -253,12 +254,20 @@ def test(a) -> dict:
     return _together(p.resolve(), list(groups), done, a)
 
 
-def _test_against(a, p: Path, specs: list[Path]) -> dict:
-    """Export `--against <ref>` with `git archive`, overlay current spec files, run both sides and compare."""
-    import io
-    import shutil
-    import subprocess
+def _old_tree(git, repo: Path, ref: str, wanted: list[str], into: Path) -> None:
+    """The state of `ref` as files, without the models and textures in stream/: no script reads them, and they are most of a server."""
     import tarfile
+
+    pack = into.parent / "old.tar"
+    git("archive", "--format=tar", "-o", str(pack), ref, "--", *(f":(top,literal){w}" if w != "." else ":(top)" for w in wanted), ":(top,exclude,glob)**/stream/**")
+    with tarfile.open(pack) as tf:
+        files = [m for m in tf if m.isreg() or m.isdir()]  # a link in the archive could point anywhere
+        tf.extractall(into, members=files, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+
+
+def _test_against(a, p: Path, specs: list[Path]) -> dict:
+    """The same specs on the code of an earlier commit and on the present one."""
+    import shutil
     import tempfile
     from argparse import Namespace
     from ..util import run_proc, which
@@ -266,82 +275,106 @@ def _test_against(a, p: Path, specs: list[Path]) -> dict:
     git_exe = which("git")
     if not git_exe:
         raise ForgeError("git is not installed or not on PATH", "install git to use --against")
-    probe_dir = p.resolve().parent if p.is_file() else p.resolve()
-    r_top = run_proc([git_exe, "-C", str(probe_dir), "rev-parse", "--show-toplevel"], timeout=15)
-    if r_top["code"] != 0:
-        raise ForgeError(f"{probe_dir} is not inside a git repository", "--against needs a git repo")
-    repo = Path(r_top["stdout"].strip()).resolve()
-    r_ref = run_proc([git_exe, "-C", str(repo), "rev-parse", "--verify", a.against], timeout=15)
-    if r_ref["code"] != 0:
+    here = p.resolve()
+    top = run_proc([git_exe, "-C", str(here.parent if p.is_file() else here), "rev-parse", "--show-toplevel"], timeout=60)
+    if top["code"]:
+        raise ForgeError(f"{here} is not inside a git repository", "--against needs a git repo")
+    repo = Path(top["stdout"].strip()).resolve()
+
+    def git(*args: str) -> str:
+        r = run_proc([git_exe, "-C", str(repo), *args], timeout=900)
+        if r["code"]:
+            raise ForgeError(f"git {args[0]} failed: {r['stderr'].strip()[:300] or 'it took too long'}", "is it a commit, branch or tag?", next=f'git -C "{repo}" log --oneline -5')
+        return r["stdout"]
+
+    if a.against.startswith("-"):
         raise ForgeError(f"unknown git ref {a.against!r}", "pass a valid commit, branch or tag")
+    commit = git("rev-parse", "--verify", f"{a.against}^{{commit}}").strip()
+    groups: dict[Path, list[Path]] = {}
+    for sp in specs:
+        groups.setdefault(_subject(sp, here), []).append(sp)
+    homes = {t: startup.server_of(t) for t in groups}
+    held = set(filter(None, git("ls-tree", "-r", "-z", "--name-only", commit).split("\0")))
+    fresh = [t for t in groups if not any(m in held or f"{t.relative_to(repo).as_posix()}/{m}" in held for m in MANIFESTS)
+             and any((t / m).is_file() for m in MANIFESTS) and t != repo]
+    if fresh and len(fresh) == len(groups):
+        raise ForgeError(f"{fresh[0].name} did not exist at {a.against} yet", "compare with a later commit; there is no old code to run the specs on")
 
-    arch = subprocess.run([git_exe, "-C", str(repo), "archive", "--format=tar", a.against], capture_output=True, timeout=60)
-    if arch.returncode != 0:
-        raise ForgeError(f"git archive {a.against} failed", arch.stderr.decode("utf-8", errors="replace").strip()[:300])
+    def side(where, more: dict) -> dict:
+        ns = Namespace(**{**vars(a), "all": True, "against": None, "home_file": True, **more})
+        parts, names = [], []
+        for target, mine in groups.items():
+            if where is not None and target in fresh:
+                continue
+            home = homes[target]
+            old = where / target.relative_to(repo) if where else target
+            files = [where / x.relative_to(repo) for x in mine] if where else mine
+            if where and home and home != target and repo not in (home, *home.parents):
+                ns.home = home  # the server around it is no part of the repository: it stays as it is now
+            parts.append(_tested(old, files, ns, where / here.relative_to(repo) if where and here.is_dir() else old if where or not here.is_dir() else here))
+            names.append(old)
+            ns.home = None
+        return parts[0][0] if len(parts) == 1 else _together(where / here.relative_to(repo) if where else here, names, parts, ns)
 
-    rel_target = p.resolve().relative_to(repo)
-    rel_specs = [s.relative_to(repo) for s in specs]
     with tempfile.TemporaryDirectory(prefix="forge-against-") as td:
         old_repo = Path(td) / repo.name
         old_repo.mkdir()
-        with tarfile.open(fileobj=io.BytesIO(arch.stdout), mode="r:") as tf:
-            tf.extractall(old_repo)
-        # Overlay the current working tree's spec files (and sibling test helpers) onto the old tree.
-        for s_abs, s_rel in zip(specs, rel_specs):
-            dst = old_repo / s_rel
+        inside = {h for h in homes.values() if h and repo in (h, *h.parents)}
+        wanted = sorted({x.relative_to(repo).as_posix() for x in (*inside, *(t for t in groups if t not in fresh))})
+        _old_tree(git, repo, commit, ["."] if "." in wanted else wanted, old_repo)
+        for sp in specs:  # the specs of today, with the helpers beside them
+            dst = old_repo / sp.relative_to(repo)
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(s_abs, dst)
-            for helper in s_abs.parent.glob("_*.lua"):
-                shutil.copy2(helper, dst.parent / helper.name)
+            for f in (sp, *sp.parent.glob("_*.lua")):
+                shutil.copy2(f, dst.parent / f.name)
+        after = side(None, {})
+        now = after.get("framework")
+        before = side(old_repo, {"framework": now} if isinstance(now, str) and not a.framework else {})
+    return _compared(a, before, after)
 
-        def _run_side(base_path: Path, side_specs: list[Path]) -> dict:
-            ns = Namespace(**vars(a))
-            ns.all = True
-            ns.against = None
-            groups: dict[Path, list[Path]] = {}
-            for sp in side_specs:
-                groups.setdefault(_subject(sp, base_path), []).append(sp)
-            if len(groups) == 1:
-                tgt, mine = next(iter(groups.items()))
-                res_d, _ = _tested(tgt, mine, ns, tgt)
-                return res_d
-            parts = [_tested(tgt, mine, ns, base_path.resolve()) for tgt, mine in groups.items()]
-            return _together(base_path.resolve(), list(groups), parts, ns)
 
-        old_target = old_repo / rel_target
-        old_specs = [old_repo / rs for rs in rel_specs]
-        with ThreadPoolExecutor(2) as pool:
-            f_old = pool.submit(_run_side, old_target, old_specs)
-            f_new = pool.submit(_run_side, p.resolve(), specs)
-            before, after = f_old.result(), f_new.result()
-
-    def _status_map(d: dict) -> dict[str, str]:
-        out: dict[str, str] = {}
+def _compared(a, before: dict, after: dict) -> dict:
+    def by_test(d: dict) -> dict[tuple, str]:
+        out: dict[tuple, str] = {}
         for row in d.get("tests") or ():
-            out[str(row.get("name"))] = str(row.get("status"))
+            n = 0
+            while (row.get("file"), row["name"], n) in out:
+                n += 1
+            out[(row.get("file"), row["name"], n)] = row["status"]
         return out
 
-    b_map, a_map = _status_map(before), _status_map(after)
-    all_names = sorted(set(b_map) | set(a_map))
-    fixed = [n for n in all_names if b_map.get(n) == "failed" and a_map.get(n) == "passed"]
-    regressed = [n for n in all_names if b_map.get(n) == "passed" and a_map.get(n) == "failed"]
-    unchanged_pass = [n for n in all_names if b_map.get(n) == "passed" and a_map.get(n) == "passed"]
-    still_failing = [n for n in all_names if b_map.get(n) == "failed" and a_map.get(n) == "failed"]
-    result: dict = {
+    old, new = by_test(before), by_test(after)
+    seen = [name for _, name, _ in {**old, **new}]
+
+    def those(was: str, is_: str) -> list[str]:
+        return [name if seen.count(name) == 1 else f"{file}: {name}" for file, name, n in sorted({**old, **new}, key=str)
+                if old.get((file, name, n)) == was and new.get((file, name, n)) == is_]
+
+    lacking = sorted(set(before.get("dependencies_not_found") or ()) - set(after.get("dependencies_not_found") or ()))
+    fixed, both = those("failed", "passed"), those("passed", "passed")
+    out: dict = {
         "ok": bool(after.get("ok")),
         "against": a.against,
-        "before": {"ok": bool(before.get("ok")), "passed": before.get("passed", 0), "failed": before.get("failed", 0)},
-        "after": {"ok": bool(after.get("ok")), "passed": after.get("passed", 0), "failed": after.get("failed", 0)},
-        "fixed": fixed,
-        "regressed": regressed,
-        "unchanged_pass": unchanged_pass,
-        "still_failing": still_failing,
+        "before": {k: before.get(k, 0) for k in ("ok", "passed", "failed")},
+        "after": {k: after.get(k, 0) for k in ("ok", "passed", "failed")},
     }
-    if unchanged_pass and not fixed:
-        result["warning"] = "every passing test also passed on the old code; add a spec that fails before the fix"
-    elif unchanged_pass:
-        result["note"] = f"{len(unchanged_pass)} test(s) passed on both {a.against} and HEAD"
-    return result
+    if lacking:  # then a failure on the old side says nothing
+        out["cannot_compare"] = {"old_code_lacked": lacking, "failed_before_passed_now": len(fixed)}
+        out["next"] = "pass --lib <folder that holds them>"
+        fixed = []
+    full = getattr(a, "full", False)
+    for k, rows in (("fixed", fixed), ("regressed", those("passed", "failed")), ("still_failing", those("failed", "failed")), ("unchanged_pass", both)):
+        most = len(rows) if full else fitting(rows, None, 5 if k == "unchanged_pass" else 20, 1500)
+        out[k] = clip(rows, most)["items"]
+        if len(rows) > most:
+            out[f"{k}_total"] = len(rows)
+    if before.get("load_errors"):
+        out["old_code_did_not_load"] = before["load_errors"][:3]
+    if after.get("failures"):
+        out["failures"] = after["failures"][:None if full else 5]
+    if both and not fixed and not lacking:
+        out["warning"] = "every passing test also passed on the old code; add a spec that fails before the fix"
+    return out
 
 
 def _subject(spec: Path, asked: Path) -> Path:
@@ -362,7 +395,7 @@ def _subject(spec: Path, asked: Path) -> Path:
 
 def _tested(target: Path, specs: list[Path], a, base: Path) -> tuple[dict, dict]:
     """(the answer for one resource or one whole server, its slowest tests when the run was long)."""
-    root, found, plan = _plan(str(target), a.lib, a.framework, spare=True, scripts_only=getattr(a, "scripts_only", False))
+    root, found, plan = _plan(str(target), a.lib, a.framework, spare=True, scripts_only=getattr(a, "scripts_only", False), home=getattr(a, "home", None))
     began = time.monotonic()
     raw = simrun.run({"mode": "test", **_world(plan, {r.name for r in found} if a.coverage else set(), getattr(a, "set", [])),
                       "targets": {r.name: True for r in found}, "coverage": a.coverage, "filter": a.filter,
@@ -386,7 +419,7 @@ def _tested(target: Path, specs: list[Path], a, base: Path) -> tuple[dict, dict]
         if len(bad) > len(out["failures"]):
             out["not_shown"] = f"{len(bad) - len(out['failures'])} more failures: --full"
     if a.all:
-        out["tests"] = [{k: r[k] for k in ("name", "status", "ms") if k in r} for r in rows]
+        out["tests"] = [{k: r[k] for k in (*(("file",) if getattr(a, "home_file", False) else ()), "name", "status", "ms") if k in r} for r in rows]
     if not rows and not raw.get("load"):
         out.update(ok=False, note="no test matched")
     if plan["missing"]:
@@ -514,8 +547,10 @@ def boot(a) -> dict:
     if setup and not Path(setup).is_file():
         raise ForgeError(f"no such setup file: {setup}", "a Lua file with the calls that create and choose a character", next=SETUP_GUIDE)
     root, found, plan = _plan(a.path, a.lib, a.framework, scripts_only=getattr(a, "scripts_only", False))
-    if not setup and plan.get("profile_setup") and Path(plan["profile_setup"]).is_file():
+    if not setup and plan.get("profile_setup"):
         setup = plan["profile_setup"]
+        if not Path(setup).is_file():
+            raise ForgeError(f'"setup" in .fivemforge.json names {setup}, which is not there', "correct the path, it counts from the folder of that file", next=SETUP_GUIDE)
     framework = plan["framework"]
     bodies = simrun.callback_bodies(found, plan["resources"])
     world = _world(plan, {b["resource"] for b in bodies}, getattr(a, "set", []))

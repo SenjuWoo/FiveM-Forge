@@ -3,8 +3,9 @@
     "id": "find-native",
     "lookup": true,
     "title": "Find the right native and call it correctly",
-    "match": ["which native locks a car door", "native for getting the closest vehicle", "is there a native that", "what does this native return", "native parameters and return values", "how do I call this native",
-              "server side native", "client only native", "native name from hash", "GetEntityCoords arguments", "native docs", "0x hash of a native", "native is nil", "function to teleport a player", "how to get the players ped"],
+    "match": ["turn off health regeneration", "no health regen", "more stamina", "unlimited sprint", "disable the melee attack", "which native locks a car door", "native for getting the closest vehicle", "is there a native that", "what does this native return", "native parameters and return values", "how do I call this native",
+              "server side native", "client only native", "native name from hash", "GetEntityCoords arguments", "native docs", "0x hash of a native", "native is nil", "function to teleport a player", "how to get the players ped",
+              "clean blood from a ped", "remove blood from clothes", "put out a fire", "ragdoll a player", "open a car door from a script"],
     "steps": [
       {"run": "fivemforge native \"<what it should do>\"", "why": "searches by meaning; the first rows are the ones people use"},
       {"run": "fivemforge native <Name>", "why": "signature per side, traps, one correct example; --full adds the description and the JS form"},

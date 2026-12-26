@@ -127,7 +127,7 @@
   {
     "id": "owned-vehicles",
     "title": "Vehicles that belong to a character",
-    "match": ["give a player an owned car", "save a vehicle to the garage", "garage script", "garage system with owned cars", "make the car owned", "vehicle ownership", "sell a car to a player", "cars disappear after restart", "duplicated cars in the garage", "car dupe garage",
+    "match": ["car lock with key", "lock my car", "car keys", "steal a car by lockpicking", "give a player an owned car", "save a vehicle to the garage", "garage script", "garage system with owned cars", "make the car owned", "vehicle ownership", "sell a car to a player", "cars disappear after restart", "duplicated cars in the garage", "car dupe garage",
               "transfer a vehicle to another player", "give car command that saves", "player_vehicles", "owned_vehicles", "check if the player owns this vehicle", "reward a car", "unique number plate", "change the plate of a vehicle"],
     "steps": [
       {"run": "fivemforge api vehicle.give", "why": "the export or the full statement per framework"},
@@ -145,7 +145,8 @@
     "title": "Store data of a script in the database",
     "match": ["save data for each player in the database", "store player data", "create a table from my script", "oxmysql query example", "mysql in a script",
               "save playtime", "leaderboard stored in the database", "sql transaction", "mysql.update returns", "save settings per character", "persist data after restart", "how do i use oxmysql", "load data when the player joins", "run sql automatically at start",
-              "money lost when two requests at once", "data is lost after a restart"],
+              "money lost when two requests at once", "data is lost after a restart",
+              "save player position", "remember something after a restart", "save where a player logged out", "store a value for each character", "save progress"],
     "steps": [
       {"run": "fivemforge guide database", "why": "calls and results, tables, guarded updates, transactions"},
       {"run": "fivemforge db check <file.sql>", "why": "runs the schema twice in the simulator and in MariaDB"},
@@ -160,7 +161,8 @@
     "id": "inventory-script",
     "title": "Use the inventory from a script",
     "match": ["open a stash from a script", "item metadata", "item with durability", "ox_inventory hook", "stop players from moving an item", "usable item with a progress bar", "item opens a menu when used", "backpack item", "key item for a car", "switch from qb-inventory to ox_inventory", "ox_inventory with qbcore", "players have no inventory", "inventory does not open", "crafting bench items",
-              "usable item does nothing", "item info metadata", "open the trunk of a car", "trunk storage"],
+              "usable item does nothing", "item info metadata", "open the trunk of a car", "trunk storage",
+              "bigger inventory", "more weight for players", "more slots"],
     "steps": [
       {"run": "fivemforge guide inventory", "why": "give and take in the right order, usable items, stashes, metadata, hooks"},
       {"run": "fivemforge api \"ox_inventory <word>\"", "why": "the exact export and its arguments; `api \"qb-inventory <word>\"` on QBCore"},

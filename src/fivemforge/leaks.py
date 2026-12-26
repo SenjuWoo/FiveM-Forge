@@ -18,9 +18,12 @@ SHAPES = [  # what it is, text that has to be there for the pattern to be worth 
 ]
 MASKS = [  # looser than the shapes: what is hidden by mistake does no harm
     (re.compile(r"cfxk_[A-Za-z0-9]+_[A-Za-z0-9]+"), "cfxk_***"),
-    (re.compile(r"(mysql://[^\s:@/]+:)[^\s@]+@"), r"\1***@"),
-    (re.compile(r"(?i)(password|pwd)=([^;\s\"]+)"), r"\1=***"),
-    (re.compile(r"(?i)(rcon_password\s+\"?)[^\s\"]+"), r"\1***"),
+    (re.compile(r"(mysql://[^\s:@/]+:)[^\s\"']+@"), r"\1***@"),  # a password may hold an @ itself
+    (re.compile(r"""(?i)(password|pwd)=("[^"\n]*"|'[^'\n]*'|[^;\s"']+)"""), r"\1=***"),
+    (re.compile(r"""(?i)((["'])[\w.-]*(?:password|secret|token|api_?key)\2\s*:\s*)(["'])[^"'\n]+\3"""), r"\1\3***\3"),
+    (re.compile(r"(?i)\b((?:rcon_password|steam_webapikey|sv_licensekey|sv_tebexsecret)\"?\s+)(?:\"[^\"\n]*\"|[^\s\"]+)"), r"\1***"),
+    (re.compile(r"(?i)\b(set[ras]?\s+\"?[\w.:-]*(?:key|password|token|secret|webhook)\"?\s+)(?:\"[^\"\n]*\"|[^\s\"]+)"), r"\1***"),
+    (re.compile(r"""(?i)(authori[sz]ation["']?\s*[:=]\s*["']?(?:(?:bearer|basic|bot|token)\s+)?)[^\s"',}]+"""), r"\1***"),
     (re.compile(r"(?i)(discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/)[\w-]+"), r"\1***"),
     (re.compile(r"\b(gh[pousr]_|github_pat_|[sr]k_live_)\w+"), r"\1***"),
     (re.compile(r"\b[MNO][A-Za-z\d_-]{23,27}\.[\w-]{6}\.[\w-]{27,}"), "***"),

@@ -35,9 +35,9 @@ UNPROVEN = "whether the ped loads, moves and animates in the game"
         arg("--build", type=int, metavar="N", help="find/scan: filter or validate against game build"),
         arg("--variant", type=int, default=0, metavar="N", help="view: drawable variant index per slot (0)"),
         arg("--closeup", action="store_true", help="view: frame head and upper body"),
-        arg("--size", type=int, default=384, metavar="PX", help="view/scan: tile size (384)"),
+        arg("--size", type=int, metavar="PX", help="view/scan: tile size, 192 to 768 (384)"),
         arg("--range", dest="item_range", metavar="A-B", help="scan: slice of unique peds for --out sheet"),
-        arg("--limit", type=int, default=25, metavar="N", help="find/scan: max rows (25)"),
+        arg("--limit", type=int, metavar="N", help="find/scan: most rows; default: as many as fit in 8 KB"),
         arg("--edition", choices=["legacy", "enhanced", "both"], default="legacy", help="which game the files are for"),
         arg("--full", action="store_true", help="every row"),
         arg("--force", action="store_true", help="replace existing output"),
@@ -217,6 +217,7 @@ def _view(a) -> dict:
         variant=a.variant,
         closeup=a.closeup,
         size=a.size,
+        force=a.force,
     )
 
 
@@ -233,4 +234,6 @@ def _scan(a) -> dict:
         item_range=a.item_range,
         limit=a.limit,
         full=a.full,
+        size=a.size,
+        force=a.force,
     )

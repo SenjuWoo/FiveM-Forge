@@ -269,11 +269,17 @@ def ids(resources: list[Resource], apply: bool = False, edition: str = "legacy")
         free.kits[new] = k.name.lower()
         title = f"{new}_{re.sub(r'^[0-9]+_', '', k.name) or 'modkit'}"
         changes.append({"kit": k.name, "resource": k.res.name, "id": f"{k.id} -> {new}", "name": title})
-        if k.item.get("id") is not None:
-            touch(k).set(k.item.get("id"), str(new))
+        id_, called = k.item.get("id"), k.item.get("kitName")
+        if id_ is not None:
+            touch(k).set(id_, str(new))
+        elif called is not None:
+            touch(k).insert_after(called, f'<id value="{new}" />')
+        if called is not None:
+            touch(k).set(called, title)
+        elif id_ is not None:
+            touch(k).insert_after(id_, f"<kitName>{title}</kitName>")
         else:
-            touch(k).insert_after(k.item.get("kitName"), f'<id value="{new}" />')
-        touch(k).set(k.item.get("kitName"), title)
+            changes.pop()  # an empty entry: nothing in it to give an id to
         alone = sum(x.name.lower() == k.name.lower() for x in fleet.kits) == 1
         for vs in fleet.variations.values():
             for v in vs:

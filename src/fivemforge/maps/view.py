@@ -107,6 +107,43 @@ def _targeted_cameras(mlo: dict | None, *, camera=None, look=None, portal: int |
     return []
 
 
+def _gap(p, lo, hi) -> float:
+    """Metres from a point to a box, 0 inside."""
+    return geo.length(tuple(max(lo[i] - p[i], 0.0, p[i] - hi[i]) for i in range(3)))
+
+
+def own_space(eye, look, lo, hi, base, turn) -> tuple[tuple, tuple | None, str]:
+    """--camera and --look may be the interior's own (`at` of map info) or of the map (`world`, what scripts use): whichever is at the building."""
+    back = geo.conj(turn)
+    moved = [geo.rotate(back, geo.sub(p, base)) if p is not None else None for p in (eye, look)]
+    near, far = _gap(eye, lo, hi), _gap(moved[0], lo, hi)
+    if min(near, far) > AROUND:
+        raise ForgeError(f"the camera stands {min(near, far):.0f} m from the interior", "take `at` or `world` of an object: map info <resource> --room <name>")
+    return (tuple(eye), look, "interior") if near <= far else (moved[0], moved[1], "map")
+
+
+def through(placed: list, own: int, sizes: dict, lo, hi) -> list[int]:
+    """Stand-in boxes of large objects outside (index from `own` on) that reach into the interior: a solid block would hide the rooms."""
+    out = []
+    for i, (n, p, q) in enumerate(placed[own:], own):
+        box = sizes.get(n)
+        if isinstance(box, list) and max(b - a for a, b in zip(*box)) > FURNITURE:
+            a, b = geo.world_box(*box, p, q)
+            if all(a[k] < hi[k] and b[k] > lo[k] for k in range(3)):
+                out.append(i)
+    return out
+
+
+def around(eye, placed: list, sizes: dict) -> list[int]:
+    """Which placed objects are stand-in boxes with the camera inside: they would fill the whole picture."""
+    out = []
+    for i, (n, p, q) in enumerate(placed):
+        box = sizes.get(n)
+        if isinstance(box, list) and _gap(geo.rotate(geo.conj(q), geo.sub(eye, p)), *box) < 0.05:
+            out.append(i)
+    return out
+
+
 def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 960,
            interior: str | None = None, annotate: bool = False, camera=None, look=None,
            portal: int | None = None, object_id: int | None = None) -> dict:
@@ -139,10 +176,7 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         if not room:
             levels = storeys(mlo["rooms"][1:])
         base, turn = (0.0, 0.0, 0.0), geo.IDENTITY
-    cameras = _targeted_cameras(mlo, camera=camera, look=look, portal=portal, object_id=object_id)
-    if cameras:
-        rooms, levels = [], []
-    outer, far = [], 0
+    outer, far, space, mid = [], 0, None, (0.0, 0.0, 0.0)
     for f in found.get("ymap", {}).values():
         m = meta.load(f, names)
         for e in m["entities"]:
@@ -173,6 +207,14 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
             x += 3.0
     if not placed:
         raise ForgeError(f"nothing to draw in {path}", "a ymap, a ytyp with an interior, or ydr files")
+    if camera is not None:
+        if made:
+            camera, look, space = own_space(camera, look, lo, hi, base, turn)
+        else:  # a map is drawn around its middle
+            camera, look, space = geo.sub(camera, mid), geo.sub(look, mid) if look is not None else None, "map"
+    cameras = _targeted_cameras(mlo, camera=camera, look=look, portal=portal, object_id=object_id)
+    if cameras:
+        rooms, levels = [], []
     skipped = max(0, len(placed) - LIMIT)
     placed, wanted, unknown, locked = placed[:LIMIT], {}, set(), {}
     with tempfile.TemporaryDirectory(prefix="forge-view-") as td:
@@ -190,7 +232,14 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
                 unknown.add(n)
         if locked and not wanted and not made:
             raise ForgeError(f"{path}: every model is encrypted (FXAP)", "only its author can open it")
-        boxes = sorted(n for n, box in wanted.items() if box)
+        # only REAL kinds of props are fetched: the ones of the interior first, and of those the ones next to what the picture shows
+        goal = cameras[0]["target"] if cameras else geo.scale(geo.add(*geo.bounds(p for b in rooms for p in b[1:])), 0.5) if rooms else (0.0, 0.0, 0.0)
+        rank: dict[str, tuple] = {}
+        for i, (n, p, _) in enumerate(placed):
+            here = (i >= len(entities), geo.length(geo.sub(p, goal)))
+            rank[n] = min(rank.get(n, here), here)
+        boxes = sorted((n for n, box in wanted.items() if box), key=lambda n: (rank[n], n))
+        over = max(0, len(boxes) - REAL)
         game, books = from_game(boxes)
         boxes = [n for n in boxes if n not in game]
         wanted.update(dict.fromkeys(game))
@@ -198,6 +247,9 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         wanted.update(instead)
         if SOLID in instead:
             placed.append((SOLID, (0.0, 0.0, 0.0), geo.IDENTITY))
+        inside = around(cameras[0]["eye"], placed, wanted) if cameras else []
+        blocks = through(placed, len(entities), wanted, lo, hi) if made else []
+        placed = [e for i, e in enumerate(placed) if i not in inside and i not in blocks]
         jobs += game.items()
         textures = tmp / "textures"
         textures.mkdir()
@@ -229,8 +281,18 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         r["not_drawn"] = skipped
     if unknown:
         r["unknown_models"] = sorted(unknown)[:20]
+    if space:
+        r["camera_given_in"] = f"coordinates of the {space}"
+    if inside:
+        r["taken_away"] = f"{len(inside)} stand-in boxes with the camera inside"
+    if blocks:
+        r["left_out_inside"] = f"{len(blocks)} large objects of the outside that reach into the interior, for lack of their model"
     if boxes:
-        r["drawn_as_boxes"] = boxes[:20]
+        r["drawn_as_boxes"] = sorted(boxes)[:20]
+        if len(boxes) > 20:
+            r["boxes"] = f"{len(boxes)} kinds" + (f"; at most {REAL} kinds of props are fetched, {over} more were left, the farthest" if over and vanilla.ready() else "")
+    if r.get("blank"):
+        r["warning"] = f"one colour only, nothing to see: {', '.join(r['blank'])}. Move --camera, or try --object <id> or --room <name>"
     if far:
         r["left_out"] = f"{far} objects more than {AROUND:.0f} m from the interior"
     if locked:

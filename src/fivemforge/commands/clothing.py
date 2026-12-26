@@ -91,7 +91,7 @@ UNPROVEN = "how it looks and moves in the game: nothing here loads a game client
         arg("--size", type=int, default=1024, metavar="PX", help="model: side of the textures"),
         arg("--as", dest="target", metavar="ITEM", help='replace: m/jbib_003, m/mp_m_2023_02/jbib_004 or "m/jbib 312"'),
         arg("--by", default="ped", metavar="HOW", help="split: ped, slot or a number"),
-        arg("--build", type=int, default=3889, metavar="N", help="id, before, catalog: sv_enforceGameBuild"),
+        arg("--build", type=int, metavar="N", help="id, before, catalog: sv_enforceGameBuild; default: what the server sets, else the newest"),
         arg("--server", metavar="DIR", help="id: resolve custom packs on this server too"),
         arg("--pack", metavar="NAME", help="catalog: filter by collection name"),
         arg("--range", dest="item_range", metavar="A-B", help="catalog: slice of items for PNG sheet (max 48)"),
@@ -287,8 +287,9 @@ def _id(a) -> dict:
     if not text:
         if a.server:
             return catalog.catalog_summary(a.server, ped=a.ped, slot=a.slot, edition=edition, build=a.build, thumbs=a.thumbs, full=a.full)
-        rows = {ped: numbers.totals(ped, edition, a.build) for ped in names.PEDS.values()}
-        return {"build": a.build, "first_custom_number": rows, "next": 'fivemforge clothing id "m/jbib 312"'}
+        build = a.build or numbers.NEWEST
+        rows = {ped: numbers.totals(ped, edition, build) for ped in names.PEDS.values()}
+        return {"build": build, "first_custom_number": rows, "next": 'fivemforge clothing id "m/jbib 312"'}
     return catalog.resolve_id(text, server=a.server, edition=edition, build=a.build, thumbs=a.thumbs)
 
 
@@ -301,8 +302,7 @@ def _catalog(a) -> dict:
     edition = "enhanced" if a.edition == "enhanced" else "legacy"
     return catalog.catalog_summary(
         server, ped=a.ped, slot=a.slot, pack=a.pack, edition=edition,
-        build=a.build if a.build != 3889 else None, thumbs=a.thumbs,
-        out=a.out, item_range=a.item_range, full=a.full,
+        build=a.build, thumbs=a.thumbs, out=a.out, item_range=a.item_range, full=a.full, force=a.force,
     )
 
 
@@ -310,14 +310,15 @@ def _before(a) -> dict:
     from ..clothing import numbers
 
     source = _one(a, "data/after.json of a clothing-migrate resource")
-    table, packs = numbers.before(source, "enhanced" if a.edition == "enhanced" else "legacy", a.build)
+    build = a.build or numbers.NEWEST
+    table, packs = numbers.before(source, "enhanced" if a.edition == "enhanced" else "legacy", build)
     out = Path(a.out or source.with_name("before.json"))
     if out.exists() and not a.force:
         raise ForgeError(f"{out} exists: these are numbers somebody learned", "keep it when it is from before the change; --force writes over it")
     save_json(out, table)
     return {
         "file": str(out),
-        "build": a.build,
+        "build": build,
         "packs": packs,
         "assumed": "these packs ran before too, in the same order and with the same content; only the game build changed",
         "next": ["server console: clothes preview, then clothes apply with an empty server"],

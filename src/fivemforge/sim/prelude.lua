@@ -300,12 +300,12 @@ function Citizen.InvokeNative(hash, ...)
     host('rawnative', hash)
     return nil
   end
-  local args, n, ptrs = {}, 0, {}
+  local args, n, ptrs, asked = {}, 0, {}, false
   for i = 1, select('#', ...) do
     local v = select(i, ...)
     if type(v) == 'table' and rawget(v, marker) then
       local dv = rawget(v, ptrDefault)
-      if dv ~= nil then ptrs[#ptrs + 1] = dv end
+      if dv ~= nil then ptrs[#ptrs + 1] = dv else asked = true end
     else
       n = n + 1
       args[n] = v
@@ -314,14 +314,18 @@ function Citizen.InvokeNative(hash, ...)
   local fn = lookup(name)
   if not fn then error(('native %s does not exist on the %s'):format(name, realm), 2) end
   local out = pack(fn(unpack(args, 1, n)))
-  if #ptrs > 0 then
-    local need = 1 + #ptrs
-    for k = 2, need do
-      if out[k] == nil then out[k] = ptrs[k - 1] end
-    end
-    if out.n < need then out.n = need end
+  if #ptrs == 0 then return unpack(out, 1, out.n) end
+  -- With pointers the result itself only comes when a marker asks for it (ScriptInvoker.h ProcessResults).
+  local _, ret = host('nativespec', name)
+  local before = ret == '-' and 0 or 1
+  local vals, m = {}, 0
+  if asked then vals[1], m = before == 1 and out[1] or false, 1 end
+  for k, dv in ipairs(ptrs) do
+    local v = out[before + k]
+    if v == nil then v = dv end
+    vals[m + k] = v
   end
-  return unpack(out, 1, out.n)
+  return unpack(vals, 1, m + #ptrs)
 end
 function Citizen.LoadNative(name) return lookup(name) end
 

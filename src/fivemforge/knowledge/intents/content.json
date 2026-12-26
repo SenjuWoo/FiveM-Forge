@@ -16,7 +16,7 @@
   {
     "id": "add-item",
     "title": "Add an item to the inventory",
-    "match": ["add an item", "new inventory item", "create a lockpick item", "make an item usable", "item with a picture", "add food and drinks", "register item in ox inventory"],
+    "match": ["fake money as an item", "repair kit item", "new drink item", "add an item", "new inventory item", "create a lockpick item", "make an item usable", "item with a picture", "add food and drinks", "register item in ox inventory"],
     "steps": [
       {"run": "fivemforge add item <name> --server <server> --label \"...\" --weight 200 --image <png>"},
       {"do": "usable items need code: the command's notes name the exact function for this framework"},

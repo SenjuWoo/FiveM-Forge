@@ -2,7 +2,7 @@
  {
   "id": "new-script",
   "title": "Make a new script",
-  "match": [
+  "match": ["bank transfer between characters", "swim faster", "super jump", "parachute", "zombie mode", "wave survival", "bodycam", "lie detector", 
    "make a script that",
    "write me a fivem script",
    "create a new resource",
@@ -16,7 +16,8 @@
    "script with a cooldown",
    "i need a script for my rp server",
    "coding a script from scratch",
-   "simple script example", "casino script with blackjack", "race script with checkpoints and a leaderboard", "gym script where players train strength", "bounty system", "wash dirty money at a laundromat", "money laundering script", "car wash script", "lottery script", "pet script", "turf war system for gangs", "bus stop and train ticket script", "paintball arena script", "vending machine script", "court and lawyer script", "level system with skills", "voting script for a mayor", "an idea for a script nobody has made", "bowling or darts minigame for a bar", "zombie survival mode", "parking ticket system", "fuel script with electric chargers", "storage unit rental script", "evidence and forensics script", "fire department script", "prison system with work", "housing script", "wedding script", "treasure hunt with a metal detector", "scuba diving script", "news reporter script", "recycling script", "hospital beds with check in", "betting on races", "business script where players own a shop"
+   "simple script example", "casino script with blackjack", "race script with checkpoints and a leaderboard", "gym script where players train strength", "bounty system", "wash dirty money at a laundromat", "money laundering script", "car wash script", "lottery script", "pet script", "turf war system for gangs", "bus stop and train ticket script", "paintball arena script", "vending machine script", "court and lawyer script", "level system with skills", "voting script for a mayor", "an idea for a script nobody has made", "bowling or darts minigame for a bar", "zombie survival mode", "parking ticket system", "fuel script with electric chargers", "storage unit rental script", "evidence and forensics script", "fire department script", "prison system with work", "housing script", "wedding script", "treasure hunt with a metal detector", "scuba diving script", "news reporter script", "recycling script", "hospital beds with check in", "betting on races", "business script where players own a shop",
+              "gang war", "turf war", "capture zones", "capture the flag", "deathmatch", "battle royale", "gun game", "pvp arena", "slot machine", "blackjack", "prison system", "send a player to jail", "housing system", "buy apartments", "property system", "marriage system", "skill tree", "xp and levels", "lottery", "daily rewards", "drop money on death", "loot a dead player", "kill feed", "police radar", "speed camera", "metal detector", "lose items when dead", "hide in a trunk", "hunting script", "treasure hunt"
   ],
   "steps": [
    {
@@ -64,7 +65,7 @@
  {
   "id": "job-script",
   "title": "A job with work to do, duty, ranks and a boss menu",
-  "match": [
+  "match": ["strip club job", "nightclub staff", "bartender", "security job", "hospital with beds", 
    "make a job script",
    "job with duty and boss menu",
    "script for a job with duty",
@@ -77,7 +78,11 @@
    "society job with grades",
    "clock in clock out",
    "farmer job script",
-   "ems job script"
+   "ems job script",
+   "workshop where players repair cars",
+   "waiter in a restaurant",
+   "work in a coffee shop",
+   "firefighters with calls"
   ],
   "steps": [
    {
@@ -128,7 +133,17 @@
    "shop script with basket",
    "shop that restocks",
    "player buys items script",
-   "buy and sell script"
+   "buy and sell script",
+   "taco shop",
+   "coffee shop",
+   "burger restaurant",
+   "food truck",
+   "black market",
+   "flower shop",
+   "open a store",
+   "vending machine",
+   "market stall",
+   "bar where players buy drinks"
   ],
   "steps": [
    {
@@ -179,7 +194,12 @@
    "atm robbery",
    "robbing registers",
    "fleeca heist",
-   "rob npc houses"
+   "rob npc houses",
+   "gas station robbery",
+   "store robbery",
+   "rob an npc",
+   "house robbery",
+   "truck heist"
   ],
   "steps": [
    {
@@ -237,7 +257,12 @@
    "sell coke to pedestrians",
    "trap phone selling",
    "corner boys script",
-   "let players sell drugs"
+   "let players sell drugs",
+   "weed farm",
+   "cocaine lab",
+   "sell stolen things",
+   "drug lab",
+   "dealer npc"
   ],
   "steps": [
    {
@@ -296,7 +321,12 @@
    "harvest fields",
    "fishing with rods and bait",
    "hunting animals and selling the meat",
-   "mining with a pickaxe"
+   "mining with a pickaxe",
+   "lumberjack",
+   "farming",
+   "cooking",
+   "fishing",
+   "smelt ore"
   ],
   "steps": [
    {
@@ -401,7 +431,8 @@
    "courier script",
    "newspaper delivery",
    "uber eats job",
-   "side job where you drive to random places"
+   "side job where you drive to random places",
+              "postman"
   ],
   "steps": [
    {
@@ -502,7 +533,16 @@
    "kick command for moderators",
    "staff tools",
    "noclip for admins",
-   "command only admins can use"
+   "command only admins can use",
+   "give everyone money",
+   "heal all players",
+   "teleport to a player",
+   "noclip",
+   "kick afk players",
+   "kick idle players",
+   "spectate a player",
+   "revive command",
+   "give an item to all players"
   ],
   "steps": [
    {
@@ -653,7 +693,7 @@
  {
   "id": "scheduler",
   "title": "Something at fixed times",
-  "match": [
+  "match": ["server restarts every night", "paycheck every hour", "event every weekend", 
    "event every day at 8 pm",
    "cron job",
    "scheduled event",
@@ -694,7 +734,7 @@
  {
   "id": "vehicle-spawn",
   "title": "Give a player a car",
-  "match": [
+  "match": ["boat rental", "bike rental", "rental scooter", "rent a car", "car rental", 
    "spawn a vehicle with a command",
    "car spawner",
    "spawn a car for a player",
@@ -704,7 +744,11 @@
    "spawn vehicle server side",
    "starter car for new players",
    "car disappears after spawning",
-   "spawned car has no keys"
+   "spawned car has no keys",
+   "car keeps despawning",
+   "vehicles disappear",
+   "parked cars vanish",
+   "car is gone when i walk away"
   ],
   "steps": [
    {
@@ -749,7 +793,12 @@
    "item that opens a menu",
    "register usable item",
    "repair kit item",
-   "consumable item"
+   "consumable item",
+   "eat a burger",
+   "drink water",
+   "smoke a joint",
+   "bandage that heals",
+   "use a phone item"
   ],
   "steps": [
    {
@@ -788,7 +837,7 @@
  {
   "id": "minigame",
   "title": "Lockpicking, hacking, skill checks",
-  "match": [
+  "match": ["hacking game", "hacking game for a vault", 
    "lockpicking minigame",
    "hacking minigame",
    "skill check",
@@ -797,7 +846,9 @@
    "safe cracking game",
    "circle minigame",
    "thermite minigame",
-   "players skip the minigame"
+   "players skip the minigame",
+   "hack a terminal",
+   "safe cracking"
   ],
   "steps": [
    {
@@ -841,7 +892,8 @@
    "alert police when a shot is fired",
    "notify police on duty",
    "ps-dispatch custom alert",
-   "blip for cops when robbery starts", "cops get a ping", "police get a message with a blip", "cops get alerted", "dispatch that shows calls on the map"
+   "blip for cops when robbery starts", "cops get a ping", "police get a message with a blip", "cops get alerted", "dispatch that shows calls on the map",
+              "alert the police", "911 call", "panic button", "shots fired alert"
   ],
   "steps": [
    {
@@ -889,7 +941,11 @@
    "separate dimension",
    "race lobby instance",
    "character creation alone",
-   "virtual world"
+   "virtual world",
+   "players cannot see each other",
+   "own world for each player",
+   "private lobby",
+   "same apartment for everyone but separate"
   ],
   "steps": [
    {
@@ -928,7 +984,12 @@
    "safe zone at spawn",
    "god mode in safezone",
    "no pvp zone",
-   "zone where nobody can fight"
+   "zone where nobody can fight",
+   "stop vdm",
+   "stop rdm",
+   "no shooting at spawn",
+   "no running people over",
+   "green zone"
   ],
   "steps": [
    {
@@ -1184,7 +1245,11 @@
    "raise and lower a prop",
    "drawbridge that opens",
    "elevator platform players stand on",
-   "garage door that rolls up by script"
+   "garage door that rolls up by script",
+   "teleport elevator",
+   "garage door that opens",
+   "bridge that opens",
+   "ferris wheel"
   ],
   "steps": [
    {

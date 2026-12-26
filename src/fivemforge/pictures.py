@@ -1,0 +1,129 @@
+"""Pictures the forge writes for somebody to look at: made again without a question, but never over a picture of somebody else.
+
+    path = pictures.place("sheet.png", "peds_sheet.png", force)    before the work: a file, or a folder that gets this name
+    pictures.sign(path)                                            after it: a text chunk says who made it
+"""
+from __future__ import annotations
+
+import re
+import struct
+import tempfile
+import zlib
+from pathlib import Path
+
+from .util import ForgeError, write_bytes
+
+HEAD = b"\x89PNG\r\n\x1a\n"
+_BODY = b"Software\0FiveM-Forge"
+CHUNK = struct.pack(">I", len(_BODY)) + b"tEXt" + _BODY + struct.pack(">I", zlib.crc32(b"tEXt" + _BODY))
+AFTER = 33  # signature and IHDR
+
+
+def ours(path: Path) -> bool:
+    try:
+        with open(path, "rb") as f:
+            return CHUNK in f.read(AFTER + 200)
+    except OSError:
+        return False
+
+
+def claim(path: Path, force: bool = False) -> Path:
+    if path.is_dir():
+        raise ForgeError(f"{path} is a folder", "name a .png file")
+    if path.exists() and not force and not ours(path):
+        raise ForgeError(f"{path} exists and is no picture the forge made", "another name, or --force to write over it")
+    return path
+
+
+def place(out, name: str, force: bool = False) -> Path:
+    path = Path(out).resolve()
+    if path.is_dir() or not path.suffix:
+        path = path / name
+    elif path.suffix.lower() != ".png":
+        raise ForgeError(f"{path.name}: the picture is a .png", f"--out {path.stem}.png")
+    return claim(path, force)
+
+
+def sign(path) -> str:
+    path = Path(path)
+    raw = path.read_bytes()
+    if raw.startswith(HEAD) and CHUNK not in raw[:AFTER + 200]:
+        write_bytes(path, raw[:AFTER] + CHUNK + raw[AFTER:])
+    return str(path)
+
+
+# ---- sheets of small pictures --------------------------------------------------------------------------------------------
+
+TILE, LABEL, PAPER = (0x25, 0x29, 0x32), (18, 20, 26), (28, 31, 38)
+
+
+def tile(path, width: int, height: int) -> bytes | None:
+    """Any picture or .ytd as width x height RGB, fitted and laid on the tile colour; None when nothing can read it."""
+    from .clothing import images
+    from .util import run_proc, which
+
+    path, ff = Path(path), which("ffmpeg")
+    if ff and path.suffix.lower() != ".ytd":
+        fit = (f"[1:v]scale={width}:{height}:force_original_aspect_ratio=decrease[a];"
+               "[0:v][a]overlay=(W-w)/2:(H-h)/2:format=auto")
+        with tempfile.TemporaryDirectory(prefix="forge-tile-") as td:
+            raw = Path(td) / "tile.rgb"
+            run_proc([ff, "-v", "error", "-f", "lavfi", "-i", f"color=c=0x{bytes(TILE).hex()}:s={width}x{height}:d=1", "-i", str(path),
+                      "-filter_complex", fit, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", str(raw)], timeout=30)
+            if raw.is_file() and raw.stat().st_size == width * height * 3:
+                return raw.read_bytes()
+    try:
+        img = images.load(path, (width, height))
+    except (ForgeError, OSError, StopIteration, struct.error):
+        return None
+    out = bytearray(width * height * 3)
+    for i in range(3):
+        out[i::3] = bytes((c * a + TILE[i] * (255 - a)) // 255 for c, a in zip(img.data[i::4], img.data[3::4]))
+    return bytes(out)
+
+
+def sheet(cells: list[dict], out: Path, title: str, cols: int, size: int, rows_of_text: int = 1) -> int:
+    """cells: {picture, label, sub}. Writes the sheet and says how many of its pictures could be read."""
+    from .maps.canvas import Canvas
+
+    pad, head, bar = 10, 36, 26 if rows_of_text == 1 else 38
+    cols = max(1, min(cols, len(cells)))
+    rows = -(-len(cells) // cols)
+    c = Canvas(cols * (size + pad) + pad, head + rows * (size + bar + pad) + pad, PAPER)
+    c.text(pad, 12, title[: c.width // 12 - 1], (235, 238, 244), 2)
+    read = 0
+    for i, cell in enumerate(cells):
+        row, col = divmod(i, cols)
+        x, y = pad + col * (size + pad), head + pad + row * (size + bar + pad)
+        rgb = tile(cell["picture"], size, size) if cell.get("picture") else None
+        if rgb:
+            read += 1
+            for line in range(size):
+                at = ((y + line) * c.width + x) * 3
+                c.pixels[at:at + size * 3] = rgb[line * size * 3:(line + 1) * size * 3]
+        else:
+            c.polygon([(x, y), (x + size, y), (x + size, y + size), (x, y + size)], TILE)
+            c.text(x + size // 2, y + size // 2, "unreadable" if cell.get("picture") else "no picture", (145, 152, 165), 1, centred=True)
+        c.polygon([(x, y + size), (x + size, y + size), (x + size, y + size + bar), (x, y + size + bar)], LABEL)
+        big = 2 if rows_of_text > 1 else 1
+        c.text(x + 5, y + size + (6 if big > 1 else 9), cell["label"][: (size - 8) // (6 * big)], (255, 224, 120) if big > 1 else (220, 226, 236), big)
+        if big > 1:
+            c.text(x + 5, y + size + 25, cell.get("sub", "")[: (size - 8) // 6], (190, 198, 212), 1)
+    c.save(out)
+    sign(out)
+    return read
+
+
+def part(text: str | None, total: int, most: int = 48) -> tuple[int, int]:
+    """--range A-B of a list, both ends included, as (first, behind the last)."""
+    if not total:
+        raise ForgeError("nothing matches, so there is no sheet to draw", "fewer or other search words")
+    if not text:
+        return 0, min(total, most)
+    m = re.fullmatch(r"\s*(\d+)\s*[-:]\s*(\d+)\s*", text)
+    if not m:
+        raise ForgeError(f"--range {text!r} is not start-end", "example: --range 0-23")
+    low, high = sorted((int(m[1]), int(m[2])))
+    if low >= total:
+        raise ForgeError(f"--range {text}: there are only {total}, numbered 0 to {total - 1}", f"--range {max(0, total - most)}-{total - 1}")
+    return low, min(high + 1, low + most, total)

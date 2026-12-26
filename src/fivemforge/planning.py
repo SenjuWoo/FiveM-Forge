@@ -111,7 +111,7 @@ IDEAS = {
     "delete": "deletes deleted deleting remove despawn",
     "seat": "sit sitting chairs",
     "wanted": "stars",
-    "food": "burger cola bread drink drinks sandwich snack hunger thirst durst",
+    "food": "burger cola bread drink drinks sandwich snack hunger thirst hungry thirsty durst",
     "carry": "",
     "hat": "cap caps hats beanie",
     "taxi": "",
@@ -207,6 +207,7 @@ def split(text: str) -> list[str]:
     text = PLACE.sub(r"\1", re.sub(r"\b(test|dev|local|live|game)server\b", r"\1 server", re.sub(r"\b(home|self) (made)\b", r"\1\2", text)))
     text = re.sub(r"\bfrom (?:nothing|zero|the ground up)\b", "from scratch", re.sub(r"\b0\.0\d*\s?ms\b", " ", re.sub(r"\b\d+\.[1-9]\d*\s?ms\b", " ms ", text), flags=re.I), flags=re.I)
     text = re.sub(r"\b(?:(?:too|so|very) (?:big|large|heavy)|(?:over|above|more than) \d+ ?(?:mb|mib))\b", "oversized", text.replace("24/7", "supermarket"))
+    text = re.sub(r"\b(?:see|sees|seeing) (?:each|one an) ?other\b", "bucket", text)
     text = re.sub(r"\bmap (?:it|everything)\b|\bmap of (?:what'?s|what is|how|everything)\b", "survey", text.replace("player object", "playerdata"))
     words = re.findall(r"c#|ox_\w+|[a-z0-9]+(?:'[a-z]+)?", re.sub(r"\b(back|set) (up)\b", r"\1\2", OWN_CORE.sub("ownframework", text)))
     words = [w for w in words if not (w.isdigit() and len(w) < 3)]

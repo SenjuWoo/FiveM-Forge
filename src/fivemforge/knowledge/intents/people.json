@@ -65,7 +65,7 @@
   {
     "id": "clothing-trouble",
     "title": "Clothes are invisible, wrong, broken or crash the game",
-    "match": ["clothes are invisible", "addon clothes not showing", "clothing not loading", "clothes dont show up", "eup invisible", "my clothing pack is broken", "clothes stretched", "shirt glitches", "arms go through jacket", "missing arms", "body parts missing with jacket", "hole in my character", "clothing textures missing",
+    "match": ["hat floats above the head", "glasses float", "hair clips through the hat", "clothes are invisible", "addon clothes not showing", "clothing not loading", "clothes dont show up", "eup invisible", "my clothing pack is broken", "clothes stretched", "shirt glitches", "arms go through jacket", "missing arms", "body parts missing with jacket", "hole in my character", "clothing textures missing",
               "black clothes texture", "clothing crashes the game", "crash when joining because of clothes", "other players see invisible clothes", "clothes work on my test server but not on the live server", "too many clothes", "drawable limit", "128 limit clothing", "check my clothing pack", "is this clothing pack good", "hat clips through hair", "heels sink into the ground", "feet flat in heels"],
     "steps": [
       {"run": "fivemforge clothing check <resources folder>", "why": "names, gaps, .ymt against files, weights, textures, collections that collide between resources"},
@@ -96,7 +96,7 @@
   {
     "id": "clothing-moved",
     "title": "Repair saved clothes after an update or a new pack",
-    "match": ["everyone has wrong clothes after the update", "clothes changed after gta update", "outfits messed up after adding clothing pack", "saved outfits are wrong", "clothing ids changed", "clothing numbers shifted", "drawable ids moved", "players wear different clothes now", "outfits broken after game build", "fix outfits in database",
+    "match": ["bald players after an update", "hair is gone after an update", "wrong clothes after a new pack", "everyone has wrong clothes after the update", "clothes changed after gta update", "outfits messed up after adding clothing pack", "saved outfits are wrong", "clothing ids changed", "clothing numbers shifted", "drawable ids moved", "players wear different clothes now", "outfits broken after game build", "fix outfits in database",
               "migrate clothing", "convert playerskins", "all skins are messed up", "new dlc broke our uniforms", "change clothing ids in the database", "after sv_enforceGameBuild clothes are wrong", "keep outfits when i add packs", "clothing ids after new dlc"],
     "steps": [
       {"run": "fivemforge new clothing-migrate clothing-migrate", "why": "converts the saved numbers of illenium-appearance, fivem-appearance, qb-clothing and skinchanger, with preview and undo"},

@@ -4,7 +4,8 @@
     "title": "Back up a server, restore it, make a copy of it",
     "match": ["roll back", "roll back the server", "back up my server", "backup my server and database", "daily backup of my server", "automatic backups", "restore a backup", "restore my server from yesterday", "roll back the server to last night",
               "i deleted a resource and need it back", "somebody wiped my database", "make a copy of my server to test on", "clone my server", "test server with the same data", "move my server to another machine", "move to a new vps",
-              "save the kvp data", "back up the database", "how do i get back if it breaks", "a way back when something breaks", "undo everything when it goes wrong", "restore the database of yesterday", "somebody deleted everything, get it back"],
+              "save the kvp data", "back up the database", "how do i get back if it breaks", "a way back when something breaks", "undo everything when it goes wrong", "restore the database of yesterday", "somebody deleted everything, get it back",
+              "move the server to a new host", "move to another machine"],
     "steps": [
       {"run": "fivemforge server backup <server> --dry-run", "why": "what goes in, what cannot be saved while the server runs"},
       {"run": "fivemforge server backup <server> --out <folder on another disk> --keep 14", "why": "files, database and txAdmin's data in one zip; the dump is loaded once before it counts"},
@@ -20,7 +21,8 @@
     "id": "server-production",
     "title": "Set up a machine that runs a server for players",
     "match": ["run my server on linux", "host fivem on a vps", "rent a root server for fivem", "systemd service for fivem", "start the server automatically after a reboot", "which ports does fivem need", "which ports do i open", "firewall for my fivem server",
-              "folder layout for a production server", "from my pc to a real host", "run fivem in production", "fivem behind a proxy", "ddos protection for my server", "move my server from windows to a debian vps", "move the server from my pc to linux", "rent a linux box and put my server there"],
+              "folder layout for a production server", "from my pc to a real host", "run fivem in production", "fivem behind a proxy", "ddos protection for my server", "move my server from windows to a debian vps", "move the server from my pc to linux", "rent a linux box and put my server there",
+              "rent a server", "which vps", "host my server", "zap hosting", "linux server setup"],
     "steps": [
       {"run": "fivemforge guide production", "why": "folders, key, firewall, ports, in order"},
       {"run": "fivemforge check <server>", "why": "names that differ in capital letters work on Windows and not on Linux"},

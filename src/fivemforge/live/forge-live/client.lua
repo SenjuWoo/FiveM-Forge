@@ -38,7 +38,7 @@ function ops.look()
         cam_pos = Live.pos(camPos),
         cam_rot = Live.pos(camRot),
         interior = interior ~= 0 and interior or nil,
-        room = GetRoomKeyFromEntity(ped) ~= 0 and GetRoomKeyFromEntity(ped) or nil,
+        player_room = GetRoomKeyFromEntity(ped) ~= 0 and GetRoomKeyFromEntity(ped) or nil, -- of the player, not of the point
         zone = GetNameOfZone(p.x, p.y, p.z),
         street = GetStreetNameFromHashKey(GetStreetNameAtCoord(p.x, p.y, p.z)),
     }
@@ -260,13 +260,17 @@ function ops.shot(args)
         SetCamCoord(cam, args.at[1] + 0.0, args.at[2] + 0.0, args.at[3] + 0.0)
         PointCamAtCoord(cam, args.look[1] + 0.0, args.look[2] + 0.0, args.look[3] + 0.0)
         if args.fov then SetCamFov(cam, args.fov + 0.0) end
+        -- the game loads the world around the player; a camera far away sees nothing until it is told to look there
+        SetFocusPosAndVel(args.at[1] + 0.0, args.at[2] + 0.0, args.at[3] + 0.0, 0.0, 0.0, 0.0)
         RenderScriptCams(true, false, 0, true, false)
-        Wait(250)
+        local far = #(GetEntityCoords(PlayerPedId()) - vector3(args.at[1] + 0.0, args.at[2] + 0.0, args.at[3] + 0.0)) > 100.0
+        Wait(far and 4000 or 250)
     end
     local ok, res = pcall(takeShot, args)
     if cam then
         RenderScriptCams(false, false, 0, true, false)
         DestroyCam(cam, false)
+        ClearFocus()
     end
     if not ok then error(res, 0) end
     return res
@@ -380,13 +384,17 @@ function ops.ped(args)
     if type(args.scenario) == 'string' and args.scenario ~= '' then
         TaskStartScenarioInPlace(previewPed, args.scenario, 0, true)
     elseif type(args.dict) == 'string' and args.dict ~= '' and type(args.anim) == 'string' and args.anim ~= '' then
-        RequestAnimDict(args.dict)
         local stop = GetGameTimer() + 5000
-        while not HasAnimDictLoaded(args.dict) and GetGameTimer() < stop do Wait(10) end
-        if HasAnimDictLoaded(args.dict) then
-            TaskPlayAnim(previewPed, args.dict, args.anim, 8.0, -8.0, -1, 1, 0.0, false, false, false)
-            RemoveAnimDict(args.dict)
+        if DoesAnimDictExist(args.dict) then
+            RequestAnimDict(args.dict)
+            while not HasAnimDictLoaded(args.dict) and GetGameTimer() < stop do Wait(10) end
         end
+        if not HasAnimDictLoaded(args.dict) then
+            clearPreviewPed()
+            error(('the game did not load the animation dictionary %s'):format(args.dict), 0)
+        end
+        TaskPlayAnim(previewPed, args.dict, args.anim, 8.0, -8.0, -1, 1, 0.0, false, false, false)
+        RemoveAnimDict(args.dict)
     end
     return {
         ok = true,

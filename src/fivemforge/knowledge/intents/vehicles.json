@@ -5,7 +5,8 @@
     "match": ["add a custom car to my server", "add an addon car", "make an add-on vehicle", "import a car", "install a car mod", "turn a gta5-mods car into a fivem resource", "gta5 mods car to fivem", "make a custom gta 5 car",
               "convert dlc.rpf car to fivem", "single player car to fivem", "add on car dlc.rpf to fivem", "put a new vehicle on my server", "add a truck to the server", "custom motorcycle", "add a helicopter model",
               "make a car resource", "create vehicles.meta", "write the metas for my car", "i have a yft and ytd what now", "addon vehicle resource", "replace car to addon car", "new car with own name",
-              "add whips to my server", "real life car pack for my server", "make a vehicle from nothing", "generate a car", "make a police car for my server", "custom ambulance", "replace the adder with my own model", "spawn name for my car", "fxmanifest for a car", "bmw from gta5-mods as addon car with liveries"],
+              "add whips to my server", "real life car pack for my server", "make a vehicle from nothing", "generate a car", "make a police car for my server", "custom ambulance", "replace the adder with my own model", "spawn name for my car", "fxmanifest for a car", "bmw from gta5-mods as addon car with liveries",
+              "add a boat", "custom boat", "addon plane", "custom helicopter", "add a motorcycle", "new truck", "custom bike"],
     "steps": [
       {"run": "fivemforge vehicle new <name> <source> --like <similar game car> --label \"<name players see>\" --out <resources folder> --picture <name>.png", "why": "source: mesh, .yft, folder, zip or dlc.rpf; without one it makes a car, with --class emergency one with a light bar. Look at the picture"},
       {"run": "fivemforge vehicle check <resource>", "why": "names, ids, sound, detail levels and textures"},
@@ -39,7 +40,8 @@
     "match": ["make my car faster", "car that does 260 km/h", "drift handling for the elegy", "change the handling of a car", "handling.meta", "top speed of a car", "car is too slow", "car slides too much", "car has no grip", "make a drift car", "my car flips over",
               "car rolls over in corners", "better brakes", "0-100 time", "acceleration of a vehicle", "awd to rwd", "rear wheel drive", "realistic handling", "race handling", "handling editor", "handling flags", "tune the suspension",
               "lower the car", "drag car launch", "offroad handling", "truck feels too light", "wheelspin", "car understeers", "nerf the fastest cars", "balance car speeds on my server", "limit the top speed", "bike wheelies too much", "boat too slow",
-              "helicopter handling", "handling for all cars", "what does fInitialDriveForce do", "explain handling values", "nerf all supercars", "car with a top speed of 290 km/h"],
+              "helicopter handling", "handling for all cars", "what does fInitialDriveForce do", "explain handling values", "nerf all supercars", "car with a top speed of 290 km/h",
+              "speed limit on cars", "limit the speed of a car", "make cars faster", "drift tires", "cars flip too easily", "more horsepower"],
     "steps": [
       {"run": "fivemforge vehicle handling <game car or resource>", "why": "every value next to the middle of its class; add a word such as traction to see what fields mean"},
       {"run": "fivemforge vehicle handling <resource> --style <drift|race|grip|offroad|drag|realistic|arcade|heavy>", "why": "or --top-speed 260 --zero-to-100 4.5 --drive rwd, or --set field=value; shows before, after and the predicted speed"},
@@ -57,7 +59,8 @@
     "match": ["my addon car has no collision", "car has wrong wheels", "my modded car crashes the game", "car does not spawn", "invalid vehicle model", "model does not exist when spawning my car", "car is invisible", "addon car not working",
               "car falls through the ground", "cant get into my car", "cannot enter the vehicle", "car does not drive", "car name shows null", "carnotfound", "my car has no textures", "car is grey", "wheels are floating", "wheels sink into the ground",
               "car disappears in the distance", "car looks broken up close", "vehicle has no sound and no handling", "failed loading vehicles.meta", "failed loading carcols.meta in data file mounter", "check my car pack for errors",
-              "car pack broken", "vehicle check", "car stays white", "cant change the color of my car", "game crashes when i restart the car resource", "without handling", "my addon car spawns without textures", "addon car spawns with no textures on it"],
+              "car pack broken", "vehicle check", "car stays white", "cant change the color of my car", "game crashes when i restart the car resource", "without handling", "my addon car spawns without textures", "addon car spawns with no textures on it",
+              "my car is invisible", "wheels are missing", "car has no textures", "car crashes the game"],
     "steps": [
       {"run": "fivemforge vehicle check <resource>", "why": "metas against each other, the model and the other resources; finds most causes"},
       {"run": "fivemforge vehicle model <resource> --picture car.png", "why": "bones, wheels, collision and detail levels of the model; look at the picture"},
@@ -102,7 +105,8 @@
     "id": "vehicle-livery",
     "title": "Paint a livery for a car",
     "match": ["livery for my police car", "make a livery", "car skin", "wrap for my car", "company logo on a van", "police livery template", "add a second livery", "liveries do not show", "livery is mirrored", "ems livery", "paint job texture for a vehicle",
-              "racing stripes on my car", "SetVehicleLivery", "how many liveries can a car have", "sheriff skin for the cruiser", "ambulance decals", "livery slot for a police car", "two liveries for my police car", "paint for the police version of a car"],
+              "racing stripes on my car", "SetVehicleLivery", "how many liveries can a car have", "sheriff skin for the cruiser", "ambulance decals", "livery slot for a police car", "two liveries for my police car", "paint for the police version of a car",
+              "paintjob for a car", "paint job for a truck", "stripes on a car"],
     "steps": [
       {"run": "fivemforge vehicle livery <resource> --template sheet.png", "why": "the sheet to paint on; adds a livery layer when the car has none"},
       {"do": "paint on it or generate the picture: square, transparent where the paint shall show"},
@@ -146,7 +150,8 @@
     "id": "vehicle-parts",
     "title": "Tuning parts and extras of a car",
     "match": ["car tuning parts dont show", "mod shop shows no upgrades", "add a spoiler to my car", "tuning parts for my addon car", "body kit", "carcols.meta", "modkit for my car", "extras of a vehicle", "vehicle extras", "SetVehicleExtra", "toggle roof rack",
-              "no engine upgrades on my car", "custom bumper", "visiblemods", "liveries as mod parts", "los santos customs does not work with my car", "extra 10 does not work"],
+              "no engine upgrades on my car", "custom bumper", "visiblemods", "liveries as mod parts", "los santos customs does not work with my car", "extra 10 does not work",
+              "neon lights under a car", "underglow", "spoiler", "window tint", "turbo upgrade", "custom rims"],
     "steps": [
       {"run": "fivemforge vehicle check <resource>", "why": "kit named in carvariations, id free, part files there"},
       {"run": "fivemforge vehicle ids <resources folder>", "why": "a shared kit id shows the parts of another car"},

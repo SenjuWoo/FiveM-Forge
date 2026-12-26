@@ -2,7 +2,8 @@
   {
     "id": "map-place",
     "title": "Place props, lamps or parked cars on the map",
-    "match": ["place props on the map", "put a bench on the map", "ymap with trees and benches", "make a ymap", "custom map for my server", "car wash map", "add objects to the world", "build a car meet spot", "decorate a place with props", "place fences and barriers", "add street lights to an area", "parked cars at a spot", "outdoor map with props", "race track with barriers", "parking lot with parked cars and barriers", "lamps and benches in the park"],
+    "match": ["place props on the map", "put a bench on the map", "ymap with trees and benches", "make a ymap", "custom map for my server", "car wash map", "add objects to the world", "build a car meet spot", "decorate a place with props", "place fences and barriers", "add street lights to an area", "parked cars at a spot", "outdoor map with props", "race track with barriers", "parking lot with parked cars and barriers", "lamps and benches in the park",
+              "put a tree on the road", "put furniture into a room", "place a bench", "benches in the park", "add a ramp", "more street lights", "christmas tree"],
     "steps": [
       {"run": "fivemforge vanilla at <x> <y>", "why": "ground height, props and doors of the game at the place"},
       {"run": "fivemforge new map <name>", "why": "a small market to change, with every field in use"},
@@ -34,7 +35,8 @@
   {
     "id": "map-remove",
     "title": "Take props or buildings of the game away",
-    "match": ["remove a prop from the map", "remove a building from the map", "delete gta props", "hide a world object", "get rid of the fence at", "remove trees from an area", "delete a wall of the game", "vanilla prop is in the way", "clear a lot for my mlo"],
+    "match": ["remove a prop from the map", "remove a building from the map", "delete gta props", "hide a world object", "get rid of the fence at", "remove trees from an area", "delete a wall of the game", "vanilla prop is in the way", "clear a lot for my mlo",
+              "remove a tree", "remove a wall", "take a fence away", "delete a street lamp"],
     "steps": [
       {"run": "fivemforge vanilla at <x> <y> <z> <words>", "why": "model, exact position, the ymap that holds it and its far model"},
       {"do": "a few props: `remove` in map.json with model, position and a small radius"},
@@ -168,7 +170,8 @@
   {
     "id": "interior-use",
     "title": "Use, change or teleport into an interior of the game",
-    "match": ["teleport into an apartment", "use a gta interior", "load an ipl", "activate entity set", "enter a building", "open the casino interior", "change the style of an interior", "elevator between floors", "bob74 ipl", "interior coords", "room key of an interior", "north yankton", "use an existing interior", "other wall colour in a garage of the game", "change the look of the bennys garage"],
+    "match": ["teleport into an apartment", "use a gta interior", "load an ipl", "activate entity set", "enter a building", "open the casino interior", "change the style of an interior", "elevator between floors", "bob74 ipl", "interior coords", "room key of an interior", "north yankton", "use an existing interior", "other wall colour in a garage of the game", "change the look of the bennys garage",
+              "casino interior", "penthouse interior", "open the bunker", "enter the police station"],
     "steps": [
       {"run": "fivemforge data interiors <words>", "why": "position, IPLs, entity sets"},
       {"run": "fivemforge data entity-sets <words>"},

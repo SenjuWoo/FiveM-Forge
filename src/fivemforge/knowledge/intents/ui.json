@@ -3,7 +3,8 @@
     "id": "ui-new",
     "title": "Make an interface: menu, panel, tablet, shop page, scoreboard, phone app",
     "match": ["make a ui for my script", "custom menu with html", "nui menu", "react ui for my script", "scoreboard ui", "custom phone app", "admin panel ui", "tablet for police", "build an html menu for fivem", "ui with vite and typescript",
-              "shop interface with cart", "job menu with a nice interface", "inventory style page", "make me a gui", "player list window", "vue ui fivem", "svelte nui", "f1 menu", "custom interface", "html css js page in game", "mdt tablet ui", "bank ui"],
+              "shop interface with cart", "job menu with a nice interface", "inventory style page", "make me a gui", "player list window", "vue ui fivem", "svelte nui", "f1 menu", "custom interface", "html css js page in game", "mdt tablet ui", "bank ui",
+              "menu for my shop", "scoreboard", "id card on screen", "quiz window", "leaderboard"],
     "steps": [
       {"run": "fivemforge new ui <name> --set kind=panel --in <resources folder>", "why": "kind is panel, tablet, shop or dialog; --set stack=react for React with TypeScript, built already. It passes check, test and ui as it is"},
       {"do": "change texts in locales/, colours at the top of web/base.css, then the page and its callbacks for your purpose"},
@@ -35,7 +36,8 @@
     "id": "ui-hud",
     "title": "Make or change a HUD: health, needs, speedometer, compass, voice",
     "match": ["make a hud with health and hunger", "speedometer for cars", "carhud", "hud for my server", "show hunger and thirst", "fuel gauge on screen", "compass with street names", "status bars above the minimap", "voice range indicator", "custom health bar",
-              "hud like nopixel", "show speed in mph", "stress icon", "seatbelt and fuel hud", "hud thats not laggy", "move the hud", "player can customize hud", "rpm and gear display", "hud wrong position on ultrawide", "armor bar", "speedometer shows the wrong speed"],
+              "hud like nopixel", "show speed in mph", "stress icon", "seatbelt and fuel hud", "hud thats not laggy", "move the hud", "player can customize hud", "rpm and gear display", "hud wrong position on ultrawide", "armor bar", "speedometer shows the wrong speed",
+              "make players hungry", "hunger and thirst", "speedometer", "fuel gauge", "stress bar", "status bars", "stamina bar"],
     "steps": [
       {"run": "fivemforge new hud <name> --in <resources folder>", "why": "works with ESX, QBCore, Qbox, ox_core or alone; every player moves and hides its parts"},
       {"run": "fivemforge ui <resource>", "why": "on foot, low on everything, driving, at four screen sizes with the minimap drawn in"},
@@ -50,7 +52,8 @@
     "id": "ui-hide-hud",
     "title": "Hide or show parts the game draws: minimap, health bar, street name, weapon wheel text",
     "match": ["hide the minimap", "remove the radar when on foot", "hide default health bar", "disable gta hud", "remove street name bottom right", "hide area name", "minimap only in car", "remove default armor bar", "turn off the original hud", "hide vehicle name when entering",
-              "hide ammo counter", "hide money display of gta", "no crosshair", "disable reticle"],
+              "hide ammo counter", "hide money display of gta", "no crosshair", "disable reticle",
+              "crosshair off", "hide the reticle", "remove the crosshair"],
     "steps": [
       {"run": "fivemforge guide hud#hiding-what-the-game-draws"},
       {"run": "fivemforge native \"hide hud component\"", "why": "the call and the list of parts by number"},

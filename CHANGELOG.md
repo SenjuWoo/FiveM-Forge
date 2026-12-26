@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 - 2026-12-26
+
+Server-side graphics/shading/colour-grading/HDR tooling, 3D model LOD optimizer (`asset lod`), unified optimization scorecard (`optimize`), hot-loop & graphics lint rules, Qbox `v1.25.0` update, and `map view` camera/prop-ranking fixes.
+
+**Server-side graphics, colour grading, post-processing & HDR**
+- Added verified GTA V build 3889 tables `timecycle-vars` (427 variables from `w_extrasunny.xml` / `timecycle_mods_1.xml`) and `visualsettings` (1,118 keys and stock float defaults from `visualsettings.dat`) via `fivemforge data`.
+- Added `fivemforge graphics presets | new | check | inspect`: generates lightweight zero-idle-cost visual resources (`TIMECYCLEMOD_FILE` XML with 6 presets incl. `clean-rp` and Hable filmic `hdr-filmic`, `visualsettings.dat` loaded once via `LoadResourceFile` + `SetVisualSettingFloat`, `SetExtraTimecycleModifier` layering, `/visuals` KVP toggle, exports, and simulator specs).
+- `graphics check` catches fake `data_file` types (`VISUALSETTINGS_FILE`, `WEATHER_FILE`, `FIVEM_LOVES_YOU_34359BR34`), XMLs in `stream/` that `files {}` does not list, `numMods` mismatches, unknown timecycle vars / `visualsettings.dat` keys with close-match suggestions, and extreme bloom/exposure/aberration/emissive values.
+- Added `lint/graphics.py` (`VISUAL-SETTING-LOOP`, `TIMECYCLE-LEAK`, `TIMECYCLE-MOON`: `SetExtraTimecycleModifierStrength` is an old name of `EnableMoonCycleOverride`) and `fivemforge guide graphics` (what a server can grade, and that no PC version of the game has HDR output).
+
+**Model LOD optimization, quality bars & hot-loop lint**
+- Added `fivemforge asset lod <path> --out <dir> [--med 0.5] [--low 0.2] [--vlow 0] [--max-tris N]` (`blender/lod_build.py` + `assets/lod.py`) to generate missing LOD levels and/or cap high LOD triangles on `.ydr` drawables while preserving materials, UVs, `Colour0` vertex colours, and collision bounds.
+- Added `fivemforge optimize <path> [--edition legacy|enhanced|both] [--deep]` scoring code, NUI, textures, models, and streaming (`A`–`F`) against concrete FiveM quality bars with ranked fix commands.
+- Added `lint/perf.py` (`PERF-LOOP-NATIVE`, `PERF-LOOP-EXPORT`, `PERF-BROADCAST-LOOP`, `PERF-NUI-BACKDROP`) and `fivemforge guide optimization`.
+- Added `knowledge/intents/graphics.json` so `plan` routes server-side graphics, HDR, colour grading, LOD, and optimization requests directly.
+
+**Upstream pins & `map view` fixes**
+- Adopted Qbox updates: `qbx_core v1.25.0`, `qbx_vehicles 53aca14310`, `qbx_garages 5215769ebf`, `qbx_vehiclekeys c756e1b24f`, `qbx` recipe `4947503966`; rebuilt `knowledge/frameworks/index.json` (0 added/removed symbols).
+- Marked `sim-glm`, `sim-lua-cmsgpack`, `sim-lua-rapidjson`, `sim-msgpack-c`, `sim-rapidjson` and `ox-source` as `manual` in `upstreams.json` because they intentionally track `citizenfx/fivem` vendor submodules / the `ox_core v1.5.14` release tag commit.
+- Fixed `map view` prop priority ordering (interior & closest props fetched within the 150-model cap), world-to-interior `--camera`/`--look` coordinate conversion (`camera_given_in`), stand-in occlusion box removal around the camera, and blank single-colour render warnings (`tests/test_view_camera.py`).
+
 ## 0.4.0 - 2026-12-26
 
 Ped identity and visual contact sheets, server NPC scanner, universal visual preview (props, vehicles, weapons, peds), expanded catalog with four new consistency checks, and live prop-attach / ped preview helpers.

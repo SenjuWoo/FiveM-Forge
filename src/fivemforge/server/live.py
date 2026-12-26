@@ -6,6 +6,7 @@ The resource runs any code for whoever holds its token, so it goes only into ser
 from __future__ import annotations
 
 import base64
+import difflib
 import http.client
 import json
 import math
@@ -16,7 +17,7 @@ import shutil
 import time
 from pathlib import Path
 
-from ..util import PKG, ForgeError, read_text, write_bytes, write_text
+from ..util import PKG, ForgeError, clip, fitting, read_text, short, write_bytes, write_text
 from . import cfg, load_state, logs, process, quote, state_dir
 
 NAME = "forge-live"
@@ -227,6 +228,8 @@ def shot(server: Path, player: int | None, out: Path | None, width: int,
          *, at: list[float] | None = None, look: list[float] | None = None, fov: float | None = None) -> dict:
     png = bool(out and out.suffix.lower() == ".png")
     payload: dict = {"player": player, "width": width, "png": png, "quality": 0.85}
+    if (at is None) != (look is None):
+        raise ForgeError("--at and --look belong together", "fivemforge live shot --at 215 -810 32 --look 220 -805 30")
     if at is not None and look is not None:
         payload["at"], payload["look"] = list(at), list(look)
         if fov is not None:
@@ -274,30 +277,36 @@ def orbit(server: Path, player: int | None, center: list[float] | None, out_dir:
 
 
 def pins(server: Path, clear: bool = False, out_dir: Path | None = None) -> dict:
-    """Fetch in-game /pin bundles from forge-live, saving screenshots and JSON metadata locally."""
-    r = call(server, "pins", {"clear": bool(clear)})
+    """Fetch in-game /pin bundles from forge-live, saving screenshots and JSON metadata locally. Cleared is only what was saved."""
+    r = call(server, "pins", {"clear": False})
     dest = Path(out_dir).resolve() if out_dir else state_dir(server) / "pins"
+    if dest.is_file():
+        raise ForgeError(f"{dest} is a file", "--out takes a folder")
     dest.mkdir(parents=True, exist_ok=True)
-    items = []
+    items, saved = [], []
     for row in r.get("pins") or []:
-        pin_id = row.get("id", 0)
         entry = {k: v for k, v in row.items() if k != "image"}
-        img_str = row.get("image")
-        if isinstance(img_str, str) and "," in img_str:
-            _, _, data = img_str.partition(",")
-            try:
-                raw = base64.b64decode(data)
-                ext = ".png" if raw[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"
-                img_path = dest / f"pin_{pin_id:03d}{ext}"
-                write_bytes(img_path, raw)
-                entry["image"] = str(img_path)
-            except (ValueError, OSError):
-                pass
-        meta_path = dest / f"pin_{pin_id:03d}.json"
-        write_text(meta_path, json.dumps(entry, indent=2) + "\n")
-        entry["json"] = str(meta_path)
+        # the number starts again with the resource, the time does not
+        name = f"pin_{time.strftime('%Y%m%d-%H%M%S', time.localtime(row.get('time') or 0))}_{int(row.get('id') or 0):03d}"
+        _, _, data = str(row.get("image") or "").partition(",")
+        try:
+            raw = base64.b64decode(data)
+        except ValueError:
+            raw = b""
+        if raw:
+            img_path = dest / (name + (".png" if raw[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"))
+            write_bytes(img_path, raw)
+            entry["image"] = str(img_path)
+        write_text(dest / f"{name}.json", json.dumps(entry, indent=2) + "\n")
+        entry["json"] = str(dest / f"{name}.json")
         items.append(entry)
-    return {"ok": True, "total": len(items), "cleared": bool(r.get("cleared")), "folder": str(dest), "pins": items}
+        saved.append(row.get("id"))
+    if clear and saved:
+        call(server, "pins", {"drop": saved})
+    brief = [{k: e[k] for k in ("id", "name", "note", "pos", "image", "json") if e.get(k) is not None} for e in items]
+    listed = clip(brief, fitting(brief, None, 50, 5500), "the others are in the folder")
+    return {"ok": True, "total": len(items), "cleared": bool(clear and saved), "folder": str(dest), "pins": listed["items"],
+            **({"more": listed["more"]} if listed.get("more") else {})}
 
 
 # ---- live in-game NUI inspection via FiveM CEF DevTools -------------------------------------------------------------------------------
@@ -323,7 +332,8 @@ def _cdp_targets(port: int) -> list[dict]:
         return []
 
 
-def _cdp_call(sock, method: str, params: dict | None = None, req_id: int = 1, timeout: float = 15.0) -> dict:
+def _cdp_call(sock, method: str, params: dict | None = None, req_id: int = 1, timeout: float = 15.0, seen: list | None = None) -> dict:
+    """`seen` collects the events that arrive before the answer: what a page logged earlier comes that way."""
     sock.send(json.dumps({"id": req_id, "method": method, "params": params or {}}))
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -338,7 +348,31 @@ def _cdp_call(sock, method: str, params: dict | None = None, req_id: int = 1, ti
             if msg.get("error"):
                 raise ForgeError(f"CDP {method} failed: {msg['error']}", "")
             return msg.get("result") or {}
+        if seen is not None:
+            seen.append(msg)
     raise ForgeError(f"CDP {method} timed out", "")
+
+
+def _exception(d: dict) -> str:
+    """`Uncaught` alone says nothing: the description of the exception holds its message, the rest where it was."""
+    what = (d.get("exception") or {}).get("description") or (d.get("exception") or {}).get("value") or d.get("text") or ""
+    where = f" ({d['url']}:{d.get('lineNumber', 0) + 1})" if d.get("url") else ""
+    return short(f"{what}{where}", 400)
+
+
+def _page_event(msg: dict) -> dict | None:
+    params = msg.get("params") or {}
+    match msg.get("method"):
+        case "Runtime.exceptionThrown":
+            return {"kind": "exception", "text": _exception(params.get("exceptionDetails") or {})}
+        case "Log.entryAdded":
+            entry = params.get("entry") or {}
+            if entry.get("level") in ("error", "warning"):
+                return {"kind": entry["level"], "text": short(str(entry.get("text", "")), 400), "url": entry.get("url")}
+        case "Runtime.consoleAPICalled" if params.get("type") in ("error", "warning"):
+            text = " ".join(str(x.get("value", x.get("description", ""))) for x in params.get("args") or ())
+            return {"kind": params["type"], "text": short(text, 400)}
+    return None
 
 
 def ui(action: str = "list", *, page: str = "", code: str = "", port: int = 13172,
@@ -383,34 +417,23 @@ def ui(action: str = "list", *, page: str = "", code: str = "", port: int = 1317
                 raise ForgeError("live ui eval needs JavaScript code", 'fivemforge live ui eval "document.title"')
             res = _cdp_call(sock, "Runtime.evaluate", {"expression": code, "returnByValue": True, "awaitPromise": True}, req_id=1, timeout=20.0)
             if res.get("exceptionDetails"):
-                return {"ok": False, "url": chosen.get("url"), "exception": res["exceptionDetails"]}
+                return {"ok": False, "url": chosen.get("url"), "exception": _exception(res["exceptionDetails"])}
             return {"ok": True, "url": chosen.get("url"), "value": (res.get("result") or {}).get("value")}
         # errors
-        _cdp_call(sock, "Log.enable", req_id=1, timeout=5.0)
-        _cdp_call(sock, "Runtime.enable", req_id=2, timeout=5.0)
-        wait_s = max(0.5, min(float(seconds), 15.0))
-        end = time.monotonic() + wait_s
-        events = []
+        seen: list[dict] = []
+        _cdp_call(sock, "Log.enable", req_id=1, timeout=5.0, seen=seen)
+        _cdp_call(sock, "Runtime.enable", req_id=2, timeout=5.0, seen=seen)
+        end = time.monotonic() + max(0.5, min(float(seconds), 15.0))
         while time.monotonic() < end:
             raw = sock.recv(max(0.1, end - time.monotonic()))
             if not raw:
                 break
             try:
-                msg = json.loads(raw)
+                seen.append(json.loads(raw))
             except ValueError:
                 continue
-            method = msg.get("method")
-            params = msg.get("params") or {}
-            if method == "Runtime.exceptionThrown":
-                events.append({"kind": "exception", "text": str((params.get("exceptionDetails") or {}).get("text", ""))})
-            elif method == "Log.entryAdded":
-                entry = params.get("entry") or {}
-                if entry.get("level") in ("error", "warning"):
-                    events.append({"kind": entry.get("level"), "text": str(entry.get("text", "")), "url": entry.get("url")})
-            elif method == "Runtime.consoleAPICalled" and params.get("type") in ("error", "warning"):
-                args = " ".join(str(x.get("value", x.get("description", ""))) for x in params.get("args") or ())
-                events.append({"kind": params.get("type"), "text": args[:400]})
-        return {"ok": not any(e["kind"] in ("error", "exception") for e in events), "url": chosen.get("url"), "events": events[:40]}
+        events = [e for e in map(_page_event, seen) if e]
+        return {"ok": not any(e["kind"] in ("error", "exception") for e in events), "url": chosen.get("url"), "total": len(events), "events": events[:20]}
     finally:
         sock.sock.close()
 
@@ -491,6 +514,15 @@ def preview_ped(server: Path, model: str = "", *, scenario: str = "", anim: str 
             anim_dict, anim_clip = parts[0], parts[1]
         else:
             raise ForgeError("live ped --anim needs 'dict clip'", 'fivemforge live ped ig_bankman --anim "mp_common givetake1_a"')
+    if scenario:
+        from .. import data
+
+        known = {str(row[0]).upper(): str(row[0]) for row in data.table("scenarios").rows if row}
+        if scenario.upper() not in known:
+            close = difflib.get_close_matches(scenario.upper(), known, 3, 0.5)
+            raise ForgeError(f"the game has no scenario {scenario}", f"close: {', '.join(close)}" if close else "fivemforge data scenarios",
+                             next="fivemforge data scenarios")
+        scenario = known[scenario.upper()]
     res = call(server, "ped", {
         "model": model,
         "scenario": scenario,

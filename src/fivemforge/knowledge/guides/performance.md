@@ -98,3 +98,5 @@ then `fivemforge profile run.json`: time per resource, event and thread. `--comp
 **Memory grows**: a table per player without cleanup in `playerDropped`, entities, blips and cameras that are never deleted, handlers registered again at each opening of a menu.
 
 Measure before and after with the same scene, and change one thing at a time.
+
+For concrete code, NUI, texture, model polycount/LOD and streaming quality bars, see `fivemforge guide optimization` and run `fivemforge optimize <resource or server> --deep`.

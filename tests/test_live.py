@@ -16,6 +16,7 @@ from test_server import FAKE, free_port
 
 from fivemforge import uishot
 from fivemforge.server import artifacts, live, process
+from fivemforge.util import ForgeError
 
 TOKEN = "ab12" * 16
 
@@ -47,6 +48,30 @@ class Resource(Temp):
         for edition in ("legacy", "enhanced"):
             d = run("check", live.SOURCE, "--edition", edition)
             self.assertEqual((0, 0), (d["errors"], d["warnings"]), d["findings"])
+
+
+class Pins(Temp):
+    def test_cleared_only_after_saving_and_never_written_over(self):
+        rows = [{"id": 1, "time": 1700000000 + i, "note": f"n{i}", "image": "data:image/jpeg;base64,AAAA"} for i in (0, 60)]
+        asked = []
+
+        def call(server, op, args, **kw):
+            asked.append(args)
+            return {"pins": [rows[len([a for a in asked if "drop" in a])]]} if "drop" not in args else {"left": 0}
+
+        self.write("a file", "x")
+        with mock.patch.object(live, "call", call):
+            with self.assertRaises(ForgeError):
+                live.pins(self.dir, clear=True, out_dir=self.dir / "a file")
+            self.assertFalse([a for a in asked if "drop" in a])
+            for _ in rows:
+                live.pins(self.dir, clear=True, out_dir=self.dir / "pins")
+        self.assertEqual(len(list((self.dir / "pins").glob("*.jpg"))), 2)
+
+    def test_a_scenario_the_game_does_not_have(self):
+        with self.assertRaises(ForgeError) as e:
+            live.preview_ped(self.dir, "s_m_y_cop_01", scenario="WORLD_HUMAN_COP_IDLE")
+        self.assertIn("WORLD_HUMAN_COP_IDLES", e.exception.fix)
 
 
 class Picture(unittest.TestCase):

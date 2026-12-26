@@ -311,6 +311,21 @@ for _, op in ipairs({ 'handling', 'frames', 'where', 'look', 'probe', 'show', 'a
     ops[op] = function(args) return ask(playerFor(args), op, args, (tonumber(args.seconds) or 0) + 15) end
 end
 
+-- Bound the dev request before forwarding it. Placement sessions belong to one client.
+function ops.place(args)
+    local id = args.player
+    if id ~= nil and (type(id) ~= 'number' or id < 1 or id > 65535 or id % 1 ~= 0) then
+        error('choose a connected player ID with live players', 0)
+    end
+    if type(args.mode) ~= 'string' or #args.mode > 12 or #json.encode(args) > 16384 then
+        error('expected a placement command under 16 KiB', 0)
+    end
+    if args.mode == 'load' and (type(args.items) ~= 'table' or #args.items < 1 or #args.items > 32) then
+        error('load 1 to 32 confirmed props', 0)
+    end
+    return ask(playerFor(args), 'place', args, 15)
+end
+
 -- ---- HTTP ----------------------------------------------------------------------------------------------------------
 
 -- '127.0.0.1:50000', '[::1]:50000', '::ffff:127.0.0.1:50000'

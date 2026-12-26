@@ -55,6 +55,10 @@ function ops.look()
     return out
 end
 
+function ops.place(args)
+    return Live.place(args, ops.look)
+end
+
 function ops.where()
     local ped = PlayerPedId()
     local coords = GetEntityCoords(ped)

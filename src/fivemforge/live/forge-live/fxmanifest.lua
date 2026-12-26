@@ -9,6 +9,7 @@ shared_script 'shared.lua'
 server_script 'server.lua'
 client_scripts {
     'probe.lua',
+    'placement.lua',
     'client.lua',
 }
 

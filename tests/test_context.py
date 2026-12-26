@@ -1,0 +1,142 @@
+"""Cross-resource change impact, using only generated local fixtures."""
+import json
+
+from support import Temp, run
+
+
+class Context(Temp):
+    def test_resource_impact_and_alias(self):
+        self.resource("store", {"server.lua": "exports('Buy', buy)\nRegisterNetEvent('shop:buy', buy)"}, "provide 'oldstore'")
+        self.resource("market", {"server.lua": "exports['oldstore']:Buy(12)", "client.lua": "TriggerServerEvent('shop:buy', 12)"},
+                      "dependencies {'store', 'db'}")
+        self.resource("other", {"server.lua": "exports.other:Buy(2)\nTriggerClientEvent('shop:buy', -1)"})
+        d = run("context", self.dir, "store", "--full", code=0)
+        self.assertEqual(d["related"]["items"], ["market"])
+        self.assertEqual(d["counts"], {"export": 2, "event": 2, "dependency": 1})
+        rows = d["matches"]["items"]
+        self.assertTrue(any(r["at"] == "market/server.lua:1" and r["target"] == "oldstore" for r in rows))
+        self.assertTrue(any(r["at"] == "store/server.lua:2" and r["role"] == "define" for r in rows))
+        self.assertTrue(any(r["name"] == "store" and r["at"] == "market/fxmanifest.lua:6" for r in rows))
+        self.assertNotIn("other/", json.dumps(d))
+
+    def test_callbacks_nui_and_commands(self):
+        self.resource("till", {
+            "client.lua": "RegisterNUICallback('order', cb)\nlib.callback.await('pay', false)\nExecuteCommand('shop 123')",
+            "server.lua": "lib.callback.register('pay', fn)\nQBCore.Functions.CreateCallback('get', fn)\nESX.RegisterServerCallback('list', fn)",
+            "web/main.js": "fetch(`https://${GetParentResourceName()}/order`, opts)",
+            "server.js": "RegisterCommand('shop', fn, false);\nonNet('id', fn);",
+            "client.js": "emitNet('id', 1); exports['till'].reset()",
+        }, "file 'web/*.js'\nclient_script 'client.js'\nserver_script 'server.js'\nexport 'reset'")
+        d = run("context", self.dir / "till", code=0)
+        self.assertEqual(d["counts"], {"nui": 2, "callback": 4, "command": 2, "event": 2, "export": 2})
+        self.assertNotIn("123", json.dumps(d))
+        d = run("context", self.dir, "PAY", "--kind", "callback", code=0)
+        self.assertEqual([r["side"] for r in d["matches"]["items"]], ["server", "client"])
+
+    def test_only_real_calls_and_no_values(self):
+        self.resource("base", {"server.lua": """
+--[=[ RegisterCommand('fake', foo) ]=]
+local label = "exports('fake', fn)"
+local v = [[TriggerEvent('fake')]]
+RegisterNetEvent('dynamic:' .. id, fn)
+RegisterNetEvent(variable, fn)
+TriggerEvent('one', 'unrelated-string')
+exports('cfxk_' .. random, fn)
+""", "unused.lua": "RegisterCommand('fake', fn)",
+            "client.js": """/* emit('fake') */ const s = "onNet('fake', fn)"; emitNet("two", 'secret-value')"""
+        }, "client_script 'client.js'")
+        d = run("context", self.dir, "--full", code=0)
+        self.assertEqual(sorted(r["name"] for r in d["matches"]["items"]), ["one", "two"])
+        self.assertNotIn("secret-value", json.dumps(d))
+        self.assertNotIn("unrelated-string", json.dumps(d))
+        self.assertIn("dynamic", d["not_checked"])
+
+    def test_profile_and_scope(self):
+        self.write(".fivemforge.json", json.dumps({"skip": ["[unused]/*"], "ignore_dirs": ["tmp"]}))
+        for name in ("[unused]/skip", "tmp/second", "keep", "keep2"):
+            self.resource(name, {"shared.lua": "RegisterCommand('here', fn)"})
+        d = run("context", self.dir, "--resource", "keep", code=0)
+        self.assertEqual([r["resource"] for r in d["matches"]["items"]], ["keep"])
+        self.assertEqual(d["scanned"]["files"], 1)
+        self.assertEqual(run("context", self.dir, code=0)["matches"]["total"], 2)
+        run("context", self.dir, "--resource", "unknown", code=2)
+
+    def test_many_and_filtered(self):
+        self.resource("crowd", {"client.lua": "\n".join(f"RegisterCommand('cmd{i}', fn)" for i in range(420))})
+        d = run("context", self.dir, code=0)
+        self.assertLess(len(json.dumps(d).encode()), 8000)
+        self.assertEqual(d["matches"]["total"], 420)
+        self.assertEqual(len(run("context", self.dir, "--limit", "2")["matches"]["items"]), 2)
+        self.assertEqual(len(run("context", self.dir, "--full")["matches"]["items"]), 420)
+        self.assertEqual(run("context", self.dir, "cmd2", "--exact")["matches"]["total"], 1)
+        self.assertEqual(run("context", self.dir, "unknown")["matches"]["total"], 0)
+        run("context", self.dir, "--limit", "0", code=2)
+
+    def test_static_edges_from_resource_and_server_root(self):
+        self.write(".fivemforge.json", '{"skip":["[maps]/*"], "ignore_dirs":["private"]}')
+        self.resource("resources/[maps]/town", {"client.lua": "TriggerServerEvent('order')"})
+        self.resource("resources/private/backup", {"client.lua": "TriggerServerEvent('order')"})
+        self.resource("resources/kitchen", {"server.lua": "RegisterNetEvent('order', fn)"})
+        self.resource("resources/bistro", {"client.lua": "TriggerServerEvent('order')\nRegisterNUICallback('buy', cb)",
+                                           "web.js": "const fetchNui = (key) => fetch(`https://${GetParentResourceName()}/${key}`); fetchNui('buy', data)"},
+                      "file 'web.js'\nshared_script '@util/init.lua'\ndependency 'extra'")
+        d = run("context", self.dir, "bistro", code=0)
+        self.assertEqual(d["related"]["items"], ["extra", "kitchen", "util"])
+        self.assertEqual(d["counts"], {"event": 2, "nui": 2, "dependency": 2})
+        self.assertEqual(d["skipped"]["excluded_resources"], 2)
+        self.assertEqual(run("context", self.dir, "order")["matches"]["total"], 2)
+
+    def test_excluded_and_outside(self):
+        self.write("outside.lua", "RegisterNetEvent('external', fn)")
+        self.resource("box", {"server.lua": "RegisterNetEvent('inside', fn)"}, "server_script '../outside.lua'")
+        self.resource("locked", {"server.lua": "RegisterNetEvent('ignored', fn)", ".fxap": "marker"})
+        d = run("context", self.dir, code=0)
+        self.assertEqual(d["skipped"], {"excluded_resources": 1, "outside": 1})
+        self.assertEqual([r["name"] for r in d["matches"]["items"]], ["inside"])
+
+    def test_omits_key_shaped_names_and_arguments(self):
+        fake = "cfxk_" + "abcdefgh1234_000000"
+        self.resource("example", {"server.lua": f"RegisterNetEvent('{fake}', fn)\nTriggerEvent('ready', '{fake}')"})
+        d = run("context", self.dir, "--full", code=0)
+        self.assertEqual(d["skipped"]["redacted"], 1)
+        self.assertNotIn(fake, json.dumps(d))
+        self.assertEqual([r["name"] for r in d["matches"]["items"]], ["ready"])
+
+    def test_nui_forwarders_only(self):
+        self.resource("screen", {
+            "web/app.js": """
+async function post(action, data = {}) {
+    return fetch(`https://${GetParentResourceName()}/${action}`, {body: JSON.stringify(data)})
+}
+post('buy', cart)
+axios.post('remote', cart)
+post('prefix' + name, cart)
+const send = (route, data) => fetch('https://' + GetParentResourceName() + '/' + route, data)
+send('sell', data)
+function bad(route) { fetch(`https://${GetParentResourceName()}/${other}`, route) }
+bad('wrong', data)
+// post('ghost', data)
+const typo = "post('quoted', data)"
+const api = GetParentResourceName();
+const forward = async (name, payload) => {
+    const result = await fetch(`https://${api}/${name}`, payload)
+    return result.json()
+}
+forward("checkout", payload)
+""",
+            "web/unrelated.js": """
+function post(action) { return fetch('https://example.com/' + action) }
+post('unrelated')
+function fetchNui(action) { return action }
+fetchNui('noRoute')
+const other = () => fetch(`https://${GetParentResourceName()}/ready`)
+""",
+        }, "files {'web/*.js'}")
+        d = run("context", self.dir, "--kind", "nui", code=0)
+        self.assertEqual([r["name"] for r in d["matches"]["items"]], ["buy", "checkout", "ready", "sell"])
+        self.assertEqual(d["matches"]["items"][0]["at"], "screen/web/app.js:5")
+
+    def test_impact_plan(self):
+        for phrase in ("find event handlers for this event", "which resources call my export", "find every caller of this callback"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(run("plan", phrase, code=0)["route"], "change-impact")

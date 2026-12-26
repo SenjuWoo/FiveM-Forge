@@ -1,0 +1,29 @@
+"""Compact cross-resource edit context."""
+from __future__ import annotations
+
+from ..context import KINDS, inspect
+from ..registry import arg, command
+
+
+@command(
+    "context",
+    "Find definitions, callers and resources affected by a change, with file and line",
+    "code",
+    args=[
+        arg("path", help="server, resources folder or one resource"),
+        arg("query", nargs="?", help="part of a symbol, or an exact resource name for its direct impact"),
+        arg("--resource", metavar="NAME", help="scan only this resource, excluding external callers"),
+        arg("--kind", choices=KINDS, help="restrict results to one kind of symbol"),
+        arg("--exact", action="store_true", help="match a whole symbol, even if a resource has the same name"),
+        arg("--limit", type=int, metavar="N", help="show at most N rows per list"),
+        arg("--full", action="store_true", help="show every matching location"),
+    ],
+    examples=[
+        "fivemforge context . shop:buy",
+        "fivemforge context resources my_shop",
+        "fivemforge context . --resource my_shop --kind callback",
+    ],
+    notes="Static names only. Matches are review candidates. --resource narrows the scan, not just the results.",
+)
+def context(a) -> dict:
+    return inspect(a.path, a.query, resource=a.resource, kind=a.kind, exact=a.exact, limit=a.limit, full=a.full)

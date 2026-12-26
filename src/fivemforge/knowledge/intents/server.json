@@ -166,6 +166,21 @@
     "done": ["the handlers run in a spec, and players are saved before the program ends"]
   },
   {
+    "id": "live-prop-editor",
+    "title": "Place and adjust props in the game with a builder, then save the coordinates",
+    "match": ["live prop editor", "live placement editor", "live editor for props", "place a prop in game", "place props where i aim", "position a prop with the arrow keys", "edit prop coordinates in game", "save my prop placements", "try furniture in the running game", "nudge props and export coordinates", "place props with my friend on a dev server"],
+    "steps": [
+      {"run": "fivemforge live players", "why": "identify the connected builder on your local dev server"},
+      {"run": "fivemforge live place <model> --player <id>", "why": "aim at a surface or add --at X Y Z"},
+      {"run": "fivemforge live place set --rot 0 0 90 --player <id>", "why": "adjust the preview, or use arrows, Page Up/Down, Q/E and Tab in the game"},
+      {"run": "fivemforge live place confirm --player <id>", "why": "keep the prop in this local scene"},
+      {"run": "fivemforge live place list --out scene.json --player <id>", "why": "export all confirmed placements before leaving"}
+    ],
+    "guides": ["live-testing"],
+    "watch": ["Only the chosen client sees these props. Confirmed previews expire after 30 idle minutes."],
+    "done": ["the builder checked the scene in game and the saved transforms were read back"]
+  },
+  {
     "id": "live-place",
     "title": "Find positions, line things up and mark faults in the running game",
     "match": ["what am i looking at", "get the coordinates i am looking at", "line up a prop in the hand", "find the right bone and offset", "position a prop on a player", "mark spots while walking around", "pin a bug in the game", "take notes while i walk through the map", "pictures of a place from all sides", "which entity is this", "who owns this entity", "where am i standing", "vector4 of my position", "preview an npc in game", "clear what i spawned", "inspect the nui page in the game"],

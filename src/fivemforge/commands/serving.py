@@ -372,7 +372,7 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
 
 @command(
     "live",
-    "Drive a dev server and connected game: Lua, restarts, look raycast, pins, orbit shots, handling, perf",
+    "Drive a dev server and connected game: Lua, restarts, look raycast, place props, pins, orbit shots, handling, perf",
     "server",
     args=[
         arg(
@@ -380,14 +380,14 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
             choices=[
                 "install", "remove", "status", "players", "lua", "restart", "errors",
                 "where", "look", "entities", "entity", "tp", "spawn", "clear",
-                "handling", "shot", "orbit", "pins", "ui", "attach", "ped", "perf",
+                "handling", "shot", "orbit", "pins", "ui", "attach", "ped", "place", "perf",
             ],
         ),
         arg(
             "words",
             nargs="*",
             metavar="what",
-            help="lua: code; restart: res; entity: net; tp/orbit: x y z; spawn/attach/ped: model; handling: f=v",
+            help="lua: code; restart: res; entity: net; tp/orbit: x y z; spawn/attach/ped: model; place: MODEL/edit N/set/snap/undo/confirm/cancel/remove/clear/list/load FILE; handling: f=v",
         ),
         arg("--server", metavar="DIR", help="server folder (default: cwd or last started)"),
         arg("--player", type=int, metavar="ID", help="player id (default first); lua: run on client"),
@@ -395,14 +395,15 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
         arg("--model", metavar="NAME", help="entities: filter model"),
         arg("--near", type=float, metavar="M", help="entities: within M metres of player"),
         arg("--script", action="store_true", help="entities: script-created only"),
-        arg("--at", nargs=3, type=float, metavar=("X", "Y", "Z"), help="spawn/shot/ped: world position"),
+        arg("--at", nargs=3, type=float, metavar=("X", "Y", "Z"), help="spawn/shot/ped/place: world position"),
         arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="shot: camera target"),
         arg("--radius", type=float, default=12.0, metavar="M", help="orbit: camera distance (12)"),
         arg("--height", type=float, default=2.5, metavar="M", help="orbit: height above target (2.5)"),
         arg("--clear", action="store_true", help="pins/attach/ped: clear after fetching or remove preview"),
         arg("--bone", default="PH_R_Hand", metavar="BONE", help="attach: bone name or id (PH_R_Hand)"),
         arg("--pos", nargs=3, type=float, default=None, metavar=("X", "Y", "Z"), help="attach: position offset"),
-        arg("--rot", nargs=3, type=float, default=None, metavar=("X", "Y", "Z"), help="attach: rotation offset"),
+        arg("--rot", nargs=3, type=float, default=None, metavar=("X", "Y", "Z"), help="attach: rotation offset; place: pitch roll yaw"),
+        arg("--heading", type=float, help="place: yaw in degrees instead of --rot"),
         arg("--scenario", default="", metavar="NAME", help="ped: WORLD_* scenario to play"),
         arg("--anim", default="", metavar="DICT CLIP", help="ped: 'dict clip' animation to play"),
         arg("--page", default="", metavar="TEXT", help="ui: NUI page URL/title filter"),
@@ -411,14 +412,16 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
         arg("--seconds", type=float, metavar="S", help="restart (3), perf (10), lua (15)"),
         arg("--force", action="store_true", help="write over a picture the forge did not make"),
         arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit: width (1600)"),
-        arg("--out", metavar="PATH", help="shot/attach/ped: file; orbit/pins: folder; perf: recording"),
-        arg("--limit", type=int, default=30, metavar="N", help="entities: max rows (30)"),
+        arg("--out", metavar="PATH", help="shot/attach/ped: file; orbit/pins: folder; perf: recording; place list: new JSON file"),
+        arg("--limit", type=int, metavar="N", help="max rows for entities (30) or place (8)"),
     ],
     examples=[
         "fivemforge live install myserver",
         "fivemforge live look",
         "fivemforge live orbit 215.8 -810.1 30.7 --out orbit_shots",
         "fivemforge live pins --clear",
+        "fivemforge live place prop_roadcone02a --heading 90",
+        "fivemforge live place list --out scene.json",
         "fivemforge live shot --at 215 -820 33 --look 215 -810 31 --out shot.jpg",
         "fivemforge live perf --seconds 20",
     ],
@@ -520,7 +523,7 @@ def _live_entities(link, folder, a, words) -> dict:
             f"not understood: {' '.join(words)}", "fivemforge live entities --kind vehicle --near 50", next="fivemforge live entities --kind vehicle"
         )
     near = {"near": a.player or (link.call(folder, "players")["players"] or [{}])[0].get("id"), "radius": a.near} if a.near else {}
-    r = link.call(folder, "entities", {"kind": a.kind, "model": a.model, "script": a.script, "limit": a.limit, **near})
+    r = link.call(folder, "entities", {"kind": a.kind, "model": a.model, "script": a.script, "limit": a.limit if a.limit is not None else 30, **near})
     return {"count": r["count"], "entities": _model_names(r["entities"]), "next": "fivemforge live entity <net>"}
 
 
@@ -673,6 +676,11 @@ def _live_ped(link, folder, a, words) -> dict:
         folder, model, scenario=a.scenario, anim=a.anim, at=a.at,
         player=a.player, out=out, width=min(max(320, a.width), 3840),
     )
+
+
+def _live_place(link, folder, a, words) -> dict:
+    from ..server.placement import place
+    return place(link, folder, a, words)
 
 
 def _live_perf(link, folder, a, words) -> dict:

@@ -2,7 +2,7 @@
 title: Testing on a running server and in the game
 summary: Drive a development server and the game of a connected person with commands: restart and read errors, run Lua, spawn, move, tune handling, take pictures, measure
 group: server
-keywords: live, test in game, F8, console, screenshot, resmon, profiler, performance, lag, hitch, debug, restart resource, teleport, spawn, handling, second client, developer mode
+keywords: live, place props, prop editor, test in game, F8, console, screenshot, resmon, profiler, performance, lag, hitch, debug, restart resource, teleport, spawn, handling, second client, developer mode
 ---
 Go up this ladder and stop where the question is answered:
 
@@ -50,6 +50,29 @@ Lua given to `live lua` may be an expression or a block with `return`, and may u
 A picture shows the game without the pages of resources. For those, `fivemforge ui <resource>` or the person looks. Handling changes last until the vehicle is gone, and some values are read only when a vehicle is created; put what feels right into `handling.meta`.
 
 Restarting a resource that streams a map while somebody stands in it can crash that game. Teleport away first. Changed `.ytyp` files need a reconnect.
+
+## Place props with a connected builder
+
+Reinstall `forge-live` on the development server after upgrading the forge. Aim at a surface and run `fivemforge live place prop_roadcone02a`. Give `--player 2` on each command to target a specific builder. A missed ray needs a new aim or explicit coordinates.
+
+```
+fivemforge live place prop_roadcone02a --at 215 -820 31 --heading 90
+fivemforge live place set --rot 0 10 90
+fivemforge live place snap
+fivemforge live place undo
+fivemforge live place confirm
+fivemforge live place edit 1
+fivemforge live place cancel
+fivemforge live place list --out scene.json
+fivemforge live place clear
+fivemforge live place load scene.json
+```
+
+In the game, tap arrows for world X/Y, Page Up/Down for Z and Q/E for yaw. Tab cycles 0.01/0.1/1 m and 1/5/15 degrees. G snaps to loaded ground. Z undoes one edit (64 steps). Enter confirms. Backspace cancels. Use `set --at X Y Z` for the exact pivot, `--rot PITCH ROLL YAW` for degrees in order 2, or `--heading` to set yaw with zero pitch and roll.
+
+`list` shows the preview, confirmed rows and a Lua snippet for the preview or last row. Use `--limit 32` for all rows. `edit N` reopens a confirmed row, starting at 1. `remove` deletes the last confirmed prop. Export writes **all confirmed rows only** to a new file. Load into an empty session. A failed load rolls back. JSON format `forge-place-v1` has an `items` array of `{ "model": "prop_roadcone02a", "at": [215,-820,31], "rot": [0,0,90] }`.
+
+Up to 32 frozen, non-colliding props are local to one client. Export before leaving. A preview cancels after 5 minutes without edits. Confirmed props clear after 30 idle minutes or on resource stop. A saved file never modifies a map by itself.
 
 ## Measure
 

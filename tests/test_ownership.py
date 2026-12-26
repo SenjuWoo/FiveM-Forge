@@ -291,7 +291,7 @@ exports.ox_inventory:registerHook('buyItem', function(payload)
 end)
 """}, "dependencies { 'qbx_core', 'ox_inventory' }")
         self.spec("mine", """local sim, p
-local TOOLS <const> = { 'hammer', 'saw', 'drill', 'file', 'pliers', 'vice', 'torch', 'anvil' }
+local TOOLS <const> = { 'hammer', 'saw', 'drill', 'file', 'pliers', 'vice', 'torch', 'anvil', 'awl', 'clamp', 'chisel', 'wrench', 'ratchet', 'mallet', 'plane', 'rasp' }  -- the order of a table is chance; all of them ordered alike is one run in 65,000
 before_each(function()
     local items, recipes = {}, {}
     for i, tool in ipairs(TOOLS) do

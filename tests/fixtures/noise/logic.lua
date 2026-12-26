@@ -157,3 +157,19 @@ RegisterCommand('leave', function() leave(vector3(1.0, 2.0, 3.0)) end, false)
 AddEventHandler('onResourceStop', function(resource)
     if resource == GetCurrentResourceName() then leave() end
 end)
+
+--@ SELF-RESTART bad server.lua
+RegisterCommand('again', function() ExecuteCommand('restart ' .. GetCurrentResourceName()) end, true) --!
+--@ SELF-RESTART bad server.lua
+local me = GetCurrentResourceName()
+RegisterCommand('again', function() ExecuteCommand(('ensure %s'):format(me)) end, true) --!
+--@ SELF-RESTART bad server.lua
+RegisterCommand('off', function() StopResource(GetCurrentResourceName()) end, true) --!
+
+--@ SELF-RESTART good server.lua
+RegisterCommand('again', function(_, args)
+    if args[1] ~= GetCurrentResourceName() then ExecuteCommand('restart ' .. args[1]) end
+end, true)
+--@ SELF-RESTART good server.lua
+RegisterCommand('off', function() StopResource('some_other_resource') end, true)
+print('started ' .. GetCurrentResourceName())

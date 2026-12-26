@@ -28,6 +28,13 @@ rule(
     "The handler of onResourceStop runs until its first wait. Then the resource is gone: of a loop with an .await only the first round is saved.",
 )
 
+rule(
+    "SELF-RESTART",
+    "error",
+    "A resource stops or restarts itself",
+    "The commands restart, stop and ensure tear the script down while it still runs, which can end the whole server (citizenfx/fivem 1421). StopResource refuses it: false, and nothing happens.",
+)
+
 LOG = re.compile(r"(?:^|\.)(?:print|log|logger|trace|warn|error)(?:\.|$)", re.I)
 PLACE = re.compile(r"%([-+ #0]*\d*(?:\.\d*)?)(.?)", re.S)
 
@@ -139,6 +146,40 @@ def and_or(ctx):
 
 def _same(s, a, b) -> bool:
     return a.k in ("Name", "Index") and s.f.text[a.a : a.b] == s.f.text[b.a : b.b]
+
+
+@checker
+def self_restart(ctx):
+    report = once(ctx)
+
+    def this(n) -> bool:
+        while n.k == "Paren" or n.k == "Name" and n.decl and n.decl.kind == "local" and not n.decl.writes and n.decl.value is not None:
+            n = n.e if n.k == "Paren" else n.decl.value
+        return n.k == "Call" and lp.callee(n) == "GetCurrentResourceName" or n.k == "Str" and n.value == ctx.res.name
+
+    def command(n) -> bool:
+        """'restart ' .. GetCurrentResourceName(), ('ensure %s'):format(GetCurrentResourceName())"""
+        while n.k == "Paren":
+            n = n.e
+        if n.k == "Bin" and n.op == "..":
+            return bool(re.fullmatch(r"\s*(?:restart|stop|ensure)\s+", literal(n.l) or "")) and this(n.r)
+        if n.k == "Method" and n.name == "format" or n.k == "Call" and lp.callee(n) == "string.format":
+            text, *values = [n.obj, *n.args] if n.k == "Method" else n.args or [n]
+            return bool(re.fullmatch(r"\s*(?:restart|stop|ensure)\s+%s\s*", literal(text) or "")) and len(values) == 1 and this(values[0])
+        return bool((m := re.fullmatch(r"\s*(?:restart|stop|ensure)\s+(\S+)\s*", literal(n) or "")) and m[1] == ctx.res.name)
+
+    for side, s in scripts_of(ctx):
+        if side is not Code.of(ctx.run).side(ctx.res, "server"):
+            continue
+        for c in s.calls:
+            if c.k != "Call" or not c.args:
+                continue
+            if lp.callee(c) == "ExecuteCommand" and command(c.args[0]):
+                report("SELF-RESTART", s, c.line, "the resource is torn down while this script still runs: the server can crash",
+                       "let another resource do it: TriggerEvent('<helper>:restart', GetCurrentResourceName()), and there after a Wait(0) StopResource and StartResource")
+            elif lp.callee(c) == "StopResource" and this(c.args[0]):
+                report("SELF-RESTART", s, c.line, "a resource cannot stop itself: this returns false and the script runs on",
+                       "return before the work begins, or let another resource stop this one", "warning")
 
 
 @checker

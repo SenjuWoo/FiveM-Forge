@@ -19,7 +19,8 @@ for _, core in ipairs(CORES) do
 end
 
 if not Framework.name and IsDuplicityVersion() then
-    local resource = GetCurrentResourceName()
-    print(('^1%s needs qbx_core, ox_core, es_extended or qb-core. Start one of them before this resource.^7'):format(resource))
-    SetTimeout(0, function() StopResource(resource) end)
+    local why = ('%s needs qbx_core, ox_core, es_extended or qb-core. Start one of them before this resource.'):format(GetCurrentResourceName())
+    print(('^1%s^7'):format(why))
+    -- A resource cannot stop itself. What asks for the framework says what is missing instead of "attempt to call a nil value".
+    setmetatable(Framework, { __index = function(_, key) if key ~= 'name' then error(why, 2) end end })
 end

@@ -205,7 +205,7 @@ function S.SaveResourceFile(w, res, name, file, data, length)
   return true
 end
 function S.StartResource(w, _, name) return w:startByName(name) end
-function S.StopResource(w, _, name) return w:stopByName(name) and true or false end
+function S.StopResource(w, res, name) return name ~= res.name and w:stopByName(name) and true or false end -- the server refuses its own caller
 function S.EnsureResource(w, _, name) return w:restart(name) end
 function N.ScheduleResourceTick() end
 function N.RegisterResourceAsEventHandler(_, res, name) res.handlers[name] = true end

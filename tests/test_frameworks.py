@@ -5,7 +5,7 @@ import re
 import shutil
 import unittest
 
-from support import FIXTURES, Temp, needs, run
+from support import FIXTURES, ROOT, Temp, needs, run
 
 from fivemforge import fwapi, fwport, luaparse
 from fivemforge.resources import Resource
@@ -970,6 +970,23 @@ class Knowledge(Temp):
                 events = re.findall(r"`((?:esx|QBCore|qbx_core|ox|ND):[\w:]+)", text)
                 known = {r[1] for res in index.values() for r in res["rows"] if r[0] == "event"}
                 self.assertEqual([e for e in events if e not in known], [])
+
+
+class Missing(Temp):
+    @needs("sim")
+    def test_without_a_framework_every_call_says_what_is_missing(self):
+        """A resource cannot stop itself (StopResource gives false), so the part of the templates may not count on it."""
+        part = ROOT / "src/fivemforge/templates/_parts/framework/files/shared/framework.lua"
+        res = self.resource(
+            "lonely",
+            {
+                "shared.lua": part.read_text(encoding="utf-8"),
+                "server.lua": "print('name', Framework.name, StopResource(GetCurrentResourceName()))\nprint(pcall(function() return Framework.getPlayer(1) end))\n",
+            },
+        )
+        log = json.dumps(run("boot", res, "--full"))
+        self.assertIn("name\\tnil\\tfalse", log)
+        self.assertIn("server.lua:2: lonely needs qbx_core, ox_core, es_extended or qb-core", log)
 
 
 if __name__ == "__main__":

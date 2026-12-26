@@ -108,8 +108,9 @@
   {
     "id": "map-conflict",
     "title": "Several maps get in each other's way",
-    "match": ["two mlos conflict at the same place", "map conflict", "merge two ymaps", "maps overlap", "two maps edit the same ymap", "props came back after installing a map", "find map conflicts on my server", "duplicate ymap", "same ybn in two resources", "two maps flicker in one spot", "two map packs with the same ymap name, which one wins"],
+    "match": ["two mlos conflict at the same place", "map conflict", "merge two ymaps", "maps overlap", "two maps edit the same ymap", "props came back after installing a map", "find map conflicts on my server", "duplicate ymap", "same ybn in two resources", "two maps flicker in one spot", "two map packs with the same ymap name, which one wins", "MapDataLoadedNode pool full", "too many ymaps", "crash near my maps pool full ymap"],
     "steps": [
+      {"run": "fivemforge explain \"<text of the crash>\"", "why": "when a pool is full: which one, and the setting"},
       {"run": "fivemforge map merge <server>", "why": "same files, .ymt duplicates, models defined twice, two interiors in one spot"},
       {"run": "fivemforge map merge <a.ymap> <b.ymap> --out <resource>", "why": "auto-fetches vanilla ymap when indexed; keeps removals, moves and additions of both"},
       {"do": "delete the clashing originals from their resources"},

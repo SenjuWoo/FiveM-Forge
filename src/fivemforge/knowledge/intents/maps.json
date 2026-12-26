@@ -3,7 +3,7 @@
     "id": "map-place",
     "title": "Place props, lamps or parked cars on the map",
     "match": ["prop floats above the ground", "object hangs in the air", "more trees and grass", "place props on the map", "put a bench on the map", "ymap with trees and benches", "make a ymap", "custom map for my server", "car wash map", "add objects to the world", "build a car meet spot", "decorate a place with props", "place fences and barriers", "add street lights to an area", "parked cars at a spot", "outdoor map with props", "race track with barriers", "parking lot with parked cars and barriers", "lamps and benches in the park",
-              "put a tree on the road", "put furniture into a room", "place a bench", "benches in the park", "add a ramp", "more street lights", "christmas tree", "place a crate", "crate i can place"],
+              "put a tree on the road", "put furniture into a room", "place a bench", "benches in the park", "add a ramp", "more street lights", "christmas tree", "place a crate", "crate i can place", "add a gas station", "build a gas station on the map"],
     "steps": [
       {"run": "fivemforge vanilla at <x> <y>", "why": "ground height, props and doors of the game at the place"},
       {"run": "fivemforge new map <name>", "why": "a small market to change, with every field in use"},

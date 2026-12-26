@@ -117,7 +117,7 @@
     "id": "ui-restyle",
     "title": "Make an existing interface look better",
     "match": ["make the ui smaller", "hud is too big", "bigger text in the menu", "my menu is ugly make it look modern", "redesign my hud", "restyle this ui", "better looking interface", "change the colors of the menu", "make the ui match my server theme", "ui looks bad on 1440p", "text too small in menu", "make it look professional",
-              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look", "prettier menu", "make the menu prettier", "menu looks old"],
+              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look", "prettier menu", "make the menu prettier", "menu looks old", "change the logo in the hud", "my logo in the ui"],
     "steps": [
       {"run": "fivemforge ui <resource>", "why": "pictures of how it is now, and what is measurably wrong. --new writes a first scenario when there is none"},
       {"run": "fivemforge guide ui-design"},

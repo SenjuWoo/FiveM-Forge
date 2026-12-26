@@ -366,18 +366,13 @@ class Checker:
     # ---- links between files ---------------------------------------------------------------------------------------------
 
     def archetypes(self, path: Path, a: dict) -> None:
+        lost = []  # (archetype, the model it needs)
         for x in a["archetypes"]:
             name = x["name"].lower()
             files = {"drawable": (".ydr",), "drawabledictionary": (".ydd",), "fragment": (".yft",)}.get(x["asset_type"].replace("_", ""), ())
             wanted = x["drawable_dictionary"].lower() if ".ydd" in files else name
             if files and not any(wanted in self.stems[e] for e in files) and wanted and not models.known(wanted):
-                what = f"a model with the name hash 0x{wanted[5:].upper()}" if wanted.startswith("hash_") else wanted + files[0]
-                self.say(
-                    "error",
-                    path,
-                    f"archetype {x['name']} needs {what}, which is neither here nor in the game",
-                    "add the file, or remove the archetype",
-                )
+                lost.append((x["name"], f"a model with the name hash 0x{wanted[5:].upper()}" if wanted.startswith("hash_") else wanted + files[0]))
             if x["lod_distance"] <= 0 and x["kind"] != "mlo":
                 self.say(
                     "warning",
@@ -387,6 +382,12 @@ class Checker:
                 )
             if x["rooms"] is not None:
                 self.interior(path, x)
+        fix = "add the file, or remove the archetype"
+        if len(lost) > 3:  # a pack can name a hundred: one line, not one each
+            self.say("error", path, f"{len(lost)} archetypes need models that are neither here nor in the game: {some([n for n, _ in lost])}", fix)
+        else:
+            for name, what in lost:
+                self.say("error", path, f"archetype {name} needs {what}, which is neither here nor in the game", fix)
 
     def interior(self, path: Path, x: dict) -> None:
         rooms = len(x["rooms"])

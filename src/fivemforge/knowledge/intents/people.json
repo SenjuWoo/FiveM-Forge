@@ -130,7 +130,7 @@
     "id": "appearance",
     "title": "Character creation, clothing shops and saved looks",
     "match": ["install illenium appearance", "illenium-appearance", "fivem-appearance", "clothing shop script", "skin not saving", "player is naked after spawn", "clothes gone after respawn", "outfit resets when i die", "character creator", "save player skin", "load skin on spawn", "skin menu", "esx_skin", "skinchanger", "qb-clothing",
-              "get player appearance in my script", "set clothes from the server", "prison clothes", "put a prisoner in orange clothes", "barber shop", "change hair colour", "head blend", "face features", "setpedcomponentvariation", "save outfit in script", "wardrobe script", "player outfits", "clothes disappear when i reconnect"],
+              "get player appearance in my script", "set clothes from the server", "prison clothes", "put a prisoner in orange clothes", "barber shop", "change hair colour", "head blend", "face features", "setpedcomponentvariation", "save outfit in script", "wardrobe script", "player outfits", "clothes disappear when i reconnect", "skin menu not opening"],
     "steps": [
       {"run": "fivemforge guide ped-appearance", "why": "what saves what, recipes for forced looks, events after a load, ESX fields"},
       {"run": "fivemforge native SetPedCollectionComponentVariation", "why": "own code stores collection and local index, never the drawable number"},

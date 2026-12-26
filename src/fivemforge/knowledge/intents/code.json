@@ -216,7 +216,7 @@
     "id": "change-script",
     "title": "Change or extend a script that exists",
     "match": ["add a feature to my script", "change this script", "edit an existing resource", "modify a script", "customize a script", "extend this resource", "add an option to the config", "add a setting to this script",
-              "make this script configurable", "change how the shop works", "add sounds to my existing script"],
+              "make this script configurable", "change how the shop works", "add sounds to my existing script", "rename an item", "change the money start amount"],
     "steps": [
       {"run": "fivemforge survey <resource>", "why": "framework, dependencies, events and exports, who uses it"},
       {"run": "fivemforge check <resource>", "why": "the state before the change, so new findings are yours"},

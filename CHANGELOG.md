@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-12-26
+
+- `fivemforge context <server> <name>` finds where an event, export, callback, command or NUI route is defined and called, with file and line, and which resources a change to one resource touches. `guide context`.
+- `fivemforge live place <model>` lets the person on a development server move a prop into place with the keys or with commands, and saves the confirmed places as a file that loads again. `guide live-testing`. Run `live install` again for it. Not tried in the game.
+- `asset check` names more than three missing models of one `.ytyp` in one line.
+- `plan` finds these, and more short requests.
+
 ## 0.5.1 - 2026-12-26
 
 Repairs in the models the forge writes. **Build props, interiors and weapons with see-through materials again**: `fivemforge asset check` names the files that need it.

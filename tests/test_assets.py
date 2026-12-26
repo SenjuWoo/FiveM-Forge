@@ -321,6 +321,20 @@ class Check(Built):
         (home / "stream" / "abc_shell.ydr").unlink()
         self.assertIn("needs a model with the name hash 0x33BDE98D", self.messages(home, 1))
 
+    def test_many_missing_models_are_one_line(self):
+        from fivemforge.assets import check
+
+        def rows(n):
+            c = check.Checker(self.dir, [], [])
+            c.archetypes(self.dir / "p.ytyp", {"archetypes": [{"name": f"abc_gone{i}", "asset_type": "drawable", "drawable_dictionary": "",
+                                                               "lod_distance": 60, "kind": "base", "rooms": None} for i in range(n)]})
+            return [f["message"] for f in c.found]
+
+        self.assertEqual(3, len(rows(3)))
+        self.assertEqual(1, len(rows(80)))
+        self.assertIn("80 archetypes", rows(80)[0])
+        self.assertIn("abc_gone0", rows(80)[0])
+
     def test_textures(self):
         y = self.ytd(self.dir / "t.ytd", ("raw", 256, 256, None, "RGBA"), ("script_rt_tv", 256, 256, 1, "DXT1"), ("fine", 256, 256, None, "DXT1"))
         text = self.messages(y, 1)

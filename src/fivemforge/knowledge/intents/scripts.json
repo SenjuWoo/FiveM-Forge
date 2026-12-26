@@ -379,8 +379,7 @@
    "save vehicle damage and fuel",
    "car keys and garage",
    "public parking garage",
-   "retrieve my vehicle"
-  ],
+   "retrieve my vehicle", "vehicle keys", "car keys"],
   "steps": [
    {
     "run": "fivemforge survey <server>",
@@ -542,8 +541,7 @@
    "kick idle players",
    "spectate a player",
    "revive command",
-   "give an item to all players"
-  ],
+   "give an item to all players", "give me admin", "make myself admin"],
   "steps": [
    {
     "do": "txAdmin already has players, kick, ban, noclip, teleport and announcements in its menu: `/tx` in the game",

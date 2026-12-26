@@ -56,7 +56,7 @@
     "title": "A model is invisible, broken or looks wrong",
     "match": ["model is invisible", "my ydr does not show", "prop has no texture", "model has holes", "car looks broken", "see through model", "texture is black", "model is white", "model disappears when i get close", "object disappears far away",
               "check a ydr file", "is this ytd ok", "why does my model crash the game", "inspect yft", "whats inside this ydr", "look at a model without the game", "render ydr to picture", "streamed files dont load",
-              "textures are missing", "white model", "purple texture", "prop is black"],
+              "textures are missing", "white model", "purple texture", "prop is black", "prop disappears at distance", "object vanishes when i walk away"],
     "steps": [
       {"run": "fivemforge check <resource>", "why": "manifest lines, names, wrong edition, doubled files"},
       {"run": "fivemforge asset check <resource>", "why": "the inside: geometry, textures, boxes, collision, links between files"},

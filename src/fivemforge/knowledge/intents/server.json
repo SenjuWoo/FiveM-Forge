@@ -22,7 +22,7 @@
     "id": "run-server",
     "title": "Start, stop and look after a server, and read why it does not start",
     "match": ["start my server", "server does not start", "server wont start", "fxserver closes immediately", "server crashes on startup", "restart the server", "stop the server", "read the server log", "server console command", "no license key specified", "licence key error",
-              "where do i put my license key", "port 30120 already in use", "is the server running", "run a command in the server console", "txadmin log errors", "start it later when i put my key in", "server startet nicht", "port already in use", "how do i restart a script", "restart a resource"],
+              "where do i put my license key", "port 30120 already in use", "is the server running", "run a command in the server console", "txadmin log errors", "start it later when i put my key in", "server startet nicht", "port already in use", "how do i restart a script", "restart a resource", "server crashes every hour", "server keeps crashing"],
     "steps": [
       {"run": "fivemforge server start <folder>", "why": "waits until players can join, or gives the line that stopped it with the fix"},
       {"run": "fivemforge server logs <folder> --tail 60", "why": "with --file it reads a log from txAdmin or a hoster"},

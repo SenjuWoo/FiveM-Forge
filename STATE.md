@@ -1,14 +1,6 @@
 # State
 
-Version: **0.5.1**. Updated 2026-12-26. Results of the last full test run: `QUALITY.md`.
-
-## Local work after 0.5.1
-
-Base `a5bd09d`, published tag `v0.5.1` at `27c3b4a`. Two new features are local and unreleased. Use the working tree. Older scratch overlays are superseded.
-
-- `fivemforge context . shop:buy --exact` traces literal event, export, callback and NUI links. `--resource my_shop` scopes the read. See `guide context`. Tests for plan, routes, context and repository hygiene passed 52/52. Dynamic names and cross-file JS helpers still need inspection.
-- `fivemforge live place prop_roadcone02a` previews props in a development client. Enter confirms and Backspace cancels. `live place list --out scene.json` exports. See `guide live-testing`. Tests for placement, live, plan and ped catalog passed 48/48. Both editions passed resource checks. Actual in-game controls, overlay and ground placement are unverified.
-- Before release, review the complete integrated diff, run the full suite and CLI checks, update version, changelog and quality evidence, then follow `docs/RELEASE.md`. No publication of these additions yet.
+Version: **0.6.0**. Updated 2026-12-26. Results of the last full test run: `QUALITY.md`.
 
 What it is for: give an AI agent every tool and fact it needs to make or edit anything for FiveM, easy to use, without filling its context. Say what a check is: the simulator, the headless browser and reading files back are not the game.
 

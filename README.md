@@ -127,7 +127,7 @@ cd FiveM-Forge
 | `api` framework calls | `check` what breaks | `clothing` build and fit | `add` jobs, items, shops |
 | `data` models, ids, flags | `surface` what clients reach | `weapon` make and tune | `migrate` database steps |
 | `guide` how it is done today | `test` with players | `audio` native sounds | `db` a local MariaDB |
-| `explain` an error | `boot` a whole server offline | `anim` play and convert | `live` drive a running server |
+| `explain` an error | `boot` a whole server offline | `anim` play and convert | `live` drive a running server, place props |
 | `search` everything at once | `ui` play and photograph pages | `asset`, `texture` any game file | `profile` what costs time |
 | `vanilla` your installed game | `port` to another framework | `ped`, `tattoo`, `particle` | `convert-props` saved vehicles |
 | `sync` newer data | `audit` foreign code | `population`, `minimap` | `txrecipe` txAdmin recipes |

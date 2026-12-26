@@ -2,8 +2,8 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.5.1
-Commit: the one tag `v0.5.1` points to
+Version: 0.6.0
+Commit: the one tag `v0.6.0` points to
 Date: 2026-12-26
 Assessor: audit of everything added from 0.2.0 to 0.5.0, repairs, then the release gate
 Verdict: usable-with-gaps

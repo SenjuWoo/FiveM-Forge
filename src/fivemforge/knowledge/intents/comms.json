@@ -2,7 +2,7 @@
 {"id": "voice-setup", "title": "Voice chat: set it up or repair it", "match": [
   "set up pma voice", "install voice chat", "voip for my server", "voice chat does not work", "nobody can hear me", "players cant hear each other", "voice not working on my server",
   "proximity voice chat", "mumble voice", "voice chat on fivem enhanced", "which voice script should i use", "pma-voice convars", "voice cuts out", "no sound from other players talking",
-  "change the push to talk key", "voice sounds robotic", "voice is choppy", "mic does not work in game"],
+  "change the push to talk key", "voice sounds robotic", "voice is choppy", "mic does not work in game", "police radio", "radio does not work"],
  "steps": [
   {"run": "fivemforge guide voice#setup-on-legacy", "why": "server.cfg for pma-voice; on Enhanced: guide voice#setup-on-enhanced"},
   {"run": "fivemforge guide voice#nobody-hears-anybody", "why": "the checks in order, from the microphone to the routing bucket"},

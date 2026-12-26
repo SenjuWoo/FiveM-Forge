@@ -82,7 +82,19 @@ A mesh becomes a car with doors, seats, wheels, breakable glass, collision and f
 
 ![Above: a contact sheet of the police car with open doors, its bones, its collision and its levels of detail. Below: a black hoodie from the front, side and back, with raised arms and in mid-step](docs/presentation/proof.jpg)
 
-Every asset command ends with a picture and a list of what survived the way into the game's format. Clothing is shown on the moving body, vehicles with collision and every level of detail. There are commands for weapons, native sounds, animations, add-on peds, tattoos, particles, traffic and the pause map too.
+Every asset command ends with a picture and a list of what survived the way into the game's format. Clothing is shown on the moving body, vehicles with collision and every level of detail. There are commands for weapons, native sounds, add-on peds, tattoos, particles, traffic and the pause map too.
+
+### Sounds and animations for roleplay
+
+```
+fivemforge audio make "handcuffs clicking shut" --out wav
+fivemforge audio say "Hands up! (gasps) Not another step." --voice "a deep male voice" --out wav
+fivemforge anim make handshake --dict me@emotes_01 --out my_emotes
+fivemforge anim timing "anim@mp_player_intcelebrationmale@slow_clap:slow_clap"
+fivemforge new roleplay-scene my_scenes
+```
+
+Sounds come from the models on your own computer when [AssetForge](https://github.com/SenjuWoo/AssetForge) is there, and from a built-in synthesizer when not. Animations are written from poses in words, or made from clips of the game. The forge finds the moment a foot lands or hands meet, so the sound plays in step for everyone near.
 
 ## What it catches
 
@@ -126,8 +138,8 @@ cd FiveM-Forge
 | `native` signatures and traps | `recipe` tested parts | `vehicle` cars and handling | `server` create, start, update, back up |
 | `api` framework calls | `check` what breaks | `clothing` build and fit | `add` jobs, items, shops |
 | `data` models, ids, flags | `surface` what clients reach | `weapon` make and tune | `migrate` database steps |
-| `guide` how it is done today | `test` with players | `audio` native sounds | `db` a local MariaDB |
-| `explain` an error | `boot` a whole server offline | `anim` play and convert | `live` drive a running server, place props |
+| `guide` how it is done today | `test` with players | `audio` make, speak, pack | `db` a local MariaDB |
+| `explain` an error | `boot` a whole server offline | `anim` make, time, convert | `live` drive a running server, place props |
 | `search` everything at once | `ui` play and photograph pages | `asset`, `texture` any game file | `profile` what costs time |
 | `vanilla` your installed game | `port` to another framework | `ped`, `tattoo`, `particle` | `convert-props` saved vehicles |
 | `sync` newer data | `audit` foreign code | `population`, `minimap` | `txrecipe` txAdmin recipes |

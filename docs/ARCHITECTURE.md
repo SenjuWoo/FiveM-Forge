@@ -32,6 +32,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/vanilla.py`, `place.py`, `clothing/body.py` | the installed game, only read: index of its archives; what stands at a place, single files into the cache; the freemode body |
 | `src/fivemforge/pictures.py` | contact sheets, and the one place that decides whether a picture may be written over (`place`, `folder`, `sign`) |
 | `src/fivemforge/graphics.py`, `optimize.py` | timecycle and visual settings; the scorecard for code, pages and assets |
+| `src/fivemforge/audio/` | sounds: `audio/local.py` asks the models on this computer through AssetForge, `audio/synth.py` is the fallback without any, `audio/effects.py` changes, `audio/look.py` measures and draws, `audio/wave.py` and `audio/packs.py` write what the game plays |
+| `src/fivemforge/anims/` | animations: `anims/compose.py` turns poses in words into bones, `anims/edit.py` changes and joins clips, `anims/timing.py` finds the moments for sounds, `anims/picture.py` draws |
 | `src/fivemforge/nanguard.py` | does a guard in a dispatcher cover a value of the client |
 | `src/fivemforge/blend.py`, `blender/` | headless Blender with Sollumz in its own profile |
 | `src/fivemforge/packing.py`, `handover.py` | `package`: what ships and what is refused; the overview for several resources and what belongs into files of others |
@@ -57,6 +59,8 @@ Files are found, never listed: a new module, guide, intent file, error file, tem
 | a route for `plan` | `knowledge/intents/<area>.json` | phrases people type, then commands in order; `"lookup": true` marks a route that only answers a question |
 | an error | `knowledge/errors/<area>.json` | regex on the text the platform prints, meaning, fix; `reload` names a row of `knowledge/data/reload.json` when the fix changes files |
 | a data table | `knowledge/data/<table>.json` + the entry `data` needs | source, version and licence in the file |
+| a ready sound | `knowledge/data/sound_recipes.json` (layers for the synthesizer) and `knowledge/data/sound_prompts.json` (words for the model) | the same name in both; null as words for pure tones; tested: it renders, a loop closes |
+| a ready animation | `knowledge/data/ped_motions.json` | header of `anims/compose.py`; tested: no joint too far, no limb short of its target, every sound exists |
 | a size limit | `knowledge/data/budgets.json`, read through `budgets.judge` | [median of the game, note above, warn above] per kind and measure |
 | what a change needs | `knowledge/data/reload.json`, read through `reload.note` | a command that writes game files answers with `after_a_change`; guide `reload` shows the same table |
 | a Blender job | `blender/<job>.py` run by `blend.run` | input from `args`, output through `done`; verify files, the exporter says FINISHED on failure |

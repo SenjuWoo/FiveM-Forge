@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0 - 2026-12-26
+
+Sounds and animations for roleplay: make them, time them, play them together. No sound was judged by ear, and nothing was seen in the game.
+
+- `fivemforge audio make` makes sounds that do not exist yet: 143 ready ones (`audio presets`), or any in your own words. The sound models on your computer come first, through [AssetForge](https://github.com/SenjuWoo/AssetForge); without them a built-in synthesizer makes the ready ones.
+- `fivemforge audio say "Hands up! (gasps) Not another step." --voice "a deep male voice"` speaks lines, with laughs, gasps and coughs between the words. Needs a local voice model.
+- `fivemforge audio edit` cuts, joins and changes sounds: room, radio, telephone, pitch, loop and more. `audio info` says when a sound strikes and draws it.
+- `fivemforge anim make` turns poses in words into an animation of your own, alone or for two people. 30 ready ones, from a clap to a handshake. It names every joint that is bent too far and every hand that does not reach.
+- `fivemforge anim edit` changes and joins clips, also those of the game: cut, speed, mirror, hold, loop, the arms of one over the legs of another.
+- `fivemforge anim timing` finds the moments in a clip where a foot lands or hands meet, and prints the line for the emote. `anim preview` films a clip with its sounds.
+- Emotes play sounds in step with the movement, without network traffic: option `sounds` of `new emotes`, and `recipe emote-sounds` for a menu you already have.
+- `fivemforge new roleplay-scene` puts several players, props, sounds, subtitles and a camera on one timeline that the server starts and ends.
+- `check` finds a resource that restarts itself (`SELF-RESTART`): with the commands `restart`, `stop` and `ensure` the server can crash, and `StopResource` on itself does nothing.
+- **Templates on a framework**: without a running framework they were meant to stop themselves, which no resource can. Now each call says which framework is missing.
+- `explain` and `plan` know the full pool `MapDataLoadedNode` (too many maps in one place) and the setting for it.
+- Tests: `sim:clip(dict, clip, seconds)` gives a clip its length, and `GetEntityAnimCurrentTime` runs along.
+
 ## 0.6.0 - 2026-12-26
 
 - `fivemforge context <server> <name>` finds where an event, export, callback, command or NUI route is defined and called, with file and line, and which resources a change to one resource touches. `guide context`.

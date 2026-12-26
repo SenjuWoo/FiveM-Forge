@@ -2,6 +2,13 @@
 
 Newest first. One entry per choice that a later agent might want to undo.
 
+## 2026-12-26, sounds and animations
+
+- **Local models make the sounds, the synthesizer is the fallback.** AssetForge owns models, graphics card and the ranking of takes; it is found by a probe and never required. Without it the ready sounds still come, from layers written by hand.
+- **Words and noises come from different models.** A voice model asked to gasp often gave a hum; the effect model gives the gasp, and the parts are joined at one loudness.
+- **Sounds follow the animation on each client.** Every client reads how far the clip of a near player is and plays the sound itself. No event per sound, and nothing drifts when the clip starts late.
+- **A motion is solved from targets, not from bone angles.** People and models can say where a hand goes; angles they get wrong. What does not reach or bends too far is an answer, not a silent compromise.
+
 ## 2026-12-25
 
 - **A rule is judged on code the forge has never seen.** The first trial on a large unknown framework gave 124 errors, 12 of them right. Since then every rule change is held against foreign code, not only against the forge's own examples: a wrong error costs an agent more than a missing one, because it sends it to repair what works. `tests/test_judge.py` keeps the cases with invented code.

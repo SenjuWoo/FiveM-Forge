@@ -9,8 +9,8 @@ from unittest import mock
 from support import ROOT, Temp, needs, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import place, vanilla  # noqa: E402
-from fivemforge.maps import check as mapcheck, edit, merge, meta, plan, refs  # noqa: E402
+from fivemforge import place  # noqa: E402
+from fivemforge.maps import check as mapcheck, edit, merge, meta, plan  # noqa: E402
 from fivemforge.util import ForgeError  # noqa: E402
 
 

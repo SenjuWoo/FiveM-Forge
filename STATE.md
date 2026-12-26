@@ -13,7 +13,7 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 | Assets: maps and interiors (new ones and changes to existing ones), vehicles, clothing, weapons, audio | done; read back and looked at as pictures, never seen in the game |
 | Servers: create, start, update, back up, database, `live`, `real`, `probe`, `devcopy`, `deploy-plan`, `push` | done; no run with a licence key and players, `push` never against a rented host |
 | Graphics, optimization, model LODs | done; the look of a grade was computed, never seen in the game |
-| Audit of 0.2.0 to 0.5.0 | done; repairs with tests, listed in `CHANGELOG.md` 0.5.0 and 0.5.1 (shader names, draw masks, distance models: compared with the game's files) |
+| Audit of 0.2.0 to 0.5.0 | done; repairs with tests, listed in `CHANGELOG.md` 0.5.0 and 0.5.1 (shader names, draw masks: compared with the game's files; `asset lod`: run on 832 of its models, everything but the new levels came back the same) |
 | Acceptance: five fresh agents with real jobs and a critic, then interior, car, clothing, weapon, prop and map once more from nothing | done; about 100 findings, most repaired with a test |
 
 ## Release

@@ -207,11 +207,30 @@ def to_bin(xml, out, tex=None, gen9: bool = False) -> dict:
     text = read_text(xml) if xml.is_file() and (kind in HASHED or kind == ".rel") else ""
     lower = lower_names(text, kind)
     if lower == text:
-        return call("to-bin", xml, out, *_opts(tex, gen9=gen9))
+        return _without_doubles(xml, call("to-bin", xml, out, *_opts(tex, gen9=gen9)))
     with tempfile.TemporaryDirectory(prefix="forge-names-") as td:
         copy = Path(td) / xml.name
         copy.write_text(lower, encoding="utf-8")
-        return call("to-bin", copy, out, *_opts(tex or xml.resolve().parent, gen9=gen9))
+        return _without_doubles(copy, call("to-bin", copy, out, *_opts(tex or xml.resolve().parent, gen9=gen9)))
+
+
+def _without_doubles(xml: Path, answer: dict) -> dict:
+    """Two equal surfaces in the list of a collision come back as one, and each triangle keeps its surface. That is no loss."""
+    rows = {}
+    for x in answer.get("not_imported") or ():
+        if m := re.match(r"(.*Bounds.*)/Materials/Item\[(\d+)\]/", x):
+            rows.setdefault(m[1], {}).setdefault(int(m[2]), []).append(x)
+    if not rows:
+        return answer
+    root, fine = ET.fromstring(Path(xml).read_bytes()), set()
+    for path, items in rows.items():
+        at = root
+        for name, n in re.findall(r"/(\w+)(?:\[(\d+)\])?", path):
+            at = at.findall(name)[int(n or 0)]
+        kinds = [tuple((c.tag, c.get("value"), (c.text or "").strip()) for c in m) for m in at.findall("Materials/Item")]
+        if len(items) <= len(kinds) - len(set(kinds)):
+            fine.update(x for texts in items.values() for x in texts)
+    return answer | {"not_imported": [x for x in answer["not_imported"] if x not in fine]}
 
 
 LEVELS = {"High": "High", "Medium": "Med", "Low": "Low", "VeryLow": "Vlow"}  # DrawableModels... -> Flags..., LodDist...
@@ -250,6 +269,17 @@ def to_xml(binary, out, tex=None, names=None) -> dict:
 def regen(src, dst, to: str) -> dict:
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     return call("regen", src, dst, "--to", to)
+
+
+def plain_bounds(xml) -> None:
+    """Sollumz writes a CompositeTransform into a bound that stands alone; only the children of a composite have one."""
+    text = Path(xml).read_bytes().decode("utf-8")
+    root = ET.fromstring(text)
+    bounds = root.find("Bounds") if root.tag != "Bounds" else root
+    lone = bounds.find("CompositeTransform") if bounds is not None else None
+    if lone is not None and [float(x) for x in lone.text.split()] == [float(i % 5 == 0) for i in range(16)]:
+        bounds.remove(lone)
+        Path(xml).write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True))
 
 
 def legacy_copies(files, folder) -> list[Path]:

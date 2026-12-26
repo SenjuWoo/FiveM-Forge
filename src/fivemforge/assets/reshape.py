@@ -80,6 +80,7 @@ def run(paths, script, out, force: bool = False) -> dict:
                 raise ForgeError(f"Sollumz did not export {f.name}", "; ".join(answer.get("blender_warnings", [])[:4]) or "did the script delete it?")
             if f.suffix.lower() == ".ydr":
                 rage.draw_masks(xml)
+                rage.plain_bounds(xml)
             r = rage.to_bin(xml, tmp / "new" / f.name, tex=tmp / "in")
             if r.get("not_imported"):
                 raise ForgeError(f"{f.name}: the converter ignored {r['not_imported'][:3]}", "nothing was written")

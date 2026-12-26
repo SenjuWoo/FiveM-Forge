@@ -21,7 +21,7 @@ ACTIONS = {
     "script": "change the geometry of ydr and ybn files with a Python script in Blender: script <files> --run change.py --out <folder>; "
     "cut() makes an opening in a wall, box() adds one (fivemforge guide mlo-edit)",
     "optimize": "smaller textures for a resource, written as a copy",
-    "lod": "generate missing medium/low LOD meshes (and optional --max-tris cap) on .ydr models via Blender",
+    "lod": "add the medium and low level a .ydr model lacks (and cap the high one with --max-tris) via Blender",
     "xml": "game files as CodeWalker XML with their textures",
     "bin": "CodeWalker XML back to game files, read back and compared",
     "repack": "a ytyp, ymap, ymt, ybn or ycd that lost its RSC7 header, written as a file the game loads",

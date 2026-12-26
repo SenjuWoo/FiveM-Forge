@@ -1,7 +1,6 @@
 """Regression tests for the 2026-12-26 lesson-inbox fixes folded into 0.4.0."""
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import tempfile

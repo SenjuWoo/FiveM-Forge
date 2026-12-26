@@ -14,10 +14,8 @@ from pathlib import Path
 from support import ROOT, Temp, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import catalog  # noqa: E402
-from fivemforge.clothing import catalog as cloth_cat, images, numbers  # noqa: E402
+from fivemforge.clothing import numbers  # noqa: E402
 from fivemforge.maps.canvas import Canvas  # noqa: E402
-from fivemforge.server import devcopy, live  # noqa: E402
 
 
 def _write_png(path: Path, colour=(60, 140, 220)) -> Path:

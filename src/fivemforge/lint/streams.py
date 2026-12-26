@@ -131,7 +131,7 @@ def read(paths: list[Path]) -> dict[Path, list]:
     store = home() / "cache" / "streams.json"
     try:
         old = load_json(store) if store.is_file() else {}
-    except ForgeError:
+    except (OSError, ForgeError):  # another command or an antivirus has it open: then the files are read again
         old = {}
     if old.get("format") != 2:
         old = {"format": 2, "files": {}}

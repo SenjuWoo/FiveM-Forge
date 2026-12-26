@@ -444,6 +444,16 @@ class Files(Server):
             streams.read([new])
         self.assertEqual({*rows, str(new)}, set(json.loads(store.read_text(encoding="utf-8"))["files"]))
 
+    def test_a_cache_somebody_has_open_costs_only_time(self):
+        store = self.dir / "home" / "cache" / "streams.json"
+        store.parent.mkdir(parents=True)
+        store.write_text("{}", encoding="utf-8")
+        new = self.dir / "bench.ydr"
+        new.write_bytes(b"RSC7" + bytes(12))
+        with mock.patch.dict(os.environ, FIVEM_FORGE_HOME=str(self.dir / "home")), \
+                mock.patch.object(streams, "load_json", side_effect=PermissionError(13, "Permission denied")):
+            self.assertEqual([new], list(streams.read([new])))
+
     def test_a_file_the_manifest_asks_for_may_lie_in_stream(self):
         self.resource("noise", {"stream/audio/abc_game.dat151.rel": "x", "stream/notes.rar": "x"},
                       "files { 'stream/audio/abc_game.dat151.rel' }\ndata_file 'AUDIO_GAMEDATA' 'stream/audio/abc_game.dat'")

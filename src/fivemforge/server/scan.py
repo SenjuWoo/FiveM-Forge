@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 from ..resources import MANIFESTS, SKIP_DIRS, Resource, find_resources, is_resource
@@ -178,7 +179,8 @@ def scan(target: Path, edition: str, build: int | None = None, timeout: float = 
         else:
             (copy / "server.cfg").write_text(BASE, encoding="utf-8")
         argv = argv_for(edition, exe, *LOOPBACK)
-        for _ in range(4):  # one start in about ten of Legacy loses all it printed but its last line
+        for n in range(8):  # one start in about ten of Legacy loses all it printed but its last line, and more on a PC under load
+            time.sleep(0.3 * n)
             r = run_until(argv, copy, logs.FATAL, timeout)
             if r["ended"] == "timeout" or _complete(r["lines"]):
                 break

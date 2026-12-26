@@ -286,18 +286,103 @@ class AssetLod(Temp):
             alphas = [float(r.split()[at]) for r in strip.findtext("VertexBuffer/Data").strip().splitlines()]
             self.assertTrue(min(alphas) == 0 and max(alphas) > 150, (level, alphas[:9]))
 
+    def plate(self, name: str, levels: dict, ends: dict, shaders=("default",)):
+        """A bumpy plate of 20 x 20 fields as .ydr. levels: name -> how many fields one face of it spans; ends: LodDist by level."""
+        from fivemforge import rage
+        from fivemforge.maps.drawable import Drawable, Shader
+
+        d = Drawable(name)
+        for level, wide in levels.items():
+            for i in range(0, 20, wide):
+                for k in range(0, 20, wide):
+                    at = [(x, y, 0.1 * ((x * 7 + y * 3) % 5)) for x, y in ((i, k), (i + wide, k), (i + wide, k + wide), (i, k + wide))]
+                    look = Shader.of(shaders[k * len(shaders) // 20], {"DiffuseSampler": f"abc_{k * len(shaders) // 20}"})
+                    d.mesh(level).polygon(at, [(x / 20, y / 20) for x, y, _ in at], look)
+        text = d.to_xml()
+        for end, far in ends.items():
+            text = re.sub(rf'(<LodDist{end} value=")[^"]+', rf"\g<1>{far}", text)
+        xml, out = self.dir / f"{name}.ydr.xml", self.dir / "in" / f"{name}.ydr"
+        xml.write_text(text, encoding="utf-8")
+        rage.to_bin(xml, out)
+        return out
+
+    @needs("rage", "blender")
+    def test_levels_and_distances_of_the_author_stay(self):
+        """A medium level of 58 triangles got a low one of 215 behind it, and the distance the author chose went from 50 to 15 m."""
+        some = self.plate("abc_some", {"High": 1, "Medium": 2}, {"High": 37, "Med": 9998, "Low": 9998, "Vlow": 9998})
+        few = self.plate("abc_few", {"High": 1, "Medium": 5}, {"High": 37, "Med": 9998, "Low": 9998, "Vlow": 9998})
+        rows = {r["file"]: r for r in run("asset", "lod", self.dir / "in", "--out", self.dir / "out", code=0)["files"]}
+        r = rows["abc_some.ydr"]
+        self.assertEqual((["low"], 800, 200), (r["lods_added"], r["triangles_after"]["high"], r["triangles_after"]["medium"]))
+        self.assertLess(r["triangles_after"]["low"], 170)
+        self.assertEqual({"high": 37.0, "medium": 81.4, "low": 9998.0}, r["drawn_up_to_m"])
+        r = rows["abc_few.ydr"]
+        self.assertEqual(([], ["low"], {"high": 37.0, "medium": 9998.0}), (r["lods_added"], r["not_needed"], r["drawn_up_to_m"]))
+        self.assertEqual(few.read_bytes(), (self.dir / "out/abc_few.ydr").read_bytes(), "nothing to add: the very same file")
+        r = run("asset", "lod", some, "--out", self.dir / "all", "--force", code=0)["files"][0]
+        self.assertEqual((["medium"], ["low"], 37.0), (r["lods_replaced"], r["lods_added"], r["drawn_up_to_m"]["high"]))
+
+    @needs("rage", "blender")
+    def test_the_most_triangles_and_levels_without_a_gap(self):
+        src = self.plate("abc_cap", {"High": 1, "Medium": 2}, {"High": 37, "Med": 9998, "Low": 9998, "Vlow": 9998}, ("default", "cutout"))
+        r = run("asset", "lod", src, "--out", self.dir / "cap", "--max-tris", "200", code=0)["files"][0]
+        tris = list(r["triangles_after"].values())
+        self.assertTrue(tris[0] <= 202 and tris == sorted(tris, reverse=True), r)
+        self.assertEqual(["high", "medium"], r["lods_replaced"], "the old medium level would be as heavy as the new high one")
+        self.assertNotIn("above_max_tris", r)
+        one = self.plate("abc_one", {"High": 1}, {})
+        r = run("asset", "lod", one, "--out", self.dir / "one", "--med", "0", "--low", "0.2", code=0)["files"][0]
+        self.assertEqual((["high", "medium"], ["medium"]), (list(r["triangles_after"]), r["lods_added"]), "a file has no low level without a medium one")
+
+    @needs("rage", "blender")
+    def test_materials_are_found_again(self):
+        """Five models of the game have a material without a preset, and those were written anew, without some of their textures. A model whose
+        materials cannot be found is left out, and the others are still made."""
+        from unittest import mock
+
+        from fivemforge import rage
+        from fivemforge.assets import lod
+
+        src = self.plate("abc_blank", {"High": 1}, {}, ("default", "cutout"))
+        xml = self.dir / "abc_blank.ydr.xml"
+        xml.write_text(xml.read_text(encoding="utf-8").replace("<FileName>default.sps</FileName>", "<FileName></FileName>"), encoding="utf-8")
+        rage.to_bin(xml, src)
+        self.plate("abc_other", {"High": 1}, {})
+        real = lod._graft
+        with mock.patch.object(lod, "_graft", lambda old, *a: "abc_other" not in str(old) and real(old, *a)):
+            r = run("asset", "lod", self.dir / "in", "--out", self.dir / "out", code=0)
+        self.assertEqual((["abc_blank.ydr"], ["abc_other.ydr"]), ([x["file"] for x in r["files"]], [x["file"] for x in r["skipped"]]))
+        self.assertFalse((self.dir / "out/abc_other.ydr").exists())
+        rage.to_xml(self.dir / "out/abc_blank.ydr", self.dir / "back.xml")
+        back = ET.parse(self.dir / "back.xml").getroot()
+        used = [[int(g.find("ShaderIndex").get("value")) for g in back.findall(f"DrawableModels{n}/Item/Geometries/Item")] for n in ("High", "Medium")]
+        self.assertEqual(used[0], used[1])
+
+    def test_what_sollumz_and_the_converter_make_of_collision(self):
+        from fivemforge import rage
+
+        one = "1 0 0 0\n0 1 0 0\n0 0 1 0\n0 0 0 1"
+        for matrix, left in ((one, 1), (one.replace("1 0 0 0", "1 0 0 5"), 2)):
+            p = self.dir / "a.ydr.xml"
+            p.write_text(f'<Drawable><Bounds type="Box"><CompositeTransform>{matrix}</CompositeTransform><Children><Item><CompositeTransform>{one}'
+                         "</CompositeTransform></Item></Children></Bounds></Drawable>", encoding="utf-8")
+            rage.plain_bounds(p)
+            self.assertEqual(left, p.read_text(encoding="utf-8").count("<CompositeTransform>"))
+        # two equal surfaces come back as one: 21 in a building of the game, 20 after it was written
+        kinds = [3, 7, 3]
+        p.write_text("<Drawable><Bounds><Children><Item><Materials>" + "".join(f'<Item><Type value="{k}" /></Item>' for k in kinds)
+                     + "</Materials></Item></Children></Bounds></Drawable>", encoding="utf-8")
+        lost = "Drawable/Bounds/Children/Item[0]/Materials/Item[2]/Type@value = 3"
+        self.assertEqual([], rage._without_doubles(p, {"not_imported": [lost]})["not_imported"])
+        both = [lost, lost.replace("Item[2]", "Item[1]")]
+        self.assertEqual(both, rage._without_doubles(p, {"not_imported": both})["not_imported"], "one double, two gone: a loss")
+
     @needs("rage", "blender")
     def test_an_enhanced_model_stays_one(self):
         """It came back as a file for Legacy without a word, from asset lod, asset script and vehicle livery."""
         from fivemforge import rage
-        from fivemforge.maps.drawable import Drawable, Shader
 
-        d = Drawable("abc_box")
-        for i in range(20):
-            for k in range(20):
-                d.mesh().polygon([(i, k, i % 3), (i + 1, k, i % 3), (i + 1, k + 1, i % 3)], [(0, 0), (1, 0), (1, 1)], Shader.of("cutout", {"DiffuseSampler": "a"}))
-        old = self.dir / "old/abc_box.ydr"
-        rage.to_bin(d.write(self.dir), old)
+        old = self.plate("abc_box", {"High": 1}, {}, ("cutout",))
         run("asset", "convert", old, "--to", "enhanced", "--out", self.dir / "new", code=0)
         new = self.dir / "new/abc_box.ydr"  # a folder in --out keeps the name of the file
         self.assertEqual("enhanced", rage.header(new)["edition"])
@@ -309,7 +394,7 @@ class AssetLod(Temp):
             made = self.dir / folder / "abc_box.ydr"
             self.assertEqual("enhanced", rage.header(made)["edition"], folder)
             m = rage.inspect([made])[0]["models"][0]
-            self.assertEqual((400, ["default"]), (m["lods"]["high"]["triangles"], [x["shader"] for x in m["materials"]]), folder)
+            self.assertEqual((800, ["default"]), (m["lods"]["high"]["triangles"], [x["shader"] for x in m["materials"]]), folder)
 
     @needs("rage")
     def test_a_shader_the_game_does_not_have(self):

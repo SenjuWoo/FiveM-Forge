@@ -97,7 +97,7 @@ fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room ha
 fivemforge audio make clap.json --out wav                      own layers for the synthesizer; make clap --show prints one
 ```
 
-- The sound models on this computer come first, through AssetForge: MOSS-SoundEffect for effects, Qwen3-TTS, Dia and Kokoro for voices. The first run takes a minute or more while a model starts; name everything you need in one call. Each result is kept: the same words again are there at once, `--seed 2` gives others.
+- The sound models on this computer come first, through AssetForge: MOSS-SoundEffect for effects and for what people do without words, Qwen3-TTS for spoken words (`--engine kokoro` is quicker and plainer). `"Hands up! (gasps) Not another step."` uses both. The first run takes a minute or more while a model starts; name everything you need in one call. Each result is kept: the same words again are there at once, `--seed 2` gives others.
 - Without a model, or with `--engine synth`, the ready names come from the built-in synthesizer: exact and dry, good for beeps, clicks and tones, plain for voices.
 - A single blow (`door-knock`, a step) is cut so that it begins with the blow: then its second in a scene is the second you give.
 - Say what is heard, how often, and how: "a heavy metal door slams shut once, short echo", not "prison". One event per sound; put them together with the scene.

@@ -213,20 +213,40 @@ def _say(a) -> dict:
     if a.engine in ("local", "synth"):
         raise ForgeError(f"--engine {a.engine} is for make", f"say takes auto, {', '.join(local.SPEAKERS)}")
     out, takes = Path(a.out), min(max(a.takes or 1, 1), 8)
-    wishes, paths = [], {}
+    wishes, parts, made = [], {}, []
     for line in a.what:
-        only = re.fullmatch(r"\(([a-z ]+)\)", line.strip())
-        if only and a.engine == "auto":  # the effect model laughs and screams better than the voices
-            w = local.Wish(line, f"{a.voice or 'a person'} {only[1]}, close, dry recording", 3, takes, a.seed - 1)
-        else:
-            w = None
-        speaker = ("dia" if re.search(r"\([a-z ]+\)", line) else "qwen3-tts") if a.engine == "auto" else a.engine
-        w = w or local.Wish(line, line, takes=takes, seed=a.seed - 1, speaker=speaker, voice=a.voice if speaker != "dia" else "", language=a.language)
-        wishes.append(w)
-        paths[line] = [_own(out / f"{_stem(line)}{f'_{t}' if takes > 1 else ''}.wav", a.force) for t in range(1, takes + 1)]
+        parts[line] = []
+        for part in filter(re.compile(r"\w").search, re.split(r"(\([a-z ]+\))", line) if a.engine == "auto" else [line]):
+            noise = re.fullmatch(r"\(([a-z ]+)\)", part)
+            called = f"{line} {len(parts[line])}"
+            parts[line].append(called)
+            if noise and a.engine == "auto":  # a voice model reads words; the effect model laughs, gasps and screams
+                wishes.append(local.Wish(called, f"{a.voice or 'a person'} {noise[1]}, close, dry recording", 2 if part != line else 3, takes, a.seed - 1))
+            else:
+                speaker = "qwen3-tts" if a.engine == "auto" else a.engine
+                wishes.append(local.Wish(called, part.strip(), takes=takes, seed=a.seed - 1, speaker=speaker, voice=a.voice if speaker != "dia" else "", language=a.language))
+        if not parts[line]:
+            raise ForgeError(f"nothing to say in {line!r}", 'words, or a noise in brackets: "(laughs) Not today."')
+    paths = {line: [_own(out / f"{_stem(line)}{f'_{t}' if takes > 1 else ''}.wav", a.force) for t in range(1, takes + 1)] for line in parts}
     model = local.make(wishes)
-    made = [(path, s, False, {"line": short(line, 80), **said}) for line, files in paths.items() for path, (s, said) in zip(files, model[line])]
+    for line, files in paths.items():
+        for path, *row in zip(files, *(model[n] for n in parts[line])):
+            by = " + ".join(dict.fromkeys(said["made_by"].removesuffix(" on this computer") for _, said in row)) + " on this computer"
+            worst = next((said["judged"] for _, said in row if said.get("judged") not in (None, "PASS")), row[0][1].get("judged"))
+            made.append((path, _joined([s for s, _ in row]), False, {"line": short(line, 80), "made_by": by, **({"judged": worst} if worst else {})}))
     return {**_finished(a, out, made, effects.parse(a.do)), "next": [f"fivemforge audio sounds {_q(out)} --out resources/my_voices", "over a radio or telephone: --do radio, --do phone"]}
+
+
+def _joined(sounds: list[wave.Sound]) -> wave.Sound:
+    """One after the other at one loudness, a short breath between them."""
+    if len(sounds) == 1:
+        return sounds[0]
+    x: list = []
+    for s in sounds:
+        s = wave.normalise(s, -18, wave.stats(s), -1.0)[0]
+        c = effects.opened(s)
+        x += [0.0] * int(0.12 * wave.RATE) * bool(x) + (c.x if c.rate == wave.RATE else effects.resampled(c.x, c.rate / wave.RATE))
+    return effects.closed(effects.Clip(wave.RATE, x))
 
 
 def _look(name: str, sounds: list) -> str:

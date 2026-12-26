@@ -447,6 +447,8 @@ def load(path: Path) -> list[tuple[str, dict]]:
         data = load_json(path)
     except ValueError as e:
         raise ForgeError(f"{path.name} is no JSON: {e}", "a complete one to start from: --show", next="fivemforge audio make door-knock --show") from None
+    if isinstance(data, dict) and isinstance(data.get("description"), dict):  # the saved answer of --show
+        data = data["description"]
     many = data.get("sounds") if isinstance(data, dict) else None
     if isinstance(many, dict) and many:
         return list(many.items())

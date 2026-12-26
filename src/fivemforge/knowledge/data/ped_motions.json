@@ -289,9 +289,9 @@
       "loop": true,
       "cues": [{"at": 0.3, "sound": "cloth"}],
       "keys": [
-        {"at": 0, "pose": "squat", "lean": 38, "bend": 30, "right_hand": {"to": [0.14, 0.4, 0.08], "palm": "down", "with": "fingers"}, "left_hand": {"to": [-0.2, 0.36, 0.5], "with": "wrist", "palm": "down", "elbow": "out-down"}, "head": {"nod": 20}},
-        {"at": 0.8, "right_hand": {"to": [0.24, 0.36, 0.08], "palm": "down", "with": "fingers"}},
-        {"at": 1.6, "right_hand": {"to": [0.06, 0.4, 0.08], "palm": "down", "with": "fingers"}, "twist": 8}]},
+        {"at": 0, "pose": "squat", "lean": 38, "bend": 30, "right_hand": {"to": [0.14, 0.4, 0.05], "palm": "down-back", "fingers": "down-front", "with": "fingers"}, "left_hand": {"to": [-0.2, 0.36, 0.5], "with": "wrist", "palm": "down", "elbow": "out-down"}, "head": {"nod": 20}},
+        {"at": 0.8, "right_hand": {"to": [0.24, 0.36, 0.05], "palm": "down-back", "fingers": "down-front", "with": "fingers"}},
+        {"at": 1.6, "right_hand": {"to": [0.08, 0.4, 0.05], "palm": "down-back", "fingers": "down-front", "with": "fingers"}, "twist": 8}]},
     "sleep": {
       "about": "lies on the back and breathes slowly",
       "words": "bed rest unconscious lie dead",

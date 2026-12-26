@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -99,7 +100,7 @@ def _ask(exe: str, recipe: str, wishes: list[Wish]) -> None:
     else:
         argv += ["--input", f"lines={listed}", "--set", f"engine={first.speaker}", "--set", f"language={first.language}"]
         argv += ["--set", f"voice={first.voice}"] if first.voice else []
-        argv += ["--set", "check=false"] if first.speaker == "dia" else []  # it cannot check a cough for its words
+        argv += ["--set", "check=false"] if not any(c.isalpha() for w in wishes for c in re.sub(r"\([^)]*\)", "", w.text)) else []  # a cough has no words to check
     r = run_proc(argv, cwd=project, timeout=1800)
     got = _json(r["stdout"])
     report = next((project / a["path"] for a in (got.get("asset") or {}).get("artifacts") or [] if str(a.get("path", "")).endswith("audio-generation.json")), None)

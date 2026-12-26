@@ -127,6 +127,8 @@ def _described(what: str) -> list[tuple[str, dict]]:
         data = load_json(path)
     except (OSError, ValueError) as e:
         raise ForgeError(f"{path} cannot be read: {e}", "a complete one to start from: --show", next="fivemforge anim make drink --show") from None
+    if isinstance(data, dict) and isinstance(data.get("description"), dict):  # the saved answer of --show
+        data = data["description"]
     many = data.get("motions") if isinstance(data, dict) else None
     if isinstance(many, dict) and many:
         return list(many.items())

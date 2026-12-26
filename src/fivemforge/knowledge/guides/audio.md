@@ -1,8 +1,8 @@
 ---
 title: Sounds and music
-summary: Which way for which sound, own native sounds with 3D distance, gun and engine sounds, music and radio through NUI, silent or endless sounds
+summary: Which way for which sound, making sounds and voice lines, own native sounds with 3D distance, gun and engine sounds, music and radio through NUI, silent or endless sounds
 group: audio
-keywords: sound, audio, music, radio, song, mp3, ogg, wav, awc, dat54, dat151, PlaySoundFromEntity, PlaySoundFrontend, xsound, interact-sound, 3d sound, sound bank, no sound, gun sound, volume, loop, boombox, car radio, submix
+keywords: sound, audio, make a sound, generate, sound effect, foley, voice line, text to speech, music, radio, song, mp3, ogg, wav, awc, dat54, dat151, PlaySoundFromEntity, PlaySoundFrontend, xsound, interact-sound, 3d sound, sound bank, no sound, gun sound, volume, loop, boombox, car radio, submix
 runs: yes
 ---
 ## Choose
@@ -10,6 +10,7 @@ runs: yes
 | You want | Way | Why |
 |---|---|---|
 | a click, a beep, a success sound for one player | a sound the game has: `fivemforge data sounds pickup` | nothing to load |
+| a sound or a spoken line that does not exist yet | `audio make`, `audio say`, below | the models on this computer make it from words |
 | a short effect in the world: door, bell, alarm, machine | own native sound: `audio sounds` | the engine does distance, direction, walls and the player's volume settings |
 | gunshot of an add-on weapon | `audio gun` | only native sounds follow the trigger, for every player |
 | hit of an own blade or club | `audio sounds`, then `recipe hit-sound` | the server hears of the hit and plays it for everyone near |
@@ -83,6 +84,24 @@ Rules the command keeps and hand-made resources break:
 - `data_file 'AUDIO_WAVEPACK'` names a **folder**, `'AUDIO_SOUNDDATA'` a file called `x.dat` while the file on disk is `x.dat54.rel`.
 - A bank is requested before its first sound and released afterwards. `RequestScriptAudioBank` needs several frames; ask until it answers true.
 - Two resources whose bank folders begin with the same 8 letters and hold a file of the same name take each other's sounds.
+
+## Sounds that do not exist yet
+
+```
+fivemforge audio presets door                                  143 ready names, with what they are
+fivemforge audio make handcuffs door-knock --takes 3 --out wav
+fivemforge audio make "a rusty prison gate slides open" --out wav
+fivemforge audio make rain --out wav                           a background: becomes rain_loop.wav
+fivemforge audio say "Dispatch, one in custody." --voice "a tired male officer" --do radio --out wav
+fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room hall"
+fivemforge audio make clap.json --out wav                      own layers for the synthesizer; make clap --show prints one
+```
+
+- The sound models on this computer come first, through AssetForge: MOSS-SoundEffect for effects, Qwen3-TTS, Dia and Kokoro for voices. The first run takes a minute or more while a model starts; name everything you need in one call. Each result is kept: the same words again are there at once, `--seed 2` gives others.
+- Without a model, or with `--engine synth`, the ready names come from the built-in synthesizer: exact and dry, good for beeps, clicks and tones, plain for voices.
+- A single blow (`door-knock`, a step) is cut so that it begins with the blow: then its second in a scene is the second you give.
+- Say what is heard, how often, and how: "a heavy metal door slams shut once, short echo", not "prison". One event per sound; put them together with the scene.
+- **You cannot hear it.** Read `length_s`, `strikes_at`, `middle_hz` and the picture: does it strike as often as it should, does it start at once, is a loop steady? Then let the person listen.
 
 ## Gunshots
 

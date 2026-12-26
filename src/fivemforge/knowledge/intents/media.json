@@ -79,6 +79,20 @@
  "watch": ["the server names the sound and the place; a client that sends either can annoy everybody"],
  "done": ["`audio check` and the spec pass and the wave pictures are clean; loudness needs an ear in the game"]},
 
+{"id": "sound-make", "title": "Make a sound that does not exist yet", "match": [
+  "make a sound", "generate a sound effect", "create a sound for my scene", "sound for a roleplay scene", "sounds for rp", "ai sound effects", "text to sound", "sound from a description",
+  "generate a voice line", "text to speech for an npc", "tts voice", "npc voice line without recording", "make a dispatcher voice", "radio effect on a voice", "handcuff sound", "door knock sound",
+  "coughing sound", "scream sound", "heartbeat sound", "footstep sounds", "change the pitch of a sound", "cut a wav file", "make a loop out of a sound", "foley for my animation"],
+ "steps": [
+  {"run": "fivemforge audio presets <words>", "why": "143 sounds that are known: doors, cuffs, steps, medical, phones, bodies, weather"},
+  {"run": "fivemforge audio make <names, or \"your own words\"> --out wav --takes 3", "why": "the sound models on this computer make them; ready names also work without a model"},
+  {"run": "fivemforge audio say \"<line>\" --voice \"<who speaks>\" --out wav", "why": "spoken lines; --do radio or --do phone puts them on the air"},
+  {"run": "fivemforge audio edit <file.wav> --do \"cut 0.2 1.5; pitch -3; room hall\"", "why": "cut, pitch, speed, echo, rooms, muffled behind a door, loops"},
+  {"run": "fivemforge audio sounds wav --out resources/<name> --distance 20", "why": "a resource that plays them in the world"}],
+ "guides": ["audio#sounds-that-do-not-exist-yet", "audio#own-native-sounds"],
+ "watch": ["you cannot hear: read the numbers and the picture, then ask the person to listen before it goes live"],
+ "done": ["length, first blow and picture fit the scene, `audio check` is clean, and somebody has listened"]},
+
 {"id": "music-radio", "title": "Music, radio and speakers", "match": [
   "car radio with youtube", "radio station", "custom radio", "music player", "boombox", "play music in the club", "dj booth", "stream a web radio", "xsound", "play a song for everyone nearby",
   "speaker prop with music", "background music", "music in the vehicle for all passengers", "loop a song in an area", "add my own songs to gta radio", "nightclub music", "spotify in the car",
@@ -108,6 +122,34 @@
  "watch": ["never invent a dictionary: `fivemforge data anims <words>` has them all"],
  "done": ["the code passes check and stops the animation and removes the prop on every way out"]},
 
+{"id": "anim-sounds", "title": "Sounds in step with an animation or emote", "match": [
+  "sync a sound with an animation", "sound in time with the emote", "emote with sound", "play a sound at the right moment of the animation", "time the sounds of an animation", "clap sound when the ped claps",
+  "sound does not match the animation", "footstep sound for my animation", "when does the hand touch in this animation", "integrate sounds into animations", "add sounds to rpemotes", "animation sound timing"],
+ "steps": [
+  {"run": "fivemforge anim timing <file.ycd or dictionary:clip>", "why": "when feet land, hands meet or touch and blows stop, as a ready sounds line"},
+  {"run": "fivemforge anim preview <file.ycd or dictionary:clip> --sound <name>@<second> --out look.mp4", "why": "both together, before anything goes into the game"},
+  {"run": "fivemforge recipe emote-sounds --into <resource>", "why": "plays them for everybody near, with any emote menu, without network traffic"},
+  {"run": "fivemforge new emotes <name> --set sounds=<sounds resource>", "why": "an own emote menu whose entries carry their sounds"},
+  {"run": "fivemforge audio make <names> --out wav", "why": "sounds that do not exist yet"},
+  {"run": "fivemforge test <resource>"}],
+ "guides": ["animations#sounds-in-step", "audio#sounds-that-do-not-exist-yet"],
+ "watch": ["never time a sound with Wait() after TaskPlayAnim: it drifts, and others see the animation at another moment"],
+ "done": ["the preview shows the sound on the blow, and the spec passes; the ear in the game decides"]},
+
+{"id": "roleplay-scene", "title": "A scene for several players with animations, sounds and camera", "match": [
+  "roleplay scene", "rp scene with sounds", "scripted scene for two players", "scene with animations and sounds", "arrest scene", "cpr scene with sound", "timeline for a scene", "cinematic roleplay scene",
+  "scene with subtitles", "act out a scene with npcs", "npc and player scene", "kidnapping scene", "wedding scene", "funeral scene", "interrogation scene", "surgery scene"],
+ "steps": [
+  {"run": "fivemforge new roleplay-scene <name>", "why": "one timeline for everybody: animations, props, sounds, lines, subtitles, camera; asks the other players, NPCs take free roles"},
+  {"run": "fivemforge anim play <what a role does>", "why": "clips of the game for each role, with the place of the partner"},
+  {"run": "fivemforge anim make <motion> --dict <me@scene_01> --out <name>", "why": "moves the game does not have"},
+  {"run": "fivemforge audio make <names> --out wav", "why": "the sounds; audio say speaks the lines"},
+  {"run": "fivemforge check <name>"},
+  {"run": "fivemforge test <name>"}],
+ "guides": ["animations#a-scene-on-one-timeline", "animations#sounds-in-step", "cameras"],
+ "watch": ["every other player has to agree; the server picks place and roles"],
+ "done": ["the spec passes with two players and with NPCs; how it looks and sounds needs the game"]},
+
 {"id": "anim-together", "title": "Animation for two players or a synchronised scene", "match": ["two people in the same bed animation", "kiss animation", "dance together", 
   "hug another player", "handshake emote", "paired animation", "animation with two players together", "arrest animation with cuffs", "carry another player", "cpr on a player", "synced scene",
   "synchronised scene", "synchronized scene with bag and laptop", "plant a bomb with bag animation", "networkcreatesynchronisedscene", "kiss animation", "high five", "heist animation",
@@ -135,13 +177,16 @@
 
 {"id": "anim-own", "title": "Make or convert an own animation", "match": [
   "make my own animation", "fbx to ycd", "mixamo animation to gta", "make a dance for fivem", "animation from blender to gta", "ycd file", "convert animation to ycd", "bvh to fivem",
-  "import my own dance", "stream a ycd", "create an animation dictionary", "motion capture to gta", "what is inside this ycd", "own emote animation"],
+  "import my own dance", "stream a ycd", "create an animation dictionary", "motion capture to gta", "what is inside this ycd", "own emote animation",
+  "make a custom emote", "make an animation", "custom animation where he", "create an animation from a description", "new emote without blender", "mirror an animation", "cut an animation shorter", "wave while walking", "join two animations", "slow an animation down"],
  "steps": [
+  {"run": "fivemforge anim make <motion.json or ready name> --dict <me@name_01> --out resources/<name>", "why": "from a description of poses, no Blender and no capture; --show prints one to start from"},
+  {"run": "fivemforge anim edit <dictionary:clip> --do \"cut 0.5 2; mirror; loop\" --dict <me@name_01> --out resources/<name>", "why": "changes and joins clips of the game or your own"},
   {"run": "fivemforge anim convert <dance.fbx> --dict <me@name> --out resources/<name> --loop", "why": "Mixamo, Rigify, BVH and glTF skeletons are put on the bones of the game, written as .ycd and read back"},
   {"do": "look at the strip of pictures: feet on the ground, no twisted arms, start and end fit when it loops"},
   {"run": "fivemforge anim info resources/<name>/stream/<me@name>.ycd", "why": "clips, length, bones"},
   {"run": "fivemforge anim play <me@name> <clip>", "why": "the code for it"}],
- "guides": ["animations#own-animations"],
+ "guides": ["animations#an-animation-from-words", "animations#own-animations-from-other-programs"],
  "watch": ["a small hand-made animation needs Blender: `fivemforge setup blender`"],
  "done": ["the pictures of the file that was read back look right; hands on props need the game"]},
 

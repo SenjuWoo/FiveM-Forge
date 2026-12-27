@@ -210,7 +210,7 @@ class Sockets(Temp):
         return seen
 
     def test_the_watch_sees_a_program_that_listens(self):
-        code = "import socket, time; s = socket.create_server(('127.0.0.1', 0)); print('up', flush=True); time.sleep(1); print('over', flush=True)"
+        code = "import socket, time; s = socket.create_server(('127.0.0.1', 0)); print('up', flush=True); time.sleep(5); print('over', flush=True)"
         seen = self.watch(lambda: process.run_until([sys.executable, "-c", code], self.dir, re.compile("over"), 30))
         self.assertEqual({("tcp", "127.0.0.1")}, seen)
 

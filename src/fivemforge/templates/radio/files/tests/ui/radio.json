@@ -2,13 +2,14 @@
   "title": "Two sounds start, move and stop",
   "callbacks": {"failed": {"reply": {}}},
   "steps": [
+    {"js": "(() => { window.addEventListener('message', e => { if (e.data?.action === 'mix') window.mixAt = Date.now() }, {once: true}); return true })()", "note": "Time the mix in the page, including any delay before the assertion runs."},
     {"send": {"action": "mix", "data": {"now": 1003, "list": [
       {"id": "speaker:pier", "url": "music/tape.ogg", "since": 1000, "gain": 0.8, "pan": -0.4},
       {"id": "vehicle:7", "url": "music/tape.ogg", "since": 900, "gain": 0.35, "pan": 0}]}}},
     {"wait": 700},
     {"js": "document.querySelectorAll('audio').length === 2"},
     {"js": "[...document.querySelectorAll('audio')].every((a) => !a.paused && !a.error && a.loop)"},
-    {"js": "document.querySelector('audio').currentTime >= 3 && document.querySelector('audio').currentTime < 8", "note": "it had played for 3 seconds on the server"},
+    {"js": "[...document.querySelectorAll('audio')].every((a, i) => { const expected = ([3, 103][i] + (Date.now() - window.mixAt) / 1000) % a.duration; const gap = Math.abs(a.currentTime - expected); return a.readyState >= 2 && !a.seeking && Math.min(gap, a.duration - gap) < 0.75 })", "note": "Both loops should follow the server offsets through wraparound, even on a busy machine."},
     {"send": {"action": "mix", "data": {"now": 1004, "list": [{"id": "speaker:pier", "url": "music/tape.ogg", "since": 1000, "gain": 0.2, "pan": 0.4}]}}},
     {"wait": 200},
     {"js": "document.querySelectorAll('audio').length === 1"},

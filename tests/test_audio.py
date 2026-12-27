@@ -253,8 +253,19 @@ class Radio(Temp):
     @needs("sim", "browser")
     def test_the_page_plays(self):
         run("new", "radio", "radio", "--in", self.dir, code=0)
-        result = run("ui", self.dir / "radio")
-        self.assertEqual((result["ok"], result["findings"]), (True, []))
+        result = run("ui", self.dir / "radio", code=0)
+        self.assertEqual((result["ok"], result["findings"]), (True, []), result["scenarios"])
+
+    @needs("sim", "browser")
+    def test_the_page_catches_a_second_loop_out_of_sync(self):
+        run("new", "radio", "radio", "--in", self.dir, code=0)
+        path = self.dir / "radio/tests/ui/radio.json"
+        scenario = json.loads(path.read_text(encoding="utf-8"))
+        mix = next(step["send"] for step in scenario["steps"] if "send" in step)
+        mix["data"]["list"][1]["since"] += 3
+        path.write_text(json.dumps(scenario), encoding="utf-8")
+        result = run("ui", self.dir / "radio", "--size", "1280x720", code=1)
+        self.assertIn("currentTime", result["scenarios"][0]["failed"]["why"])
 
 
 class Rules(Temp):

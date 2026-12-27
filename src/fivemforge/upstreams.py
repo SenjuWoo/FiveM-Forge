@@ -1,7 +1,7 @@
 """How far the pins of upstreams.json are behind their sources. Reports only: raising a pin is an edit with its test run.
 
-GitHub is asked through its public feeds, which need no account and have no hourly limit. A question that fails is `unknown`,
-never "up to date".
+GitHub's public feeds come first. If daily builds crowd out matching tags, ask for one page of releases.
+A question that fails is `unknown`, never "up to date".
 """
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import html
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 from .util import ROOT, ForgeError, fetch_bytes, load_json
 
@@ -34,6 +35,26 @@ def _shape(tag: str) -> re.Pattern:
     """Tags of the same kind as this one: v3.43.2 fits v4.0, not enhanced-v1.0 or v4.0-beta."""
     word = re.sub(r"\d+(?:\\?\.\d+)*", "#", re.escape(tag.removeprefix("v")))
     return re.compile("v?" + "".join(r"\d+(?:\.\d+)*" if c == "#" else "[a-z]" if c.isalpha() else c for c in word) + "$")
+
+
+def _history(repo: str, shape: re.Pattern) -> list[tuple[str, str]]:
+    """One page only. GitHub's publication order can differ from its listing order."""
+    releases = json.loads(fetch_bytes(f"https://api.github.com/repos/{repo}/releases?per_page=100"))
+    if not isinstance(releases, list):
+        raise ForgeError(f"invalid release list for {repo}", "look at the page")
+    rows = []
+    for release in releases:
+        if not isinstance(release, dict) or release.get("draft") is not False or release.get("prerelease") is not False:
+            continue
+        tag, date = release.get("tag_name"), release.get("published_at")
+        if not isinstance(tag, str) or not shape.fullmatch(tag) or not isinstance(date, str):
+            continue
+        try:
+            published = datetime.strptime(date, "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            continue
+        rows.append((published, tag))
+    return [(tag, published.date().isoformat()) for published, tag in sorted(rows, reverse=True)]
 
 
 def _days(date: str) -> int:
@@ -63,7 +84,8 @@ def look(pin: dict) -> dict:
             }
     else:
         _, tags = _feed(source, "releases")
-        same = [t for t in tags if _shape(tested).match(t[0])]
+        shape = _shape(tested)
+        same = [t for t in tags if shape.match(t[0])] or _history(now, shape)
         if not same:
             raise ForgeError(f"no release of {source} is named like {tested}", "look at the page")
         if same[0][0].removeprefix("v") != tested.removeprefix("v"):

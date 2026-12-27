@@ -480,6 +480,36 @@ class Upstreams(unittest.TestCase):
         )
         self.assertIn("judge by the code", self.look(pin, commits=commits, releases=self.feed("a/b", ("v1.2.0", "2022-12-01")))["release_is_old"])
 
+    def test_daily_builds_can_push_stable_releases_out_of_the_feed(self):
+        pin = {"kind": "github-release", "source": "a/b", "tested": "9.0"}
+        commits = self.feed("a/b", ("c" * 40, "2026-12-01"))
+        releases = self.feed("a/b", ("daily-20261201", "2026-12-01"))
+        stable = {"tag_name": "9.1", "published_at": "2026-11-30T15:00:00Z", "draft": False, "prerelease": False}
+        rows = [
+            dict(stable, tag_name="9.0", published_at="2026-11-30T12:00:00Z"),
+            stable,
+            dict(stable, tag_name="9.2", published_at="2026-12-01T00:00:00Z", prerelease=True),
+            dict(stable, tag_name="9.3", published_at="2026-12-01T00:00:00Z", draft=True),
+            dict(stable, tag_name="daily-20261201", published_at="2026-12-01T00:00:00Z"),
+            dict(stable, tag_name="9.4", published_at="2026-12-32T00:00:00Z"),
+        ]
+        with mock.patch.object(upstreams, "fetch_bytes", side_effect=[commits, releases, json.dumps(rows).encode()]) as fetch:
+            result = upstreams.look({"id": "x", **pin})
+        self.assertEqual(result, {"id": "x", "tested": "9.0", "latest": "9.1", "date": "2026-11-30"})
+        self.assertEqual(fetch.call_args, mock.call("https://api.github.com/repos/a/b/releases?per_page=100"))
+
+    def test_missing_or_bad_release_history_is_unknown(self):
+        pin = {"id": "x", "kind": "github-release", "source": "a/b", "tested": "9.1"}
+        commits = self.feed("a/b", ("c" * 40, "2026-12-01"))
+        releases = self.feed("a/b", ("daily-20261201", "2026-12-01"))
+        for reply in (b"[]", b"{}", b'[null, {"tag_name": 1}]', b"invalid", ForgeError("download failed", "network")):
+            with self.subTest(reply=reply), mock.patch.object(upstreams, "load_json", return_value={"upstreams": [pin]}):
+                with mock.patch.object(upstreams, "fetch_bytes", side_effect=[commits, releases, reply]) as fetch:
+                    result = upstreams.drift()
+                self.assertEqual(fetch.call_count, 3)
+                self.assertIn("x", result["unknown"])
+                self.assertEqual((result["current"], result["changed"]), (0, []))
+
     def test_commits_and_a_moved_repository(self):
         pin = {"kind": "github-commit", "source": "a/b", "tested": "d" * 40}
         r = self.look(pin, commits=self.feed("new/b", ("e" * 40, "2026-12-03"), ("d" * 40, "2026-12-01")))

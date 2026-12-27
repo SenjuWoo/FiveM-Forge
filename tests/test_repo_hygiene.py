@@ -193,6 +193,21 @@ class Installer(unittest.TestCase):
             self.assertTrue((home / "src").is_dir())
 
 
+class PackageData(unittest.TestCase):
+    """A data file left out of the wheel is missing only once someone installs the package."""
+
+    def test_every_data_file_ships(self):
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        block = text.split("[tool.setuptools.package-data]", 1)[1].split("\n[", 1)[0]
+        patterns = ast.literal_eval(re.search(r"^fivemforge\s*=\s*(\[.*\])$", block, re.M)[1])
+        ships = [re.compile(re.escape(p).replace(r"\*\*/", "(?:.*/)?").replace(r"\*", "[^/]*")) for p in patterns]
+        src = ROOT / "src/fivemforge"
+        loose = sorted(p.relative_to(src).as_posix() for p in src.rglob("*")
+                       if p.is_file() and p.suffix != ".py" and "__pycache__" not in p.parts)
+        self.assertTrue(loose)
+        self.assertEqual([], [f for f in loose if not any(rx.fullmatch(f) for rx in ships)])
+
+
 if __name__ == "__main__":
     sys.exit(unittest.main())
 

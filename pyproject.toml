@@ -26,4 +26,4 @@ version = {attr = "fivemforge.__version__"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-fivemforge = ["knowledge/**/*", "templates/**/*", "templates/**/.*", "sim/**/*", "blender/**/*", "ui/**/*", "live/**/*", "live/**/.*"]
+fivemforge = ["knowledge/**/*", "templates/**/*", "templates/**/.*", "sim/**/*", "blender/**/*", "clothing/*.lua", "ui/**/*", "live/**/*", "live/**/.*"]

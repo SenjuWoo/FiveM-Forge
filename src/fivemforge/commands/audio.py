@@ -20,7 +20,8 @@ ACTIONS = {
     "edit": "change or mix sounds: edit a.wav b.wav@0.8 --do \"cut 0 2; pitch -3; room hall\" --out c.wav",
     "sounds": "a resource that plays your sound files in the world for everyone near: sounds <folder or files> --out resources/shop_sounds",
     "gun": "own shot sounds for an add-on weapon: gun <weapon resource> <shot.wav ...>",
-    "engine": "an engine sound from loops: engine <folder with idle, low, high> --out resources/v8_sound --like sultan",
+    "engine": "an engine sound from loops: engine <folder with idle, low, high, and any of turbo, induction, gears, dump, pops, startup, shutdown> --out resources/v8_sound --like sultan",
+    "car": "what a game car's sound settings are made of: car sultan; with part of a name it lists the cars that match",
     "check": "follow every sound of a resource from script to sample; a resources or server folder checks all in it",
     "scan": "measure a folder or file of loose sounds, NUI audio or .awc streams for bad levels, duplicates and clicks in loops",
     "info": "what is inside an .awc, .dat54.rel or .dat151.rel; of a sound file its loudness, the moments it strikes, and a picture to look at",
@@ -46,7 +47,7 @@ ACTIONS = {
                    f"options: {', '.join(packs.OPTIONS)}, category"),
                arg("--loudness", type=float, metavar="LUFS", help="level all files are brought to; sounds -16, gun -12, engine -14"),
                arg("--weapon", metavar="WEAPON", help="gun: which weapon of a resource with several"),
-               arg("--like", metavar="NAME", help="gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose doors, horn and gears it keeps"),
+               arg("--like", metavar="NAME", help="gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose sounds you did not give it keeps (doors, horn, gearbox, turbo and exhaust parts)"),
                arg("--full", action="store_true", help="sounds, info, scan: every sound, stream and finding"),
                arg("--force", action="store_true", help="write into an existing folder, over edited scripts too")],
          examples=["fivemforge audio make door-knock keys --out wav", "fivemforge audio edit wav/door_knock_1.wav --do \"muffled 0.6; room hall\" --out wav/knock_far.wav", "fivemforge audio sounds ./wav --out resources/shop_sounds --distance 25", "fivemforge audio gun resources/viper shot_1.wav shot_2.wav tail.wav",
@@ -57,6 +58,8 @@ ACTIONS = {
 def audio(a) -> dict:
     if a.action == "presets":
         return _presets(a)
+    if a.action == "car":
+        return _car(a)
     if not a.what:
         raise ForgeError(f"audio {a.action} needs a path", ACTIONS[a.action], next="fivemforge audio --help")
     if a.action == "scan":
@@ -376,11 +379,35 @@ def _gun(a) -> dict:
 def _engine(a) -> dict:
     dest = _out(a)
     if not a.like:
-        raise ForgeError("which car should doors, horn and gearbox come from?", "add --like with the model name of a similar game car, for example --like dominator")
+        raise ForgeError("which car should doors, horn and gearbox come from?", "add --like with the model name of a similar game car, for example --like dominator", next="fivemforge audio car")
     made = packs.engine([Path(p) for p in a.what], dest, a.like, _loudness(a, -14.0), a.force)
     return {"resource": str(dest), **made, "use": {"in vehicles.meta": f"<audioNameHash>{dest.name}</audioNameHash>", "on a car that is there, in a client script": f"ForceUseAudioGameObject(vehicle, '{dest.name}')"},
             "server_cfg": f"ensure {dest.name}  -- before the cars that use it", "next": [f"fivemforge audio check {shell_word(dest)}", f"fivemforge check {shell_word(dest)}"],
-            **reload.note("audio"), "not_tested": "the layout is the one 61 vanilla cars use (trucks, tractors, scooters), read back without loss; it was not heard in the game"}
+            **reload.note("audio"), "not_tested": "the layout is the one 61 vanilla cars use (trucks, tractors, scooters) with the fields the game's own turbo and sports cars use; read back without loss, it was not heard in the game"}
+
+
+def _car(a) -> dict:
+    """A vanilla car's sound settings: what each part audio engine can replace plays now."""
+    from ..audio import base
+    rows = base.bundled()["cars"]
+    q = " ".join(a.what).strip().lower()
+    if not q:
+        return {"ok": True, "count": len(rows), "examples": ["sultan", "dominator", "tezeract", "police"], "means": "the sound settings of every game car that has its own; `audio engine --like` takes them",
+                "next": "fivemforge audio car sultan"}
+    if q not in rows:
+        near = [m for m in rows if q in m][:30] or __import__("difflib").get_close_matches(q, list(rows), 6)
+        if near:
+            return {"ok": True, "query": q, "matches": [{"model": m, "engine_settings": rows[m]["engine"]} for m in near], "next": f"fivemforge audio car {near[0]}"}
+        raise ForgeError(f"no game car {q!r} with its own sound settings", "use the model name of a game car, for example sultan; fivemforge data vehicles <word> lists them", next="fivemforge audio car")
+    _, motor = base.car(q)
+    sounds = {n: motor[f] for n, f in packs.ENGINE.items()}
+    sounds.update({n: motor[field] for n, (field, _up, _loop, _) in packs.EXTRA.items()})
+    upgraded = {n: motor[up] for n, (_field, up, _loop, _) in packs.EXTRA.items() if up and up in motor}
+    return {"ok": True, "model": q, "engine_settings": rows[q]["engine"], "car_changes": rows[q]["car"],
+            "engine_changes": base.bundled()["engines"].get(rows[q]["engine"], {}), "sounds": sounds, "upgraded": upgraded,
+            "means": "sounds: what the game plays now for each part `audio engine` can replace; hash_ names are sounds of the game's own files, null_sound is silence; "
+                     "upgraded: what plays once a turbo or other engine upgrade is installed, which a file of your own goes into as well",
+            "next": [f"fivemforge audio engine <folder with loops> --out resources/<name>_sound --like {q}", "fivemforge guide engine-sound"]}
 
 
 def _check(a) -> dict:

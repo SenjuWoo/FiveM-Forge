@@ -136,10 +136,12 @@
   {
     "id": "vehicle-sound",
     "title": "Give a car another engine sound",
-    "match": ["engine sound for my car", "car has no sound", "silent car", "change engine sound", "custom engine sound", "v8 sound", "audioNameHash", "engine swap sound", "electric car sound", "sound pack for cars", "exhaust sound", "horn of my car", "make the engine louder", "bike with a loud engine", "own horn sound for a truck", "my car has no sound"],
+    "match": ["engine sound for my car", "car has no sound", "silent car", "change engine sound", "custom engine sound", "v8 sound", "audioNameHash", "engine swap sound", "electric car sound", "sound pack for cars", "exhaust sound", "horn of my car", "make the engine louder", "bike with a loud engine", "own horn sound for a truck", "my car has no sound",
+      "turbo sound", "blow off valve", "bov sound", "turbo flutter", "exhaust pops", "exhaust crackle", "backfire sound", "gear whine", "gearbox sound", "car startup sound", "what sound does a car use"],
     "steps": [
       {"do": "set <audioNameHash> in vehicles.meta to a game car with a fitting engine", "why": "no files, works at once"},
-      {"run": "fivemforge audio engine <folder with idle, low, high .wav> --out resources/<name>_sound --like <game car>", "why": "only for a sound of your own"},
+      {"run": "fivemforge audio car <game car>", "why": "what the game plays for each part of that car's sound now, and what a turbo upgrade changes"},
+      {"run": "fivemforge audio engine <folder with idle, low, high .wav, any of turbo, induction, gears, dump, pops, startup, shutdown> --out resources/<name>_sound --like <game car>", "why": "only for a sound of your own; parts you leave out stay those of the --like car"},
       {"run": "fivemforge vehicle check <resource>", "why": "tells when no sound with this name exists"}
     ],
     "guides": ["engine-sound"],

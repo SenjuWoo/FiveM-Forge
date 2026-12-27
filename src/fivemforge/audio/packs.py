@@ -306,6 +306,30 @@ ENGINE = {"idle": "IdleEngineSimpleLoop", "low": "LowEngineLoop", "high": "HighE
           "exhaust_idle": "IdleExhaustSimpleLoop", "exhaust_low": "LowExhaustLoop", "exhaust_high": "HighExhaustLoop"}
 MEANING = {"idle": "engine standing", "low": "pulling at low revs", "high": "pulling at high revs", "off": "foot off the gas", "exhaust_idle": "the same at the exhaust",
            "exhaust_low": "", "exhaust_high": ""}
+# Optional parts beyond the steady engine loops: (field, field after an engine upgrade, a loop, what the file is)
+EXTRA = {
+    "turbo": ("TurboWhine", "UpgradedTurboWhine", True, "the turbo spinning up; steady, pitched with the boost"),
+    "induction": ("InductionLoop", "UpgradedInductionLoop", True, "the intake roar under throttle; steady"),
+    "gears": ("GearTransLoop", "UpgradedGearTransLoop", True, "the gearbox whine; steady"),
+    "dump": ("DumpValve", "UpgradedDumpValve", False, "the blow-off valve when the foot leaves the gas, once"),
+    "pops": ("ExhaustPops", "UpgradedExhaustPops", False, "exhaust pops and bangs, once"),
+    "startup": ("EngineStartUp", None, False, "the engine catching, once"),
+    "shutdown": ("EngineShutdown", None, False, "the engine turned off, once"),
+}
+ALIASES = {"dump_valve": "dump", "blowoff": "dump", "blow_off": "dump", "exhaust_pops": "pops", "transmission": "gears",
+           "gearbox": "gears", "start": "startup", "start_up": "startup"}
+
+
+def _canonical(rows: dict[str, dict]) -> dict[str, Path]:
+    """{canonical part name: file}; a file may only be named after one part."""
+    parts, first = {}, {}
+    for n, r in rows.items():
+        c = ALIASES.get(n, n)
+        if c in first:
+            raise ForgeError(f"{first[c]} and {n} are both the {c} sound", "leave one of the two files away")
+        first[c] = n
+        parts[c] = r["files"][0]
+    return parts
 
 
 def engine(files: list[Path], dest: Path, like: str, lufs: float = -14.0, force: bool = False) -> dict:
@@ -313,23 +337,36 @@ def engine(files: list[Path], dest: Path, like: str, lufs: float = -14.0, force:
     name = _check_name(dest.name)
     if dest.exists() and any(dest.iterdir()) and not force:
         raise ForgeError(f"{dest} exists", "choose another name, or add --force to write into it")
-    rows = collect(files)
-    parts = {n: r["files"][0] for n, r in rows.items()}
-    odd = [n for n in parts if n not in ENGINE]
+    parts = _canonical(collect(files))
+    odd = [n for n in parts if n not in ENGINE and n not in EXTRA]
     if odd or not {"idle", "low", "high"} <= set(parts):
         raise ForgeError(f"cannot tell what {', '.join(odd)} is" if odd else f"missing: {', '.join(sorted({'idle', 'low', 'high'} - set(parts)))}",
-                         "name the files idle.wav, low.wav, high.wav; optional off.wav, exhaust_idle.wav, exhaust_low.wav, exhaust_high.wav; each one is a steady loop of one engine speed")
+                         "name the files idle.wav, low.wav, high.wav; optional off.wav and exhaust_idle, exhaust_low, exhaust_high; loops also for turbo, induction, gears; "
+                         "one-shots dump, pops, startup, shutdown; each loop is a steady engine speed")
     car, motor = base.car(like)
     container, streams, said, pictures = f"dlc_{name}/{name}", {}, {}, []
     for n, f in parts.items():
-        s, said[n] = prepare(f, True, lufs)
-        if s.seconds > 20:
+        loop = n in ENGINE or EXTRA[n][2]
+        s, said[n] = prepare(f, loop, lufs)
+        if loop and s.seconds > 20:
             raise ForgeError(f"{f.name} lasts {s.seconds:.0f} s", "cut a steady piece of 1 to 6 seconds")
-        streams[f"{name}_{n}"] = (s, True)
+        streams[f"{name}_{n}"] = (s, loop)
         pictures.append((n, s))
     items = "".join(bank.simple(f"{name}_{n}", container, f"{name}_{n}", {"Volume": 0, "Category": "vehicles_engines"}) for n in parts)
     motor.update({field: f"{name}_{n}" if n in parts else SILENT_LOOP for n, field in ENGINE.items()})
     motor.update(MasterVolume="700", FXCompensation="900", NonPlayerFXComp="300", MinPitch="-600", MaxPitch="1200", IdleMinPitch="-200", IdleMaxPitch="1200")
+    for n, (field, up, _, _) in EXTRA.items():
+        if n not in parts:
+            continue
+        motor[field] = f"{name}_{n}"
+        if up and up in motor:
+            motor[up] = f"{name}_{n}"
+    if "dump" in parts:
+        motor["DumpValveProb"] = "100"
+    if "turbo" in parts and "MasterTurboVolume" in motor:
+        motor["MasterTurboVolume"] = "0"
+    if "gears" in parts and "MasterTransmissionVolume" in motor:
+        motor["MasterTransmissionVolume"] = "0"
     car.update(Engine=f"{name}_engine", GranularEngine="", AlternativeGranularEngineProbability="0")
     folder = f"audio/sfx/dlc_{name}"
     quality = bank.make_awc(streams, dest / folder / f"{name}.awc")
@@ -360,4 +397,6 @@ data_file 'AUDIO_WAVEPACK' '{folder}'
     wave.picture(dest / PICTURE, pictures)
     write_text(dest / ".forge" / ".gitignore", "*\n")
     return {"sounds": said, "noise_db": quality, "files": sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file() and ".forge" not in p.parts),
-            "silent": [n for n in ENGINE if n not in parts], "doors_horn_and_gears_from": like, "picture": str(dest / PICTURE)}
+            "silent": [n for n in ENGINE if n not in parts], "extra": sorted(n for n in parts if n in EXTRA),
+            "others_from_like": sorted(n for n in EXTRA if n not in parts),
+            "doors_horn_and_gears_from": like, "picture": str(dest / PICTURE)}

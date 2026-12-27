@@ -14,8 +14,9 @@ runs: yes
 | a short effect in the world: door, bell, alarm, machine | own native sound: `audio sounds` | the engine does distance, direction, walls and the player's volume settings |
 | gunshot of an add-on weapon | `audio gun` | only native sounds follow the trigger, for every player |
 | hit of an own blade or club | `audio sounds`, then `recipe hit-sound` | the server hears of the hit and plays it for everyone near |
-| engine of a vehicle | `guide engine-sound`, own loops with `audio engine` | the engine mixes it with the revs |
+| engine of a vehicle | `guide engine-sound`, own loops with `audio engine` | the engine mixes it with the revs; turbo, induction, gears, blow-off valve, exhaust pops, startup and shutdown go in the same folder |
 | music, web radio, anything over 30 s, a volume slider | NUI: `fivemforge new radio <name>` | a page streams mp3 and ogg, can seek, fade and change volume |
+| podcasts, talk shows, audiobooks | `fivemforge new podcast <name>` | shows and episodes from files or web links; each player picks up where they stopped, speed and skipping |
 | an effect inside your own menu page | `new Audio('click.ogg')` in that page | it is there already |
 | voices through a radio or telephone | `fivemforge new radio-voice <name>`, `fivemforge guide voice` | pma-voice brings the effect on Legacy; an effect on a voice is reported to crash Enhanced clients |
 
@@ -110,8 +111,10 @@ fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room ha
 
 `fivemforge new radio car_radio` is a small player for cars, boomboxes and places: the server decides what plays where and since when, every client mixes volume by distance, late comers land in the middle of the song.
 
+`fivemforge new podcast talk_show` is a player for one listener: shows and episodes from files in `web/audio/` or web links, kept on each player's PC with where they stopped, their speed, 15 second jumps and the next episode playing when one ends. `fivemforge data radio-stations` lists the game's own station names for `SetVehRadioStation`; `fivemforge audio car <model>` shows which sounds a game car uses.
+
 - Both editions play mp3, ogg, opus, wav, flac, aac and m4a. Only H.265 video fails.
-- A file of your own resource cannot be sought in: FiveM sends it whole. Load it with `fetch` into a blob first; the template does.
+- A file of your own resource cannot be sought in: FiveM sends it whole. Load it with `fetch` into a blob first; the radio and podcast templates do.
 - Volume by distance: send the page a number a few times per second, not every frame, and let it fade there.
 - `PannerNode` and other Web Audio effects need a server that allows it (CORS); without it the page plays silence. Plain volume always works.
 - **xsound** (MIT) is the usual ready resource: `exports.xsound:PlayUrlPos(name, url, volume, coords, loop)`, `Distance`, `Destroy`. Use it when the server has it; `interact-sound` is its old, simpler sister.

@@ -95,7 +95,7 @@
  "done": ["length, first blow and picture fit the scene, `audio check` is clean, and somebody has listened"]},
 
 {"id": "music-radio", "title": "Music, radio and speakers", "match": [
-  "car radio with youtube", "radio station", "custom radio", "music player", "boombox", "play music in the club", "dj booth", "stream a web radio", "xsound", "play a song for everyone nearby",
+  "car radio with youtube", "radio station", "custom radio", "my own radio station", "custom radio station", "music player", "boombox", "play music in the club", "dj booth", "stream a web radio", "xsound", "play a song for everyone nearby",
   "speaker prop with music", "background music", "music in the vehicle for all passengers", "loop a song in an area", "add my own songs to gta radio", "nightclub music", "spotify in the car",
               "spotify", "car radio with own music"],
  "steps": [
@@ -108,6 +108,19 @@
  "ask": ["where the music comes from: own files or a web stream"],
  "watch": ["a streaming service is no source of audio files; a page can only show its player"],
  "done": ["check, test and ui pass; two players hearing the same second needs the game"]},
+
+{"id": "podcast", "title": "A podcast or talk show player", "match": [
+  "podcast", "podcast player", "listen to podcasts", "my own podcast", "podcast in fivem", "talk show episodes in game", "audio book in the car", "audiobook player", "episodes that resume", "audio drama series"],
+ "steps": [
+  {"run": "fivemforge guide audio#music-and-radio"},
+  {"run": "fivemforge new podcast <name>", "why": "shows and episodes from files or web links; each player picks up where they stopped, speed and skipping, the next episode plays on"},
+  {"run": "fivemforge check <name>"},
+  {"run": "fivemforge test <name>"},
+  {"run": "fivemforge ui <name>"}],
+ "guides": ["audio#music-and-radio"],
+ "ask": ["episodes as files in the resource, or web links that stream"],
+ "watch": ["a file of the resource is fetched once and plays from memory, so seeking works; a web link streams as it comes"],
+ "done": ["check, test and ui pass; listening in the game is left"]},
 
 {"id": "anim-play", "title": "Play an animation", "match": [
   "play an animation", "player should kneel while repairing", "hands up animation", "carry a box animation", "find an animation for eating", "animation dict", "taskplayanim",

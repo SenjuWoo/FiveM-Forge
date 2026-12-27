@@ -227,12 +227,65 @@ class Engines(Temp):
             wav(self.dir / "in" / f"{n}.wav", tone(f, 1.0))
         got = run("audio", "engine", self.dir / "in", "--out", self.dir / "v8_sound", "--like", "dominator", code=0)
         self.assertEqual(got["silent"], ["off", "exhaust_idle", "exhaust_low", "exhaust_high"])
+        self.assertEqual(got["extra"], [])
         d = bank.read_dat151(self.dir / "v8_sound/audio/v8_sound_game.dat151.rel", {"v8_sound_engine", "v8_sound_low"})
         self.assertEqual(d[joaat("v8_sound")]["fields"]["Engine"], "v8_sound_engine")
         self.assertEqual(d[joaat("v8_sound")]["fields"]["GranularEngine"], "")
         self.assertEqual(d[joaat("v8_sound_engine")]["fields"]["LowEngineLoop"], "v8_sound_low")
         self.assertEqual(run("check", self.dir / "v8_sound", code=0)["findings"], [])
         self.assertEqual(run("audio", "check", self.dir / "v8_sound", code=0)["samples"], 3)
+
+    def test_turbo_exhaust_and_gears_become_part_of_the_engine(self):
+        loops = (("idle", 40), ("low", 70), ("high", 140), ("turbo", 900), ("induction", 300), ("gears", 600), ("off", 50),
+                 ("exhaust_idle", 45), ("exhaust_low", 75), ("exhaust_high", 150))
+        for n, f in loops:
+            wav(self.dir / "in" / f"{n}.wav", tone(f, 0.6))
+        for n, f in (("dump", 800), ("pops", 90), ("startup", 50), ("shutdown", 30)):
+            wav(self.dir / "in" / f"{n}.wav", burst(0.25, seed=f))
+        got = run("audio", "engine", self.dir / "in", "--out", self.dir / "full", "--like", "sultan", code=0)
+        self.assertEqual(got["extra"], ["dump", "gears", "induction", "pops", "shutdown", "startup", "turbo"])
+        self.assertEqual(got["silent"], [])
+        self.assertEqual(got["others_from_like"], [])
+        names = {f"full_{row[0]}" for row in loops} | {f"full_{n}" for n in ("dump", "pops", "shutdown", "startup")}
+        d = bank.read_dat151(self.dir / "full/audio/full_game.dat151.rel", names | {"full_engine"})
+        f = d[joaat("full_engine")]["fields"]
+        for name, field in (("turbo", "TurboWhine"), ("turbo", "UpgradedTurboWhine"), ("induction", "InductionLoop"),
+                            ("induction", "UpgradedInductionLoop"), ("dump", "DumpValve"), ("dump", "UpgradedDumpValve"),
+                            ("pops", "ExhaustPops"), ("pops", "UpgradedExhaustPops"), ("gears", "GearTransLoop"),
+                            ("gears", "UpgradedGearTransLoop"), ("startup", "EngineStartUp"), ("shutdown", "EngineShutdown")):
+            self.assertEqual(f[field], f"full_{name}", field)
+        self.assertEqual(f["DumpValveProb"], "100")
+        self.assertEqual(run("check", self.dir / "full", code=0)["findings"], [])
+        self.assertEqual(run("audio", "check", self.dir / "full", code=0)["samples"], 14)
+        info = {r["name"]: r for r in run("audio", "info", self.dir / "full/audio/sfx/dlc_full/full.awc", code=0)["streams"]["items"]}
+        for part in ("idle", "low", "high", "off", "exhaust_idle", "exhaust_low", "exhaust_high", "turbo", "induction", "gears",
+                     "dump", "pops", "startup", "shutdown"):
+            loop = part not in ("dump", "pops", "startup", "shutdown")
+            self.assertEqual(loop, info[f"hash_{bank.stream_id('full_' + part):08X}"]["loop"], part)
+
+    def test_an_engine_without_turbo_leaves_those_to_the_car_it_is_like(self):
+        for n, f in (("idle", 40), ("low", 70), ("high", 140)):
+            wav(self.dir / "in" / f"{n}.wav", tone(f, 0.6))
+        got = run("audio", "engine", self.dir / "in", "--out", self.dir / "plain", "--like", "sultan", code=0)
+        self.assertEqual(got["others_from_like"], ["dump", "gears", "induction", "pops", "shutdown", "startup", "turbo"])
+        d = bank.read_dat151(self.dir / "plain/audio/plain_game.dat151.rel", {"plain_engine"})
+        self.assertEqual(d[joaat("plain_engine")]["fields"]["UpgradedTurboWhine"], "hash_D7E28E12")  # sultan's own
+
+    def test_other_names_and_mistakes_are_explained(self):
+        for n, f in (("idle", 40), ("low", 70), ("high", 140)):
+            wav(self.dir / "in" / f"{n}.wav", tone(f, 0.6))
+        wav(self.dir / "in/dump_valve.wav", burst(0.25))
+        wav(self.dir / "in/exhaust_pops.wav", burst(0.25, seed=3))
+        wav(self.dir / "in/transmission.wav", tone(300, 0.6))
+        got = run("audio", "engine", self.dir / "in", "--out", self.dir / "alias", "--like", "sultan", code=0)
+        self.assertEqual(got["extra"], ["dump", "gears", "pops"])
+        wav(self.dir / "in/rev.wav", tone(60, 0.6))
+        bad = run("audio", "engine", self.dir / "in", "--out", self.dir / "e2x", "--like", "sultan", code=2)
+        self.assertIn("rev", bad["error"])
+        self.assertIn("turbo", bad["fix"])
+        wav(self.dir / "in/dump.wav", burst(0.25, seed=4))
+        twice = run("audio", "engine", self.dir / "in", "--out", self.dir / "e3x", "--like", "sultan", code=2)
+        self.assertIn("dump", twice["error"])
 
     def test_bad_input(self):
         wav(self.dir / "in/idle.wav", tone(40, 1.0))
@@ -241,6 +294,28 @@ class Engines(Temp):
             wav(self.dir / "in" / f"{n}.wav", tone(80, 1.0))
         self.assertIn("sultan", run("audio", "engine", self.dir / "in", "--out", self.dir / "e1x", "--like", "sultn", code=2)["fix"])
         self.assertIn("--like", run("audio", "engine", self.dir / "in", "--out", self.dir / "e1x", code=2)["fix"])
+
+
+class CarLookup(Temp):
+    def test_a_game_car_says_what_its_sound_is_made_of(self):
+        d = run("audio", "car", "sultan", code=0)
+        self.assertEqual(("sultan", "hash_42DA5C1F"), (d["model"], d["engine_settings"]))
+        self.assertEqual("hash_FD7865A3", d["sounds"]["idle"])
+        self.assertEqual("hash_FC385CC7", d["sounds"]["low"])
+        self.assertEqual("null_sound", d["sounds"]["turbo"])
+        self.assertEqual("hash_C8FA3AB8", d["car_changes"]["GranularEngine"])
+        self.assertEqual("hash_D7E28E12", d["upgraded"]["turbo"])
+        self.assertIn("--like sultan", " ".join(d["next"]))
+
+    def test_a_partial_name_lists_the_cars_that_match(self):
+        d = run("audio", "car", "sult", code=0)
+        self.assertEqual(["sultan", "sultan2", "sultan3", "sultanrs"], [r["model"] for r in d["matches"]])
+        bad = run("audio", "car", "notacar", code=2)
+        self.assertIn("notacar", bad["error"])
+        self.assertIn("sultan", bad["fix"])
+        everything = run("audio", "car", code=0)
+        self.assertEqual(len(base.bundled()["cars"]), everything["count"])
+        self.assertIn("sultan", everything["examples"])
 
 
 class Radio(Temp):
@@ -266,6 +341,32 @@ class Radio(Temp):
         path.write_text(json.dumps(scenario), encoding="utf-8")
         result = run("ui", self.dir / "radio", "--size", "1280x720", code=1)
         self.assertIn("currentTime", result["scenarios"][0]["failed"]["why"])
+
+
+class Podcast(Temp):
+    @needs("sim")
+    def test_the_template_passes(self):
+        run("new", "podcast", "podcast", "--in", self.dir, code=0)
+        self.assertEqual(run("check", self.dir / "podcast", "--edition", "both")["findings"], [])
+        self.assertEqual(run("test", self.dir / "podcast")["failed"], 0)
+
+    @needs("sim", "browser")
+    def test_the_page_plays_and_keeps_its_place(self):
+        run("new", "podcast", "podcast", "--in", self.dir, code=0)
+        result = run("ui", self.dir / "podcast", code=0)
+        self.assertEqual((result["ok"], result["findings"]), (True, []), result["scenarios"])
+
+    @needs("sim", "browser")
+    def test_the_page_really_starts_where_the_episode_stopped(self):
+        run("new", "podcast", "podcast", "--in", self.dir, code=0)
+        path = self.dir / "podcast/tests/ui/podcast.json"
+        scenario = json.loads(path.read_text(encoding="utf-8"))
+        scenario["callbacks"]["ready"]["reply"]["config"]["shows"][0]["episodes"][0]["saved"]["position"] = 12.0
+        path.write_text(json.dumps(scenario), encoding="utf-8")
+        result = run("ui", self.dir / "podcast", "--size", "1280x720", code=1)
+        why = result["scenarios"][0]["failed"]["why"]
+        self.assertIn("0:12", why)
+        self.assertIn("expected '0:04 / 0:16'", why)
 
 
 class Rules(Temp):

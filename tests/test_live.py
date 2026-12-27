@@ -251,6 +251,12 @@ class Commands(Temp):
         self.assertEqual("client", self.live("lua", "1 + 1", "--player", 1)["result"]["side"])
         self.assertIn("live:1: bad", self.live("lua", "bad", code=1)["error"])
         self.live("lua", code=2)
+        self.write("probe.lua", "1 + 2\n")
+        self.assertEqual("1 + 2", self.live("lua", "--file", self.dir / "probe.lua")["result"]["code"])
+        self.write("probe.lua", "\n")
+        self.assertIn("empty", self.live("lua", "--file", self.dir / "probe.lua", code=2)["error"])
+        self.live("lua", "--file", self.dir / "missing.lua", code=2)
+        self.live("lua", "1 + 1", "--file", self.dir / "probe.lua", code=2)
 
         self.assertEqual("started", self.live("restart", "shop", "--seconds", 1)["state"])
         d = self.live("restart", "broken", code=1)

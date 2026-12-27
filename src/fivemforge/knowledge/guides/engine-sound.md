@@ -1,20 +1,24 @@
 ---
 title: Engine sound of a vehicle
-summary: Borrow the sound of a game car, swap it while driving, or build a sound resource from loops; why a car is silent
+summary: Borrow the sound of a game car, swap it while driving, or build a sound resource from loops with a turbo, exhaust pops and gears; why a car is silent
 group: vehicles
-keywords: engine sound, audioNameHash, silent car, no engine sound, custom engine sound, v8 sound, ForceUseAudioGameObject, sound pack, dat151, awc, engine swap, electric car sound
+keywords: engine sound, audioNameHash, silent car, no engine sound, custom engine sound, v8 sound, ForceUseAudioGameObject, sound pack, dat151, awc, engine swap, electric car sound, turbo sound, blow off valve, dump valve, exhaust pops, backfire, gear whine
 ---
 | You want | Do |
 |---|---|
 | a fitting sound, no files | borrow one of the game: `audioNameHash` |
 | an engine swap in a tuning script | `ForceUseAudioGameObject` |
+| what a game car's sound is made of | `fivemforge audio car <model>` |
 | a real own sound | a sound resource, one for many cars |
+| a turbo, blow-off valve, exhaust pops or gears of your own | the same resource, with those files added |
 
 ## Borrow
 
 `<audioNameHash>dominator</audioNameHash>` in vehicles.meta: the model name of any game car. It brings engine, horn, doors and, for police cars, the siren. `vehicle new --like` takes the one of the car it starts from.
 
 Choose by engine, not by looks: a V8 muscle car for a V8, `sultan` for a turbo four, `tezeract` or `voltic` for an electric one. `fivemforge data vehicles electric` and the class lists help to find candidates; `fivemforge data vehicles <name>` shows one.
+
+`fivemforge audio car sultan` prints what the game's sound for that car is made of: the sounds it plays now for each part that can be replaced (`idle`, `low`, `high`, `off`, the exhaust loops, `turbo`, `induction`, `dump`, `pops`, `gears`, `startup`, `shutdown`), what an engine upgrade such as a turbo changes, and the values that differ from the usual ones. With part of a name (`audio car sult`) it lists the cars that match, so `--like` takes the closest engine sound.
 
 ## Swap while driving
 
@@ -39,7 +43,21 @@ fivemforge audio engine ./v8 --out resources/v8_sound --like dominator
 fivemforge audio check resources/v8_sound
 ```
 
-The folder holds steady loops: `idle.wav`, `low.wav`, `high.wav`, optional `off.wav` (foot off the gas) and `exhaust_*.wav`. Each one is a second or more at one constant speed of the engine, cut so that end and start fit. The game changes the pitch with the revs. `--like` gives doors, horn and gearbox.
+The folder holds steady loops: `idle.wav`, `low.wav`, `high.wav`, optional `off.wav` (foot off the gas) and `exhaust_*.wav`. Each one is a second or more at one constant speed of the engine, cut so that end and start fit. The game changes the pitch with the revs. `--like` gives the sounds you did not give it: doors, horn, gearbox and any optional part below.
+
+Any of these files adds that part of the sound as well; what you leave out stays that of the `--like` car:
+
+| File | What it is | Plays as |
+|---|---|---|
+| `turbo.wav` | the turbo spooling, one steady pitch | loop; louder with boost, and after a turbo upgrade |
+| `induction.wav` | the intake roar under throttle | loop; after an upgrade too |
+| `gears.wav` | the gearbox whine | loop; after an upgrade too |
+| `dump.wav` | the blow-off valve when the foot leaves the gas | once |
+| `pops.wav` | exhaust pops and bangs | once |
+| `startup.wav` | the engine catching | once |
+| `shutdown.wav` | the engine turned off | once |
+
+`fivemforge audio car <model>` shows what the game plays for each of these parts of a game car now, and what an upgrade changes. `audio engine` reads the result back and `audio check` and `check` must stay clean; the parts were not heard in the game.
 
 Then `<audioNameHash>v8_sound</audioNameHash>`, and `ensure v8_sound` before the cars in server.cfg.
 

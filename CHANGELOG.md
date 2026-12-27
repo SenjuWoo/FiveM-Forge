@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 - 2026-12-27
+
+Car sound parts, a podcast player, and a look at what a game car sounds like.
+
+- **`audio engine` parts beyond the engine loops**: besides `idle`, `low`, `high`, `off` and the exhaust loops, the folder may hold `turbo.wav`, `induction.wav` and `gears.wav` (loops) and `dump.wav`, `pops.wav`, `startup.wav` and `shutdown.wav` (played once); aliases `dump_valve`, `exhaust_pops`, `transmission`, `gearbox`, `start`, `blowoff`. They go into `TurboWhine` / `UpgradedTurboWhine`, `InductionLoop` / `UpgradedInductionLoop`, `GearTransLoop` / `UpgradedGearTransLoop`, `DumpValve` / `UpgradedDumpValve` with `DumpValveProb` 100, `ExhaustPops` / `UpgradedExhaustPops`, `EngineStartUp` and `EngineShutdown`; `MasterTurboVolume` and `MasterTransmissionVolume` are zeroed when those parts are given and one-shot streams carry no loop point. The report lists `extra` and `others_from_like`. Read back, `audio check` and `check` clean; not heard in the game.
+- **`audio car <model|part of a name>`**: prints a game car's sound settings: `engine_settings`, the car and engine values that differ from the usual ones, what the game plays now for each replaceable part (`sounds`), and what an engine upgrade changes (`upgraded`); part of a name lists matching cars with their engine settings; with no name it counts them and names examples.
+- **New template `podcast`** (`fivemforge new podcast <name>`): a page for one listener built on the shared signs and locale parts. Shows and episodes come from `web/audio/` files or http(s) links; files are fetched once and played from memory so the bar can be dragged, links stream. The client script keeps each player's place in every episode, their speed and the last episode played in resource KVP. 15 second jumps, seek, volume, speed 0.75–2×, previous/next, auto-next at the end, keyboard and controller navigation, `/{{ident}}`, `open(show, episode)` and `close()` exports, a sample episode, en/de locales, seven simulator specs and a 46-step browser scenario (including resuming at the saved place and a run that fails when the saved place changes).
+- **`live lua --file <path>`**: runs Lua code read from a file instead of quoted words; a missing file, an empty file and giving both are named errors.
+- **Guides and plan**: `guide engine-sound` documents every optional part and `audio car`; `guide audio#music-and-radio` documents `new podcast`; plan intent `podcast`, `vehicle-sound` matches turbo, induction, blow-off valve, exhaust pops and gear requests and runs `audio car` first, `music-radio` matches custom radio stations; a route test guards all of them.
+
 ## 0.13.0 - 2026-12-27
 
 Character creation: `ped from`, `ped head` and `ped compose` turn a textured body mesh, a custom head or a collection-local look into packed add-on ped resources, with preview sheets and a client helper.

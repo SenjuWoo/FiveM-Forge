@@ -511,8 +511,9 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
             "words",
             nargs="*",
             metavar="what",
-            help="lua: code; restart: res; entity: net; tp/orbit: x y z; spawn/attach/ped: model; place: MODEL/edit N/set/snap/undo/confirm/cancel/remove/clear/list/load FILE; handling: f=v",
+            help="lua: code, or --file; restart: res; entity: net; tp/orbit: x y z; spawn/attach/ped: model; place: MODEL/edit N/set/snap/undo/confirm/cancel/remove/clear/list/load FILE; handling: f=v",
         ),
+        arg("--file", metavar="PATH", help="lua: read the code from a file instead of quotes"),
         arg("--server", metavar="DIR", help="server folder (default: cwd or last started)"),
         arg("--player", type=int, metavar="ID", help="player id (default first); lua: run on client"),
         arg("--kind", choices=["vehicle", "ped", "object"], help="entities: filter kind"),
@@ -580,7 +581,17 @@ def _numbers(words: list[str]) -> list[float]:
 
 
 def _live_lua(link, folder, a, words) -> dict:
-    code = _one(words, "the Lua code in quotes", 'fivemforge live lua "GetNumPlayerIndices()"')
+    if a.file:
+        if words:
+            raise ForgeError("give the Lua code in quotes or --file, not both", "fivemforge live lua --file probe.lua")
+        path = Path(a.file)
+        if not path.is_file():
+            raise ForgeError(f"no file {a.file}", "give the Lua code in quotes, or a path of a file with it: fivemforge live lua --file probe.lua")
+        code = read_text(path).strip()
+        if not code:
+            raise ForgeError(f"{path.name} is empty", "write the Lua code into it, or give it in quotes")
+    else:
+        code = _one(words, "the Lua code in quotes", 'fivemforge live lua "GetNumPlayerIndices()"')
     wait = a.seconds or 15
     r = link.call(folder, "lua", {"code": code, "side": "client" if a.player else "server", "player": a.player, "seconds": wait}, timeout=wait + 30)
     if r.get("error"):

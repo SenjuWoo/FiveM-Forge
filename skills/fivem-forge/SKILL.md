@@ -8,7 +8,7 @@ Use the `fivemforge` command, not memory: FiveM's platform and frameworks change
 
 1. `fivemforge plan "<the request>"` gives the route, the guide and the traps. `fivemforge survey <folder>` first when the server or resource already exists. `fivemforge context <server> <name>` before you change an export, event or callback.
 2. Look things up: `fivemforge native`, `api`, `data`, `search`, `guide`, `vanilla`, `catalog`, `explain "<error text>"`.
-3. Start from what already passes: `fivemforge new --list`; graphics (`new`, `check`, `presets`), cars, maps (`refs`, `atlas`, `doors`, `merge`), clothing (`id`, `catalog`), peds (`find`, `view`, `scan`, `from`, `head`, `compose`), weapons, sounds (`audio make`, `say`, `edit`) and animations (`anim make`, `edit`, `timing`, `preview`) have their own commands.
+3. Start from what already passes: `fivemforge new --list` (`new radio` for stations in vehicles and at places, `new podcast` for shows and episodes with resume and speed); graphics (`new`, `check`, `presets`), cars, maps (`refs`, `atlas`, `doors`, `merge`), clothing (`id`, `catalog`), peds (`find`, `view`, `scan`, `from`, `head`, `compose`), weapons, sounds (`audio make`, `say`, `edit`, `car`, `engine` with turbo, induction, gears, dump, pops, startup and shutdown parts) and animations (`anim make`, `edit`, `timing`, `preview`) have their own commands.
 4. Prove it: `fivemforge check <path>`, `optimize <path> --deep`, `catalog --check`, `test`, `boot`, `ui`, `asset view`/`lod`, `live` (`look`, `orbit`, `pins`, `ui`, `attach`, `ped`, `place`), `server mailbox` (hosted SFTP bridge), and look at the pictures.
 5. Ship it: `fivemforge package <path>`.
 

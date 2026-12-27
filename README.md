@@ -32,7 +32,7 @@ The forge answers from checked data, starts your resource **without the game**, 
 | **7,428** natives, client and server | with signature, side, traps and an example |
 | **88** guides | short, current, with the mistakes everybody makes |
 | **49** commands | one JSON answer each, with the next command in it |
-| **29** templates, **28** building blocks | every one passes its own tests |
+| **30** templates, **28** building blocks | every one passes its own tests |
 | **5** frameworks | ESX, QBCore, Qbox, ox_core and ND_Core, read from their own source |
 | **2** editions | FiveM for GTA V Legacy and for GTA V Enhanced |
 
@@ -89,12 +89,16 @@ Every asset command ends with a picture and a list of what survived the way into
 ```
 fivemforge audio make handcuffs door-knock heartbeat --out wav
 fivemforge audio say "Hands up! (gasps) Not another step." --voice "a deep male voice" --out wav
+fivemforge audio car sultan
+fivemforge audio engine ./v8 --out resources/v8_sound --like sultan
+fivemforge new radio car_radio
+fivemforge new podcast talk_show
 fivemforge anim make handshake --dict me@emotes_01 --out my_emotes
 fivemforge anim timing "anim@mp_player_intcelebrationmale@slow_clap:slow_clap"
 fivemforge new roleplay-scene my_scenes
 ```
 
-Sounds come from the models on your own computer when [AssetForge](https://github.com/SenjuWoo/AssetForge) is there, so any words work, and voices too. Without it a built-in synthesizer makes the 143 ready ones. Animations are written from poses in words, or made from clips of the game. The forge finds the moment a foot lands or hands meet, so the sound plays in step for everyone near.
+Sounds come from the models on your own computer when [AssetForge](https://github.com/SenjuWoo/AssetForge) is there, so any words work, and voices too. Without it a built-in synthesizer makes the 143 ready ones. `audio engine` builds a car's engine sound from steady loops, with optional turbo, induction and gearbox loops, and one-shot blow-off valve, exhaust pops, startup and shutdown; `audio car` shows what a game car's sound is made of. `new radio` plays stations in vehicles and at places for everyone near; `new podcast` is a player for shows and episodes that resumes where each listener stopped. Animations are written from poses in words, or made from clips of the game. The forge finds the moment a foot lands or hands meet, so the sound plays in step for everyone near.
 
 ## What it catches
 

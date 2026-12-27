@@ -1,8 +1,8 @@
 # State
 
-Version: **0.13.0**. Updated 2026-12-27. Results of the last full test run: `QUALITY.md`.
+Version: **0.14.0**. Updated 2026-12-27. Results of the last full test run: `QUALITY.md`.
 
-In this release: character creation — `ped from` (one textured body mesh to a packed add-on ped with the freemode skeleton and body weights), `ped head` (a custom freemode head mesh or face texture pack), `ped compose` (a collection-local look, the appearance payload and `apply.lua`, optionally baked into a packed ped), with `guide ped-create` and plan routes for them. Baseline repairs: both radio loops check elapsed time and wraparound, and stable tags behind daily update feeds use a bounded release lookup. Previews were drawn and looked at, and every built resource was read back with `ped check`; nothing was loaded in a game client.
+In this release: car sound depth and listening apps — `audio engine` takes optional `turbo`, `induction` and `gears` loops and one-shot `dump`, `pops`, `startup` and `shutdown` files (with aliases) into the same sound resource and writes the fields the game's own turbo cars use; new `audio car <model>` shows what a game car's sound is made of (the replaceable parts, what an engine upgrade changes, the settings that differ); a new `podcast` template with a shows and episodes player that resumes where each player stopped, speed, seek, 15 second jumps, previous/next and the next episode at the end, with simulator specs and a browser scenario; `live lua --file <path>`; `guide engine-sound` and `guide audio` document them and plan routes cover podcasts, radio stations and car sound parts. The engine parts were read back and passed `audio check` and `check`, and the podcast page ran its specs in the simulator and its scenario in the headless browser; none of it was heard in the game.
 
 What it is for: give an AI agent every tool and fact it needs to make or edit anything for FiveM, easy to use, without filling its context. Say what a check is: the simulator, the headless browser and reading files back are not the game.
 
@@ -12,7 +12,7 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 |---|---|
 | Foundation: CLI, parser, simulator, converter, Blender runner, `check`, `new`, `plan`, `guide` | done; genuine ESX, QBCore and Qbox boot in the simulator |
 | Look-ups, rules, `surface`, `audit`, templates, `add`, `survey` | done |
-| Assets: maps and interiors (new ones and changes to existing ones), vehicles, clothing, character creation (`ped from`, `ped head`, `ped compose`), weapons, audio | done; previews and pictures looked at, never seen in the game |
+| Assets: maps and interiors (new ones and changes to existing ones), vehicles, clothing, character creation (`ped from`, `ped head`, `ped compose`), weapons, audio (`audio car`, `audio engine` parts, `podcast` template) | done; previews and pictures looked at, never seen in the game |
 | Servers: create, start, update, back up, database, `live`, `real`, `probe`, `devcopy`, `deploy-plan`, `push`, `mailbox` | done; `server mailbox` live push (changed and new files) verified on a rented host; no run of stopped-server `push` against a rented host and no local `server start` with a licence key |
 | Sounds and animations for roleplay | done; measured, read back and drawn. Nobody has judged a sound by ear, no animation was played in the game |
 | Graphics, optimization, model LODs | done; the look of a grade was computed, never seen in the game |

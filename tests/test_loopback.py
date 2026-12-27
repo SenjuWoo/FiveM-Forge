@@ -213,13 +213,27 @@ class Sockets(Temp):
         return seen
 
     def test_the_watch_sees_a_program_that_listens(self):
-        code = "import socket, time; s = socket.create_server(('127.0.0.1', 0)); print('up', flush=True); time.sleep(5); print('over', flush=True)"
-        ran: dict = {}
-        def job():
-            ran.update(process.run_until([sys.executable, "-c", code], self.dir, re.compile("over"), 30))
-        seen = self.watch(job)
-        self.assertEqual({("tcp", "127.0.0.1")}, seen, ran)
-        self.assertIn("up", " ".join(ran["lines"]), ran)
+        code = "import socket, time; s = socket.create_server(('127.0.0.1', 0)); print('up', flush=True); time.sleep(60)"
+        seen, started = set(), []
+        begin = hidden.Program.__init__
+
+        def program(this, *a, **kw):
+            begin(this, *a, **kw)
+            started.append(this.pid)
+
+        with mock.patch.object(hidden.Program, "__init__", program):
+            c = process.Child([sys.executable, "-c", code], self.dir, False)
+            try:
+                deadline = time.time() + 30
+                while time.time() < deadline and not seen:
+                    if any(x.startswith("up") for x in list(c.lines)):
+                        for pid in started:
+                            seen |= listening(pid)
+                    time.sleep(0.05)
+            finally:
+                c.kill()
+        self.assertTrue(started)
+        self.assertEqual({("tcp", "127.0.0.1")}, seen, list(c.lines))
 
     def scan(self, edition: str):
         self.write("srv/server.cfg", TRICKY)

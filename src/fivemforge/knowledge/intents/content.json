@@ -28,7 +28,7 @@
   {
     "id": "add-shop-vehicle",
     "title": "Put a car into the dealership",
-    "match": ["add a car to the dealership", "sell my car in the vehicle shop", "add vehicle to pdm", "car shop price", "vehicle shop list"],
+    "match": ["add a car to the dealership", "sell my car in the vehicle shop", "add vehicle to pdm", "car shop price", "vehicle shop list", "add cars to vehicleshop with prices", "add vehicle to vehicleshop"],
     "steps": [
       {"run": "fivemforge check <the car's resource>", "why": "a broken car in the shop breaks the preview for everyone"},
       {"run": "fivemforge add vehicle <model> --server <server> --label \"...\" --brand \"...\" --price 50000 --category sports"}

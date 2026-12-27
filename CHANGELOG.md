@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0 - 2026-12-26
+
+Zero-restart live ops upgrade, batched SFTP transfers, empty-server live streamed asset push, `MapDataLoadedNode` hotspot scanner, and improved `plan` routing.
+
+- `fivemforge server mailbox` and `forge-mailbox`:
+  - Batched SFTP reads (`_fetch_many`) reduce push/verify round-trips from `2N + 1` to `3`, and `forge-mailbox` polling tightens from `500 ms` to `250 ms`.
+  - `server mailbox push --undo` rolls committed changes back to `--since` live (noting new files left on the server).
+  - `.fivemforge.json` `"co_dependents"` declares runtime co-dependents (e.g. `{"ox_inventory": ["my_shops"]}`) that restart together automatically on `mailbox push` and `mailbox reload`; `"full_restart_resources"` are now refused for live push.
+  - Streamed assets (`.ydr`, `.ytd`, `.ydd`, `.yft`, `.ymap`, `.ytyp`, `.ybn`, `.ycd`, `.ymt`, `.awc`, `.rel`, `.ymf`, `.ypt`) are allowed to push live with `refresh` when **0 players** are online, and blocked before upload while players are connected.
+  - New subcommands (and queue ops in `serve --queue`): `players` (id, name, ping, coords, bucket, staff flag), `convar <name> [value] [--replicated]` (refuses secret and startup-only convars), `reload <res...> [--refresh]`, and `client-shot <player> --out <file> [--width 1280]` (decodes and signs the image cleanly without base64 JSON output).
+- `fivemforge server deploy-plan` now reports `live_push_ok`, `needs_refresh`, `needs_empty_server`, `recommended`, `live_push_blockers`, and `co_dependents`.
+- `fivemforge map density <server|resources> [--near x y [z]] [--radius M]` scans overlapping `.ymap` `streamingExtents` to locate `MapDataLoadedNode` hotspots and oversized (>1,000 m) extents.
+- `plan` intents expanded for live-ops (`hosted-mailbox`), `map density`, and short/common requests (`plan_eval.json`: `requests` 367/384 first, 382/384 top-4; `short` 251/253 first, 253/253 top-4).
+- `guide existing-server` updated for the expanded `server mailbox` commands, `co_dependents`, and empty-server streamed asset live pushes.
+
 ## 0.9.1 - 2026-12-26
 
 Guards and recovery for the FXServer `refresh` space-in-folder-name trap, conditional `refresh` on edit-only live pushes, and clothing/character restart guidance.

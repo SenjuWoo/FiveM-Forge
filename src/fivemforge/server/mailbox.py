@@ -8,6 +8,7 @@ protected resources, and rolls back automatically on reload errors.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -18,10 +19,10 @@ import time
 from pathlib import Path
 from urllib.parse import unquote
 
-from .. import survey as sv
+from .. import pictures, survey as sv
 from ..resources import find_resources
-from ..util import NO_WINDOW, PKG, ForgeError, clip, read_text, write_text
-from . import changes, push
+from ..util import NO_WINDOW, PKG, ForgeError, clip, read_text, write_bytes, write_text
+from . import changes, push, quote
 
 DEFAULT_NAME = "forge-mailbox"
 SOURCE = PKG / "live" / DEFAULT_NAME
@@ -163,6 +164,21 @@ class MailboxSession:
         said = self.session.do([f"get {push._pattern(remote_path)} {local_name}"], patience)
         return (dest.read_bytes() if dest.is_file() else None), said
 
+    def _fetch_many(self, far_map: dict[str, str], prefix: str, patience: float = 180.0) -> tuple[dict[str, bytes | None], list[str]]:
+        """Batch-fetch multiple remote files in a single SFTP round-trip."""
+        files = list(far_map)
+        if not files:
+            return {}, []
+        for i in range(len(files)):
+            dest = self.stage / f"{prefix}{i:05d}"
+            if dest.exists():
+                dest.unlink()
+        said = self.session.do([f"get {push._pattern(far_map[n])} {prefix}{i:05d}" for i, n in enumerate(files)], patience)
+        return {
+            n: (self.stage / f"{prefix}{i:05d}").read_bytes() if (self.stage / f"{prefix}{i:05d}").is_file() else None
+            for i, n in enumerate(files)
+        }, said
+
     def call(self, op: str, args: dict | None = None, timeout: float = 30.0) -> dict:
         req_id = self._next_id()
         req_local = f"req_{self._seq}.json"
@@ -210,28 +226,111 @@ class MailboxSession:
             (self.stage / f"put{i:05d}").write_bytes(want[n])
         cmds = [*(f'mkdir "{f}"' for f in sorted(folders, key=lambda f: f.count("/"))),
                 *(f'put put{i:05d} "{far[n]}"' for i, n in enumerate(files))]
-        self.session.do(cmds, 180 + sum(map(len, want.values())) / push.SLOWEST)
-        mismatched = []
-        for i, n in enumerate(files):
-            after, _ = self._fetch_bytes(far[n], f"after{i:05d}", 120.0)
-            if after != want[n]:
-                mismatched.append(n)
-        return mismatched
+        patience = 180 + sum(map(len, want.values())) / push.SLOWEST
+        self.session.do(cmds, patience)
+        after, _ = self._fetch_many(far, "after", patience)
+        return [n for n in files if after.get(n) != want[n]]
 
-    def push_live(self, repo_dir: str | Path, *, since: str = "live", force: bool = False,
+    def client_shot(self, player: int | None, out: str | Path, *, width: int = 1280, force: bool = False,
+                    timeout: float = 30.0) -> dict:
+        if not out:
+            raise ForgeError("server mailbox client-shot needs --out <picture.jpg|png>", "fivemforge server mailbox client-shot user@host 1 --out shot.jpg --base /resources")
+        path = pictures.claim(Path(out).resolve(), force)
+        if path.suffix.lower() not in (".jpg", ".jpeg", ".png"):
+            raise ForgeError(f"{path.name}: a picture must end in .jpg, .jpeg or .png", f"--out {path.stem}.png")
+        ans = self.call(
+            "client_shot",
+            {"player": player, "width": min(max(320, int(width)), 3840), "png": path.suffix.lower() == ".png", "quality": 0.85},
+            timeout=timeout,
+        )
+        if not ans.get("ok"):
+            return {"ok": False, "error": ans.get("error") or "client screenshot failed", "exit": 1}
+        r = ans.get("result") or {}
+        head, _, data = str(r.get("image") or "").partition(",")
+        try:
+            raw = base64.b64decode(data or head)
+        except ValueError as e:
+            raise ForgeError(f"invalid screenshot data: {e}", "retry client-shot or lower --width") from e
+        if raw[:3] != b"\xff\xd8\xff" and raw[:8] != b"\x89PNG\r\n\x1a\n":
+            raise ForgeError(f"client sent no valid JPEG/PNG image ({head[:40]})", "check that the resource UI page is running")
+        write_bytes(path, pictures.signed(raw))
+        return {
+            "ok": True,
+            "file": str(path),
+            "width": r.get("width"),
+            "height": r.get("height"),
+            "bytes": len(raw),
+            "player": player,
+            "pos": r.get("pos"),
+            "shows": "the game itself; NUI pages, HUDs and menus are not in it",
+            "next": f"look at {quote(path)}",
+        }
+
+    def reload_resources(self, resources: list[str], *, repo_dir: str | Path | None = None, refresh: bool = False,
+                         wait_ms: int = 6000, force: bool = False, timeout: float = 45.0) -> dict:
+        if not resources:
+            raise ForgeError("server mailbox reload needs at least one resource name", "fivemforge server mailbox reload user@host shop --base /resources")
+        blocked = [r for r in resources if r.lower() in PROTECTED or r.lower() == self.bridge_name.lower()]
+        if blocked:
+            raise ForgeError(
+                f"refusing live reload of protected resource(s): {', '.join(blocked)}",
+                "stop the server and update protected resources with `server push`",
+            )
+        co_deps: list[str] = []
+        spaced_local: list[str] = []
+        if repo_dir:
+            repo = Path(repo_dir).resolve()
+            if repo.is_dir():
+                co_deps = changes.co_dependents_for(repo, resources)
+                blocked_deps = [d for d in co_deps if d.lower() in PROTECTED or d.lower() == self.bridge_name.lower()]
+                if blocked_deps:
+                    raise ForgeError(
+                        f"refusing live reload of protected co-dependent(s): {', '.join(blocked_deps)}",
+                        "remove protected resources from co_dependents in .fivemforge.json",
+                    )
+                spaced_local = _spaced_in_repo(repo)
+        if refresh and not force:
+            st_ans = self.call("status", {}, timeout=timeout)
+            if not st_ans.get("ok"):
+                return {"ok": False, "error": st_ans.get("error") or "could not query status before refresh", "exit": 1}
+            st = st_ans.get("result") or {}
+            spaced = _merge_spaced(spaced_local, st.get("spaced_resources"))
+            players = int(st.get("players") or 0)
+            if spaced and players > 0:
+                return {
+                    "ok": False,
+                    "players": players,
+                    "spaced_resources": spaced,
+                    "error": (
+                        f"reload skipped: refresh drops space-named resource(s) ({', '.join(spaced[:8])}) "
+                        f"while {players} player(s) are online"
+                    ),
+                    "fix": "wait until 0 players are online, run without --refresh for edit-only changes, or pass --force",
+                    "exit": 1,
+                }
+        payload: dict = {"resources": list(resources), "wait_ms": wait_ms, "refresh": bool(refresh)}
+        if co_deps:
+            payload["dependents"] = co_deps
+        ans = self.call("reload", payload, timeout=timeout)
+        return {**ans, **({"co_dependents": co_deps} if co_deps else {})}
+
+    def push_live(self, repo_dir: str | Path, *, since: str = "live", undo: bool = False, force: bool = False,
                   wait_ms: int = 6000, timeout: float = 45.0, full: bool = False) -> dict:
         repo = Path(repo_dir).resolve()
-        plan = plan_push(repo, base=self.base, bridge_name=self.bridge_name, since=since, full=full)
+        plan = plan_push(repo, base=self.base, bridge_name=self.bridge_name, since=since, undo=undo, full=full)
         files = plan["all_files"]
         if not files:
             return {k: v for k, v in plan.items() if k != "all_files"} | {"note": "nothing to upload"}
         far = plan["far"]
         resources = plan["resources"]
+        co_deps = list(plan.get("co_dependents") or [])
         ch = plan["ch"]
         needs_refresh = bool(plan["needs_refresh"])
+        needs_empty = bool(plan["needs_empty_server"])
+        streamed_files = list(plan.get("streamed_files") or [])
         spaced_local = list(plan.get("spaced_resources") or [])
         out = {k: v for k, v in plan.items() if k not in ("all_files", "far", "ch")}
-        if needs_refresh:
+        if needs_refresh or needs_empty:
             st_ans = self.call("status", {}, timeout=timeout)
             if not st_ans.get("ok"):
                 return {
@@ -239,7 +338,7 @@ class MailboxSession:
                     "ok": False,
                     "uploaded": 0,
                     "error": st_ans.get("error") or "could not query server status before refresh",
-                    "fix": "check forge-mailbox is running before pushing new files or manifest changes",
+                    "fix": "check forge-mailbox is running before pushing new files, manifests or streamed assets",
                     "exit": 1,
                 }
             st = st_ans.get("result") or {}
@@ -247,7 +346,21 @@ class MailboxSession:
             players = int(st.get("players") or 0)
             if spaced:
                 out["spaced_resources"] = spaced
-            if spaced and players > 0 and not force:
+            if streamed_files and players > 0 and not force:
+                return {
+                    **out,
+                    "ok": False,
+                    "uploaded": 0,
+                    "players": players,
+                    "streamed_files": streamed_files[:30],
+                    "error": (
+                        f"NOTHING UPLOADED: {len(streamed_files)} streamed asset file(s) cannot be reloaded live "
+                        f"while {players} player(s) are online"
+                    ),
+                    "fix": "wait until 0 players are online, or stop the server and use `fivemforge server push`",
+                    "exit": 1,
+                }
+            if needs_refresh and spaced and players > 0 and not force:
                 shown = ", ".join(spaced[:8])
                 return {
                     **out,
@@ -265,13 +378,10 @@ class MailboxSession:
         known = [n for n in files if n not in ch.new]
         new = changes.blobs(repo, "HEAD", files)
         old = changes.blobs(repo, since, known)
+        want = old if undo else new
 
-        before: dict[str, bytes | None] = {}
-        strange: list[str] = []
-        for i, n in enumerate(files):
-            raw, said = self._fetch_bytes(far[n], f"before{i:05d}", 120.0)
-            before[n] = raw
-            strange.extend(x for x in said if not push.ABSENT.search(x))
+        before, said = self._fetch_many(far, "before", 180 + sum(map(len, want.values())) / push.SLOWEST)
+        strange = [x for x in said if not push.ABSENT.search(x)]
         foreign = [n for n in files if before[n] is not None and before[n] not in (old.get(n), new[n])]
         missing = [n for n in files if before[n] is None and n in old]
         if (foreign or missing or strange) and not force:
@@ -292,7 +402,7 @@ class MailboxSession:
                 else "check SFTP account permissions",
                 "exit": 1,
             }
-        wrong = self._upload_and_verify(far, new, before)
+        wrong = self._upload_and_verify(far, want, before)
         if wrong:
             return {
                 **out,
@@ -303,7 +413,10 @@ class MailboxSession:
                 "fix": "re-run the push, or inspect the server files manually",
                 "exit": 1,
             }
-        reload_ans = self.call("reload", {"resources": resources, "wait_ms": wait_ms, "refresh": needs_refresh}, timeout=timeout)
+        reload_args: dict = {"resources": resources, "wait_ms": wait_ms, "refresh": needs_refresh}
+        if co_deps:
+            reload_args["dependents"] = co_deps
+        reload_ans = self.call("reload", reload_args, timeout=timeout)
         if reload_ans.get("ok"):
             return {
                 **out,
@@ -312,6 +425,16 @@ class MailboxSession:
                 "verified": f"{len(files)} of {len(files)} files match",
                 "reload": reload_ans.get("result"),
             }
+        if undo:
+            return {
+                **out,
+                "ok": False,
+                "uploaded": len(files),
+                "error": reload_ans.get("error") or "console reported errors after undo reload",
+                "reload": reload_ans.get("result"),
+                "fix": "inspect the reported error and server state",
+                "exit": 1,
+            }
         # Auto-rollback modified files on reload failure or console error.
         rollback_targets = {n: old[n] for n in files if n in old}
         rollback_wrong: list[str] = []
@@ -319,7 +442,7 @@ class MailboxSession:
         if rollback_targets:
             rollback_wrong = self._upload_and_verify({n: far[n] for n in rollback_targets}, rollback_targets, before)
             if not rollback_wrong:
-                rollback_reload = self.call("reload", {"resources": resources, "wait_ms": wait_ms, "refresh": needs_refresh}, timeout=timeout)
+                rollback_reload = self.call("reload", reload_args, timeout=timeout)
         return {
             **out,
             "ok": False,
@@ -378,10 +501,11 @@ class MailboxSession:
                                 result = {"id": jid, **self.push_live(
                                     target_repo,
                                     since=str(job.get("since") or "live"),
+                                    undo=bool(job.get("undo")),
                                     force=bool(job.get("force")),
                                     wait_ms=int(job.get("wait_ms") if job.get("wait_ms") is not None else 6000),
                                 )}
-                            elif op in ("status", "console", "lua", "sql", "client_lua", "client_shot", "reload"):
+                            elif op in ("status", "players", "console", "lua", "sql", "convar", "client_lua", "client_shot", "reload"):
                                 result = {"id": jid, **self.call(op, job.get("args") or {}, float(job.get("timeout") or 30.0))}
                             else:
                                 result = {"id": jid, "ok": False, "error": f"unknown queue op {op!r}"}
@@ -403,8 +527,8 @@ class MailboxSession:
         return {"ok": True, "processed": done, "queue": str(qroot)}
 
 
-def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", full: bool = False) -> dict:
-    """Validate and describe what a live mailbox push would upload without opening SFTP."""
+def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", undo: bool = False, full: bool = False) -> dict:
+    """Validate and describe what a live mailbox push or undo would upload without opening SFTP."""
     if since == "working":
         raise ForgeError("server mailbox push uploads what is committed", "commit first, then --since live")
     ch = changes.read(repo, since)
@@ -414,25 +538,39 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", f
             f"{len(ch.deleted) + len(odd)} files need a hand: deleted files and odd names cannot be pushed live",
             f"handle manually first: {', '.join([*ch.deleted, *odd][:10])}",
         )
-    resources = sorted({ch.resource[n] for n in ch.files})
-    blocked = [r for r in resources if r.lower() in PROTECTED or r.lower() == bridge_name.lower()]
+    files = [n for n in ch.files if not (undo and n in ch.new)]
+    resources = sorted({ch.resource[n] for n in files})
+    prof = changes.profile(repo)
+    full_restart = {str(x).lower() for x in prof.get("full_restart_resources") or ()}
+    blocked = [r for r in resources if r.lower() in PROTECTED or r.lower() == bridge_name.lower() or r.lower() in full_restart]
     if blocked:
         raise ForgeError(
-            f"refusing live reload of protected resource(s): {', '.join(blocked)}",
-            "stop the server and update protected resources (core, database, ox_lib, bridge) with `server push`",
+            f"refusing live reload of protected/full-restart resource(s): {', '.join(blocked)}",
+            "stop the server and update protected or full_restart_resources with `server push`",
         )
-    streamed = [n for n in ch.files if Path(n).suffix.lower() in STREAMED_EXTS]
-    if streamed:
+    co_deps = changes.co_dependents_for(repo, resources)
+    blocked_deps = [d for d in co_deps if d.lower() in PROTECTED or d.lower() == bridge_name.lower() or d.lower() in full_restart]
+    if blocked_deps:
         raise ForgeError(
-            f"{len(streamed)} streamed asset file(s) cannot be hot-reloaded live: {', '.join(streamed[:8])}",
-            "use `server push` while the server is stopped; players must reconnect for streamed assets",
+            f"refusing live reload of protected co-dependent(s): {', '.join(blocked_deps)}",
+            "remove protected resources from co_dependents in .fivemforge.json",
         )
-    inside = {n: n.removeprefix(ch.root) for n in ch.files}
+    streamed = [n for n in files if Path(n).suffix.lower() in STREAMED_EXTS]
+    inside = {n: n.removeprefix(ch.root) for n in files}
     far = {n: f"{base}/{rel}".replace("//", "/") if base else rel for n, rel in inside.items()}
-    needs_refresh = _needs_refresh(ch)
+    needs_refresh = (
+        (any(f.rsplit("/", 1)[-1] in changes.MANIFESTS for f in files) or bool(streamed))
+        if undo
+        else (_needs_refresh(ch) or bool(streamed))
+    )
+    needs_empty = bool(streamed)
     spaced_local = _spaced_in_repo(repo)
     appearance = _appearance_resources(resources)
     warnings: list[str] = []
+    if streamed:
+        warnings.append(
+            f"{len(streamed)} streamed asset file(s) require 0 players online to push live without a full server restart"
+        )
     if needs_refresh and spaced_local:
         warnings.append(
             f"refresh drops space-named resource folder(s) ({', '.join(spaced_local[:8])}); "
@@ -446,28 +584,32 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", f
     most = None if full else 40
     return {
         "ok": True,
-        "mode": "mailbox-push",
+        "mode": "mailbox-undo" if undo else "mailbox-push",
         "since": since,
-        "files": ch.files[:most],
-        "all_files": list(ch.files),
+        "files": files[:most],
+        "all_files": list(files),
         "far": far,
         "ch": ch,
         "resources": resources,
         "needs_refresh": needs_refresh,
+        "needs_empty_server": needs_empty,
+        **({"streamed_files": streamed[:most]} if streamed else {}),
+        **({"co_dependents": co_deps} if co_deps else {}),
         **({"spaced_resources": spaced_local} if spaced_local else {}),
+        **({"stays_on_the_server": sorted(ch.new)[:most]} if undo and ch.new else {}),
         **({"warnings": warnings} if warnings else {}),
-        "total": len(ch.files),
+        "total": len(files),
     }
 
 
 def push_live(repo_dir: str | Path, target: str = "", *, base: str = "", bridge: str | None = None, port: int = 22,
-              since: str = "live", force: bool = False, dry_run: bool = False, test_dir: str | None = None,
+              since: str = "live", undo: bool = False, force: bool = False, dry_run: bool = False, test_dir: str | None = None,
               wait_ms: int = 6000, timeout: float = 45.0, full: bool = False) -> dict:
     repo = Path(repo_dir).resolve()
     clean_base = _norm_base(base, test_dir)
     _, bridge_name = _norm_bridge(bridge, clean_base, test_dir)
     if dry_run:
-        plan = plan_push(repo, base=clean_base, bridge_name=bridge_name, since=since, full=full)
+        plan = plan_push(repo, base=clean_base, bridge_name=bridge_name, since=since, undo=undo, full=full)
         return {k: v for k, v in plan.items() if k not in ("all_files", "far", "ch")} | {"dry_run": True}
     with MailboxSession(target, base=base, bridge=bridge, port=port, test_dir=test_dir, repo=repo) as mbox:
-        return mbox.push_live(repo, since=since, force=force, wait_ms=wait_ms, timeout=timeout, full=full)
+        return mbox.push_live(repo, since=since, undo=undo, force=force, wait_ms=wait_ms, timeout=timeout, full=full)

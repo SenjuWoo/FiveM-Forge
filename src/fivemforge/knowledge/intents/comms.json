@@ -2,7 +2,7 @@
 {"id": "voice-setup", "title": "Voice chat: set it up or repair it", "match": [
   "set up pma voice", "install voice chat", "voip for my server", "voice chat does not work", "nobody can hear me", "players cant hear each other", "voice not working on my server",
   "proximity voice chat", "mumble voice", "voice chat on fivem enhanced", "which voice script should i use", "pma-voice convars", "voice cuts out", "no sound from other players talking",
-  "change the push to talk key", "voice sounds robotic", "voice is choppy", "mic does not work in game", "police radio", "radio does not work"],
+  "change the push to talk key", "voice sounds robotic", "voice is choppy", "mic does not work in game", "police radio", "radio does not work", "voice is broken", "voice broken"],
  "steps": [
   {"run": "fivemforge guide voice#setup-on-legacy", "why": "server.cfg for pma-voice; on Enhanced: guide voice#setup-on-enhanced"},
   {"run": "fivemforge guide voice#nobody-hears-anybody", "why": "the checks in order, from the microphone to the routing bucket"},
@@ -43,7 +43,7 @@
 
 {"id": "audit-log", "title": "Audit log: who did what, kept in the database", "match": [
   "log money and items in the database", "audit log", "find out who duped money", "who gave himself money", "log every trade between players", "history of item transfers", "staff log in the database",
-  "proof for refunds", "log everything admins do and search it", "money log i can search", "track where the money comes from", "how long should logs be stored", "log to loki or grafana", "send logs to fivemanage or datadog", "ox_lib logger"],
+  "proof for refunds", "log everything admins do and search it", "money log i can search", "track where the money comes from", "how long should logs be stored", "log to loki or grafana", "send logs to fivemanage or datadog", "ox_lib logger", "save every money transfer to the database"],
  "steps": [
   {"run": "fivemforge guide logging", "why": "what to write down and where; console, Discord, database or a log service"},
   {"run": "fivemforge recipe logger-database --into <resource>", "why": "Audit.add(src, 'sale', { amount = 100 }), batches, retention, a command for staff to look things up"},

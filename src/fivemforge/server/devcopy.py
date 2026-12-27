@@ -336,17 +336,47 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
 
 def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False, force: bool = False) -> dict:
     """Changed files since a git ref by resource, without the server's own files; --out puts the safe ones into a folder."""
+    from .mailbox import PROTECTED as _MBOX_PROTECTED, STREAMED_EXTS as _MBOX_STREAMED, _needs_refresh, _spaced_in_repo
+
     repo = Path(repo_dir).resolve()
     ch = changes.read(repo, since)
     touched = ch.resources()
-    whole = {str(x).lower() for x in changes.profile(repo).get("full_restart_resources") or ()}
-    full_restart = bool(whole & {r.lower() for r in touched})
+    prof = changes.profile(repo)
+    whole = {str(x).lower() for x in prof.get("full_restart_resources") or ()}
+    full_hit = sorted(r for r in touched if r.lower() in whole)
+    protected_hit = sorted(r for r in touched if r.lower() in _MBOX_PROTECTED)
+    full_restart = bool(full_hit)
+    co_deps = changes.co_dependents_for(repo, touched)
+    needs_refresh = _needs_refresh(ch)
+    streamed = [f for f in ch.files if Path(f).suffix.lower() in _MBOX_STREAMED]
+    spaced = _spaced_in_repo(repo) if needs_refresh else []
+    needs_empty = bool(streamed) or bool(spaced)
+    blockers: list[str] = []
+    if full_hit:
+        blockers.append(f"full_restart_resources: {', '.join(full_hit)}")
+    if protected_hit:
+        blockers.append(f"protected resources: {', '.join(protected_hit)}")
+    if ch.deleted:
+        blockers.append(f"{len(ch.deleted)} deleted file(s) need manual removal")
+    live_ok = not blockers
+    if live_ok:
+        recommended = "fivemforge server mailbox push <user>@<host> --server <repo> --base /resources --dry-run" + (
+            "  (when 0 players are online)" if needs_empty else ""
+        )
+    else:
+        recommended = "fivemforge server push <user>@<host> --server <repo> --base /resources --dry-run  (server stopped)"
     alive = {r.name for r in find_resources(repo / ch.root)}
     facts = {
         "resources": touched,
         "full_restart_required": full_restart,
         "reconnect_required": any(Path(f).suffix.lower() in _RECONNECT_EXTS for f in (*ch.files, *ch.deleted)),
         "restart_commands": ["full server restart"] if full_restart else [f"ensure {r}" if r in alive else f"stop {r}" for r in touched],
+        "live_push_ok": live_ok,
+        "needs_refresh": needs_refresh,
+        "needs_empty_server": needs_empty,
+        "recommended": recommended,
+        **({"live_push_blockers": blockers} if blockers else {}),
+        **({"co_dependents": co_deps} if co_deps else {}),
     }
     result: dict = {"ok": True, "since": since, "changed_total": ch.total, **ch.listed(full), **facts}
     if ch.deleted:

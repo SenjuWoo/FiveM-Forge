@@ -22,6 +22,7 @@ ACTIONS = {
     "refs": "script coordinates mapped to server interiors and rooms",
     "atlas": "search server MLOs, vanilla interiors and zones",
     "doors": "extract MLO door list, labels, entity sets and double-door pairs",
+    "density": "count overlapping .ymap streaming extents or find MapDataLoadedNode hotspots",
 }
 SCRIPTED = {".json": "json", ".lua": "lua", ".csv": "csv", ".xml": "menyoo"}
 PROP = ("scale", "height", "turn", "origin", "lod", "triangles", "lods", "collision", "collision_triangles", "material", "texture")
@@ -80,7 +81,7 @@ def _q(p) -> str:
          notes="Start from: fivemforge new mlo <name>. Which tool: fivemforge guide maps")
 def map_(a) -> dict:
     return {"build": _build, "mlo": _mlo, "prop": _prop, "check": _check, "info": _info, "view": _view, "merge": _merge,
-            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas, "doors": _doors}[a.action](a)
+            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas, "doors": _doors, "density": _density}[a.action](a)
 
 
 def _one(a, what: str) -> Path:
@@ -385,6 +386,13 @@ def _doors(a) -> dict:
         return {k: v for k, v in out.items() if k != "locks"} | {"out": str(dest), "next": "fivemforge recipe doorlock-sync --into <resource>"}
     out["next"] = f"fivemforge map doors {_q(path)} --out shared/door_catalog.lua"
     return out
+
+
+def _density(a) -> dict:
+    from ..maps import density
+    path = _one(a, "a server folder, resources folder or resource")
+    found = {n: x for n, (x, _) in _sets([path]).items()}
+    return density.analyze(found, near=a.near, radius=a.radius or 0.0, limit=a.limit or 12, full=a.full)
 
 
 def _export(a) -> dict:

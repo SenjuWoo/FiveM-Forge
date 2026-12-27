@@ -702,7 +702,9 @@
    "timer that starts an event",
    "schedule a script",
    "every full hour spawn a drop",
-   "salary every 30 minutes"
+   "salary every 30 minutes",
+   "make a paycheck",
+   "paycheck system"
   ],
   "steps": [
    {

@@ -32,7 +32,32 @@ def profile(repo: Path) -> dict:
     for key in ("server_owned", "full_restart_resources"):
         if key in d and not (isinstance(d[key], list) and all(isinstance(x, str) for x in d[key])):
             raise ForgeError(f'"{key}" in .fivemforge.json is no list of texts', f'"{key}": ["*/data/live.json"]')
+    if "co_dependents" in d:
+        cd = d["co_dependents"]
+        if not isinstance(cd, dict) or not all(
+            isinstance(k, str) and isinstance(v, list) and all(isinstance(x, str) for x in v)
+            for k, v in cd.items()
+        ):
+            raise ForgeError(
+                '"co_dependents" in .fivemforge.json must map resource names to lists of resource names',
+                '"co_dependents": {"ox_inventory": ["my_shops"]}',
+            )
     return d
+
+
+def co_dependents_for(repo: Path, resources: list[str]) -> list[str]:
+    """Runtime co-dependent resources declared in `.fivemforge.json` `co_dependents`."""
+    raw = profile(repo).get("co_dependents") or {}
+    if not raw or not resources:
+        return []
+    wanted = {r.lower() for r in resources}
+    out: set[str] = set()
+    for key, deps in raw.items():
+        if key.lower() in wanted:
+            for dep in deps:
+                if dep and dep.lower() not in wanted:
+                    out.add(dep)
+    return sorted(out, key=str.lower)
 
 
 def owned(rel: str, patterns) -> bool:

@@ -89,15 +89,25 @@
   {
     "id": "hosted-mailbox",
     "title": "Drive or hot-reload a rented server over SFTP with no open port",
-    "match": ["live edit on a rented server", "sftp mailbox for hosted server", "reload a resource on a hosted server without restart", "hosted server console logs over sftp", "run lua on a rented server", "drive a rented server without an open port", "file mailbox bridge"],
+    "match": [
+      "live edit on a rented server", "sftp mailbox for hosted server", "reload a resource on a hosted server without restart",
+      "hosted server console logs over sftp", "run lua on a rented server", "drive a rented server without an open port",
+      "file mailbox bridge", "live push without restart", "push changes live without restarting the server",
+      "hot reload my script on a rented server", "hot reload without restarting", "check online players on hosted server",
+      "change convar live without restart", "take screenshot on hosted server"
+    ],
     "steps": [
       {"run": "fivemforge server mailbox init --out <resources folder>", "why": "creates the dependency-free forge-mailbox resource and prints the server.cfg lines"},
-      {"run": "fivemforge server mailbox status <user>@<host> --base /resources", "why": "verifies the server responds and whether command.refresh is allowed"},
-      {"run": "fivemforge server mailbox push <user>@<host> --server <repo> --base /resources --dry-run", "why": "checks changed scripts and blocks protected resources and streamed assets"},
+      {"run": "fivemforge server mailbox status <user>@<host> --base /resources", "why": "verifies the server responds, players online, spaced folders and command.refresh ACE"},
+      {"run": "fivemforge server mailbox players <user>@<host> --base /resources", "why": "shows online player coords, routing buckets, ping and staff flag before reloading"},
+      {"run": "fivemforge server mailbox push <user>@<host> --server <repo> --base /resources --dry-run", "why": "checks changed files, co-dependents, refresh need and empty-server rule (--undo rolls back live)"},
+      {"run": "fivemforge server mailbox reload <user>@<host> <resource> --base /resources", "why": "restarts one resource and its co-dependents without a server restart"},
+      {"run": "fivemforge server mailbox convar <user>@<host> <name> [value] --base /resources", "why": "reads or changes a non-secret runtime convar live (--replicated for clients)"},
+      {"run": "fivemforge server mailbox client-shot <user>@<host> <player> --out shot.jpg --base /resources", "why": "captures a staff client screenshot over SFTP"},
       {"run": "fivemforge server mailbox console <user>@<host> --base /resources", "why": "reads masked console lines from the ring buffer"}
     ],
     "guides": ["existing-server"],
-    "watch": ["never restart core frameworks, the database or the bridge itself over mailbox", "streamed assets still need a stopped upload and player reconnect"],
+    "watch": ["never restart core frameworks, the database, full_restart_resources or the bridge itself over mailbox", "streamed assets and refresh with space-named folders require 0 players online to push live"],
     "done": ["status answers with can_refresh true, push verifies read-back and reload reports zero console errors"]
   },
   {

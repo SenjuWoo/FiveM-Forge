@@ -175,6 +175,30 @@ class Routes(unittest.TestCase):
                 if got.get("also_fits"):
                     self.assertTrue(got.get("note"), f"missing uncertainty note for {q!r}: {got}")
 
+    def test_v0100_live_ops_and_density_routes(self):
+        cases = {
+            "hosted-mailbox": [
+                "live push without restart",
+                "hot reload my script on a rented server",
+                "check online players on hosted server",
+                "change convar live without restart",
+            ],
+            "map-conflict": [
+                "count ymaps loaded at a place",
+                "which maps fill MapDataLoadedNode",
+                "map density around a location",
+            ],
+            "world-blips": ["blip for the hospital"],
+            "voice-setup": ["voice is broken"],
+        }
+        wrong = []
+        for want, qs in cases.items():
+            for q in qs:
+                got = run("plan", q, code=None)
+                if got.get("route") != want:
+                    wrong.append(f"{q!r}: {got.get('route')}, expected {want}")
+        self.assertEqual(wrong, [])
+
 
 if __name__ == "__main__":
     unittest.main()

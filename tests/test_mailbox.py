@@ -196,6 +196,46 @@ describe('forge-mailbox', function()
         expect(r.result.states['some%20map%20v1.1']):is('started')
         expect(sim:eval('forge-mailbox', 'GetResourceState("some%20map%20v1.1")')):is('started')
     end)
+
+    it('lists online players with coords, bucket, ping and staff flag', function()
+        local staff = sim:join({ name = 'Boss' })
+        local guest = sim:join({ name = 'Newbie' })
+        sim:eval('forge-mailbox', ('ExecuteCommand("add_ace identifier.license:%s group.admin allow")'):format(staff.license or ''))
+        sim:eval('forge-mailbox', ('SetPlayerRoutingBucket(%d, 42)'):format(guest.id))
+        local r = send({ id = 'r13', op = 'players' })
+        expect(r.ok):is(true)
+        expect(r.result.count):is(2)
+        local byId = {}
+        for _, p in ipairs(r.result.players or {}) do byId[p.id] = p end
+        expect(byId[guest.id].name):is('Newbie')
+        expect(byId[guest.id].bucket):is(42)
+        expect(byId[guest.id].staff):is(false)
+        expect(type(byId[guest.id].coords[1])):is('number')
+    end)
+
+    it('reads and sets runtime convars while refusing secrets and startup-only settings', function()
+        local rd = send({ id = 'r14', op = 'convar', args = { name = 'sv_maxClients' } })
+        expect(rd.ok):is(true)
+        expect(rd.result.value):is('32')
+        expect(rd.result.changed):is(false)
+
+        local st = send({ id = 'r15', op = 'convar', args = { name = 'shop_tax', value = '7', replicated = true } })
+        expect(st.ok):is(true)
+        expect(st.result.value):is('7')
+        expect(st.result.replicated):is(true)
+        expect(st.result.changed):is(true)
+
+        for _, bad in ipairs({ 'sv_licenseKey', 'mysql_connection_string', 'rcon_password' }) do
+            local r = send({ id = 'sec_' .. bad, op = 'convar', args = { name = bad } })
+            expect(r.ok):is(false)
+            expect(r.error):has('secret')
+        end
+        for _, locked in ipairs({ 'onesync', 'sv_enforceGameBuild', 'sv_maxClients' }) do
+            local r = send({ id = 'lock_' .. locked, op = 'convar', args = { name = locked, value = '1' } })
+            expect(r.ok):is(false)
+            expect(r.error):has('startup')
+        end
+    end)
 end)
 """,
         )
@@ -280,6 +320,35 @@ class _FakeBridge(threading.Thread):
                                 "players": self.players,
                                 "spaced_resources": self.spaced_resources,
                             },
+                        }
+                    elif op == "players":
+                        ans = {
+                            "id": rid,
+                            "ok": True,
+                            "result": {
+                                "count": self.players,
+                                "players": [{"id": 1, "name": "Alice", "ping": 24, "coords": [10.0, 20.0, 30.0], "bucket": 0, "staff": True}][:self.players],
+                            },
+                        }
+                    elif op == "convar":
+                        a = data.get("args") or {}
+                        ans = {
+                            "id": rid,
+                            "ok": True,
+                            "result": {"name": a.get("name"), "value": a.get("value") if a.get("value") is not None else "5", "changed": a.get("value") is not None, "replicated": bool(a.get("replicated"))},
+                        }
+                    elif op == "client_shot":
+                        # Minimal valid 1x1 PNG
+                        import base64
+                        png_b64 = base64.b64encode(
+                            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
+                            b"\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0"
+                            b"\x00\x00\x00\x00IEND\xaeB`\x82"
+                        ).decode("ascii")
+                        ans = {
+                            "id": rid,
+                            "ok": True,
+                            "result": {"image": "data:image/png;base64," + png_b64, "width": 1, "height": 1, "pos": [1.0, 2.0, 3.0]},
                         }
                     elif op == "lua":
                         ans = {"id": rid, "ok": True, "result": {"value": 99, "output": []}}
@@ -486,6 +555,104 @@ class MailboxSftpRehearsal(Temp):
         plan = mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
         joined = " ".join(plan.get("warnings") or []).lower()
         self.assertIn("no saved look", joined)
+
+    def test_batched_fetch_co_dependents_and_undo_live_push(self):
+        repo, remote = self._make_repo()
+        (repo / ".fivemforge.json").write_text(json.dumps({"co_dependents": {"shop": ["my_shops", "my_hud"]}}), encoding="utf-8")
+        for extra in ("a.lua", "b.lua", "c.lua"):
+            (repo / "resources" / "[local]" / "shop" / extra).write_text(f"return 'old_{extra}'\n", encoding="utf-8")
+            (remote / "resources" / "[local]" / "shop" / extra).write_text(f"return 'old_{extra}'\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "baseline extras")
+        self._git(repo, "tag", "-f", "live")
+        for extra in ("a.lua", "b.lua", "c.lua"):
+            (repo / "resources" / "[local]" / "shop" / extra).write_text(f"return 'new_{extra}'\n", encoding="utf-8")
+        (repo / "resources" / "[local]" / "shop" / "added.lua").write_text("return 'added'\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "multi file edit + add")
+
+        plan = mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
+        self.assertEqual(plan["co_dependents"], ["my_hud", "my_shops"])
+
+        bridge = _FakeBridge(remote / "resources" / "forge-mailbox", players=2)
+        bridge.start()
+        try:
+            res = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertTrue(res["ok"], res)
+            self.assertEqual(res["uploaded"], 4)
+            self.assertEqual(bridge.seen_reloads[-1].get("dependents"), ["my_hud", "my_shops"])
+            self.assertEqual((remote / "resources" / "[local]" / "shop" / "a.lua").read_text(), "return 'new_a.lua'\n")
+
+            # Undo restores modified files and reports new file staying on server
+            undone = run(
+                "server", "mailbox", "push", "--undo", "--server", repo, "--base", "resources", "--test", remote, "--wait", "15",
+                code=0,
+            )
+            self.assertTrue(undone["ok"], undone)
+            self.assertEqual(undone["mode"], "mailbox-undo")
+            self.assertIn("resources/[local]/shop/added.lua", undone["stays_on_the_server"])
+            self.assertEqual((remote / "resources" / "[local]" / "shop" / "a.lua").read_text(), "return 'old_a.lua'\n")
+        finally:
+            bridge.stop_event.set()
+            bridge.join(2)
+
+    def test_streamed_asset_push_requires_empty_server(self):
+        repo, remote = self._make_repo()
+        ydr = repo / "resources" / "[local]" / "shop" / "stream" / "prop.ydr"
+        ydr.parent.mkdir(parents=True)
+        ydr.write_bytes(b"RSC7fake")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "add streamed ydr")
+
+        plan = mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
+        self.assertTrue(plan["needs_empty_server"])
+        self.assertTrue(plan["needs_refresh"])
+        self.assertIn("resources/[local]/shop/stream/prop.ydr", plan["streamed_files"])
+
+        bridge = _FakeBridge(remote / "resources" / "forge-mailbox", players=2)
+        bridge.start()
+        try:
+            blocked = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertFalse(blocked["ok"])
+            self.assertEqual(blocked["uploaded"], 0)
+            self.assertFalse((remote / "resources" / "[local]" / "shop" / "stream" / "prop.ydr").exists())
+
+            bridge.players = 0
+            ok_empty = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertTrue(ok_empty["ok"], ok_empty)
+            self.assertEqual(bridge.seen_reloads[-1].get("refresh"), True)
+            self.assertTrue((remote / "resources" / "[local]" / "shop" / "stream" / "prop.ydr").is_file())
+        finally:
+            bridge.stop_event.set()
+            bridge.join(2)
+
+    def test_new_cli_subcommands_players_convar_reload_and_client_shot(self):
+        repo, remote = self._make_repo()
+        bridge = _FakeBridge(remote / "resources" / "forge-mailbox", players=1)
+        bridge.start()
+        try:
+            pl = run("server", "mailbox", "players", "--base", "resources", "--test", remote, code=0)
+            self.assertEqual(pl["result"]["count"], 1)
+            self.assertEqual(pl["result"]["players"][0]["name"], "Alice")
+
+            cv = run("server", "mailbox", "convar", "shop_tax", "9", "--replicated", "--base", "resources", "--test", remote, code=0)
+            self.assertTrue(cv["result"]["changed"])
+            self.assertTrue(cv["result"]["replicated"])
+            self.assertEqual(cv["result"]["value"], "9")
+
+            rl = run("server", "mailbox", "reload", "shop", "--server", repo, "--base", "resources", "--test", remote, code=0)
+            self.assertTrue(rl["ok"], rl)
+            self.assertEqual(bridge.seen_reloads[-1]["resources"], ["shop"])
+            self.assertEqual(bridge.seen_reloads[-1]["refresh"], False)
+
+            shot_out = self.dir / "shot.png"
+            sh = run("server", "mailbox", "client-shot", "1", "--out", shot_out, "--base", "resources", "--test", remote, code=0)
+            self.assertTrue(sh["ok"], sh)
+            self.assertNotIn("image", sh)
+            self.assertTrue(shot_out.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+        finally:
+            bridge.stop_event.set()
+            bridge.join(2)
 
 
 if __name__ == "__main__":

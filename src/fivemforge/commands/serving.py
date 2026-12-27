@@ -51,7 +51,7 @@ def _server(a, words: list[str]) -> Path:
         arg("--public", action="store_true", help="start, restart: let other computers in, when server.cfg listens on more than 127.0.0.1"),
         arg("--build", type=int, metavar="N", help="start, scan: another installed server build"),
         arg("--install", metavar="BUILD", help="artifacts: recommended, latest, pinned or a number"),
-        arg("--refresh", action="store_true", help="advisories: fetch the official list again"),
+        arg("--refresh", action="store_true", help="advisories: refetch; mailbox reload: run refresh first"),
         arg("--tail", type=int, metavar="N", help="logs: the last N lines"),
         arg("--grep", metavar="TEXT", help="logs: only lines with TEXT"),
         arg("--file", metavar="LOG", help="logs: read this log instead, from txAdmin or a host"),
@@ -63,7 +63,7 @@ def _server(a, words: list[str]) -> Path:
         arg("--txdata", metavar="DIR", help="backup: the data folder of txAdmin, found by itself when the server lies in it"),
         arg("--keep", type=int, metavar="N", help="backup: delete all but the newest N of this server in that folder"),
         arg("--daily", metavar="HH:MM", help="backup: make none now, write the script for it and the line that lets Windows run it every day"),
-        arg("--undo", action="store_true", help="update, restore, push: back to what was there before"),
+        arg("--undo", action="store_true", help="update, restore, push, mailbox push: revert"),
         arg("--dry-run", action="store_true", help="add, update, backup, restore, push: only say what would happen"),
         arg("--link-streams", action="store_true", help="devcopy: link pure stream packs instead of copying"),
         arg("--keep-encrypted", action="store_true", help="devcopy: keep .fxap resources"),
@@ -74,6 +74,8 @@ def _server(a, words: list[str]) -> Path:
         arg("--bridge", metavar="PATH", help="mailbox: remote resource folder"),
         arg("--queue", metavar="DIR", help="mailbox serve: local queue folder (in/ and out/)"),
         arg("--code", metavar="TEXT", help="mailbox lua/sql/client-lua: code or SQL"),
+        arg("--width", type=int, metavar="PX", help="mailbox client-shot: width (1280)"),
+        arg("--replicated", action="store_true", help="mailbox convar: replicate to clients"),
         arg("--force", action="store_true", help="devcopy: renew a copy the forge made; deploy-plan: into a folder with files; push: write over changes made on the server"),
         arg("--full", action="store_true", help="scan, logs, restore, deploy-plan, push: every row"),
     ],
@@ -308,7 +310,7 @@ def _push(a) -> dict:
 def _mailbox(a) -> dict:
     from ..server import mailbox as mb
 
-    subs = ("init", "status", "console", "lua", "sql", "client-lua", "push", "serve")
+    subs = ("init", "status", "players", "console", "lua", "sql", "convar", "reload", "client-lua", "client-shot", "push", "serve")
     if not a.words or a.words[0] not in subs:
         got = a.words[0] if a.words else "none"
         raise ForgeError(
@@ -317,10 +319,15 @@ def _mailbox(a) -> dict:
             next="fivemforge capabilities server mailbox",
         )
     sub = a.words[0]
-    rest = a.words[1:]
+    rest = list(a.words[1:])
     if sub == "init":
         return mb.init_resource(a.out or ".", force=a.force)
-    target = rest[0] if rest else ""
+    if a.test_dir and rest and "@" not in rest[0] and sub in ("reload", "convar", "client-shot", "client-lua"):
+        target = ""
+        args_rest = rest
+    else:
+        target = rest[0] if rest else ""
+        args_rest = rest[1:]
     repo = Path(a.server) if a.server else Path(".")
     if sub == "push":
         return mb.push_live(
@@ -330,6 +337,7 @@ def _mailbox(a) -> dict:
             bridge=a.bridge,
             port=a.port or 22,
             since=a.since or "live",
+            undo=a.undo,
             force=a.force,
             dry_run=a.dry_run,
             test_dir=a.test_dir,
@@ -344,6 +352,8 @@ def _mailbox(a) -> dict:
     with mb.MailboxSession(target, base=a.base or "", bridge=a.bridge, port=a.port or 22, test_dir=a.test_dir, repo=repo) as mbox:
         if sub == "status":
             return mbox.call("status", {}, float(a.wait or 30))
+        if sub == "players":
+            return mbox.call("players", {}, float(a.wait or 30))
         if sub == "console":
             return mbox.call("console", {"tail": a.tail or 80}, float(a.wait or 30))
         if sub == "lua":
@@ -354,9 +364,31 @@ def _mailbox(a) -> dict:
             if not a.code:
                 raise ForgeError("server mailbox sql needs --code \"SELECT ...\"", 'fivemforge server mailbox sql user@host --base /resources --code "SELECT 1"')
             return mbox.call("sql", {"query": a.code}, float(a.wait or 30))
+        if sub == "convar":
+            if not args_rest:
+                raise ForgeError(
+                    "server mailbox convar needs <name> [value]",
+                    "fivemforge server mailbox convar user@host shop_tax [7] --base /resources",
+                )
+            payload: dict = {"name": args_rest[0]}
+            if len(args_rest) > 1:
+                payload["value"] = " ".join(args_rest[1:])
+                payload["replicated"] = bool(a.replicated)
+            return mbox.call("convar", payload, float(a.wait or 30))
+        if sub == "reload":
+            return mbox.reload_resources(
+                args_rest,
+                repo_dir=a.server,
+                refresh=bool(a.refresh),
+                force=bool(a.force),
+                timeout=float(a.wait or 45),
+            )
+        if sub == "client-shot":
+            player = int(args_rest[0]) if args_rest and args_rest[0].isdigit() else None
+            return mbox.client_shot(player, a.out or "", width=a.width or 1280, force=bool(a.force), timeout=float(a.wait or 30))
         if not a.code:
             raise ForgeError("server mailbox client-lua needs --code \"<lua>\"", 'fivemforge server mailbox client-lua user@host --base /resources --code "return 1"')
-        player = int(rest[1]) if len(rest) > 1 and rest[1].isdigit() else None
+        player = int(args_rest[0]) if args_rest and args_rest[0].isdigit() else None
         return mbox.call("client_lua", {"player": player, "code": a.code}, float(a.wait or 30))
 
 

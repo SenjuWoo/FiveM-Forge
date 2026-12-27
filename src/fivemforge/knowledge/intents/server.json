@@ -72,7 +72,7 @@
     "id": "permissions",
     "title": "Give admin rights, make groups, protect a command",
     "match": ["make me admin", "how do i become admin on my server", "add an admin", "give god permissions", "superadmin in esx", "ace permissions", "add_principal", "add_ace", "you do not have permission for this command", "command only for admins", "restrict a command to staff", "moderator group",
-              "admin commands dont work", "staff permissions"],
+              "admin commands dont work", "staff permissions", "give myself admin", "add_principal in server.cfg", "who can use which admin command"],
     "steps": [
       {"run": "fivemforge live players", "why": "shows the identifiers of who is connected; without `live` the server log shows them"},
       {"do": "add_principal identifier.fivem:<id> group.admin in permissions.cfg, plus the framework's own group from the guide"},

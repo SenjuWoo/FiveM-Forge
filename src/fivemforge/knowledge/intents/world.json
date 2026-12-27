@@ -2,7 +2,7 @@
   {
     "id": "world-population",
     "title": "Less traffic, fewer peds, no police or wanted level",
-    "match": ["disable cops", "disable police", "trains do not stop", "no trains", "turn off the train", "too many cars on the street", "empty streets", "more traffic", "fewer npcs", "no random cops", "remove npc traffic", "remove npc cars", "disable ambient peds and cars", "no cops", "disable wanted level", "turn off police dispatch", "empty streets", "lower traffic density", "less traffic"],
+    "match": ["disable cops", "disable police", "trains do not stop", "no trains", "turn off the train", "too many cars on the street", "empty streets", "more traffic", "fewer npcs", "no random cops", "remove npc traffic", "remove npc cars", "disable ambient peds and cars", "no cops", "disable wanted level", "turn off police dispatch", "empty streets", "lower traffic density", "less traffic", "city feels laggy because of peds", "remove ambient peds", "too many peds"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "another resource may already set the density; two of them fight"},
       {"run": "fivemforge new script <name>"},
@@ -34,7 +34,7 @@
   {
     "id": "world-blips",
     "title": "Map blips, markers, floating text",
-    "match": ["add a blip to the map", "blips for shops and gas stations", "marker where players press E", "map icon", "marker on the ground", "3d text", "floating text above", "gps route to a point", "flashing marker"],
+    "match": ["add a blip to the map", "blips for shops and gas stations", "marker where players press E", "map icon", "marker on the ground", "3d text", "floating text above", "gps route to a point", "flashing marker", "blip for a place", "blip for the hospital", "hospital blip"],
     "steps": [
       {"run": "fivemforge data blips", "why": "sprite and colour numbers"},
       {"do": "create blips once at start; draw markers and text only near the player"},

@@ -5,9 +5,29 @@
 
 local NAME = GetCurrentResourceName()
 local MAX_LINES = 1000
-local POLL_MS = 500
+local POLL_MS = 250
 local REQUEST_FILE = 'request.json'
 local ANSWER_FILE = 'answer.json'
+
+local STARTUP_CONVARS = {
+    ['sv_licensekey'] = true,
+    ['sv_enforcegamebuild'] = true,
+    ['onesync'] = true,
+    ['sv_maxclients'] = true,
+    ['sv_master1'] = true,
+    ['gamename'] = true,
+    ['endpoint_add_tcp'] = true,
+    ['endpoint_add_udp'] = true,
+    ['resources_usesystemchat'] = true,
+}
+
+local function isSecretConvar(name)
+    local low = tostring(name or ''):lower()
+    for _, pat in ipairs({ 'key', 'token', 'password', 'secret', 'webhook', 'connection_string', 'rcon' }) do
+        if low:find(pat, 1, true) then return true end
+    end
+    return false
+end
 
 local PROTECTED = {
     [NAME:lower()] = true,
@@ -266,6 +286,62 @@ function ops.status()
         spaced_resources = spaced,
         uptime = GetGameTimer() // 1000,
         can_refresh = canRefresh and true or false,
+    }
+end
+
+function ops.players()
+    local list = GetPlayers() or {}
+    local ace = GetConvar('forge_mailbox_staff_ace', 'group.admin')
+    local out = {}
+    for _, sid in ipairs(list) do
+        local id = tonumber(sid) or sid
+        local ped = GetPlayerPed and GetPlayerPed(id) or 0
+        local cx, cy, cz = 0.0, 0.0, 0.0
+        if ped and ped ~= 0 and GetEntityCoords then
+            local pos = GetEntityCoords(ped)
+            if pos then cx, cy, cz = pos.x or 0.0, pos.y or 0.0, pos.z or 0.0 end
+        end
+        local bucket = GetPlayerRoutingBucket and (GetPlayerRoutingBucket(id) or 0) or 0
+        local ping = GetPlayerPing and (GetPlayerPing(id) or 0) or 0
+        local staff = IsPlayerAceAllowed and IsPlayerAceAllowed(id, ace) and true or false
+        out[#out + 1] = {
+            id = id,
+            name = GetPlayerName and (GetPlayerName(id) or '') or '',
+            ping = ping,
+            coords = { cx, cy, cz },
+            bucket = bucket,
+            staff = staff,
+        }
+    end
+    return { count = #out, players = out }
+end
+
+function ops.convar(args)
+    local name = args.name
+    if type(name) ~= 'string' or name == '' then error('convar requires non-empty args.name', 0) end
+    if isSecretConvar(name) then
+        error(('refusing access to secret convar %s'):format(name), 0)
+    end
+    if args.value == nil then
+        return { name = name, value = GetConvar(name, ''), changed = false }
+    end
+    if STARTUP_CONVARS[name:lower()] then
+        error(('refusing to change startup-only convar %s at runtime; edit server.cfg and restart'):format(name), 0)
+    end
+    local before = GetConvar(name, '')
+    local val = tostring(args.value)
+    local replicated = args.replicated and true or false
+    if replicated and SetConvarReplicated then
+        SetConvarReplicated(name, val)
+    else
+        SetConvar(name, val)
+    end
+    return {
+        name = name,
+        before = before,
+        value = GetConvar(name, ''),
+        replicated = replicated,
+        changed = true,
     }
 end
 

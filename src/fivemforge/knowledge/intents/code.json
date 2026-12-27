@@ -105,7 +105,7 @@
     "title": "A script does not work and shows no error",
     "match": ["medic cannot revive or carry dead people", "my script does nothing", "script not working no error", "nothing happens when I press E", "event does not trigger", "event is not firing", "command does not work",
               "my client script doesnt run", "marker does not show", "server event not received", "callback returns nil", "export returns nil", "variable is nil",
-              "why is source nil", "script worked yesterday", "debug my script", "how to debug fivem script", "script doesnt load", "it just stopped working", "works alone but not with other players"],
+              "why is source nil", "script worked yesterday", "debug my script", "how to debug fivem script", "script doesnt load", "it just stopped working", "works alone but not with other players", "button does nothing and there is no error"],
     "steps": [
       {"run": "fivemforge check <resources folder>", "why": "names without a handler, wrong side, ignored manifest lines; give it the whole folder so it sees both ends"},
       {"run": "fivemforge boot <resource> --players 2", "why": "runs it with players and shows every error and warning"},
@@ -156,7 +156,7 @@
     "title": "Keep a value the same for all players: state bags",
     "match": ["sync a value between players", "state bags", "statebag", "sync vehicle locks", "synced door state", "all players should see the same value", "share a variable between clients",
               "late joiners do not see it", "GlobalState", "LocalPlayer.state", "set a state on a vehicle", "sync fuel", "synchronize between all clients",
-              "other players do not see the changed value", "state bag not updating"],
+              "other players do not see the changed value", "state bag not updating", "share a value with all players", "share fuel level with all players"],
     "steps": [
       {"run": "fivemforge guide state-bags", "why": "who may write, handlers, late joiners; with a complete example"},
       {"do": "server writes the state, clients follow it with a handler and read it once at the start", "why": "the handler does not run for values from before"},

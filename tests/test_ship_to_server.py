@@ -92,6 +92,47 @@ class Sorting(Repo):
         r = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
         self.assertEqual((r["deleted"], r["not_for_the_server"]), (["resources/old/fxmanifest.lua"], []))
         self.assertIn("stop old", r["restart_commands"])
+        self.assertFalse(r["live_push_ok"])
+        self.assertTrue(r["live_push_blockers"])
+
+    def test_co_dependents_validation(self):
+        self.start()
+        self.commit("live")
+        _text(self.repo / ".fivemforge.json", '{"co_dependents": {"shop": "bad"}}')
+        with self.assertRaises(ForgeError):
+            changes.profile(self.repo)
+        _text(self.repo / ".fivemforge.json", '{"co_dependents": {"shop": ["my_shops", "my_hud"]}}')
+        self.assertEqual(changes.co_dependents_for(self.repo, ["SHOP"]), ["my_hud", "my_shops"])
+
+    def test_deploy_plan_live_push_classification(self):
+        self.start()
+        _text(self.repo / ".fivemforge.json", '{"co_dependents": {"shop": ["my_shops"]}, "full_restart_resources": ["big_core"]}')
+        self.commit("live")
+        # 1) Plain script edit -> live_push_ok=True, needs_refresh=False, needs_empty_server=False
+        _text(self.shop / "server.lua", "return 2\n")
+        self.commit()
+        p1 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
+        self.assertTrue(p1["live_push_ok"])
+        self.assertFalse(p1["needs_refresh"])
+        self.assertFalse(p1["needs_empty_server"])
+        self.assertEqual(p1["co_dependents"], ["my_shops"])
+        self.assertIn("mailbox push", p1["recommended"])
+
+        # 2) Streamed asset -> live_push_ok=True, needs_empty_server=True
+        _text(self.shop / "stream/prop.ydr", "RSC7")
+        self.commit()
+        p2 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
+        self.assertTrue(p2["live_push_ok"])
+        self.assertTrue(p2["needs_empty_server"])
+        self.assertIn("0 players", p2["recommended"])
+
+        # 3) full_restart_resources hit -> live_push_ok=False
+        _text(self.repo / "resources/big_core/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\n")
+        self.commit()
+        p3 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
+        self.assertFalse(p3["live_push_ok"])
+        self.assertIn("big_core", " ".join(p3["live_push_blockers"]))
+        self.assertIn("server push", p3["recommended"])
 
     def test_the_stage_holds_head_and_nothing_of_an_earlier_plan(self):
         self.start()

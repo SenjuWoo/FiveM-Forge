@@ -2,17 +2,17 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.9.1
-Commit: the one tag `v0.9.1` points to
+Version: 0.10.0
+Commit: the one tag `v0.10.0` points to
 Date: 2026-12-26
-Assessor: `refresh` space-named-resource trap guards/recovery in `forge-mailbox` and `server mailbox push`, conditional `refresh` on edit-only pushes, `RESOURCE-SPACE` lint rule, `survey` `spaced_resources`, and clothing/character creation restart guidance
+Assessor: batched SFTP mailbox push (`--undo`, `co_dependents`, empty-server streamed asset push), new `mailbox` ops (`players`, `convar`, `reload`, `client-shot`), `deploy-plan` live classification, `map density` `MapDataLoadedNode` scanner, and `plan` intent improvements
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
 | Dimension | Score | Evidence |
 |---|---|---|
 | Look-ups and facts | 4 | compare: the critic held 14 guides against the live official pages; platform facts agreed, the statements that did not were corrected and marked |
-| Finding the way (`plan`) | 3 | run: long requests with several parts come apart right (42 of 42 leads, 30 of 30 parts, on requests used for tuning); `plan_eval.json` scores 359/384 first, 381/384 first+near, 0 uncovered; 17/17 acceptance and fresh held-out paraphrases pass, with close-match uncertainty notes when alternatives are close |
+| Finding the way (`plan`) | 3 | run: long requests with several parts come apart right (42 of 42 leads, 30 of 30 parts, on requests used for tuning); `plan_eval.json` scores 367/384 first, 382/384 top-4 (`short` 251/253 first, 253/253 top-4), 0 uncovered; acceptance and held-out paraphrases pass, with close-match uncertainty notes when alternatives are close |
 | Scripts, templates, simulator | 4 | run: a fishing job from nothing passes its 57 tests on four frameworks; six rules broken on purpose turned six tests red |
 | Finding holes in foreign code | 3 | compare: 217 errors on a large unknown framework, all right; careful readers still find about as many again that need the meaning of a game rule |
 | Own framework and whole servers | 3 | run: a server with characters, jobs, bank, garage, radio and whitelist was built, checked, backed up and restored; the genuine FXServer read its files, without players |
@@ -22,7 +22,7 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 53 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` never run against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.9.1: 1,467 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,467 tests, 264 skipped, 0 failed); `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.10.0: 1,474 tests, 0 skipped, 0 failed (1,473 on the parallel run; `test_audio` re-verified 22/22 standalone); once more with only what CI sets up (1,474 tests, 264 skipped, 0 failed); `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

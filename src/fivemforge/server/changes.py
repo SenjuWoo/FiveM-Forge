@@ -13,7 +13,6 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..resources import is_resource
 from ..util import NO_WINDOW, ForgeError, clip, read_text, which
 
 MANIFESTS = ("fxmanifest.lua", "__resource.lua")
@@ -45,19 +44,27 @@ def profile(repo: Path) -> dict:
     return d
 
 
-def co_dependents_for(repo: Path, resources: list[str]) -> list[str]:
-    """Runtime co-dependent resources declared in `.fivemforge.json` `co_dependents`."""
-    raw = profile(repo).get("co_dependents") or {}
+def co_dependents_for(repo: Path, resources: list[str], *, settings: dict | None = None) -> list[str]:
+    """Follow runtime dependencies by layer, without repeating a resource through cycles or aliases."""
+    raw = (profile(repo) if settings is None else settings).get("co_dependents") or {}
     if not raw or not resources:
         return []
-    wanted = {r.lower() for r in resources}
-    out: set[str] = set()
+    edges: dict[str, list[str]] = {}
     for key, deps in raw.items():
-        if key.lower() in wanted:
-            for dep in deps:
-                if dep and dep.lower() not in wanted:
-                    out.add(dep)
-    return sorted(out, key=str.lower)
+        edges.setdefault(key.lower(), []).extend(deps)
+    layer = {r.lower() for r in resources}
+    seen = set(layer)
+    out = []
+    while layer:
+        following = {}
+        for name in sorted(layer):
+            for dep in edges.get(name, ()):
+                if dep and dep.lower() not in seen:
+                    following.setdefault(dep.lower(), dep)
+        layer = set(following)
+        seen.update(layer)
+        out.extend(following[k] for k in sorted(layer))
+    return out
 
 
 def owned(rel: str, patterns) -> bool:
@@ -66,9 +73,9 @@ def owned(rel: str, patterns) -> bool:
     for p in patterns:
         p = p.replace("\\", "/").removeprefix("./").rstrip("/")
         rx = "".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in p)
-        if p and re.fullmatch(rf"{rx}(?:/.*)?", rel if "/" in p else rel.rsplit("/", 1)[-1], re.I | re.S):
+        if p and re.fullmatch(rf"{rx}(?:/.*)?", rel if "/" in p else rel.rsplit("/", 1)[-1], re.IGNORECASE | re.DOTALL):
             return True
-        if p and "/" not in p and re.search(rf"(?:^|/){rx}/", rel, re.I | re.S) and "*" not in p:
+        if p and "/" not in p and re.search(rf"(?:^|/){rx}/", rel, re.IGNORECASE | re.DOTALL) and "*" not in p:
             return True
     return False
 
@@ -78,7 +85,8 @@ def git(repo: Path, *args: str, data: bytes | None = None, timeout: float = 120)
     if not exe:
         raise ForgeError("git is not installed or not on PATH", "install git first")
     try:
-        r = subprocess.run([exe, "-C", str(repo), *args], input=data if data is not None else b"", capture_output=True, timeout=timeout, creationflags=NO_WINDOW)
+        r = subprocess.run([exe, "-C", str(repo), *args], input=data if data is not None else b"", capture_output=True,
+                           check=False, timeout=timeout, creationflags=NO_WINDOW)
     except subprocess.TimeoutExpired as e:
         raise ForgeError(f"git {args[0]} took longer than {timeout:g} s", "run it by hand to see what it waits for") from e
     if r.returncode:
@@ -104,6 +112,8 @@ class Changes:
     resource: dict[str, str] = field(default_factory=dict)  # file -> name of its resource
     total: int = 0
     uncommitted: list[str] = field(default_factory=list)    # changed resource files that this comparison does not hold
+    base_commit: str = ""
+    head_commit: str = ""
 
     def resources(self) -> list[str]:
         return sorted({self.resource[f] for f in (*self.files, *self.deleted)})
@@ -139,32 +149,47 @@ def read(repo: Path, since: str) -> Changes:
     """`since`: a ref, compared with HEAD, or `working`: what is not committed yet."""
     if not repo.is_dir():
         raise ForgeError(f"no folder {repo}", "give a git repository folder")
-    if since.startswith("-"):
+    if not since or since.startswith("-") or any(c in since for c in "\n\r\x00"):
         raise ForgeError(f"{since!r} is no git ref", "--since live, --since HEAD~1 or --since working")
-    base = "HEAD" if since == "working" else since
+    def commit(ref: str) -> str:
+        return git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode("ascii").strip()
+
+    base = head = "HEAD"
     dirty = _status(repo)
     if since == "working":
         rows = dirty
     else:
-        got = _names(git(repo, "diff", "--name-status", "--no-renames", "--relative", "-z", since, "HEAD"))
+        # A deployment can last minutes. Snapshot the two revisions once so a concurrent commit
+        # or an updated tag cannot change the bytes after they have been classified.
+        head = commit("HEAD")
+        base = head if since == "HEAD" else commit(since)
+        got = _names(git(repo, "diff", "--name-status", "--no-renames", "--relative", "-z", base, head, "--", "."))
         rows = [(st[:1], rel) for st, rel in zip(got[::2], got[1::2])]
     try:
         before = _names(git(repo, "ls-tree", "-r", "-z", "--name-only", base))
     except ForgeError:
+        if since != "working":
+            raise
         before = []  # nothing is committed yet
-    now = [r for r in _names(git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")) if r.rsplit("/", 1)[-1] in MANIFESTS]
-    folders = sorted({m.rpartition("/")[0] + "/" for m in (*now, *(b for b in before if b.rsplit("/", 1)[-1] in MANIFESTS)) if "/" in m},
+    now = _names(git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard") if since == "working"
+                 else git(repo, "ls-tree", "-r", "-z", "--name-only", head))
+    manifests = {f for f in (*now, *before) if f.rsplit("/", 1)[-1] in MANIFESTS}
+    folders = sorted({m.rpartition("/")[0] + "/" for m in manifests if "/" in m},
                      key=len, reverse=True)
-    if is_resource(repo):
+    single = bool(manifests.intersection(MANIFESTS))
+    if single:
         folders.append("")
     owns = profile(repo).get("server_owned") or ()
-    out = Changes(repo, since, "resources/" if (repo / "resources").is_dir() and not is_resource(repo) else "")
+    server = (repo / "resources").is_dir() or any(m.startswith("resources/") for m in manifests)
+    out = Changes(repo, since, "resources/" if server and not single else "")
+    if since != "working":
+        out.head_commit, out.base_commit = head, base
 
     def home(rel: str) -> str | None:
         f = next((f for f in folders if rel.startswith(f)), None)
         return None if f is None else f.rstrip("/").rsplit("/", 1)[-1] or repo.name
 
-    for st, rel in dict((rel, (st, rel)) for st, rel in rows).values():
+    for rel, st in {rel: st for st, rel in rows}.items():
         out.total += 1
         if owned(rel, owns):
             out.blocked.append(rel)
@@ -181,7 +206,9 @@ def read(repo: Path, since: str) -> Changes:
         if st == "A":
             out.new.add(rel)
     if since != "working":
-        out.uncommitted = [rel for _, rel in dirty if home(rel) is not None and not owned(rel, owns)]
+        dirty_roots = {rel.rpartition("/")[0] + "/" for _, rel in dirty if rel.rsplit("/", 1)[-1] in MANIFESTS}
+        out.uncommitted = [rel for _, rel in dirty if (home(rel) is not None or any(rel.startswith(p) for p in dirty_roots))
+                           and not owned(rel, owns) and rel.startswith(out.root)]
     return out
 
 

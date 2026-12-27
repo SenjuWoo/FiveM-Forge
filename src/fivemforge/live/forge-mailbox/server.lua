@@ -1,5 +1,5 @@
 -- Server half of `fivemforge server mailbox`: dependency-free SFTP file mailbox.
--- Polls request.json in its own resource folder every 500 ms via LoadResourceFile,
+-- Polls request.json in its own resource folder every 250 ms via LoadResourceFile,
 -- remembers the request id present at startup so restarts never replay old tasks,
 -- runs one operation, and writes answer.json via SaveResourceFile.
 
@@ -286,6 +286,7 @@ function ops.status()
         spaced_resources = spaced,
         uptime = GetGameTimer() // 1000,
         can_refresh = canRefresh and true or false,
+        empty_guard = true,
     }
 end
 
@@ -378,6 +379,10 @@ function ops.sql(args)
 end
 
 function ops.reload(args)
+    -- A player may have joined during the transfer. Check immediately before any stop or refresh.
+    if args.require_empty and #GetPlayers() > 0 then
+        return { ok = false, skipped = true, errors = { 'A player joined before reload. Wait for an empty server.' } }
+    end
     local list = args.resources
     if type(list) ~= 'table' or #list == 0 then error('reload requires a non-empty resources list', 0) end
     local targets, targetSet = {}, {}

@@ -271,8 +271,8 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     if dry_run or not files:
         return {**plan, **({} if files else {"note": "nothing to upload"})}
     known = [n for n in files if n not in ch.new]
-    new = changes.blobs(repo, "HEAD", files)
-    old = changes.blobs(repo, since, known)
+    new = changes.blobs(repo, ch.head_commit, files)
+    old = changes.blobs(repo, ch.base_commit, known)
     want = old if undo else new
 
     if test_dir:

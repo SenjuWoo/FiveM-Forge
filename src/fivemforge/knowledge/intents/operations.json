@@ -97,18 +97,15 @@
       "change convar live without restart", "take screenshot on hosted server"
     ],
     "steps": [
-      {"run": "fivemforge server mailbox init --out <resources folder>", "why": "creates the dependency-free forge-mailbox resource and prints the server.cfg lines"},
-      {"run": "fivemforge server mailbox status <user>@<host> --base /resources", "why": "verifies the server responds, players online, spaced folders and command.refresh ACE"},
-      {"run": "fivemforge server mailbox players <user>@<host> --base /resources", "why": "shows online player coords, routing buckets, ping and staff flag before reloading"},
-      {"run": "fivemforge server mailbox push <user>@<host> --server <repo> --base /resources --dry-run", "why": "checks changed files, co-dependents, refresh need and empty-server rule (--undo rolls back live)"},
-      {"run": "fivemforge server mailbox reload <user>@<host> <resource> --base /resources", "why": "restarts one resource and its co-dependents without a server restart"},
-      {"run": "fivemforge server mailbox convar <user>@<host> <name> [value] --base /resources", "why": "reads or changes a non-secret runtime convar live (--replicated for clients)"},
-      {"run": "fivemforge server mailbox client-shot <user>@<host> <player> --out shot.jpg --base /resources", "why": "captures a staff client screenshot over SFTP"},
-      {"run": "fivemforge server mailbox console <user>@<host> --base /resources", "why": "reads masked console lines from the ring buffer"}
+      {"run": "fivemforge capabilities server mailbox", "why": "pick one operation and inspect its arguments"},
+      {"run": "fivemforge server deploy-plan <repo> --since live", "why": "for edits, separate live candidates from manual changes and full restarts"},
+      {"run": "fivemforge server mailbox compare --server <repo> --since live --queue <session>", "why": "check the affected paths for edits on the host before writing"},
+      {"run": "fivemforge server mailbox push --server <repo> --since live --base /resources --dry-run", "why": "review files, refresh, occupancy and affected resources locally"},
+      {"do": "For a push, verify readiness and approval, use the two reviewed commits and check both reload and remote bytes. Follow guide live-updates."}
     ],
-    "guides": ["existing-server"],
-    "watch": ["never restart core frameworks, the database, full_restart_resources or the bridge itself over mailbox", "streamed assets and refresh with space-named folders require 0 players online to push live"],
-    "done": ["status answers with can_refresh true, push verifies read-back and reload reports zero console errors"]
+    "guides": ["live-updates", "existing-server"],
+    "watch": ["compare uses only the proposed paths", "check occupancy and any active player workflows before reloading", "keep core, database and bridge updates for a stopped server"],
+    "done": ["check status and any required refresh permission", "for a deployment verify transferred bytes, restart states, console and a client action"]
   },
   {
     "id": "server-copy",

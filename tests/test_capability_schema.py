@@ -80,6 +80,20 @@ class Discovery(unittest.TestCase):
                 self.assertTrue(d["next"].startswith("fivemforge capabilities"))
                 run(*d["next"].split()[1:], code=0)
 
+    def test_nested_mailbox_actions_show_only_relevant_options(self):
+        menu = run("capabilities", "server", "mailbox", code=0)
+        self.assertLess(len(json.dumps(menu)), 8192)
+        self.assertIn("compare", menu["operations"])
+        push = run("capabilities", "server mailbox push", code=0)
+        flags = {row["name"] for row in push["options"]}
+        self.assertTrue({"--if-head", "--dry-run", "--queue", "--since", "--base"} <= flags)
+        self.assertTrue({"--framework", "--code", "--out"}.isdisjoint(flags))
+        self.assertIn("--dry-run", push["examples"][0])
+        self.assertNotIn("--force", options("server mailbox compare"))
+        self.assertEqual(bridge(command="server mailbox push")["data"]["options"], push["options"])
+        fail = run("capabilities", "server", "mailbox", "no-such-op", code=2)
+        self.assertEqual(fail["next"], "fivemforge capabilities server mailbox")
+
     def test_small_cli_pages(self):
         all_rows = run("capabilities", "--full", code=0)["commands"]
         page = run("capabilities", "--full", "--offset", "1", "--limit", "2", code=0)

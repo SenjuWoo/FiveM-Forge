@@ -78,12 +78,13 @@ def _action_help(help_text: str, act: str) -> str:
 
 @command("capabilities", "Every command in one line; with a name, that command's options", "start",
          args=[
-             arg("name", nargs="*", help="a command, or command and action"),
+             arg("name", nargs="*", help="a command, optionally its action and a mailbox operation"),
              arg("--full", action="store_true", help="options of every command"),
              arg("--offset", type=int, metavar="N", help="with --full: skip N commands"),
              arg("--limit", type=int, metavar="N", help="with --full: show at most N commands"),
          ],
-         examples=["fivemforge capabilities", "fivemforge capabilities check", "fivemforge capabilities live place"])
+         examples=["fivemforge capabilities", "fivemforge capabilities check", "fivemforge capabilities live place",
+                   "fivemforge capabilities server mailbox push"])
 def capabilities(a) -> dict:
     head = {"forge": "FiveM-Forge", "version": __version__}
     raw = getattr(a, "name", None)
@@ -104,6 +105,10 @@ def capabilities(a) -> dict:
         back = f"fivemforge capabilities {cmd_name}" if cmd_name in COMMANDS else "fivemforge capabilities"
         if a.full or offset is not None or limit is not None:
             raise ForgeError("--full, --offset and --limit apply to the full command list, not one command", back, next=back)
+        if tokens[:2] == ["server", "mailbox"]:
+            from ..server.mailops import describe
+
+            return {**head, **describe(" ".join(tokens[2:]), _options(COMMANDS["server"]))}
         if len(tokens) > 2:
             raise ForgeError(f"expected command or 'command action', got {' '.join(tokens)!r}", back, next=back)
         c = COMMANDS.get(cmd_name)

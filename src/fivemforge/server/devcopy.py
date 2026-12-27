@@ -334,51 +334,52 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
     }
 
 
-def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False, force: bool = False) -> dict:
+def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False, force: bool = False,
+                base: str = "/resources", bridge_path: str | None = None) -> dict:
     """Changed files since a git ref by resource, without the server's own files; --out puts the safe ones into a folder."""
-    from .mailbox import PROTECTED as _MBOX_PROTECTED, STREAMED_EXTS as _MBOX_STREAMED, _needs_refresh, _spaced_in_repo
+    from ..util import shell_word
+    from .mailbox import DEFAULT_NAME, compact, live_rules
 
     repo = Path(repo_dir).resolve()
     ch = changes.read(repo, since)
-    touched = ch.resources()
-    prof = changes.profile(repo)
-    whole = {str(x).lower() for x in prof.get("full_restart_resources") or ()}
-    full_hit = sorted(r for r in touched if r.lower() in whole)
-    protected_hit = sorted(r for r in touched if r.lower() in _MBOX_PROTECTED)
-    full_restart = bool(full_hit)
-    co_deps = changes.co_dependents_for(repo, touched)
-    needs_refresh = _needs_refresh(ch)
-    streamed = [f for f in ch.files if Path(f).suffix.lower() in _MBOX_STREAMED]
-    spaced = _spaced_in_repo(repo) if needs_refresh else []
-    needs_empty = bool(streamed) or bool(spaced)
-    blockers: list[str] = []
-    if full_hit:
-        blockers.append(f"full_restart_resources: {', '.join(full_hit)}")
-    if protected_hit:
-        blockers.append(f"protected resources: {', '.join(protected_hit)}")
-    if ch.deleted:
-        blockers.append(f"{len(ch.deleted)} deleted file(s) need manual removal")
+    rules = live_rules(ch, bridge=(bridge_path or "").rstrip("/").rsplit("/", 1)[-1] or DEFAULT_NAME)
+    touched = rules["targets"]
+    full_restart = bool(rules["whole"] or rules["protected"])
+    co_deps = rules["deps"]
+    blockers = list(rules["blockers"])
+    if since == "working":
+        blockers.append("commit the changes before uploading")
+    if not ch.files and not ch.deleted:
+        blockers.append("no deployable resource files in this comparison")
     live_ok = not blockers
+    folder = shell_word(repo_dir)
+    ref = shell_word(since)
+    args = f"--server {folder} --since {ref} --base {shell_word(base)} --dry-run"
     if live_ok:
-        recommended = "fivemforge server mailbox push <user>@<host> --server <repo> --base /resources --dry-run" + (
-            "  (when 0 players are online)" if needs_empty else ""
-        )
+        next_cmd = "fivemforge server mailbox push " + args + (f" --bridge {shell_word(bridge_path)}" if bridge_path else "")
+        recommended = next_cmd + ("  (when 0 players are online)" if rules["empty"] else "")
+    elif not ch.files and not ch.deleted or since == "working" or ch.deleted or rules["odd"]:
+        next_cmd = f"git -C {folder} status --short"
+        recommended = "; ".join(blockers)
     else:
-        recommended = "fivemforge server push <user>@<host> --server <repo> --base /resources --dry-run  (server stopped)"
-    alive = {r.name for r in find_resources(repo / ch.root)}
+        next_cmd = "fivemforge server push " + args
+        recommended = next_cmd + "  (server stopped)"
+    alive = {r.name for r in find_resources(repo / ch.root)} if ch.deleted else set(touched)
     facts = {
         "resources": touched,
         "full_restart_required": full_restart,
         "reconnect_required": any(Path(f).suffix.lower() in _RECONNECT_EXTS for f in (*ch.files, *ch.deleted)),
         "restart_commands": ["full server restart"] if full_restart else [f"ensure {r}" if r in alive else f"stop {r}" for r in touched],
         "live_push_ok": live_ok,
-        "needs_refresh": needs_refresh,
-        "needs_empty_server": needs_empty,
+        "needs_refresh": rules["refresh"],
+        "needs_empty_server": rules["empty"],
         "recommended": recommended,
+        **({"from_commit": ch.base_commit, "to_commit": ch.head_commit} if ch.head_commit else {}),
         **({"live_push_blockers": blockers} if blockers else {}),
         **({"co_dependents": co_deps} if co_deps else {}),
+        **({"spaced_resources": rules["spaced"]} if rules["spaced"] else {}),
     }
-    result: dict = {"ok": True, "since": since, "changed_total": ch.total, **ch.listed(full), **facts}
+    result: dict = {"ok": True, "since": since, "changed_total": ch.total, **ch.listed(full), **facts, "next": next_cmd}
     if ch.deleted:
         result["note"] = "delete the files under `deleted` on the server by hand"
     if out:
@@ -386,7 +387,7 @@ def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False
         if out_p == repo or out_p in repo.parents:
             raise ForgeError("--out must not hold the repository", "use an empty folder")
         _empty_stage(out_p, force)
-        content = {} if since == "working" else changes.blobs(repo, "HEAD", ch.files)
+        content = {} if since == "working" else changes.blobs(repo, ch.head_commit, ch.files)
         for rel in ch.files:
             dst = out_p / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
@@ -397,7 +398,7 @@ def deploy_plan(repo_dir, *, since: str = "HEAD~1", out=None, full: bool = False
         write_text(out_p / "DEPLOY.json", json.dumps({"since": since, **ch.listed(True), **facts}, indent=2) + "\n")
         result["staged_to"] = str(out_p)
         result["manifest"] = str(out_p / "DEPLOY.json")
-    return result
+    return compact(result, full)
 
 
 def _empty_stage(out: Path, force: bool) -> None:

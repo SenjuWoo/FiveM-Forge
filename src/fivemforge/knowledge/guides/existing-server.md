@@ -82,7 +82,7 @@ When an owner and an AI agent share a live server:
 
 ## Upload to a rented server (SFTP and panel)
 
-For hosted servers offering only SFTP and a web panel (no shell), use `fivemforge server push` in one sign-in:
+Start with `fivemforge server deploy-plan . --since live`. Prefer the mailbox for eligible changes. See `fivemforge guide live-updates` for a read-only comparison and a single sign-in shared by several edits. When a full restart is needed, use `fivemforge server push` with the server stopped.
 
 1. Tag the server's current state as `live` (`git tag live`). Move it forward **only after** the in-game test passes, so `--undo` stays valid.
 2. Run `fivemforge server push <user>@<host> --base /resources --info http://<ip>:<port>/dynamic.json` (`--dry-run` first: read `files`, `new_files`, `blocked_server_owned` and `not_for_the_server`; `--since <ref>` when the tag is not `live`). `--test <folder outside the project>` rehearses the whole exchange on this PC. In Git Bash write `--base //resources`: it turns `/resources` into a folder of Windows.
@@ -97,8 +97,8 @@ For hot reloads, masked console logs, read-only SQL, live convars, player inspec
 - **SQL is not live:** resources cache tables at start and overwrite old rows. Use the export, or reload that resource right after a SQL edit.
 - **Safe deletes:** search referencing tables, back up the row locally, run `DELETE ... WHERE id = ? AND name = ? LIMIT 1`, report `affectedRows`, reload, and prove it is gone through an export.
 - **Runtime co-dependents:** resources registering stashes, garages or phone apps without a manifest dependency must restart together; list them under `"co_dependents"` in `.fivemforge.json` (e.g. `{"ox_inventory": ["my_shops"]}`) so `server mailbox push` and `reload` restart them automatically.
-- **Streamed assets without a restart:** `server mailbox push` allows streamed asset updates (`.ydr`, `.ytd`, `.ymap`, `.ytyp`, etc.) live when **0 players** are online, and blocks them before upload while players are connected. Use `server push` (stopped server) for core, database, `ox_lib`, `full_restart_resources` and deletions.
-- **`refresh` and spaces in folder names:** run `refresh` only when files are new or a manifest changed. `refresh` drops every running resource whose folder name has spaces (a re-streaming map can crash nearby players), so stop before `refresh` while players are online if any such folder exists, and after `refresh` restart every resource that ran before and stopped.
+- **Streamed assets** require an empty server for a mailbox update. Use `server push` with a stopped server for core, database, `ox_lib` and `full_restart_resources`. Both uploaders leave deletions to the operator.
+- **`refresh` and spaces in folder names** matter for new files, manifest changes and streamed asset replacements. A refresh can drop running resources with spaces in their names. Wait for an empty server in that case and check `recovered` after the refresh.
 - **Clothing and character creation:** before restarting a clothing, appearance or character-creation resource while players are online, check for players still creating a character (no saved look yet) and wait until they finish.
 - **Players on:** ask the owner first; a yes covers only what was named.
 - **Known limits:** Lua omits SQL `NULL` columns (missing key, not `null`); `screenshot-basic` / WebGL omits NUI (HUD, menus, prompts); client errors do not reach the server console.

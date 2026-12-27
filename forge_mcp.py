@@ -135,7 +135,7 @@ def _spec(title, description, props, required=(), read_only=True):
 TOOLS = {
     "plan": (tool_plan, _spec("Plan a task", "Call first for any FiveM task. Routes a plain-language request to the exact commands, the guide to read "
                               "and the traps.", {"request": {"type": "string", "description": "What to make or fix, in plain words"}}, ["request"])),
-    "capabilities": (tool_capabilities, _spec("List commands", "Every fivemforge command in one line; with command, its options (supports 'cmd action'). Full lists page via offset/limit.",
+    "capabilities": (tool_capabilities, _spec("List commands", "Discover commands or get options for e.g. 'live place' or 'server mailbox push'. Page full lists with offset/limit.",
                                               {"command": {"type": "string"}, "full": {"type": "boolean"},
                                                "offset": {"type": "integer"}, "limit": {"type": "integer"}})),
     "doctor": (tool_doctor, _spec("Health check", "What works on this PC, what is missing and the command that fixes it.", {"full": {"type": "boolean"}})),

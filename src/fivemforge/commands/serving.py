@@ -72,7 +72,8 @@ def _server(a, words: list[str]) -> Path:
         arg("--info", metavar="URL", help="push: /dynamic.json URL to wait for stop"),
         arg("--test", dest="test_dir", metavar="DIR", help="push/mailbox: rehearse against a local folder outside the repo"),
         arg("--bridge", metavar="PATH", help="mailbox: remote resource folder"),
-        arg("--queue", metavar="DIR", help="mailbox serve: local queue folder (in/ and out/)"),
+        arg("--queue", metavar="DIR", help="mailbox serve: local queue. Reuse it for compare, push, reload, status or players"),
+        arg("--if-head", metavar="SHA", help="mailbox push: require this exact reviewed to_commit before any transfer"),
         arg("--code", metavar="TEXT", help="mailbox lua/sql/client-lua: code or SQL"),
         arg("--width", type=int, metavar="PX", help="mailbox client-shot: width (1280)"),
         arg("--replicated", action="store_true", help="mailbox convar: replicate to clients"),
@@ -94,6 +95,9 @@ def _server(a, words: list[str]) -> Path:
     "never prints it. start uses the endpoints of server.cfg: 127.0.0.1 is this PC alone, anything else lets others in and needs --public.",
 )
 def server(a) -> dict:
+    if a.action != "mailbox" and (a.if_head or a.queue):
+        raise ForgeError("--if-head and --queue are mailbox options", "use server mailbox push",
+                         next="fivemforge capabilities server mailbox push")
     return globals()["_" + a.action.replace("-", "_")](a)
 
 
@@ -283,8 +287,11 @@ def _devcopy(a) -> dict:
 def _deploy_plan(a) -> dict:
     from ..server import devcopy as dc
 
-    repo = a.words[0] if a.words else "."
-    return dc.deploy_plan(repo, since=a.since or "HEAD~1", out=a.out, full=a.full, force=a.force)
+    if len(a.words) > 1 or (a.words and a.server):
+        raise ForgeError("deploy-plan needs one repository", "quote a path with spaces and give it once")
+    repo = a.words[0] if a.words else a.server or "."
+    return dc.deploy_plan(repo, since=a.since or "HEAD~1", out=a.out, full=a.full, force=a.force,
+                          base=a.base or "/resources", bridge_path=a.bridge)
 
 
 def _push(a) -> dict:
@@ -309,17 +316,40 @@ def _push(a) -> dict:
 
 def _mailbox(a) -> dict:
     from ..server import mailbox as mb
+    from ..server.mailops import OPERATIONS
 
-    subs = ("init", "status", "players", "console", "lua", "sql", "convar", "reload", "client-lua", "client-shot", "push", "serve")
-    if not a.words or a.words[0] not in subs:
+    if not a.words or a.words[0] not in OPERATIONS:
         got = a.words[0] if a.words else "none"
         raise ForgeError(
             f"server mailbox needs a subcommand ({got!r})",
-            f"choose from {', '.join(subs)}",
+            f"choose from {', '.join(OPERATIONS)}",
             next="fivemforge capabilities server mailbox",
         )
     sub = a.words[0]
     rest = list(a.words[1:])
+    if a.if_head and sub != "push":
+        raise ForgeError("--if-head is for mailbox push", "compare first and pass the resulting to_commit to push")
+    if a.dry_run and sub != "push":
+        raise ForgeError("mailbox --dry-run is only for push", "use mailbox compare for a read-only comparison",
+                         next="fivemforge capabilities server mailbox")
+    repo = Path(a.server) if a.server else Path(".")
+    if a.queue and sub != "serve":
+        from ..server.mailqueue import submit
+
+        if a.base or a.bridge or a.test_dir or a.port or (rest and (sub != "reload" or "@" in rest[0])):
+            raise ForgeError("the queue already has a target, port, base and bridge", "use those options on mailbox serve only")
+        job = {"op": sub}
+        if sub in ("compare", "push"):
+            if sub == "push" and a.dry_run:
+                return mb.push_live(repo, base="resources", since=a.since or "live", undo=a.undo, dry_run=True,
+                                    if_head=a.if_head, full=a.full)
+            job.update(repo=str(repo.resolve()), since=a.since or "live", undo=a.undo, full=a.full,
+                       force=a.force, if_head=a.if_head)
+        elif sub == "reload":
+            job.update(args={"resources": rest, "refresh": a.refresh}, force=a.force)
+            if a.server:
+                job["repo"] = str(repo.resolve())
+        return submit(a.queue, job, wait=a.wait if a.wait is not None else 180)
     if sub == "init":
         return mb.init_resource(a.out or ".", force=a.force)
     if a.test_dir and rest and "@" not in rest[0] and sub in ("reload", "convar", "client-shot", "client-lua"):
@@ -328,7 +358,8 @@ def _mailbox(a) -> dict:
     else:
         target = rest[0] if rest else ""
         args_rest = rest[1:]
-    repo = Path(a.server) if a.server else Path(".")
+    if sub in ("push", "compare") and args_rest:
+        raise ForgeError(f"unexpected arguments to mailbox {sub}", "give the repository with --server and the Git ref with --since")
     if sub == "push":
         return mb.push_live(
             repo,
@@ -340,6 +371,7 @@ def _mailbox(a) -> dict:
             undo=a.undo,
             force=a.force,
             dry_run=a.dry_run,
+            if_head=a.if_head,
             test_dir=a.test_dir,
             timeout=float(a.wait or 45),
             full=a.full,
@@ -350,6 +382,8 @@ def _mailbox(a) -> dict:
         with mb.MailboxSession(target, base=a.base or "", bridge=a.bridge, port=a.port or 22, test_dir=a.test_dir, repo=repo) as mbox:
             return mbox.serve_queue(a.queue, repo_dir=a.server)
     with mb.MailboxSession(target, base=a.base or "", bridge=a.bridge, port=a.port or 22, test_dir=a.test_dir, repo=repo) as mbox:
+        if sub == "compare":
+            return mbox.compare(repo, since=a.since or "live", undo=a.undo, full=a.full)
         if sub == "status":
             return mbox.call("status", {}, float(a.wait or 30))
         if sub == "players":

@@ -3,7 +3,7 @@ game 'gta5'
 lua54 'yes'
 
 description 'FiveM-Forge SFTP file-mailbox bridge for hosted servers (no open port)'
-version '1.0.0'
+version '1.1.0'
 
 ui_page 'ui/index.html'
 files {

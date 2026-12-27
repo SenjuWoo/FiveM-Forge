@@ -3,7 +3,7 @@
     "id": "change-impact",
     "lookup": true,
     "title": "Find callers and definitions before changing an export, event, callback or resource",
-    "match": ["who calls this export", "find event handlers for this event", "which scripts listen for an event", "where is this event registered", "trace a callback to the server", "find all callers of a command", "which resources depend on this resource", "what breaks if I rename this export", "go to definition of this event", "find references to this callback", "show resource change impact", "where is this nui callback handled", "cross references for a server event"],
+    "match": ["who calls this export", "find event handlers for this event", "which scripts listen for an event", "where is this event registered", "trace a callback to the server", "find all callers of a command", "which resources depend on this resource", "what breaks if I rename this export", "go to definition of this event", "find references to this callback", "show resource change impact", "where is this nui callback handled", "cross references for a server event", "trace who fires an event", "who triggers this event", "who emits this event", "trace event callers", "find callers of an event"],
     "steps": [
       {"run": "fivemforge context <server> <symbol> --exact", "why": "literal definitions and calls by side, resource and file:line"},
       {"run": "fivemforge context <server> <resource-name>", "why": "direct consumers and providers, including manifest dependencies and imports"},

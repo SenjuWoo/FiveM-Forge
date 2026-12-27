@@ -53,7 +53,15 @@ class _Parser(argparse.ArgumentParser):
     def print_help(self, file=None):
         """--help is an answer like every other: the JSON of `capabilities`."""
         from .commands.core import capabilities
-        emit({"ok": True, **capabilities(argparse.Namespace(name=self.prog.partition(" ")[2], full=False))})
+        emit({"ok": True, **capabilities(argparse.Namespace(name=self.prog.partition(" ")[2].split(), full=False, offset=None, limit=None))})
+
+
+def populate_parser(sp: argparse.ArgumentParser, c) -> argparse.ArgumentParser:
+    taken = {n for a in c.args for n in a.names}
+    for a in c.args:
+        twin = {"--out": "--in", "--in": "--out"}.get(a.names[0], "")  # where something goes: both words work on every command
+        sp.add_argument(*a.names, *([twin] if twin and twin not in taken else []), **a.options)
+    return sp
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -62,11 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=__version__)
     subs = p.add_subparsers(dest="command", metavar="<command>")
     for c in COMMANDS.values():
-        sp = subs.add_parser(c.name)
-        taken = {n for a in c.args for n in a.names}
-        for a in c.args:
-            twin = {"--out": "--in", "--in": "--out"}.get(a.names[0], "")  # where something goes: both words work on every command
-            sp.add_argument(*a.names, *([twin] if twin and twin not in taken else []), **a.options)
+        sp = populate_parser(subs.add_parser(c.name), c)
         sp.set_defaults(_fn=c.fn)
     return p
 

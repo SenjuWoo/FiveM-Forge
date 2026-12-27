@@ -170,3 +170,77 @@ const other = () => fetch(`https://${GetParentResourceName()}/ready`)
         for phrase in ("find event handlers for this event", "which resources call my export", "find every caller of this callback"):
             with self.subTest(phrase=phrase):
                 self.assertEqual(run("plan", phrase, code=0)["route"], "change-impact")
+
+    def test_guarded_parent_and_typescript(self):
+        self.resource("store", {
+            "app.js": """
+const res = typeof GetParentResourceName === "function" ? GetParentResourceName() : "store"
+function post(name){return fetch("https://"+res+"/"+name)}
+post("cancel")
+const winRes = typeof window.GetParentResourceName === "function" ? window.GetParentResourceName() : "store"
+function postWin(name){return fetch("https://"+winRes+"/"+name)}
+postWin("refresh")
+// post("ignored")
+const str = "post('fake')"
+const remote = typeof other === "function" ? GetParentResourceName() : "store"
+function bad(name){return fetch("https://"+remote+"/"+name)}
+bad("wrong")
+/* const mock = GetParentResourceName(); */
+function fake(name){return fetch("https://"+mock+"/"+name)}
+fake("never")
+""",
+            "view.tsx": """
+const host: string = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'preview';
+const send = (route: string) => fetch(`https://${host}/${route}`)
+send("open")
+""",
+            "logic.ts": """onNet("buy", fn); // onNet("ignored", fn)""",
+            "code.cs": 'RegisterCommand("ignored", fn)',
+        }, "files {'app.js', 'view.tsx'}\nserver_scripts {'logic.ts', 'code.cs'}")
+        d = run("context", self.dir, "--full", code=0)
+        self.assertEqual([(r["name"], r["at"]) for r in d["matches"]["items"]],
+                         [("buy", "store/logic.ts:1"), ("cancel", "store/app.js:4"), ("open", "store/view.tsx:4"), ("refresh", "store/app.js:7")])
+        self.assertIn("C#", d["not_checked"])
+
+    def test_import_sites_belong_to_consumer(self):
+        self.resource("[libs]/ledger", {"rules.lua": "\nRegisterNetEvent('shop:import', fn)", "rules.ts": "emitNet('reply')"})
+        self.resource("store", {}, "server_scripts {'@ledger/rules.lua', '@ledger/rules.lua'}\nclient_script '@ledger/rules.ts'")
+        self.resource("other", {}, "shared_script '@ledger/rules.lua'")
+        rows = run("context", self.dir, "shop:import", code=0)["matches"]["items"]
+        self.assertEqual([(r["resource"], r["side"], r["at"]) for r in rows],
+                         [("other", "shared", "[libs]/ledger/rules.lua:2"), ("store", "server", "[libs]/ledger/rules.lua:2")])
+        self.assertEqual(run("context", self.dir, "reply")["matches"]["items"][0]["side"], "client")
+        self.assertEqual(run("context", self.dir, "shop:import", "--resource", "store")["matches"]["total"], 0)
+
+    def test_excluded_and_ambiguous_imports(self):
+        self.write(".fivemforge.json", '{"skip":["private"]}')
+        for name in ("private", "[first]/dup", "[second]/dup", "locked", "lib"):
+            self.resource(name, {"rules.lua": "RegisterNetEvent('hidden', fn)"})
+        self.write("locked/.fxap", "marker")
+        self.resource("app", {}, """server_scripts {
+            '@private/rules.lua', '@dup/rules.lua', '@locked/rules.lua', '@lib/../private/rules.lua',
+            '@lib//rules.lua', '@lib/missing.lua', '@nowhere/rules.lua'
+        }""")
+        d = run("context", self.dir, "--kind", "event", code=0)
+        self.assertEqual(d["matches"]["total"], 0)
+        self.assertEqual(d["skipped"]["unresolved_imports"], 4)
+        self.assertEqual(d["skipped"]["outside"], 2)
+        self.assertEqual(d["skipped"]["missing"], 1)
+
+    def test_match_pages(self):
+        import shlex
+
+        root = self.resource("space here", {"server.lua": "\n".join("TriggerEvent('same')" for _ in range(7))})
+        args = ["context", root, "same", "--exact", "--kind", "event", "--resource", "space here"]
+        page = run(*args, "--limit", "2", code=0)
+        result = []
+        for offset in (0, 2, 4, 6):
+            matches = page["matches"]
+            self.assertEqual((matches["offset"], matches["total"]), (offset, 7))
+            result.extend(matches["items"])
+            if offset < 6:
+                page = run(*shlex.split(matches["next"])[1:], code=0)
+        self.assertNotIn("next", matches)
+        self.assertEqual(result, run(*args, "--full")["matches"]["items"])
+        self.assertEqual(run(*args, "--offset", "20")["matches"]["items"], [])
+        run(*args, "--offset", "-1", code=2)

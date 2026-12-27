@@ -82,7 +82,8 @@
     "match": ["give money to a player in qbcore", "remove money from a player esx", "how to get the player job in esx", "qbox export to get player data", "how do i add an ox_target zone", "set a player's job from a script", "get citizenid",
               "get the identifier of a player", "check if a player is on duty", "count police online", "which event fires when the player is loaded", "player loaded event", "job changed event", "xplayer functions", "esx functions list",
               "qbcore functions", "exports of qbx_core", "ox_lib progress bar", "ox_lib context menu", "ox_lib notify", "notify a player", "add money to society account",
-              "what replaces this qbcore function", "give vehicle keys", "revive a player from a script", "give an item in ox_inventory", "check if player has an item", "add an ox_target option to a ped", "whitelist by job in a script"],
+              "what replaces this qbcore function", "give vehicle keys", "revive a player from a script", "give an item in ox_inventory", "check if player has an item", "add an ox_target option to a ped", "whitelist by job in a script",
+              "esx call to pay a player", "what is the qbcore call to give money", "qbox function to pay a player", "framework call for money", "call to give cash to a player"],
     "steps": [
       {"run": "fivemforge api \"<the question in plain words>\"", "why": "the call per framework, from the pinned sources; name the framework to get only that one"},
       {"run": "fivemforge api <function, export or event>", "why": "signature, side, and file and line in the source"},

@@ -16,6 +16,7 @@ from ..registry import arg, command
         arg("--kind", choices=KINDS, help="restrict results to one kind of symbol"),
         arg("--exact", action="store_true", help="match a whole symbol, even if a resource has the same name"),
         arg("--limit", type=int, metavar="N", help="show at most N rows per list"),
+        arg("--offset", type=int, default=0, metavar="N", help="skip N matching locations, keeping totals and related resources"),
         arg("--full", action="store_true", help="show every matching location"),
     ],
     examples=[
@@ -26,4 +27,4 @@ from ..registry import arg, command
     notes="Static names only. Matches are review candidates. --resource narrows the scan, not just the results.",
 )
 def context(a) -> dict:
-    return inspect(a.path, a.query, resource=a.resource, kind=a.kind, exact=a.exact, limit=a.limit, full=a.full)
+    return inspect(a.path, a.query, resource=a.resource, kind=a.kind, exact=a.exact, limit=a.limit, full=a.full, offset=a.offset)

@@ -217,10 +217,10 @@ def split(text: str) -> list[str]:
 VERBS = {
     v: kind
     for kind, vs in {
-        "make": "add make create new build put install setup",
-        "read": "get read find show list see",
+        "make": "add make create new build put install setup write generate",
+        "read": "get read find show list see trace inspect search lookup locate",
         "give": "give take remove",
-        "change": "change replace edit tune convert",
+        "change": "change replace edit tune convert restyle redesign tidy polish improve refactor rename clean",
     }.items()
     for v in vs.split()
 }
@@ -231,7 +231,7 @@ def verb(text: str) -> str | None:
     return next((VERBS[w] for w in split(text) if w in VERBS), None)
 
 
-SURE = 0.45     # a route below this is a guess; 0.6 when words of the request are unknown
+SURE = 0.50     # a route below this is a guess; 0.62 when words of the request are unknown
 FIXES = 0.3    # what a request to repair adds to a route that is all about repairs
 # Which job a request is about says little about the kind of work it asks for.
 OCCUPATIONS = {"police", "ambulance", "mechanic", "taxi", "farmer"}
@@ -239,7 +239,15 @@ OCCUPATIONS = {"police", "ambulance", "mechanic", "taxi", "farmer"}
 DETAIL = re.compile(r"\b(?:with|that|which|where|mit)\b", re.I)
 NATIVE = re.compile(r"\b(?:[A-Z][a-z0-9]+[A-Z][A-Za-z0-9_]*|N_0x\w+)\b")
 HASH = re.compile(r"(?<![\w.])(?:-?\d{8,10}|0x[0-9a-f]{8})(?![\w.])", re.I)
-QUESTION = re.compile(r"\s*(?:what|which|where)\b", re.I)
+QUESTION = re.compile(
+    r"^\s*(?:what|which|where|who|trace)\b|\bwho\s+(?:calls|fires|triggers|emits|handles|listens|uses|owns)\b",
+    re.I,
+)
+READ_ONLY_ROUTES = frozenset({
+    "survey", "change-impact", "framework-call", "find-native", "find-data",
+    "find-hash", "read-error", "ped-who", "server-catalog", "map-refs-atlas",
+    "game-names", "ui-look", "ways-in", "audit-download",
+})
 
 
 def tokens(text: str) -> list[str]:
@@ -275,7 +283,10 @@ def routes() -> tuple[list[dict], dict[str, float]]:
     for it in guides.intents():
         phrases = [(p, v, said) for p, v, said in ((frozenset(tokens(p)), verb(p), frozenset(split(p))) for p in (it["title"], *it["match"])) if p]
         fix = sum(is_fix(p) for p in it["match"]) / max(1, len(it["match"]))
-        rows.append({"it": it, "phrases": phrases, "words": frozenset().union(*(p for p, _, _ in phrases)), "fix": fix})
+        vcount = Counter(v for _, v, _ in phrases if v)
+        total_v = sum(vcount.values())
+        dom_verb = vcount.most_common(1)[0][0] if total_v and vcount.most_common(1)[0][1] >= 0.4 * total_v else None
+        rows.append({"it": it, "phrases": phrases, "words": frozenset().union(*(p for p, _, _ in phrases)), "fix": fix, "verb": dom_verb})
     seen = Counter(w for r in rows for w in r["words"])
     return rows, {w: min(2.0 if w in OCCUPATIONS else 9.0, 1 + math.log((len(rows) + 1) / n)) for w, n in seen.items()}
 
@@ -350,6 +361,10 @@ def _rank(text: str) -> tuple[list[tuple[float, dict]], dict]:
             score += FIXES * r["fix"] - 0.1 if u["fix"] else -0.12 * r["fix"]
             if r["it"].get("lookup"):
                 score += 0.12 if u["ask"] else -0.12
+            if act in ("read", "change") and r["verb"] == "make":
+                score -= 0.08
+            if u["ask"] and u["framework"] and r["it"]["id"] == "framework-call":
+                score += 0.10
             out.append((score, r["it"]))
     out.sort(key=lambda x: (-x[0], x[1]["id"]))
     return out, u
@@ -480,6 +495,17 @@ def rank(text: str) -> tuple[list[tuple[float, dict]], dict]:
         elif A_SCRIPT.search(text):
             new = next(r["it"] for r in routes()[0] if r["it"]["id"] == "new-script")    # an idea no route knows is still a script to write
             out = [(max(SURE, out[0][0]), new)] + [x for x in out if x[1] is not new]
+    if (
+        len(out) >= 2
+        and len(u["words"]) <= 5
+        and verb(text) != "make"
+        and out[0][0] < 0.85
+        and out[0][1]["id"] not in READ_ONLY_ROUTES
+    ):
+        for i, (s, it) in enumerate(out[1:4], 1):
+            if it["id"] in READ_ONLY_ROUTES and out[0][0] - s <= 0.025:
+                out.insert(0, out.pop(i))
+                break
     return out, u
 
 

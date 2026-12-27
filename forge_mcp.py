@@ -63,8 +63,40 @@ def tool_plan(a: dict) -> dict:
 
 
 def tool_capabilities(a: dict) -> dict:
+    full = a.get("full")
+    if full is not None and not isinstance(full, bool):
+        return {"ok": False, "error": "full must be a boolean"}
+    offset = a.get("offset")
+    if offset is not None:
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            return {"ok": False, "error": "offset must be an integer"}
+        if offset < 0:
+            return {"ok": False, "error": "offset must be 0 or greater"}
+    limit = a.get("limit")
+    if limit is not None:
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            return {"ok": False, "error": "limit must be an integer"}
+        if limit <= 0:
+            return {"ok": False, "error": "limit must be positive"}
     cmd = str(a.get("command") or "").split()
-    return run_cli(["capabilities", *(["--full"] if a.get("full") else cmd[:1])], 120)
+    if cmd:
+        if full or offset is not None or limit is not None:
+            return {"ok": False, "error": "cannot combine command with full, offset or limit"}
+        return run_cli(["capabilities", *cmd], 120)
+    if full:
+        start = offset or 0
+        page_limit = limit or 16
+        while page_limit >= 1:
+            res = run_cli(["capabilities", "--full", "--offset", str(start), "--limit", str(page_limit)], 120)
+            if not res.get("truncated") or page_limit == 1:
+                break
+            page_limit = page_limit // 2
+        if res.get("ok") and isinstance(res.get("data"), dict) and "next_offset" in res["data"]:
+            res["next_arguments"] = {"full": True, "offset": res["data"]["next_offset"], "limit": page_limit}
+        return res
+    if offset is not None or limit is not None:
+        return {"ok": False, "error": "offset and limit require full=true"}
+    return run_cli(["capabilities"], 120)
 
 
 def tool_doctor(a: dict) -> dict:
@@ -103,8 +135,9 @@ def _spec(title, description, props, required=(), read_only=True):
 TOOLS = {
     "plan": (tool_plan, _spec("Plan a task", "Call first for any FiveM task. Routes a plain-language request to the exact commands, the guide to read "
                               "and the traps.", {"request": {"type": "string", "description": "What to make or fix, in plain words"}}, ["request"])),
-    "capabilities": (tool_capabilities, _spec("List commands", "Every fivemforge command in one line; with command, that command's options and examples.",
-                                              {"command": {"type": "string"}, "full": {"type": "boolean"}})),
+    "capabilities": (tool_capabilities, _spec("List commands", "Every fivemforge command in one line; with command, its options (supports 'cmd action'). Full lists page via offset/limit.",
+                                              {"command": {"type": "string"}, "full": {"type": "boolean"},
+                                               "offset": {"type": "integer"}, "limit": {"type": "integer"}})),
     "doctor": (tool_doctor, _spec("Health check", "What works on this PC, what is missing and the command that fixes it.", {"full": {"type": "boolean"}})),
     "run": (tool_run, _spec("Run a command", "Run any fivemforge command with an argument list (no shell). Returns exit_code and the parsed JSON.",
                             {"args": {"type": "array", "items": {"type": "string"}, "description": 'e.g. ["new", "script", "shop", "--set", "framework=qbox"]'},

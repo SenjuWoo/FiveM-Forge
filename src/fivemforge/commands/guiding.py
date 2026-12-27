@@ -58,12 +58,16 @@ def plan(a) -> dict:
     lost = [] if a.all else planning.jobs(text)[1]
     if lost:
         out["no_route_for"] = lost[:4]
-    if score < (0.6 if u["unknown"] else planning.SURE):
+    if score < (0.62 if u["unknown"] else planning.SURE):
         hits = _hits(text, 4)
         look = " and ".join(["also_fits"] * bool(others) + ["search"] * bool(hits))
         out["note"] = "a weak match: " + (f"check {look} before following it" if look else "say it in other words, or ask what is meant, before following it")
         if hits:
             out["search"] = hits
+    elif others and score < 1.15:
+        second_score = next((s for s, it in ranked[1:] if it in others), 0.0)
+        if second_score >= score - 0.08 or second_score >= 0.92 * score:
+            out["note"] = "close match: check also_fits before following this route"
     return out
 
 

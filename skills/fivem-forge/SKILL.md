@@ -12,6 +12,6 @@ Use the `fivemforge` command, not memory: FiveM's platform and frameworks change
 4. Prove it: `fivemforge check <path>`, `optimize <path> --deep`, `catalog --check`, `test`, `boot`, `ui`, `asset view`/`lod`, `live` (`look`, `orbit`, `pins`, `ui`, `attach`, `ped`, `place`), and look at the pictures.
 5. Ship it: `fivemforge package <path>`.
 
-`fivemforge capabilities` lists all commands, `fivemforge capabilities <command>` the options. Output is JSON; a failure carries `fix` and `next`. Exit 1 means findings, 2 bad input. `fivemforge doctor` says what is not set up.
+`fivemforge capabilities` lists all commands, `fivemforge capabilities <command> [action]` the options. Output is JSON; a failure carries `fix` and `next`. Exit 1 means findings, 2 bad input. `fivemforge doctor` says what is not set up.
 
 If the command is not found, the launcher is in the forge's own folder (`fivemforge.cmd`); its `Install.ps1` puts it on the PATH.

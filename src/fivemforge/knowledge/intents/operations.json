@@ -5,7 +5,8 @@
     "match": ["roll back", "roll back the server", "back up my server", "backup my server and database", "daily backup of my server", "automatic backups", "restore a backup", "restore my server from yesterday", "roll back the server to last night",
               "i deleted a resource and need it back", "somebody wiped my database", "make a copy of my server to test on", "clone my server", "test server with the same data", "move my server to another machine", "move to a new vps",
               "save the kvp data", "back up the database", "how do i get back if it breaks", "a way back when something breaks", "undo everything when it goes wrong", "restore the database of yesterday", "somebody deleted everything, get it back",
-              "move the server to a new host", "move to another machine"],
+              "move the server to a new host", "move to another machine",
+              "take a snapshot before an update", "server snapshot before installing a patch", "snapshot my server and database", "snapshot before patching"],
     "steps": [
       {"run": "fivemforge server backup <server> --dry-run", "why": "what goes in, what cannot be saved while the server runs"},
       {"run": "fivemforge server backup <server> --out <folder on another disk> --keep 14", "why": "files, database and txAdmin's data in one zip; the dump is loaded once before it counts"},

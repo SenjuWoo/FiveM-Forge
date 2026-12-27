@@ -117,7 +117,8 @@
     "id": "ui-restyle",
     "title": "Make an existing interface look better",
     "match": ["make the ui smaller", "hud is too big", "bigger text in the menu", "my menu is ugly make it look modern", "redesign my hud", "restyle this ui", "better looking interface", "change the colors of the menu", "make the ui match my server theme", "ui looks bad on 1440p", "text too small in menu", "make it look professional",
-              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look", "prettier menu", "make the menu prettier", "menu looks old", "change the logo in the hud", "my logo in the ui"],
+              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look", "prettier menu", "make the menu prettier", "menu looks old", "change the logo in the hud", "my logo in the ui",
+              "clean up a crowded panel", "tidy up this cluttered menu", "polish an existing admin panel", "declutter this ui layout", "clean up the layout of this panel"],
     "steps": [
       {"run": "fivemforge ui <resource>", "why": "pictures of how it is now, and what is measurably wrong. --new writes a first scenario when there is none"},
       {"run": "fivemforge guide ui-design"},
@@ -134,7 +135,8 @@
     "title": "See or test a page without the game",
     "match": ["screenshot of my html page", "test my ui without the game", "preview the nui in a browser", "take a picture of my menu", "automated ui test", "check the ui on different resolutions", "see how the hud looks", "nui dev without starting fivem", "visual test for the interface",
               "does my ui work on 1280x720", "check contrast of my ui", "how much does my ui cost",
-              "picture of my ox_lib menu", "see the ox_lib context menu and dialogs of my script without the game"],
+              "picture of my ox_lib menu", "see the ox_lib context menu and dialogs of my script without the game",
+              "take a snapshot of my ui", "capture a snapshot of this menu"],
     "steps": [
       {"run": "fivemforge ui <resource> --new", "why": "writes a first scenario from what the client script registers"},
       {"run": "fivemforge ui <resource>"},

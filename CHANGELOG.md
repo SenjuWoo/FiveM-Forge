@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 - 2026-12-26
+
+Discovery, cross-resource context and short-request routing improvements from agent workflow acceptance findings.
+
+- `fivemforge capabilities` now derives `required`, `nargs`, `type`, `choices`, `aliases` and `action` directly from the real argparse parser declarations (sharing `populate_parser` with `cli.py`).
+- `fivemforge capabilities <command> <action>` supports nested action lookup (e.g. `live place`, `vehicle new`, `add job`, `vanilla preview`, `population build`) with scoped examples and clear read-only errors for invalid paths.
+- `fivemforge capabilities --full` adds `--offset` and `--limit` pagination; the MCP `fivemforge_capabilities` tool pages full results as structured JSON with `next_arguments` instead of returning truncated text, and preserves nested command paths.
+- `fivemforge context` recognises guarded `GetParentResourceName()` browser fallbacks (including `window.GetParentResourceName`), scans `.ts`/`.tsx` files (leaving C# explicitly excluded), resolves local `@resource/file` imports under the consuming resource and side while counting unresolved/excluded/ambiguous/outside/missing imports in `skipped`, and adds `--offset` pagination with `matches.next`.
+- `fivemforge plan` adds close-match uncertainty notes when alternatives are close, improves verb-aware routing (tracing/lookup vs creating, editing/restyling vs adding, server backup snapshots vs UI snapshots), prefers read-only discovery on close terse ties, and expands intent phrases across `change-impact`, `framework-call`, `server-backup`, `ui-restyle` and `ui-look`.
+
 ## 0.7.0 - 2026-12-26
 
 Sounds and animations for roleplay: make them, time them, play them together. No sound was judged by ear, and nothing was seen in the game.

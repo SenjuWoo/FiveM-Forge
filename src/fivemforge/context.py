@@ -6,12 +6,15 @@ and strings, retaining locations, provider names and destination sides for candi
 from __future__ import annotations
 
 import fnmatch
+import os
 import re
+import shlex
+import stat
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from . import jslite, leaks
-from .resources import locate
+from .resources import MANIFESTS, glob_regex, is_glob, locate
 from .util import ForgeError, clip, fitting, read_text
 
 KINDS = ("event", "callback", "export", "nui", "command", "dependency")
@@ -40,7 +43,11 @@ _HINT = re.compile(r"\b(?:exports|Register\w*|Add\w*Handler|Trigger\w*|ExecuteCo
 
 
 _WRAPPER = re.compile(r"\b(?:function\s+([\w$]+)|(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?(?:function\s*)?)"
-                      r"\s*\(\s*([\w$]+)\s*(?=[,)])")
+                      r"\s*\(\s*([\w$]+)\s*(?::\s*string\s*)?(?=[,)])")
+_HOST = re.compile(
+    r"""\bconst\s+([\w$]+)\s*(?::\s*string\s*)?=\s*
+        (?:(typeof\s+(?:window\.)?GetParentResourceName\s*===?\s*(['"])function\3\s*\?\s*))?
+        (?:window\.)?GetParentResourceName\s*\(\s*\)(?(2)\s*:\s*(['"\x60])[\w.-]+\4)[ \t]*(?=;|\r?$)""", re.MULTILINE | re.VERBOSE)
 _PARENT = r"GetParentResourceName\s*\(\s*\)|[\w$]+"
 _FORWARD = re.compile(
     rf"""(?<![\w$.])(?:window\.)?fetch\s*\(\s*
@@ -58,7 +65,7 @@ def _web_calls(text):
     code = jslite.strip(text)
     wrappers = set()
     if "GetParentResourceName" in text:
-        hosts = set(re.findall(r"\bconst\s+([\w$]+)\s*=\s*GetParentResourceName\s*\(\s*\)\s*(?=;|$)", code, re.MULTILINE))
+        hosts = {m[1] for m in _HOST.finditer(jslite.strip_comments(text)) if not code[m.start()].isspace()}
         forwards = {}
         for m in _FORWARD.finditer(text):
             if not code[m.start()].isspace() and ((m[1] or m[3]) in hosts or "(" in (m[1] or m[3])):
@@ -143,53 +150,93 @@ def _where(res, root):
     return Path(res.name)
 
 
-def _ignored(res, base, profile):
-    rel = res.path.relative_to(base).as_posix() if base in res.path.parents else res.name
+def _ignored(path, base, profile):
+    rel = path.relative_to(base).as_posix() if base in path.parents else path.name
     for key in ("ignore_dirs", "skip"):
         for entry in profile.get(key, []) if isinstance(profile.get(key), list) else []:
             pat = str(entry).replace("\\", "/").strip("/")
             if pat and any(s == pat or s.startswith(pat + "/") for s in (rel, rel.removeprefix("resources/"))):
                 return True
             # Category names like [jobs] have literal brackets, unlike fnmatch character classes.
-            if key == "skip" and any(fnmatch.fnmatch(s, pat.replace("[", "[[]")) for s in (res.name, rel, rel.removeprefix("resources/"))):
+            if key == "skip" and any(fnmatch.fnmatch(s, pat.replace("[", "[[]")) for s in (path.name, rel, rel.removeprefix("resources/"))):
                 return True
     return False
 
 
-def _files(res, skipped):
+_WEB = (".js", ".mjs", ".cjs", ".ts", ".tsx")
+
+
+def _listing(res, base, profile, skipped):
+    """Only regular files. Do not walk through linked directories, nested resources or escrow."""
+    files, stack = set(), [res.path]
+    while stack:
+        folder = stack.pop()
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if entry.name.startswith(".") or entry.name == "node_modules":
+                        continue
+                    path = Path(entry.path)
+                    if entry.is_symlink() or (os.name == "nt" and entry.stat(follow_symlinks=False).st_file_attributes
+                                              & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                        skipped["links"] += 1
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        if not _ignored(path, base, profile) and not any((path / f).is_file() for f in (*MANIFESTS, ".fxap")):
+                            stack.append(path)
+                    elif entry.is_file(follow_symlinks=False):
+                        files.add(path.relative_to(res.path).as_posix())
+        except OSError:
+            skipped["unreadable"] += 1
+    return files
+
+
+def _files(res, skipped, providers, listing):
     sources = defaultdict(set)
-    for side in ("server", "client"):
-        for entry in res.script_files(side):
-            if entry.get("external"):
-                continue  # the import itself is indexed on the manifest
-            if entry.get("missing"):
-                skipped["missing"] += 1
+    for side in ("shared", "server", "client", "web"):
+        for pattern in res.manifest.values("file" if side == "web" else side + "_script"):
+            owner = res
+            if side == "web" and (pattern.startswith("@") or not pattern.lower().endswith((*_WEB, "*", "?"))):
+                continue
+            if pattern.startswith("@"):
+                name, _, pattern = pattern[1:].partition("/")
+                owner = providers.get(name)
+                if owner is None:
+                    skipped["unresolved_imports"] += 1
+                    continue
+            pattern = pattern.replace("\\", "/").removeprefix("./")
+            if ":" in pattern or "\0" in pattern or any(part in ("", ".", "..") for part in pattern.split("/")):
+                skipped["outside"] += 1
+                continue
+            files = listing(owner)
+            if is_glob(pattern):
+                matches = list(filter(glob_regex(pattern).match, files))
             else:
-                sources[entry["rel"]].add(side)
-    for pattern in res.manifest.values("file"):
-        if pattern.startswith("@") or not pattern.lower().endswith((".js", ".mjs", "*")):
-            continue
-        for file in res.expand(pattern):
-            if file.lower().endswith((".js", ".mjs")) and file not in sources:
-                sources[file].add("web")
-    for file, sides in sorted(sources.items()):
-        if not file.lower().endswith((".lua", ".js", ".mjs", ".cjs")):
+                matches = [pattern] if pattern in files else []
+            if not matches and side != "web" and (owner is not res or not is_glob(pattern)):
+                skipped["missing"] += 1
+            for file in matches:
+                key = (owner, file)
+                if side != "web" or (file.lower().endswith(_WEB) and key not in sources):
+                    sources[key].add(side)
+    for (owner, file), sides in sorted(sources.items(), key=lambda pair: (pair[0][0].path, pair[0][1])):
+        if not file.lower().endswith((".lua", *_WEB)):
             skipped["other_language"] += 1
             continue
-        path = res.path / file
+        path = owner.path / file
         try:
-            if not path.resolve().is_relative_to(res.path):
+            if not path.resolve().is_relative_to(owner.path):
                 skipped["outside"] += 1
                 continue
             if path.stat().st_size > 2 * 1024 * 1024:
                 skipped["over_2MiB"] += 1
                 continue
-            yield file, "shared" if len(sides) > 1 else next(iter(sides)), read_text(path)
-        except OSError:
+            yield owner, file, "shared" if len(sides) > 1 else next(iter(sides)), read_text(path)
+        except (OSError, RuntimeError):
             skipped["unreadable"] += 1
 
 
-def _sites(res, root, scanned, skipped, needle):
+def _sites(res, root, scanned, skipped, needle, providers, listing):
     folder = _where(res, root)
     manifest = res.manifest
     if manifest.problems or manifest.odd:
@@ -210,12 +257,12 @@ def _sites(res, root, scanned, skipped, needle):
                 continue
             if re.fullmatch(_NAME, name):
                 yield kind, role, name, side, f"{(folder / res.manifest_path.name).as_posix()}:{entry.line}", None, side
-    for file, side, text in _files(res, skipped):
+    for owner, file, side, text in _files(res, skipped, providers, listing):
         scanned["files"] += 1
         if needle and needle not in text.casefold():
             continue
         for kind, role, name, line, target, dest in _calls(text, file.lower().endswith(".lua"), side):
-            yield kind, role, name, side, f"{(folder / file).as_posix()}:{line}", target, dest
+            yield kind, role, name, side, f"{(_where(owner, root) / file).as_posix()}:{line}", target, dest
 
 
 def _links(row, dest, aliases):
@@ -232,11 +279,13 @@ def _links(row, dest, aliases):
             yield kind, name, provider, side
 
 
-def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=None, full=False):
+def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=None, full=False, offset=0):
     from .commands.testing import _profile
 
     if limit is not None and (limit <= 0 or full):
         raise ForgeError("choose a positive --limit or --full", "use --limit 10 for a short answer")
+    if offset < 0:
+        raise ForgeError("negative --offset", "use --offset 0 for the first page")
     root, found = locate(path)
     profile, base = _profile(root)
     scanned = {"resources": 0, "files": 0}
@@ -244,10 +293,18 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
     needle = (query or "").casefold()
     prefilter = "" if not exact and any(r.name == query for r in found) else needle
     rows, aliases = [], {}
+    eligible, listings = [], {}
+    names = Counter(r.name for r in found)
+
+    def listing(owner):
+        if owner not in listings:
+            listings[owner] = _listing(owner, base or root, profile, skipped)
+        return listings[owner]
+
     for res in found:
         if resource and res.name != resource:
             continue
-        if _ignored(res, base or root, profile) or (res.path / ".fxap").is_file():
+        if _ignored(res.path, base or root, profile) or (res.path / ".fxap").is_file():
             skipped["excluded_resources"] += 1
             continue
         if not res.manifest_path or not res.manifest_path.resolve().is_relative_to(res.path):
@@ -260,7 +317,12 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
         if res.name in aliases:
             skipped["duplicate_names"] += 1
         aliases.setdefault(res.name, {res.name}).update(res.manifest.values("provide"))
-        for category, role, name, side, at, target, dest in _sites(res, root, scanned, skipped, prefilter):
+        eligible.append(res)
+
+    # A mounted resource may itself be linked. Never use a link outside the project to resolve an import.
+    providers = {r.name: r for r in eligible if names[r.name] == 1 and r.path.is_relative_to(root)}
+    for res in eligible:
+        for category, role, name, side, at, target, dest in _sites(res, root, scanned, skipped, prefilter, providers, listing):
             if kind and category != kind:
                 continue
             row = {"kind": category, "role": role, "name": name, "resource": res.name, "side": side, "at": at}
@@ -292,7 +354,8 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
         hits = [r for r, d in rows if touches(r, d)]
     else:
         hits = [r for r, _ in rows if not needle or r["name"].casefold() == needle or (not exact and needle in r["name"].casefold())]
-    hits.sort(key=lambda r: (r["name"].casefold() != needle, r["resource"] == focus, r["role"] != "define", r["name"], r["resource"]))
+    hits.sort(key=lambda r: (r["name"].casefold() != needle, r["resource"] == focus, r["role"] != "define", r["name"], r["resource"],
+                             r["at"].rpartition(":")[0], int(r["at"].rpartition(":")[2]), r["side"], r["kind"], r.get("target", "")))
     related = {r["resource"] for r in hits} - {focus}
     if focus:
         for r in hits:
@@ -302,13 +365,26 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
                 related.add(r["name"])
         related.difference_update(aliases[focus])
     related = sorted(related)
+    size = len(hits) if full else fitting(hits[offset:offset + 32], limit, 32, 4500)
+    matches = {"items": hits[offset:offset + size], "total": len(hits), "offset": offset}
+    if offset + size < len(hits):
+        args = ["fivemforge", "context", str(path)]
+        if query:
+            args.append(query)
+        if exact:
+            args.append("--exact")
+        for option, value in (("--resource", resource), ("--kind", kind), ("--limit", limit), ("--offset", offset + size)):
+            if value is not None:
+                args.extend([option, str(value)])
+        matches["next"] = leaks.mask(shlex.join(args))
+        matches["more"] = f"{len(hits) - offset - size} more: use matches.next"
     return {
         "mode": "impact" if focus else "symbols",
         "scanned": scanned, "skipped": dict(skipped),
         "counts": dict(Counter(r["kind"] for r in hits)),
         "related": clip(related, len(related) if full else fitting(related, limit, 24, 900)),
-        "matches": clip(hits, len(hits) if full else fitting(hits, limit, 32, 4900)),
-        "checked": "Literal Lua and JS sites in manifest scripts and JS page files. Related resources are direct candidates.",
-        "not_checked": "Runtime flow, dynamic names, unknown wrappers, external script bodies, inline HTML, escrow and files over 2 MiB.",
+        "matches": matches,
+        "checked": "Literal Lua, JS and TS/TSX in declared scripts, local imports and page files. Direct candidates only.",
+        "not_checked": "Runtime flow, dynamic names, unknown wrappers, unresolved imports, C#, inline HTML, escrow and files over 2 MiB.",
         "next": ["fivemforge check <affected resource>", "fivemforge test <affected resource>"],
     }

@@ -1,6 +1,8 @@
 """doctor, capabilities, setup, config: what the forge can do here and how to unlock the rest."""
 from __future__ import annotations
 
+import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -19,36 +21,121 @@ def welcome() -> dict:
 
 
 def _options(c) -> list[dict]:
+    from ..cli import populate_parser
+
+    parser = populate_parser(argparse.ArgumentParser(add_help=False), c)
     rows = []
-    for a in c.args:
-        o = a.options
-        row = {"name": a.names[0]}
-        if o.get("choices"):
-            row["choices"] = list(o["choices"])
-        if o.get("help"):
-            row["help"] = o["help"]
-        if not a.names[0].startswith("-") and o.get("nargs") not in ("?", "*"):
+    for act in parser._actions:
+        if act.dest == "help":
+            continue
+        row: dict = {"name": act.option_strings[0] if act.option_strings else act.dest}
+        if len(act.option_strings) > 1:
+            row["aliases"] = list(act.option_strings[1:])
+        row["nargs"] = 1 if act.nargs is None else act.nargs
+        if isinstance(act, argparse._StoreTrueAction):
+            row["action"] = "store_true"
+            row["type"] = "bool"
+        elif isinstance(act, argparse._AppendAction):
+            row["action"] = "append"
+            row["type"] = act.type.__name__ if act.type in (int, float) else "str"
+        else:
+            row["type"] = act.type.__name__ if act.type in (int, float) else "str"
+        if act.choices:
+            row["choices"] = list(act.choices)
+        if act.help:
+            row["help"] = act.help
+        if act.required if act.option_strings else act.nargs not in ("?", "*"):
             row["required"] = True
-        if o.get("default") not in (None, False, []):
-            row["default"] = o["default"]
+        if act.default not in (None, False, [], argparse.SUPPRESS):
+            row["default"] = act.default
         rows.append(row)
     return rows
 
 
+def _subactions(c) -> tuple[list[str], str]:
+    from ..cli import populate_parser
+
+    parser = populate_parser(argparse.ArgumentParser(add_help=False), c)
+    first = next((act for act in parser._actions if act.dest != "help" and not act.option_strings), None)
+    if not first:
+        return [], ""
+    if first.choices:
+        return list(first.choices), first.help or ""
+    if first.dest == "action" and first.help:
+        words = [w for w in re.findall(r"[a-z][a-z0-9-]*", first.help.split(";")[0]) if w not in ("or", "and")]
+        return words, first.help
+    return [], ""
+
+
+def _action_help(help_text: str, act: str) -> str:
+    prefix = f"{act}: "
+    for part in help_text.split(";"):
+        piece = part.strip()
+        if piece.startswith(prefix):
+            return piece[len(prefix):].strip()
+    return ""
+
+
 @command("capabilities", "Every command in one line; with a name, that command's options", "start",
-         args=[arg("name", nargs="?", help="a command"), arg("--full", action="store_true", help="options of every command")],
-         examples=["fivemforge capabilities", "fivemforge capabilities check"])
+         args=[
+             arg("name", nargs="*", help="a command, or command and action"),
+             arg("--full", action="store_true", help="options of every command"),
+             arg("--offset", type=int, metavar="N", help="with --full: skip N commands"),
+             arg("--limit", type=int, metavar="N", help="with --full: show at most N commands"),
+         ],
+         examples=["fivemforge capabilities", "fivemforge capabilities check", "fivemforge capabilities live place"])
 def capabilities(a) -> dict:
     head = {"forge": "FiveM-Forge", "version": __version__}
-    if a.name:
-        c = COMMANDS.get(a.name)
+    raw = getattr(a, "name", None)
+    if isinstance(raw, str):
+        tokens = raw.split()
+    elif raw:
+        tokens = [w for item in raw for w in str(item).split()]
+    else:
+        tokens = []
+    offset = getattr(a, "offset", None)
+    limit = getattr(a, "limit", None)
+    if offset is not None and offset < 0:
+        raise ForgeError("--offset must be 0 or greater", "fivemforge capabilities --full --offset 0", next="fivemforge capabilities --full")
+    if limit is not None and limit <= 0:
+        raise ForgeError("--limit must be positive", "fivemforge capabilities --full --limit 10", next="fivemforge capabilities --full")
+    if tokens:
+        cmd_name = tokens[0]
+        back = f"fivemforge capabilities {cmd_name}" if cmd_name in COMMANDS else "fivemforge capabilities"
+        if a.full or offset is not None or limit is not None:
+            raise ForgeError("--full, --offset and --limit apply to the full command list, not one command", back, next=back)
+        if len(tokens) > 2:
+            raise ForgeError(f"expected command or 'command action', got {' '.join(tokens)!r}", back, next=back)
+        c = COMMANDS.get(cmd_name)
         if not c:
-            raise ForgeError(f"no command {a.name!r}", "fivemforge capabilities", next="fivemforge capabilities")
+            raise ForgeError(f"no command {cmd_name!r}", "fivemforge capabilities", next="fivemforge capabilities")
+        if len(tokens) == 2:
+            act = tokens[1]
+            actions, act_help_all = _subactions(c)
+            if not actions:
+                raise ForgeError(f"{c.name} has no sub-actions (got {act!r})", f"fivemforge capabilities {c.name}", next=f"fivemforge capabilities {c.name}")
+            if act not in actions:
+                raise ForgeError(f"no action {act!r} for {c.name}", f"choose from {', '.join(actions)}", next=f"fivemforge capabilities {c.name}")
+            lead = f"fivemforge {c.name} {act}"
+            scoped_examples = [x for x in c.examples if x == lead or x.startswith(lead + " ")]
+            desc = _action_help(act_help_all, act) or c.help
+            return {**head, "command": f"{c.name} {act}", "action": act, "help": desc, "options": _options(c),
+                    "examples": scoped_examples, **({"notes": c.notes} if c.notes else {})}
         return {**head, "command": c.name, "help": c.help, "options": _options(c), "examples": c.examples,
                 **({"notes": c.notes} if c.notes else {})}
+    if not a.full and (offset is not None or limit is not None):
+        raise ForgeError("--offset and --limit require --full", "fivemforge capabilities --full", next="fivemforge capabilities --full")
     if a.full:
-        return {**head, "commands": [{"command": c.name, "group": c.group, "help": c.help, "options": _options(c)}
-                                     for c in COMMANDS.values()]}
+        rows = [{"command": c.name, "group": c.group, "help": c.help, "options": _options(c)} for c in COMMANDS.values()]
+        total = len(rows)
+        start = offset or 0
+        sliced = rows[start:start + limit] if limit is not None else rows[start:]
+        out = {**head, "commands": sliced, "total": total, "offset": start}
+        if limit is not None and start + len(sliced) < total:
+            nxt = start + len(sliced)
+            out["next_offset"] = nxt
+            out["next"] = f"fivemforge capabilities --full --offset {nxt} --limit {limit}"
+        return out
     groups = {g: {c.name: c.help for c in COMMANDS.values() if c.group == g} for g in GROUPS}
     return {**head, "commands": {g: v for g, v in groups.items() if v}, "exit_codes": EXIT_CODES,
             "next": "fivemforge capabilities <command>"}

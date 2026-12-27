@@ -2,27 +2,27 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.7.0
-Commit: the one tag `v0.7.0` points to
+Version: 0.8.0
+Commit: the one tag `v0.8.0` points to
 Date: 2026-12-26
-Assessor: audit of everything added from 0.2.0 to 0.5.0, an independent check of 0.7.0, repairs, then the release gate
+Assessor: acceptance findings implemented (capabilities schema/MCP paging, context fallbacks/imports, plan uncertainty/routing), verified locally before release
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
 | Dimension | Score | Evidence |
 |---|---|---|
 | Look-ups and facts | 4 | compare: the critic held 14 guides against the live official pages; platform facts agreed, the statements that did not were corrected and marked |
-| Finding the way (`plan`) | 3 | run: long requests with several parts now come apart right (42 of 42 leads, 30 of 30 parts, on requests used for tuning); of 45 short, vague requests never used for tuning the first route was right in 26, and the right one was somewhere in the answer in 36; the misses were added afterwards, so the next number needs new requests |
+| Finding the way (`plan`) | 3 | run: long requests with several parts come apart right (42 of 42 leads, 30 of 30 parts, on requests used for tuning); `plan_eval.json` scores 359/384 first, 381/384 first+near, 0 uncovered; 17/17 acceptance and fresh held-out paraphrases pass, with close-match uncertainty notes when alternatives are close |
 | Scripts, templates, simulator | 4 | run: a fishing job from nothing passes its 57 tests on four frameworks; six rules broken on purpose turned six tests red |
 | Finding holes in foreign code | 3 | compare: 217 errors on a large unknown framework, all right; careful readers still find about as many again that need the meaning of a game rule |
 | Own framework and whole servers | 3 | run: a server with characters, jobs, bank, garage, radio and whitelist was built, checked, backed up and restored; the genuine FXServer read its files, without players |
 | Maps and interiors | 4 | seen: `vanilla view`, `vanilla building` and `vanilla preview` at real places, with textures, terrain and trees; interiors of several authors through portal, object and free cameras; run: `map refs` over a real server (about 1,100 places in its scripts), `map edit` warnings on four finished interiors as a measure of noise; never walked through in the game |
 | Vehicles, clothing, weapons, sounds | 4 | seen: two cars, a hoodie on both bodies, a melee weapon and five sounds, opened as pictures and read back; `clothing id --server` + `clothing catalog` split-meta resolution and PNG contact sheets verified visually; `ped view` (packed + streamed peds) and `vanilla preview` (vehicles + `WEAPON_PISTOL`) verified visually after fixing HUD label depth (`z=-0.10`) and weapon camera distance; fit, sirens and damage never seen in the game |
 | Making sounds and animations | 3 | run: sound effects, voices and lines from two local models, each measured for its blows, length and hum; the synthesizer for the ready names; seen: the drawings of the 30 ready animations, and none has a joint bent too far or a hand that does not reach; run: the emotes and the scene template in the simulator, with two scenes near each other. An independent check failed twice, with 13 groups of faults and then ten more; all are repaired with tests, a third check was not made. **Nobody has listened to a sound, and no animation was played in the game** |
-| Agent contract | 4 | run: about 1,100 calls of five strangers, one JSON document each, errors with the next command; `test_agent_contract` (27/27) green on all 50 commands including `ped find/view/scan`, `catalog peds/blips/emotes`, `live attach/ped`; a few answers were longer than they should be |
+| Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 53 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Never against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.7.0: 1,441 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.8.0: 1,454 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

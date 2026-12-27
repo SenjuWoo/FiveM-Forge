@@ -141,6 +141,40 @@ class Routes(unittest.TestCase):
     def test_nonsense_matches_nothing(self):
         self.assertFalse(run("plan", "zzxq vvkw", code=None)["ok"])
 
+    def test_lesson3_and_held_out_paraphrases(self):
+        cases = {
+            "trace who fires the tow event": "change-impact",
+            "what is the ESX call to pay a player": "framework-call",
+            "take a snapshot before installing the patch": "server-backup",
+            "clean up this crowded admin panel": "ui-restyle",
+            "who emits the billing event": "change-impact",
+            "trace where this command is registered": "change-impact",
+            "find which script calls this export": "change-impact",
+            "what is the qbox export to add cash": "framework-call",
+            "esx function to check a player job": "framework-call",
+            "qbcore call to remove an item": "framework-call",
+            "tidy up this cluttered inventory screen": "ui-restyle",
+            "declutter my messy hud": "ui-restyle",
+            "polish the spacing in this tablet": "ui-restyle",
+            "snapshot the server before an update": "server-backup",
+            "save a server snapshot before patching": "server-backup",
+            "take a snapshot of my shop ui": "ui-look",
+            "capture a screenshot of my hud": "ui-look",
+        }
+        wrong = []
+        for q, want in cases.items():
+            got = run("plan", q, code=None)
+            if got.get("route") != want:
+                wrong.append(f"{q!r}: {got.get('route')}, expected {want} (also_fits={list((got.get('also_fits') or {}).keys())})")
+        self.assertEqual(wrong, [])
+
+    def test_ambiguous_terse_requests_carry_note(self):
+        for q in ("take a snapshot", "panel", "tow event"):
+            with self.subTest(q=q):
+                got = run("plan", q, code=None)
+                if got.get("also_fits"):
+                    self.assertTrue(got.get("note"), f"missing uncertainty note for {q!r}: {got}")
+
 
 if __name__ == "__main__":
     unittest.main()

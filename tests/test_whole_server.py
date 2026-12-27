@@ -125,6 +125,21 @@ class WholeServer(Temp):
         (self.dir / "x_spec.lua").write_text("it('x', function() end)")
         self.assertIn("not inside a resource or a server", run("test", self.dir / "x_spec.lua", code=2)["error"])
 
+    def test_parallel_specs_and_zero_test_file_failure(self):
+        self.server()
+        for i in range(4):
+            self.put("tests", {f"p{i}_spec.lua": f"it('passes {i}', function() expect({i}):is({i}) end)\n"})
+        (self.dir / "tests/fxmanifest.lua").unlink()
+        ok = run("test", self.dir / "tests", code=0)
+        self.assertEqual(ok["passed"], 4)
+        self.assertEqual(ok["failed"], 0)
+        # Adding a spec file with 0 tests must fail the run and name the file.
+        self.put("tests", {"empty_spec.lua": "-- no tests here\n"})
+        bad = run("test", self.dir / "tests", code=1)
+        self.assertFalse(bad["ok"])
+        self.assertGreaterEqual(bad["failed"], 1)
+        self.assertIn("empty_spec.lua", str(bad.get("failures")))
+
     @needs("libs", "qbox")
     def test_a_resource_takes_the_framework_of_its_server(self):
         import shutil

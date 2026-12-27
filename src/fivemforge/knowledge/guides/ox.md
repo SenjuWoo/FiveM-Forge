@@ -108,6 +108,6 @@ The simulator runs scripts against the genuine Lua library of ox_core. The serve
 
 - Overextended is active again since April 2026, and ox_lib lives in the repository `overextended/ox`. The CommunityOx forks are archived: replace them.
 - New in ox_lib: hooks for your own resources (`lib.hook`, `lib.registerHook`), classes under `Ox.Game`, warnings in the console about unsafe settings.
-- ox_lib keeps a small user system of its own and adds a column `uuid` to `users`, `players` or `characters`. Leave the column there.
+- From `ox_lib` 3.43, its own user and ban system turns on whenever `GetResourceState('qb-core')` (or another known framework, including a custom core with `provide 'qb-core'`) is not `missing`. It holds joining players for its check, writes `ox.db` and alters `players` (adding `uuid`). `ox_enableUserSystem false` does not stop it (`ox_enableBanSystem false` disables only bans). On a custom core stay on `3.42.2` or test joins on a copy first.
 - oxmysql below 2.14.0 has a known SQL injection problem in a dependency. Update it.
 - `lua54 'yes'` in a manifest does nothing any more.

@@ -140,10 +140,12 @@
   {
     "id": "door-lock",
     "title": "Doors: lock them, add them to an interior",
-    "match": ["lock a door", "doors for my mlo", "door lock for the police station", "locked door with a key", "door opens the wrong way", "double door does not lock", "sync door state", "unlock door for a job", "garage door in my mlo", "ox doorlock coords for my door", "a door that opens and closes", "doors that can be locked", "door wont open", "door stays closed", "open a locked door"],
+    "match": ["lock a door", "doors for my mlo", "lock all doors of an mlo", "extract doors from interior", "door lock for the police station", "locked door with a key", "door opens the wrong way", "double door does not lock", "sync door state", "unlock door for a job", "garage door in my mlo", "ox doorlock coords for my door", "a door that opens and closes", "doors that can be locked", "door wont open", "door stays closed", "open a locked door"],
     "steps": [
       {"run": "fivemforge survey <server>", "why": "a door resource such as ox_doorlock may be there: then only the door's data goes into it"},
       {"run": "fivemforge map info <resource>", "why": "door models and positions of a custom interior"},
+      {"run": "fivemforge map doors <resource> --out shared/door_catalog.lua", "why": "extracts all doors of an interior with world coords, room/portal labels, entity sets and double-door pairs"},
+      {"run": "fivemforge recipe doorlock-sync --into <resource>", "why": "compares that catalog against saved locks (missing/half/doubled/stray), adds missing ones with dominant settings, and supports undo without restart"},
       {"run": "fivemforge recipe doorlock --into <resource>", "why": "no door resource: lock by job and grade, one state for everybody"},
       {"do": "an interior made by the forge has locks built in: `locked` in interior.json, setDoorLocked for scripts"},
       {"run": "fivemforge guide interiors#doors", "why": "the script for one door, state on the server"},

@@ -87,6 +87,20 @@
     "done": ["push says that all files match, and the server log after the start shows every resource"]
   },
   {
+    "id": "hosted-mailbox",
+    "title": "Drive or hot-reload a rented server over SFTP with no open port",
+    "match": ["live edit on a rented server", "sftp mailbox for hosted server", "reload a resource on a hosted server without restart", "hosted server console logs over sftp", "run lua on a rented server", "drive a rented server without an open port", "file mailbox bridge"],
+    "steps": [
+      {"run": "fivemforge server mailbox init --out <resources folder>", "why": "creates the dependency-free forge-mailbox resource and prints the server.cfg lines"},
+      {"run": "fivemforge server mailbox status <user>@<host> --base /resources", "why": "verifies the server responds and whether command.refresh is allowed"},
+      {"run": "fivemforge server mailbox push <user>@<host> --server <repo> --base /resources --dry-run", "why": "checks changed scripts and blocks protected resources and streamed assets"},
+      {"run": "fivemforge server mailbox console <user>@<host> --base /resources", "why": "reads masked console lines from the ring buffer"}
+    ],
+    "guides": ["existing-server"],
+    "watch": ["never restart core frameworks, the database or the bridge itself over mailbox", "streamed assets still need a stopped upload and player reconnect"],
+    "done": ["status answers with can_refresh true, push verifies read-back and reload reports zero console errors"]
+  },
+  {
     "id": "server-copy",
     "title": "Copy a server to work on it locally",
     "match": ["devcopy", "dev copy of the server", "copy my server to test locally", "local copy of my server", "clone my server", "test environment for my server", "staging server", "development server from the live one",

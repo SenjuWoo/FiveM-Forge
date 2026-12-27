@@ -915,12 +915,26 @@ function ops.epoch(w) return w.epoch + floor(w.clock / 1000) end
 function ops.enter(_, res, name) res.thread = name end
 function ops.leave(_, res) res.thread = nil end
 
+local function notifyConsole(w, res, text)
+  if not w.consoleListeners or w._inConsole then return end
+  w._inConsole = true
+  local channel = ('script:%s'):format(res and res.name or 'console')
+  for _, item in ipairs(w.consoleListeners) do
+    if item.res and w:active(item.res) then
+      pcall(w.callRef, w, item.ref, channel, text)
+    end
+  end
+  w._inConsole = false
+end
+
 local function say(w, res, text, kind)
   res.line = (res.line or '') .. text
   while true do
     local a, b = res.line:find('\n', 1, true)
     if not a then break end
-    w:note('log', { where = w:where(res), text = res.line:sub(1, a - 1), kind = kind })
+    local line = res.line:sub(1, a - 1)
+    w:note('log', { where = w:where(res), text = line, kind = kind })
+    if res and res.realm.kind == 'server' then notifyConsole(w, res, line .. '\n') end
     res.line = res.line:sub(b + 1)
   end
   if text:find('^event .* was not safe for net') then
@@ -961,6 +975,7 @@ function ops.scripterror(w, res, err, tb, thread)
   local message, trace = failedExport(err)
   w:note('errors', { where = w:where(res), kind = 'script', message = message or err, trace = trace or cleanTrace(tb), thread = thread })
   w:note('log', { where = w:where(res), text = 'SCRIPT ERROR: ' .. err, kind = 'error' })
+  if res and res.realm.kind == 'server' then notifyConsole(w, res, 'SCRIPT ERROR: ' .. tostring(err) .. '\n') end
 end
 function ops.parseerror(w, res, err) w:note('errors', { where = w:where(res), kind = 'syntax', message = err }) end
 function ops.rawnative(w, res, hash)

@@ -21,6 +21,7 @@ ACTIONS = {
     "export": "export map props as json, lua, csv or Menyoo xml",
     "refs": "script coordinates mapped to server interiors and rooms",
     "atlas": "search server MLOs, vanilla interiors and zones",
+    "doors": "extract MLO door list, labels, entity sets and double-door pairs",
 }
 SCRIPTED = {".json": "json", ".lua": "lua", ".csv": "csv", ".xml": "menyoo"}
 PROP = ("scale", "height", "turn", "origin", "lod", "triangles", "lods", "collision", "collision_triangles", "material", "texture")
@@ -79,7 +80,7 @@ def _q(p) -> str:
          notes="Start from: fivemforge new mlo <name>. Which tool: fivemforge guide maps")
 def map_(a) -> dict:
     return {"build": _build, "mlo": _mlo, "prop": _prop, "check": _check, "info": _info, "view": _view, "merge": _merge,
-            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas}[a.action](a)
+            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas, "doors": _doors}[a.action](a)
 
 
 def _one(a, what: str) -> Path:
@@ -357,6 +358,33 @@ def _atlas(a) -> dict:
         raise ForgeError("map atlas needs a server or resources folder", "fivemforge map atlas <server> [query] [--picture atlas.png]")
     folder, query = a.paths[0], " ".join(a.paths[1:])
     return maprefs.atlas(folder, query, near=a.near, radius=a.radius, picture=a.picture, limit=a.limit, full=a.full, force=a.force)
+
+
+def _doors(a) -> dict:
+    import json
+    from ..maps import check, doors as mapdoors
+    from ..util import write_text
+    path = _one(a, "an MLO resource, folder or ytyp/ymap")
+    files = check.load(check.files(path), path if path.is_dir() else path.parent)
+    if not files.types:
+        raise ForgeError(f"no readable .ytyp in {path}", "give an MLO resource or folder containing its .ytyp and .ymap")
+    out = mapdoors.extract(files, interior=a.interior, sets=tuple(a.sets), full=a.full or bool(a.out))
+    if a.out:
+        dest = Path(a.out)
+        if dest.suffix.lower() not in (".json", ".lua"):
+            raise ForgeError(f"unsupported output format for {dest.name}", "use --out doors.json or --out shared/door_catalog.lua")
+        if dest.exists() and not a.force:
+            marker = dest.read_text(encoding="utf-8", errors="ignore")[:120]
+            if "fivemforge map doors" not in marker and "door_entities" not in marker:
+                raise ForgeError(f"{dest} exists already and was not made by the forge", "choose another path or pass --force")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.suffix.lower() == ".lua":
+            write_text(dest, mapdoors.to_lua(out))
+        else:
+            write_text(dest, json.dumps(out, indent=1) + "\n")
+        return {k: v for k, v in out.items() if k != "locks"} | {"out": str(dest), "next": "fivemforge recipe doorlock-sync --into <resource>"}
+    out["next"] = f"fivemforge map doors {_q(path)} --out shared/door_catalog.lua"
+    return out
 
 
 def _export(a) -> dict:

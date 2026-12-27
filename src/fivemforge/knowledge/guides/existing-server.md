@@ -87,3 +87,15 @@ For hosted servers offering only SFTP and a web panel (no shell), use `fivemforg
 2. Run `fivemforge server push <user>@<host> --base /resources --info http://<ip>:<port>/dynamic.json` (`--dry-run` first: read `files`, `new_files`, `blocked_server_owned` and `not_for_the_server`; `--since <ref>` when the tag is not `live`). `--test <folder outside the project>` rehearses the whole exchange on this PC. In Git Bash write `--base //resources`: it turns `/resources` into a folder of Windows.
 3. The tool waits until `/dynamic.json` stops answering (the owner clicks **Stop**), reads every file there that it would write (when one is neither the old nor the new version, somebody edited it on the server and nothing is written), uploads what is committed, reads it all back and compares the bytes. It never deletes there: when files were deleted in git it stops and names them; the owner removes them in the panel, then the tag moves on.
 4. SFTP traps handled automatically: whole quoted paths (never `cd`), `git cat-file --batch` (never `git show` with `[category]` brackets), exact patterns for `[category]` in `get`, plain temp filenames (`put0000`), and refusal of `--test` folders inside the project.
+
+For hot reloads, masked console logs, read-only SQL and staff-only client checks without opening a port, use `fivemforge server mailbox`: run `fivemforge server mailbox init --out <resources>` to create the dependency-free `forge-mailbox` resource (`add_ace resource.forge-mailbox command.refresh allow` and `ensure forge-mailbox`), then drive it with `status`, `console`, `lua`, `sql`, `push` (auto-rolls back on reload errors; refuses core/database/bridge and streamed assets) or `serve --queue <dir>` over one persistent SFTP login.
+
+## Editing a live server
+
+- **Escalate slowly:** in-game editor/command first, then a server export via `lua`, then `push` of one resource. Use a stopped server for core, database, libraries, maps, models and metas.
+- **SQL is not live:** resources cache tables at start and overwrite old rows. Use the export, or reload that resource right after a SQL edit.
+- **Safe deletes:** search referencing tables, back up the row locally, run `DELETE ... WHERE id = ? AND name = ? LIMIT 1`, report `affectedRows`, reload, and prove it is gone through an export.
+- **Runtime co-dependents:** resources registering stashes, garages or phone apps without a manifest dependency must restart together; keep a list per server.
+- **Players on:** ask the owner first; a yes covers only what was named.
+- **Known limits:** Lua omits SQL `NULL` columns (missing key, not `null`); `screenshot-basic` / WebGL omits NUI (HUD, menus, prompts); client errors do not reach the server console.
+- **One busy lock:** `server mailbox serve --queue <dir>` holds `busy.lock` so two agents cannot overwrite `request.json`.

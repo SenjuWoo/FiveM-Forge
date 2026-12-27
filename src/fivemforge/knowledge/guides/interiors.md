@@ -77,6 +77,7 @@ end, true)
 - The three `false` in `AddDoorToSystem` keep it local. Networked doors share a small pool.
 - The position is the origin of the door model, for a swing door the hinge. `map mlo` and `map info` print it.
 - A double door is two doors with two hashes, changed together.
+- Whole interiors: `fivemforge map doors <resource> --out shared/door_catalog.lua` extracts every door (`specialAttribute` 5–10 or `_door` names), keeps entity sets apart and pairs double doors whose free edges meet within 0.2 m with opposite headings. Pair it with `fivemforge recipe doorlock-sync --into <resource>` to preview missing/half/doubled/stray locks, apply missing ones with dominant settings, and undo live without restarting.
 - States: `fivemforge data door-states`. 1 is locked, 0 unlocked.
 - `SetStateOfClosestDoorOfType` is not made for multiplayer.
 - A door that hangs still or falls off its hinge: archetype flags for door physics and `specialAttribute` 7 are missing, or the entity is marked static. `fivemforge guide mlo`.

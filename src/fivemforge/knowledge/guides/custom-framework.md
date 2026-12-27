@@ -26,7 +26,7 @@ A custom framework looks like a known one until it does not: `GetPlayer` answers
 | core object by export | `exports.core:GetCoreObject()` | what comes back is a copy; functions in it run in the core, tables in it do not change later |
 | single exports | `exports.core:Notify(...)` | one call across the border each time: not in a loop per frame |
 | event | `TriggerEvent('core:getObject', function(obj) ... end)` | an old way; works only after the core has started |
-| another name | `provide 'qb-core'` in the manifest of the core | scripts for the other framework start, but only what the author rebuilt is there. Compare each function they call with the core |
+| another name | `provide 'qb-core'` in the manifest of the core | scripts for the other framework start, but only what the author rebuilt is there. Compare each function they call with the core. With `ox_lib` 3.43+, `provide 'qb-core'` also turns on `ox_lib`'s user/ban system (`ox.db`, join gate, `players` changes); `ox_enableUserSystem false` does not stop it — stay on `3.42.2` or test joins on a copy first |
 
 A resource that needs the core names it: `dependency 'core'`. Without that line the start order decides whether the export exists.
 

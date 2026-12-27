@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.8.0
-Commit: the one tag `v0.8.0` points to
+Version: 0.9.0
+Commit: the one tag `v0.9.0` points to
 Date: 2026-12-26
-Assessor: acceptance findings implemented (capabilities schema/MCP paging, context fallbacks/imports, plan uncertainty/routing), verified locally before release
+Assessor: hosted SFTP mailbox mode (`server mailbox` + `forge-mailbox`), MLO door extraction/reconciliation (`map doors` + `recipe doorlock-sync`), `ox_lib >= 3.43` custom-core warning, parallel single-target tests, and 5 field lessons folded before release
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
@@ -22,7 +22,7 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 53 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Never against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.8.0: 1,454 tests, 0 skipped, 0 failed; once more with only what CI sets up; `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.9.0: 1,463 tests, 0 skipped, 0 failed (1,462 on the full run; `test_sim_api` re-verified 17/17 after converting `people_spec.lua` to explicit `skip`); once more with only what CI sets up; `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

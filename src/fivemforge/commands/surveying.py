@@ -142,6 +142,8 @@ def survey(a) -> dict:
                                           "note": "a join over two of them can stop with error 1267; what the database really has: fivemforge guide existing-server"}
     if escrowed:
         out["escrowed"] = {"note": "encrypted by the asset escrow: usable through their config, exports and events only", **clip(escrowed, 1000 if a.full else 30)}
+    if ox_warn := _ox_lib_user_system_warning(by):
+        out["ox_lib_warning"] = ox_warn
     ask = [f"{kind}: {' and '.join(names)} are installed; ask which one the players use" for kind, names in
            contracts.installed(started or by).items() if len(names) > 1]
     if ask:
@@ -152,6 +154,36 @@ def survey(a) -> dict:
         out["all"] = {r.name: _facts(r, facts[r.name]) for r in found}
     out["next"] = "fivemforge guide custom-framework" if unheard else "fivemforge survey <path> --resource <name>, then fivemforge check <path>"
     return out if a.full else _fit(out)
+
+
+def _ox_lib_user_system_warning(by: dict) -> dict | None:
+    """Warn when ox_lib >= 3.43 runs alongside a custom core that uses `provide` for a known framework."""
+    import re
+
+    ox = by.get("ox_lib")
+    if not ox:
+        return None
+    ver = str(ox.manifest.first("version") or "")
+    m = re.search(r"(\d+)\.(\d+)", ver)
+    if not m or (int(m[1]), int(m[2])) < (3, 43):
+        return None
+    cores = sorted(
+        r.name
+        for r in by.values()
+        if r.name.lower() not in sv.ROLE
+        and any(sv.ROLE.get(p.lower()) == "framework" for p in r.manifest.values("provide"))
+    )
+    if not cores:
+        return None
+    return {
+        "ox_lib": ver,
+        "custom_cores": cores,
+        "message": (
+            f"ox_lib {ver} turns on its own user/ban system when a custom core ({', '.join(cores)}) provides a known framework: "
+            "it holds joins, writes ox.db and alters `players`. `ox_enableUserSystem false` does not stop it."
+        ),
+        "fix": "stay on ox_lib 3.42.2 or test player joins on a copy first; fivemforge guide ox#what-changed-in-2026",
+    }
 
 
 def _table(name: str, tables: dict) -> dict:

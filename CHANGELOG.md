@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 - 2026-12-26
+
+Hosted-server SFTP mailbox mode, whole-interior MLO door extraction with live lock reconciliation, parallel single-target tests, and field-hardened reload/survey guards.
+
+- `fivemforge server mailbox` drives a rented server over one persistent SFTP login with no open port, backed by the dependency-free `forge-mailbox` resource (`server mailbox init --out <resources>`).
+  - Server polls `request.json` every 500 ms via `LoadResourceFile`, remembers the request id present at startup so restarts never replay old tasks, and writes `answer.json` via `SaveResourceFile`.
+  - Operations: `status` (including `can_refresh` ACE check), `console` (ring buffer with key, webhook, database URL, password and public IP masking), `lua` (with `sql()` helper and traceback), read-only `sql` (`SELECT`/`SHOW`/`DESCRIBE`/`EXPLAIN`), staff-only `client-lua` and screenshot capture, `serve --queue <dir>` (guarded by exclusive `busy.lock` so concurrent agents cannot overwrite `request.json`), and `push` (remote conflict check, byte read-back verification, transitive dependent discovery via `dependencie`/`dependency`/`dependencies` plus snapshot-restart of stopped resources, 6 s default wait, silent-start-failure detection, console error scan, automatic rollback on error; refuses core/database/bridge resources and streamed assets).
+  - Simulator adds `RegisterConsoleListener` support so console-monitoring resources can be tested offline.
+  - Field-proven `Editing a live server` checklist added to `guide existing-server`.
+- `fivemforge map doors <resource>` extracts every door entity of an MLO (`specialAttribute` 5–10, door flags, or `_door` names), classifies `swing`, `sliding`, `shutter` and `moving` (bollards/barriers/gates), computes world coordinates from the rotated MLO instance, attaches readable portal/room labels, keeps entity sets separate, and pairs swing/sliding double doors whose free bounding-box edges meet within 0.2 m with opposite headings (`--set`, `--out doors.json|door_catalog.lua`).
+- `fivemforge recipe doorlock-sync` reconciles an extracted `DoorCatalog` against saved locks (unsigned 32-bit hash comparison, 1.2 m swing / 2.5 m moving-door tolerance for lowered bollards and shutters): previews `matched`, `missing`, `half` (including separate opposite-heading leaves 0.4 m apart), `doubled` and `stray` (review-only, never auto-deleted), reports `dominantSummary` (comparing category/group names trimmed while preserving raw spaces verbatim), applies missing locks live without restart, and supports `undo`.
+- `fivemforge survey` warns (`ox_lib_warning`) when `ox_lib >= 3.43` runs alongside a custom core using `provide` for a known framework; `guide ox` and `guide custom-framework` document that `ox_enableUserSystem false` does not stop it.
+- `fivemforge test` now runs multiple spec files of a single server/resource target in parallel (up to 4 lanes, largest first) and fails any spec file that runs 0 tests when no `--filter` is set.
+
 ## 0.8.0 - 2026-12-26
 
 Discovery, cross-resource context and short-request routing improvements from agent workflow acceptance findings.

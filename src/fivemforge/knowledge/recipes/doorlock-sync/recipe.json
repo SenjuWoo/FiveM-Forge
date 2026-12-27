@@ -1,0 +1,17 @@
+{
+  "title": "Reconcile interior door locks",
+  "group": "world",
+  "summary": "Compare an interior door catalog against saved locks (preview missing, half, doubled, stray), create missing locks with dominant settings, and undo without restart",
+  "words": ["door", "doors", "doorlock", "mlo", "interior", "sync", "reconcile", "ox_doorlock", "double door", "shutter", "undo"],
+  "vars": {
+    "framework": {"help": "whose jobs/groups count for staff checks; standalone uses ACE rights; own: a core made with `new framework`", "default": "standalone", "choices": ["standalone", "esx", "qbcore", "qbox", "ox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"}
+  },
+  "use": "exports['{{name}}']:previewDoorSync()",
+  "setup": ["generate shared/door_catalog.lua with: fivemforge map doors <mlo resource> --out shared/door_catalog.lua"],
+  "watch": [
+    "preview first: half, doubled and stray locks need a person to confirm before cleaning up",
+    "model hashes are compared as unsigned 32-bit integers because GetEntityModel and saved rows may differ in sign",
+    "only doors in active entity sets are matched and created"
+  ]
+}

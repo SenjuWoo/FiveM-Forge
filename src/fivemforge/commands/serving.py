@@ -35,7 +35,7 @@ def _server(a, words: list[str]) -> Path:
     "server",
     args=[
         arg("action", choices=["create", "add", "scan", "start", "stop", "restart", "status", "run", "logs", "setting", "advisories", "artifacts",
-                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan", "push"]),
+                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan", "push", "mailbox"]),
         arg(
             "words",
             nargs="*",
@@ -70,7 +70,10 @@ def _server(a, words: list[str]) -> Path:
         arg("--since", metavar="REF", help="deploy-plan: git ref (HEAD~1) or 'working'; push: what runs on the server, a tag (live)"),
         arg("--base", metavar="DIR", help="push: remote resources folder"),
         arg("--info", metavar="URL", help="push: /dynamic.json URL to wait for stop"),
-        arg("--test", dest="test_dir", metavar="DIR", help="push: rehearse against a local folder outside the repo"),
+        arg("--test", dest="test_dir", metavar="DIR", help="push/mailbox: rehearse against a local folder outside the repo"),
+        arg("--bridge", metavar="PATH", help="mailbox: remote resource folder"),
+        arg("--queue", metavar="DIR", help="mailbox serve: local queue folder (in/ and out/)"),
+        arg("--code", metavar="TEXT", help="mailbox lua/sql/client-lua: code or SQL"),
         arg("--force", action="store_true", help="devcopy: renew a copy the forge made; deploy-plan: into a folder with files; push: write over changes made on the server"),
         arg("--full", action="store_true", help="scan, logs, restore, deploy-plan, push: every row"),
     ],
@@ -300,6 +303,61 @@ def _push(a) -> dict:
         dry_run=a.dry_run,
         full=a.full,
     )
+
+
+def _mailbox(a) -> dict:
+    from ..server import mailbox as mb
+
+    subs = ("init", "status", "console", "lua", "sql", "client-lua", "push", "serve")
+    if not a.words or a.words[0] not in subs:
+        got = a.words[0] if a.words else "none"
+        raise ForgeError(
+            f"server mailbox needs a subcommand ({got!r})",
+            f"choose from {', '.join(subs)}",
+            next="fivemforge capabilities server mailbox",
+        )
+    sub = a.words[0]
+    rest = a.words[1:]
+    if sub == "init":
+        return mb.init_resource(a.out or ".", force=a.force)
+    target = rest[0] if rest else ""
+    repo = Path(a.server) if a.server else Path(".")
+    if sub == "push":
+        return mb.push_live(
+            repo,
+            target,
+            base=a.base or "",
+            bridge=a.bridge,
+            port=a.port or 22,
+            since=a.since or "live",
+            force=a.force,
+            dry_run=a.dry_run,
+            test_dir=a.test_dir,
+            timeout=float(a.wait or 45),
+            full=a.full,
+        )
+    if sub == "serve":
+        if not a.queue:
+            raise ForgeError("server mailbox serve needs --queue <folder>", "fivemforge server mailbox serve user@host --base /resources --queue queue")
+        with mb.MailboxSession(target, base=a.base or "", bridge=a.bridge, port=a.port or 22, test_dir=a.test_dir, repo=repo) as mbox:
+            return mbox.serve_queue(a.queue, repo_dir=a.server)
+    with mb.MailboxSession(target, base=a.base or "", bridge=a.bridge, port=a.port or 22, test_dir=a.test_dir, repo=repo) as mbox:
+        if sub == "status":
+            return mbox.call("status", {}, float(a.wait or 30))
+        if sub == "console":
+            return mbox.call("console", {"tail": a.tail or 80}, float(a.wait or 30))
+        if sub == "lua":
+            if not a.code:
+                raise ForgeError("server mailbox lua needs --code \"<lua>\"", 'fivemforge server mailbox lua user@host --base /resources --code "return 1"')
+            return mbox.call("lua", {"code": a.code}, float(a.wait or 30))
+        if sub == "sql":
+            if not a.code:
+                raise ForgeError("server mailbox sql needs --code \"SELECT ...\"", 'fivemforge server mailbox sql user@host --base /resources --code "SELECT 1"')
+            return mbox.call("sql", {"query": a.code}, float(a.wait or 30))
+        if not a.code:
+            raise ForgeError("server mailbox client-lua needs --code \"<lua>\"", 'fivemforge server mailbox client-lua user@host --base /resources --code "return 1"')
+        player = int(rest[1]) if len(rest) > 1 and rest[1].isdigit() else None
+        return mbox.call("client_lua", {"player": player, "code": a.code}, float(a.wait or 30))
 
 
 def _folder(a, example: str) -> str:

@@ -137,7 +137,7 @@ World.notNull = {
   GetConvar = '0', GetConvarBool = '0', GetConvarFloat = '0', GetConvarInt = '0', GetNumResourceMetadata = '0', GetPasswordHash = '0',
   GetResourceCommands = '0', GetResourceKvpFloat = '0', GetResourceKvpInt = '0', GetResourceKvpString = '0', GetResourceMetadata = '0',
   GetResourcePath = '0', GetResourceState = '0', GetStateBagKeys = '0', GetStateBagValue = '01', IsAceAllowed = '0', IsPrincipalAceAllowed = '01',
-  LoadResourceFile = '10', RegisterCommand = '01', RegisterResourceAsEventHandler = '0', SaveResourceFile = '0', SetConvar = '01',
+  LoadResourceFile = '10', RegisterCommand = '01', RegisterConsoleListener = '0', RegisterResourceAsEventHandler = '0', SaveResourceFile = '0', SetConvar = '01',
   SetConvarReplicated = '01', SetConvarServerInfo = '01', SetGameType = '0', SetMapName = '0', SetResourceKvp = '01', SetResourceKvpNoSync = '01',
   SetResourceKvpFloat = '0', SetResourceKvpFloatNoSync = '0', SetResourceKvpInt = '0', SetResourceKvpIntNoSync = '0', SetStateBagValue = '012',
   StartFindKvp = '0', StateBagHasKey = '01', TriggerEventInternal = '0', VerifyPasswordHash = '01',
@@ -330,6 +330,11 @@ local function commandList(realm, only)
 end
 function N.GetRegisteredCommands(_, res) return commandList(res.realm) end
 function N.GetResourceCommands(_, res, name) return commandList(res.realm, name) end
+function S.RegisterConsoleListener(w, res, ref)
+  if not ref then return end
+  w.consoleListeners = w.consoleListeners or {}
+  w.consoleListeners[#w.consoleListeners + 1] = { res = res, ref = ref }
+end
 function S.IsPlayerAceAllowed(w, _, id, object) return player(w, id) and object and w:allowed(id, object) or false end -- the console, 0, is no player
 function N.IsAceAllowed(w, res, object)
   if isServer(res) then return w:aceFor({ 'resource.' .. res.name, 'builtin.everyone' }, object) end

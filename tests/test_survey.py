@@ -70,6 +70,29 @@ class Survey(Temp):
         self.assertEqual([p["does"] for p in run("survey", self.dir, "--event", "jobs:pay")["places"]], ["sends", "listens"])
         self.assertIn("names on disk", run("survey", self.dir, "--resource", "nope", code=2)["fix"])
 
+    def test_ox_lib_343_warning_on_custom_core_provide(self):
+        sub = self.dir / "ox_case"
+        self.write("ox_case/resources/ox_lib/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nversion '3.43.2'\nshared_script 'shared.lua'\n")
+        self.write("ox_case/resources/ox_lib/shared.lua", "return 1\n")
+        self.write("ox_case/resources/my_core/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nprovide 'qb-core'\nserver_script 'server.lua'\n")
+        self.write("ox_case/resources/my_core/server.lua", "return 1\n")
+        r = run("survey", sub, code=0)
+        self.assertIn("ox_lib_warning", r)
+        self.assertIn("my_core", r["ox_lib_warning"]["custom_cores"])
+
+        # Does NOT fire on ox_lib 3.42.2
+        self.write("ox_case/resources/ox_lib/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nversion '3.42.2'\nshared_script 'shared.lua'\n")
+        r_old = run("survey", sub, code=0)
+        self.assertNotIn("ox_lib_warning", r_old)
+
+        # Does NOT fire for genuine qb-core even on 3.43.2
+        self.write("ox_case/resources/ox_lib/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nversion '3.43.2'\nshared_script 'shared.lua'\n")
+        self.write("ox_case/resources/my_core/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nserver_script 'server.lua'\n")
+        self.write("ox_case/resources/qb-core/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nversion '1.3.0'\nserver_script 'server.lua'\n")
+        self.write("ox_case/resources/qb-core/server.lua", "return 1\n")
+        r_real = run("survey", sub, code=0)
+        self.assertNotIn("ox_lib_warning", r_real)
+
 
 class Real(unittest.TestCase):
     @needs("qbcore")

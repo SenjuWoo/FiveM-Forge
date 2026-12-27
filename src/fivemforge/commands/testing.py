@@ -251,6 +251,12 @@ def test(a) -> dict:
         groups.setdefault(_subject(s, p), []).append(s)
     if len(groups) == 1:
         target, mine = next(iter(groups.items()))
+        if len(mine) > 1:
+            ordered = sorted(mine, key=lambda s: (-s.stat().st_size, s.as_posix()))
+            began = time.monotonic()
+            with ThreadPoolExecutor(min(4, len(ordered), os.cpu_count() or 1)) as pool:
+                done = list(pool.map(lambda s: _tested(target, [s], a, target), ordered))
+            return _merge_spec_runs(ordered, done, a, target, time.monotonic() - began)
         out, slow = _tested(target, mine, a, target)
         return {**out, **slow}
     with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
@@ -457,6 +463,54 @@ def _tested(target: Path, specs: list[Path], a, base: Path) -> tuple[dict, dict]
 
 def _some(failures: list[dict], a) -> list[dict]:
     return failures if getattr(a, "full", True) else failures[:max(1, fitting(failures, None, 20, 4500))]
+
+
+def _merge_spec_runs(ordered: list[Path], done: list[tuple[dict, dict]], a, target: Path, elapsed: float) -> dict:
+    """Merge parallel single-spec runs for one target; a spec file with 0 tests fails when no --filter is set."""
+    parts = [out for out, _ in done]
+    out: dict = {
+        "ok": all(x["ok"] for x in parts),
+        "passed": sum(x.get("passed", 0) for x in parts),
+        "failed": sum(x.get("failed", 0) for x in parts),
+    }
+    if fw := next((x["framework"] for x in parts if x.get("framework")), None):
+        out["framework"] = fw
+    if wf := next((x["without_framework"] for x in parts if x.get("without_framework")), None):
+        out["without_framework"] = wf
+    if n := sum(x.get("skipped", 0) for x in parts):
+        out["skipped"] = n
+    failures = [f for x in parts for f in x.get("failures", [])]
+    if not a.filter:
+        for s, x in zip(ordered, parts):
+            if x.get("note") == "no test matched" and not x.get("load_errors"):
+                rel = simrun.rel_to(str(s), target)
+                out["ok"] = False
+                out["failed"] += 1
+                failures.append({"file": rel, "name": rel, "status": "failed", "message": "spec file ran 0 tests"})
+    elif all(x.get("note") == "no test matched" and not x.get("load_errors") for x in parts):
+        out["ok"] = False
+        out["note"] = "no test matched"
+    if failures:
+        out["failures"] = _some(failures, a)
+        if out["failed"] > len(out["failures"]):
+            out["not_shown"] = f"{out['failed'] - len(out['failures'])} more failures: --full"
+    for k in ("load_errors", "server_errors", "tests", "coverage"):
+        if rows := [r for x in parts for r in x.get(k, [])]:
+            out[k] = rows
+    for k in ("output", "warnings", "unhandled", "defaulted"):
+        if rows := [r for x in parts for r in x.get(k, [])]:
+            out[k] = list(dict.fromkeys(map(str, rows)))[:20] if k != "defaulted" else list(dict.fromkeys(rows))[:20]
+    if out.get("defaulted"):
+        out["defaulted_note"] = "natives the simulator answers with a neutral value; sim:mock(name, value) if the test depends on one"
+    for k in ("dependencies_not_found", "not_in_this_server"):
+        if names := sorted({n for x in parts for n in x.get(k, [])}):
+            out[k] = names
+    if hint := next((x["next"] for x in parts if x.get("next")), None):
+        out["next"] = hint
+    slow = sorted((r for _, s in done for r in s.get("slowest", [])), key=lambda r: -r["ms"])[:3]
+    if elapsed > 10 and slow:
+        out["slowest"] = slow
+    return out
 
 
 def _together(root: Path, targets: list[Path], done: list[tuple[dict, dict]], a) -> dict:

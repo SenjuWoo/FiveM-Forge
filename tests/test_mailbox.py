@@ -1,0 +1,357 @@
+"""Hosted SFTP mailbox (`forge-mailbox` + `server mailbox`): simulator, genuine FXServer and SFTP rehearsal."""
+import json
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import unittest
+from pathlib import Path
+
+from support import ROOT, Temp, needs, run
+
+sys.path.insert(0, str(ROOT / "src"))
+from fivemforge import realrun  # noqa: E402
+from fivemforge.resources import Resource  # noqa: E402
+from fivemforge.server import mailbox  # noqa: E402
+from fivemforge.util import ForgeError  # noqa: E402
+
+MAILBOX_SRC = ROOT / "src" / "fivemforge" / "live" / "forge-mailbox"
+
+
+def _copy_mailbox(dest: Path) -> Path:
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(MAILBOX_SRC, dest / "forge-mailbox")
+    return dest / "forge-mailbox"
+
+
+class MailboxSimulator(Temp):
+    @needs("sim")
+    def test_startup_id_skip_half_json_masking_sql_and_reload(self):
+        srv = self.dir / "srv"
+        res_dir = srv / "resources"
+        mbox = _copy_mailbox(res_dir)
+        # Pre-existing request.json should be remembered at startup and NOT replayed.
+        (mbox / "request.json").write_text(json.dumps({"id": "old-id", "op": "lua", "args": {"code": "print('REPLAYED')"}}), encoding="utf-8")
+        self.resource("srv/resources/demo", {"server.lua": "print('demo started ok')\n"})
+        self.resource("srv/resources/dep", {"server.lua": "print('dep started ok')\n"}, "dependencies { 'demo' }\n")
+        self.resource("srv/resources/leaf", {"server.lua": "print('leaf started ok')\n"}, "dependencies { 'dep' }\n")
+        self.resource("srv/resources/silent_fail", {"server.lua": "if GlobalState.fail_silent then error('') end\n"})
+        self.write(
+            "srv/server.cfg",
+            "\n".join([
+                "sv_maxClients 32",
+                "add_ace resource.forge-mailbox command.refresh allow",
+                "ensure forge-mailbox",
+                "ensure leaf",
+                "ensure demo",
+                "ensure dep",
+                "ensure silent_fail",
+                "",
+            ]),
+        )
+        self.write(
+            "srv/tests/mailbox_spec.lua",
+            """
+describe('forge-mailbox', function()
+    local sim
+
+    local function send(req)
+        local body = type(req) == 'string' and req or json.encode(req)
+        sim:eval('forge-mailbox', 'SaveResourceFile("forge-mailbox", "request.json", ..., -1)', body)
+        sim:advance(600)
+        local raw = sim:file('forge-mailbox', 'answer.json')
+        return raw and json.decode(raw) or nil
+    end
+
+    before_each(function()
+        sim = Sim.new()
+        sim:advance(600)
+    end)
+
+    it('remembers startup id and ignores half-written JSON', function()
+        expect(sim:file('forge-mailbox', 'answer.json')):is(nil)
+        expect(send('{ "id": "broken"')):is(nil)
+        local s = send({ id = 'r1', op = 'status' })
+        expect(s.ok):is(true)
+        expect(s.result.bridge):is('forge-mailbox')
+        expect(s.result.can_refresh):is(true)
+    end)
+
+    it('masks keys, webhooks, mysql URLs, passwords and public IPs in console', function()
+        local res = send({
+            id = 'r2',
+            op = 'lua',
+            args = {
+                code = [[
+                    print('key cfxk_ABCDEF123456_999999')
+                    print('hook https://discord.com/api/webhooks/12345/secretToken')
+                    print('db mysql://user:pass@db.example/main password=supersecret')
+                    print('ip 203.0.113.42 vs 127.0.0.1')
+                    return 42
+                ]]
+            }
+        })
+        expect(res.ok):is(true)
+        expect(res.result.value):is(42)
+        local con = send({ id = 'r3', op = 'console', args = { tail = 50 } })
+        local joined = table.concat(con.result.lines, '\\n')
+        expect(joined):has('[redacted:key]')
+        expect(joined):has('[redacted:webhook]')
+        expect(joined):has('[redacted:mysql]')
+        expect(joined):has('password=[redacted]')
+        expect(joined):has('[redacted:ip]')
+        expect(joined):has('127.0.0.1')
+    end)
+
+    it('refuses mutating SQL, protected reload, and non-staff client Lua', function()
+        local bad_sql = send({ id = 'r4', op = 'sql', args = { query = 'DELETE FROM players' } })
+        expect(bad_sql.ok):is(false)
+        expect(bad_sql.error):has('read-only')
+
+        local multi_sql = send({ id = 'r5', op = 'sql', args = { query = 'SELECT 1; DROP TABLE users' } })
+        expect(multi_sql.ok):is(false)
+        expect(multi_sql.error):has('multiple SQL')
+
+        for _, prot in ipairs({ 'forge-mailbox', 'oxmysql', 'qbx_core', 'ox_lib' }) do
+            local r = send({ id = 'p_' .. prot, op = 'reload', args = { resources = { prot } } })
+            expect(r.ok):is(false)
+            expect(r.error):has('protected')
+        end
+
+        local guest = sim:join({ name = 'Guest' })
+        local cl = send({ id = 'r6', op = 'client_lua', args = { player = guest.id, code = 'return 1' } })
+        expect(cl.ok):is(false)
+        expect(cl.error):has('staff permission')
+    end)
+
+    it('returns lua errors with traceback', function()
+        local bad = send({ id = 'r7', op = 'lua', args = { code = 'local function boom() error("kaboom") end boom()' } })
+        expect(bad.ok):is(false)
+        expect(bad.error):has('kaboom')
+        expect(bad.error):has('stack traceback')
+    end)
+
+    it('reloads a 3-resource transitive dependency chain even when listed out of order', function()
+        local r = send({ id = 'r8', op = 'reload', args = { resources = { 'demo' }, wait_ms = 0 } })
+        expect(r.ok):is(true)
+        local seen = {}
+        for _, name in ipairs(r.result.restarted) do seen[name] = true end
+        expect(seen.demo):is(true)
+        expect(seen.dep):is(true)
+        expect(seen.leaf):is(true)
+        expect(r.result.states.demo):is('started')
+        expect(r.result.states.dep):is('started')
+        expect(r.result.states.leaf):is('started')
+    end)
+
+    it('fails reload when a resource stays stopped silently', function()
+        sim:mock('StartResource', false, 'server')
+        local r = send({ id = 'r9', op = 'reload', args = { resources = { 'silent_fail' }, wait_ms = 0 } })
+        expect(r.ok):is(false)
+        expect(r.result.not_started[1]):is('silent_fail')
+        expect(r.result.errors[1]):has('silent_fail')
+    end)
+end)
+""",
+        )
+        # Note: if sim:setFile / sim:file are not exposed in sim api, we check failure cleanly.
+        out = run("test", srv / "tests/mailbox_spec.lua", code=0)
+        self.assertEqual(out["failed"], 0, out)
+
+
+class MailboxReal(Temp):
+    @needs("fxserver")
+    def test_genuine_fxserver_mailbox_tasks(self):
+        mbox = _copy_mailbox(self.dir)
+        res = realrun.run(
+            Resource(mbox),
+            seconds=6,
+            lua=[
+                "local n = GetCurrentResourceName() "
+                "SaveResourceFile(n, 'request.json', json.encode({id='fx1', op='status'}), -1) "
+                "Wait(800) "
+                "local a1 = json.decode(LoadResourceFile(n, 'answer.json') or '{}') "
+                "return tostring(a1.ok) .. ':' .. tostring(a1.result and a1.result.bridge)",
+                "local n = GetCurrentResourceName() "
+                "SaveResourceFile(n, 'request.json', json.encode({id='fx2', op='lua', args={code='return 6 * 7'}}), -1) "
+                "Wait(800) "
+                "local a2 = json.decode(LoadResourceFile(n, 'answer.json') or '{}') "
+                "return tostring(a2.ok) .. ':' .. tostring(a2.result and a2.result.value)",
+                "local n = GetCurrentResourceName() "
+                "SaveResourceFile(n, 'request.json', json.encode({id='fx3', op='lua', args={code='error(\"boom\")'}}), -1) "
+                "Wait(800) "
+                "local a3 = json.decode(LoadResourceFile(n, 'answer.json') or '{}') "
+                "return tostring(a3.ok) .. ':' .. tostring((a3.error or ''):find('boom') ~= nil)",
+                "local n = GetCurrentResourceName() "
+                "SaveResourceFile(n, 'request.json', json.encode({id='fx4', op='reload', args={resources={'oxmysql'}}}), -1) "
+                "Wait(800) "
+                "local a4 = json.decode(LoadResourceFile(n, 'answer.json') or '{}') "
+                "return tostring(a4.ok) .. ':' .. tostring((a4.error or ''):find('protected') ~= nil)",
+            ],
+        )
+        out = "\n".join(res.get("lines") or [])
+        self.assertIn("true:monitor", out, out[-1500:])
+        self.assertIn("true:42", out, out[-1500:])
+        self.assertIn("false:true", out, out[-1500:])
+
+
+class _FakeBridge(threading.Thread):
+    """Watches `<root>/resources/forge-mailbox/request.json` and answers like `server.lua`."""
+
+    def __init__(self, mbox_dir: Path, reload_ok: bool = True):
+        super().__init__(daemon=True)
+        self.mbox_dir = mbox_dir
+        self.reload_ok = reload_ok
+        self.stop_event = threading.Event()
+        self.seen_ops: list[str] = []
+        self.last_id = None
+
+    def run(self):
+        req_file = self.mbox_dir / "request.json"
+        ans_file = self.mbox_dir / "answer.json"
+        while not self.stop_event.is_set():
+            if req_file.is_file():
+                try:
+                    data = json.loads(req_file.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    time.sleep(0.03)
+                    continue
+                rid = data.get("id")
+                if rid and rid != self.last_id:
+                    self.last_id = rid
+                    op = data.get("op")
+                    self.seen_ops.append(op)
+                    if op == "status":
+                        ans = {"id": rid, "ok": True, "result": {"bridge": "forge-mailbox", "can_refresh": True, "players": 2}}
+                    elif op == "lua":
+                        ans = {"id": rid, "ok": True, "result": {"value": 99, "output": []}}
+                    elif op == "reload":
+                        if self.reload_ok:
+                            ans = {"id": rid, "ok": True, "result": {"restarted": data["args"]["resources"], "errors": []}}
+                        else:
+                            # First reload fails; rollback reload succeeds.
+                            self.reload_ok = True
+                            ans = {"id": rid, "ok": False, "error": "SCRIPT ERROR: @shop/server.lua:1: syntax"}
+                    else:
+                        ans = {"id": rid, "ok": False, "error": f"unknown op {op}"}
+                    ans_file.write_text(json.dumps(ans), encoding="utf-8")
+            time.sleep(0.03)
+
+
+class MailboxSftpRehearsal(Temp):
+    def _git(self, repo: Path, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True).stdout.decode()
+
+    def _make_repo(self) -> tuple[Path, Path]:
+        repo = self.dir / "repo"
+        remote = self.dir / "remote"
+        shop = repo / "resources" / "[local]" / "shop"
+        shop.mkdir(parents=True)
+        (shop / "fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\nserver_script 'server.lua'\n", encoding="utf-8")
+        (shop / "server.lua").write_text("return 1\n", encoding="utf-8")
+        self._git(repo, "init")
+        for k, v in (("user.email", "t@example.invalid"), ("user.name", "Test"), ("core.autocrlf", "false")):
+            self._git(repo, "config", k, v)
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "v1")
+        self._git(repo, "tag", "live")
+
+        (remote / "resources" / "[local]" / "shop").mkdir(parents=True)
+        (remote / "resources" / "[local]" / "shop" / "fxmanifest.lua").write_text(
+            "fx_version 'cerulean'\ngame 'gta5'\nserver_script 'server.lua'\n", encoding="utf-8"
+        )
+        (remote / "resources" / "[local]" / "shop" / "server.lua").write_text("return 1\n", encoding="utf-8")
+        _copy_mailbox(remote / "resources")
+        return repo, remote
+
+    def test_init_status_queue_and_push_happy_path(self):
+        repo, remote = self._make_repo()
+        # Init resource
+        init_res = run("server", "mailbox", "init", "--out", self.dir / "init_out", code=0)
+        self.assertTrue((Path(init_res["installed"]) / "server.lua").is_file())
+        self.assertIn("add_ace resource.forge-mailbox command.refresh allow", init_res["server_cfg"])
+
+        # Commit a live-reloadable script change
+        (repo / "resources" / "[local]" / "shop" / "server.lua").write_text("return 2\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "v2")
+
+        bridge = _FakeBridge(remote / "resources" / "forge-mailbox")
+        bridge.start()
+        try:
+            # Dry run
+            dry = mailbox.push_live(repo, base="resources", dry_run=True, test_dir=str(remote))
+            self.assertTrue(dry["ok"])
+            self.assertTrue(dry["dry_run"])
+
+            # Single persistent session handling status, lua, and queue jobs
+            qdir = self.dir / "queue"
+            (qdir / "in").mkdir(parents=True)
+            (qdir / "in" / "01.json").write_text(json.dumps({"id": "j1", "op": "status"}), encoding="utf-8")
+            (qdir / "in" / "02.json").write_text(json.dumps({"id": "j2", "op": "lua", "args": {"code": "return 99"}}), encoding="utf-8")
+            (qdir / "in" / "03.json").write_text(json.dumps({"id": "j3", "op": "push", "repo": str(repo), "wait_ms": 0}), encoding="utf-8")
+            with mailbox.MailboxSession(base="resources", test_dir=str(remote), repo=repo, poll_s=0.05) as mbox:
+                res = mbox.serve_queue(qdir, max_jobs=3, poll_s=0.05)
+            self.assertEqual(res["processed"], 3)
+            self.assertTrue(json.loads((qdir / "out" / "j1.json").read_text())["ok"])
+            self.assertEqual(json.loads((qdir / "out" / "j2.json").read_text())["result"]["value"], 99)
+            self.assertTrue(json.loads((qdir / "out" / "j3.json").read_text())["ok"])
+            self.assertEqual((remote / "resources" / "[local]" / "shop" / "server.lua").read_text(), "return 2\n")
+            self.assertIn("reload", bridge.seen_ops)
+        finally:
+            bridge.stop_event.set()
+            bridge.join(2)
+
+    def test_push_refuses_foreign_edits_and_rolls_back_on_error(self):
+        repo, remote = self._make_repo()
+        (repo / "resources" / "[local]" / "shop" / "server.lua").write_text("return 2\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "v2")
+
+        # Foreign edit blocks upload
+        (remote / "resources" / "[local]" / "shop" / "server.lua").write_text("return 999\n", encoding="utf-8")
+        bridge = _FakeBridge(remote / "resources" / "forge-mailbox", reload_ok=False)
+        bridge.start()
+        try:
+            refused = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertFalse(refused["ok"])
+            self.assertEqual(refused["uploaded"], 0)
+            self.assertEqual((remote / "resources" / "[local]" / "shop" / "server.lua").read_text(), "return 999\n")
+
+            # Restore baseline, then trigger reload error -> auto-rollback to "return 1\n"
+            (remote / "resources" / "[local]" / "shop" / "server.lua").write_text("return 1\n", encoding="utf-8")
+            rolled = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertFalse(rolled["ok"])
+            self.assertTrue(rolled["rolled_back"])
+            self.assertEqual((remote / "resources" / "[local]" / "shop" / "server.lua").read_text(), "return 1\n")
+        finally:
+            bridge.stop_event.set()
+            bridge.join(2)
+
+    def test_queue_busy_lock_prevents_concurrent_sessions(self):
+        repo, remote = self._make_repo()
+        qdir = self.dir / "locked_queue"
+        qdir.mkdir(parents=True)
+        (qdir / "busy.lock").write_text("pid=999\n", encoding="utf-8")
+        with mailbox.MailboxSession(base="resources", test_dir=str(remote), repo=repo, poll_s=0.05) as mbox:
+            with self.assertRaises(ForgeError) as ctx:
+                mbox.serve_queue(qdir, max_jobs=1, poll_s=0.05)
+        self.assertIn("busy", str(ctx.exception))
+        # Existing lock must NOT be removed by the refused session.
+        self.assertTrue((qdir / "busy.lock").is_file())
+
+    def test_push_refuses_protected_and_streamed(self):
+        repo, _ = self._make_repo()
+        core_dir = repo / "resources" / "qbx_core"
+        core_dir.mkdir(parents=True)
+        (core_dir / "fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\n", encoding="utf-8")
+        (core_dir / "server.lua").write_text("return 1\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "protected")
+        with self.assertRaises(ForgeError):
+            mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
+
+
+if __name__ == "__main__":
+    unittest.main()

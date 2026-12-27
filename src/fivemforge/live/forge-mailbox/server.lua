@@ -1,0 +1,427 @@
+-- Server half of `fivemforge server mailbox`: dependency-free SFTP file mailbox.
+-- Polls request.json in its own resource folder every 500 ms via LoadResourceFile,
+-- remembers the request id present at startup so restarts never replay old tasks,
+-- runs one operation, and writes answer.json via SaveResourceFile.
+
+local NAME = GetCurrentResourceName()
+local MAX_LINES = 1000
+local POLL_MS = 500
+local REQUEST_FILE = 'request.json'
+local ANSWER_FILE = 'answer.json'
+
+local PROTECTED = {
+    [NAME:lower()] = true,
+    ['oxmysql'] = true,
+    ['mysql-async'] = true,
+    ['ghmattimysql'] = true,
+    ['es_extended'] = true,
+    ['qb-core'] = true,
+    ['qbx_core'] = true,
+    ['ox_core'] = true,
+    ['nd_core'] = true,
+    ['core'] = true,
+    ['vrp'] = true,
+    ['ox_lib'] = true,
+}
+
+local function maskLine(s)
+    s = tostring(s or '')
+    s = s:gsub('cfxk_[%w_%-]+', '[redacted:key]')
+    s = s:gsub('https?://[^%s"\']*discord[^%s"\']*/api/webhooks/[^%s"\']+', '[redacted:webhook]')
+    s = s:gsub('mysql://[^%s"\']+', '[redacted:mysql]')
+    s = s:gsub('([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]%s*[=:]%s*)[^;%s"\']+', '%1[redacted]')
+    s = s:gsub('(%d+%.%d+%.%d+%.%d+)', function(ip)
+        if ip == '127.0.0.1' or ip == '0.0.0.0' then return ip end
+        local a, b, c, d = ip:match('^(%d+)%.(%d+)%.(%d+)%.(%d+)$')
+        a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+        if a and b and c and d and a <= 255 and b <= 255 and c <= 255 and d <= 255 then
+            return '[redacted:ip]'
+        end
+        return ip
+    end)
+    return s
+end
+
+-- ---- console ring buffer ----------------------------------------------------------------------------------
+
+local ring, total, open = {}, 0, ''
+
+local function pushLine(channel, line)
+    total = total + 1
+    ring[total] = ('[%s] %s'):format(tostring(channel or 'server'), maskLine(line))
+    ring[total - MAX_LINES] = nil
+end
+
+if RegisterConsoleListener then
+    RegisterConsoleListener(function(channel, message)
+        open = open .. tostring(message or '')
+        while true do
+            local line, rest = open:match('^(.-)\n(.*)$')
+            if not line then break end
+            open = rest
+            pushLine(channel, line)
+        end
+    end)
+end
+
+local function linesSince(cursor, tail)
+    local first
+    if cursor ~= nil then
+        first = math.max(tonumber(cursor) + 1, total - MAX_LINES + 1)
+    else
+        local keep = math.max(1, math.min(tonumber(tail) or 80, MAX_LINES))
+        first = math.max(1, total - keep + 1)
+    end
+    local out = {}
+    for i = first, total do
+        if ring[i] then out[#out + 1] = ring[i] end
+    end
+    return out
+end
+
+-- ---- safe helpers -----------------------------------------------------------------------------------------
+
+local function decodeRequest()
+    local raw = LoadResourceFile(NAME, REQUEST_FILE)
+    if not raw or raw == '' then return nil end
+    local ok, data = pcall(json.decode, raw)
+    if not ok or type(data) ~= 'table' or type(data.id) ~= 'string' or data.id == '' then
+        return nil
+    end
+    return data
+end
+
+local function writeAnswer(payload)
+    local ok, encoded = pcall(json.encode, payload)
+    if not ok then
+        encoded = json.encode({ id = payload.id, ok = false, error = 'could not encode answer: ' .. tostring(encoded) })
+    end
+    SaveResourceFile(NAME, ANSWER_FILE, encoded, -1)
+end
+
+local function stripLeadingComments(sql)
+    local s = tostring(sql or '')
+    while true do
+        local before = s
+        s = s:gsub('^%s+', '')
+        if s:sub(1, 2) == '--' then
+            local nl = s:find('\n', 1, true)
+            s = nl and s:sub(nl + 1) or ''
+        elseif s:sub(1, 2) == '/*' then
+            local stop = s:find('*/', 3, true)
+            if not stop then return '' end
+            s = s:sub(stop + 2)
+        end
+        if s == before then break end
+    end
+    return s
+end
+
+local function isReadOnlySql(query)
+    local clean = stripLeadingComments(query)
+    if clean == '' then return false, 'SQL query is empty' end
+    local trimmed = clean:gsub(';%s*$', '')
+    if trimmed:find(';', 1, true) then
+        return false, 'multiple SQL statements are refused; run one read-only statement'
+    end
+    local head = (trimmed:match('^(%a+)') or ''):upper()
+    if head ~= 'SELECT' and head ~= 'SHOW' and head ~= 'DESCRIBE' and head ~= 'DESC' and head ~= 'EXPLAIN' then
+        return false, ('read-only SQL only (got %s); allowed: SELECT, SHOW, DESCRIBE, EXPLAIN'):format(head ~= '' and head or 'none')
+    end
+    return true
+end
+
+local function runSql(query, params)
+    if GetResourceState('oxmysql') ~= 'started' then
+        error('oxmysql is not started', 0)
+    end
+    return exports.oxmysql:query_async(query, params or {})
+end
+
+local function sanitizeValue(v)
+    local t = type(v)
+    if t == 'nil' or t == 'boolean' or t == 'number' or t == 'string' then return v end
+    if t == 'table' then
+        local out = {}
+        for k, val in pairs(v) do
+            if type(k) == 'string' or type(k) == 'number' then
+                out[k] = sanitizeValue(val)
+            end
+        end
+        return out
+    end
+    return tostring(v)
+end
+
+local function isProtected(resName)
+    return PROTECTED[tostring(resName or ''):lower()] == true
+end
+
+local function findDependents(targetSet)
+    local out = {}
+    local n = GetNumResources() or 0
+    local changed = true
+    while changed do
+        changed = false
+        for i = 0, n - 1 do
+            local name = GetResourceByFindIndex(i)
+            if name and not targetSet[name] and not isProtected(name) and GetResourceState(name) == 'started' then
+                local hit = false
+                -- FiveM strips the trailing 's' from `dependencies {}` at runtime -> 'dependencie'.
+                for _, key in ipairs({ 'dependencie', 'dependency', 'dependencies' }) do
+                    local count = GetNumResourceMetadata(name, key) or 0
+                    for j = 0, count - 1 do
+                        local dep = GetResourceMetadata(name, key, j)
+                        if dep and targetSet[dep] then
+                            hit = true
+                            break
+                        end
+                    end
+                    if hit then break end
+                end
+                if hit then
+                    out[#out + 1] = name
+                    targetSet[name] = true
+                    changed = true
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- ---- client questions (staff-only) ------------------------------------------------------------------------
+
+local waiting, serial = {}, 0
+
+local function askClient(player, op, args, seconds)
+    local id = tonumber(player)
+    if not id or not GetPlayerName(id) then error(('no connected player %s'):format(tostring(player)), 0) end
+    local ace = GetConvar('forge_mailbox_staff_ace', 'group.admin')
+    if not IsPlayerAceAllowed(id, ace) then
+        error(('player %d does not have staff permission (%s)'):format(id, ace), 0)
+    end
+    serial = serial + 1
+    local qid, p = ('%d-%06x'):format(serial, math.random(0, 0xffffff)), promise.new()
+    waiting[qid] = { player = id, promise = p }
+    TriggerClientEvent('forge-mailbox:ask', id, qid, op, args or {})
+    SetTimeout((seconds or 15) * 1000, function()
+        if waiting[qid] then
+            waiting[qid] = nil
+            p:resolve({ failed = ('player %d did not answer within %d s'):format(id, seconds or 15) })
+        end
+    end)
+    local r = Citizen.Await(p)
+    if r.failed then error(r.failed, 0) end
+    return r.value
+end
+
+RegisterNetEvent('forge-mailbox:answer', function(id, value, failed)
+    local w = type(id) == 'string' and waiting[id]
+    if not w or w.player ~= source then return end
+    waiting[id] = nil
+    w.promise:resolve({ value = value, failed = type(failed) == 'string' and failed or nil })
+end)
+
+AddEventHandler('playerDropped', function(reason)
+    local src = source
+    for id, w in pairs(waiting) do
+        if w.player == src then
+            waiting[id] = nil
+            w.promise:resolve({ failed = ('player %d left: %s'):format(src, tostring(reason)) })
+        end
+    end
+end)
+
+-- ---- operations -------------------------------------------------------------------------------------------
+
+local ops = {}
+
+function ops.status()
+    local stopped, started = {}, 0
+    local n = GetNumResources() or 0
+    for i = 0, n - 1 do
+        local name = GetResourceByFindIndex(i)
+        if name then
+            if GetResourceState(name) == 'started' then started = started + 1 else stopped[#stopped + 1] = name end
+        end
+    end
+    local canRefresh = IsPrincipalAceAllowed('resource.' .. NAME, 'command.refresh')
+    return {
+        bridge = NAME,
+        version = GetConvar('version', ''),
+        slots = GetConvarInt('sv_maxClients', 30),
+        players = #GetPlayers(),
+        onesync = GetConvar('onesync', ''),
+        started = started,
+        not_started = stopped,
+        uptime = GetGameTimer() // 1000,
+        can_refresh = canRefresh and true or false,
+    }
+end
+
+function ops.console(args)
+    return { cursor = total, lines = linesSince(args.since, args.tail) }
+end
+
+function ops.lua(args)
+    local code = args.code
+    if type(code) ~= 'string' or code == '' then error('lua requires non-empty args.code', 0) end
+    local captured = {}
+    local env = setmetatable({
+        sql = runSql,
+        print = function(...)
+            local parts = {}
+            for i = 1, select('#', ...) do parts[i] = tostring(select(i, ...)) end
+            local line = maskLine(table.concat(parts, '\t'))
+            captured[#captured + 1] = line
+            pushLine('script:' .. NAME, line)
+        end,
+    }, { __index = _G })
+    local chunk, err = load(code, '=(mailbox)', 't', env)
+    if not chunk then error(err, 0) end
+    local res = table.pack(xpcall(chunk, debug.traceback))
+    if not res[1] then error(maskLine(tostring(res[2])), 0) end
+    return { value = sanitizeValue(res.n >= 2 and res[2] or nil), output = captured }
+end
+
+function ops.sql(args)
+    local ok, why = isReadOnlySql(args.query)
+    if not ok then error(why, 0) end
+    local rows = runSql(args.query, args.params)
+    return { rows = sanitizeValue(rows or {}) }
+end
+
+function ops.reload(args)
+    local list = args.resources
+    if type(list) ~= 'table' or #list == 0 then error('reload requires a non-empty resources list', 0) end
+    local targets, targetSet = {}, {}
+    for _, name in ipairs(list) do
+        if type(name) ~= 'string' or name == '' then error('resource name must be a non-empty string', 0) end
+        if isProtected(name) then
+            error(('refusing to restart protected resource %s'):format(name), 0)
+        end
+        if not targetSet[name] then
+            targetSet[name] = true
+            targets[#targets + 1] = name
+        end
+    end
+    if not IsPrincipalAceAllowed('resource.' .. NAME, 'command.refresh') then
+        error(('missing permission: add `add_ace resource.%s command.refresh allow` to server.cfg'):format(NAME), 0)
+    end
+    local extra = {}
+    if type(args.dependents) == 'table' then
+        for _, d in ipairs(args.dependents) do
+            if type(d) == 'string' and d ~= '' and not targetSet[d] then
+                if isProtected(d) then error(('refusing to restart protected dependent %s'):format(d), 0) end
+                targetSet[d] = true
+                extra[#extra + 1] = d
+            end
+        end
+    end
+    local startedBefore = {}
+    local nRes = GetNumResources() or 0
+    for i = 0, nRes - 1 do
+        local name = GetResourceByFindIndex(i)
+        if name and GetResourceState(name) == 'started' then
+            startedBefore[#startedBefore + 1] = name
+        end
+    end
+    for _, d in ipairs(findDependents(targetSet)) do
+        extra[#extra + 1] = d
+    end
+    local before = total
+    -- Stop dependents first, then targets
+    for i = #extra, 1, -1 do StopResource(extra[i]) end
+    for i = #targets, 1, -1 do StopResource(targets[i]) end
+    ExecuteCommand('refresh')
+    -- Start targets first, then dependents, then any previously started non-protected resource now stopped
+    local restarted, seenRestart = {}, {}
+    local function startOne(name)
+        if seenRestart[name] then return end
+        seenRestart[name] = true
+        StartResource(name)
+        restarted[#restarted + 1] = name
+    end
+    for _, name in ipairs(targets) do startOne(name) end
+    for _, name in ipairs(extra) do startOne(name) end
+    for _, name in ipairs(startedBefore) do
+        if not isProtected(name) and GetResourceState(name) == 'stopped' then
+            startOne(name)
+        end
+    end
+    local waitMs = math.max(0, math.min(tonumber(args.wait_ms) or 6000, 30000))
+    if waitMs > 0 then Wait(waitMs) end
+    local states, notStarted = {}, {}
+    for _, name in ipairs(restarted) do
+        local st = GetResourceState(name)
+        states[name] = st
+        if st ~= 'started' then notStarted[#notStarted + 1] = name end
+    end
+    local recent = linesSince(before, nil)
+    local errors = {}
+    for _, line in ipairs(recent) do
+        local low = line:lower()
+        if low:find('script error', 1, true) or low:find('failed to load', 1, true) or low:find('could not find', 1, true)
+            or low:find('error loading', 1, true) or low:find('traceback', 1, true) then
+            for _, name in ipairs(restarted) do
+                if low:find(name:lower(), 1, true) then
+                    errors[#errors + 1] = line
+                    break
+                end
+            end
+        end
+    end
+    if #notStarted > 0 and #errors == 0 then
+        errors[1] = ('resource(s) did not reach started state: %s'):format(table.concat(notStarted, ', '))
+    end
+    return {
+        ok = (#errors == 0 and #notStarted == 0),
+        restarted = restarted,
+        states = states,
+        not_started = notStarted,
+        errors = errors,
+        console = recent,
+    }
+end
+
+function ops.client_lua(args)
+    return askClient(args.player, 'lua', { code = args.code }, args.seconds or 15)
+end
+
+function ops.client_shot(args)
+    return askClient(args.player, 'shot', args, args.seconds or 20)
+end
+
+-- ---- startup & poll loop ----------------------------------------------------------------------------------
+
+-- Remember the request id found at startup so a restart never replays the previous command.
+local initial = decodeRequest()
+local lastId = initial and initial.id or nil
+
+local function handle(req)
+    local handler = ops[req.op]
+    if not handler then
+        writeAnswer({ id = req.id, ok = false, error = ('unknown op: %s'):format(tostring(req.op)) })
+        return
+    end
+    local ok, res = xpcall(function() return handler(type(req.args) == 'table' and req.args or {}) end, debug.traceback)
+    if ok then
+        local out = { id = req.id, ok = true, result = res }
+        if type(res) == 'table' and res.ok == false then out.ok = false end
+        writeAnswer(out)
+    else
+        writeAnswer({ id = req.id, ok = false, error = maskLine(tostring(res)) })
+    end
+end
+
+CreateThread(function()
+    while true do
+        Wait(POLL_MS)
+        local req = decodeRequest()
+        if req and req.id ~= lastId then
+            lastId = req.id
+            handle(req)
+        end
+    end
+end)

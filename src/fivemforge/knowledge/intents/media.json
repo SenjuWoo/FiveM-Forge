@@ -254,7 +254,7 @@
  "done": ["check passes and the movie is released on every way out"]},
 
 {"id": "mugshot", "title": "A picture of a character's face", "match": [
-  "mugshot", "ped headshot", "picture of the player for an id card", "photo on the licence", "registerpedheadshot", "face picture in nui", "player avatar in the phone", "character portrait", "police mugshot"],
+  "mugshot", "ped headshot", "picture of the player for an id card", "photo on the licence", "registerpedheadshot", "face picture in nui", "player avatar in the phone", "character portrait", "take a photo of a character", "police mugshot"],
  "steps": [
   {"run": "fivemforge guide minimap-scaleform#mugshot", "why": "take it, use it in a notification or a page, give it back"},
   {"run": "fivemforge check <path>"}],

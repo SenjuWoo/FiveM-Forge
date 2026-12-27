@@ -22,6 +22,7 @@ from .pack import Item, _item
 
 # slot -> (axis that says how large it is, its size in metres, "top" or "bottom", its height, middle of the depth); medians of the game's own items
 FIT = {
+    "body": (2, 1.819, "bottom", -1.003, 0.0),
     "jbib": (1, 0.341, "top", 0.610, 0.010),
     "accs": (1, 0.264, "top", 0.573, -0.020),
     "task": (1, 0.335, "top", 0.559, -0.021),
@@ -138,21 +139,28 @@ def lower_arms(points: list, normals: list) -> tuple[list, list]:
 class Reference:
     """Weights of a finished model, looked up by place and direction, so that the inside of one leg never takes the other leg's."""
 
-    def __init__(self, path: Path):
-        d = rsc.drawables(path)[0]
-        geos = d.lods.get("high") or next(iter(d.lods.values()), [])
+    def __init__(self, path: Path | list[Path]):
+        sources = path if isinstance(path, list) else [path]
+        geos = []
+        for src in sources:
+            for d in rsc.drawables(src):
+                geos.extend(d.lods.get("high") or next(iter(d.lods.values()), []))
         if not geos or not all(g.skinned for g in geos):
             raise ForgeError(
-                f"{Path(path).name} has no weights to copy", "pass the .ydd of a component, for example a similar top; props carry no weights"
+                f"{Path(sources[0]).name} has no weights to copy", "pass a skinned .ydd component or ped, not a rigid prop"
             )
         self.points, self.rows, self.normals, self.cells = [], [], [], defaultdict(list)
         for g in geos:
             m = g.vertices()
+            if not all(k in m.columns for k in ("Position", "Normal", "BlendWeights", "BlendIndices")):
+                raise ForgeError("incomplete weight reference", "use a skinned freemode .ydd with normals")
             for p, n, ws, bs in zip(m.columns["Position"], m.columns["Normal"], m.columns["BlendWeights"], m.columns["BlendIndices"]):
                 self.cells[self._cell(p)].append(len(self.points))
                 self.points.append(p)
                 self.normals.append(n)
                 self.rows.append([(g.bones[b] if b < len(g.bones) else b, w / 255) for w, b in zip(ws, bs) if w])
+                if not self.rows[-1] or any(b >= len(skeleton.bones()) for b, _ in self.rows[-1]):
+                    raise ForgeError("incompatible weight reference", "use a weighted model with the freemode bone order")
 
     @staticmethod
     def _cell(p) -> tuple:
@@ -257,6 +265,7 @@ def make(
     skin: bool = False,
     force: bool = False,
     directx: bool = False,
+    whole: bool = False,
 ) -> dict:
     mesh = Path(mesh)
     if not mesh.is_file() or mesh.suffix.lower() not in FORMATS:
@@ -282,6 +291,10 @@ def make(
         work = Path(td)
         log = blend.run("clothing_model.py", {"file": str(mesh.resolve()), "out": str(work), "targets": targets}, need=False).get("blender_warnings")
         data = json.loads((work / "mesh.json").read_text(encoding="utf-8"))
+        if whole and data["objects"] != 1:
+            raise ForgeError(f"{data['objects']} mesh objects in {mesh.name}", "join the body into one mesh in Blender and export a GLB")
+        if whole and not data["has_uvs"]:
+            raise ForgeError("the body has no UV map", "unwrap the character and embed the textures in the GLB")
         if not data["has_uvs"]:
             notes.append(
                 "the mesh has no UV map, so a texture cannot be laid out on it: unwrap it in Blender (Smart UV Project is enough for one colour)"
@@ -309,15 +322,32 @@ def make(
             _uvs(p, places[p["material"]], len(places) > 1, notes)
         points = [v for p in high for v in p["positions"]]
         sleeves = t_pose(points) if slot in SLEEVES and pose != "a" else None
+        if whole and pose != "a":
+            lo, hi = skeleton.bounds(points)
+            height, span = hi[2] - lo[2], hi[0] - lo[0]
+            if height <= 0 or min(span, hi[1] - lo[1]) <= 0:
+                raise ForgeError("the character mesh is flat", "supply a full standing body with depth")
+            # The top of a whole body is its head, not its collar. Test both wrists against the shoulder height.
+            middle = (hi[0] + lo[0]) / 2
+            ends = [sorted((p[2] - lo[2]) / height for p in points if (p[0] - middle) * side > span * 0.4) for side in (-1, 1)]
+            extended = all(e and 0.70 < e[len(e) // 2] < 0.91 for e in ends)
+            sleeves = SHOULDER[2] if pose == "t" or (extended and span > height * 0.72) else None
         if pose == "t" and sleeves is None:
             raise ForgeError(f"--pose t: {slot} {mesh.name} has no sleeves that stand out sideways", "leave --pose out")
-        k, at, placed = place(points, slot, reference.points if reference and fit else None, scale, move, fit, sleeves)
+        if whole:
+            k, at, placed = place(points, "body", None, 1.0, (0.0, 0.0, 0.0), fit)
+        else:
+            k, at, placed = place(points, slot, reference.points if reference and fit else None, scale, move, fit, sleeves)
         for p in (p for ps in data["lods"].values() for p in ps):
             p["positions"] = [tuple(v * k + a for v, a in zip(q, at)) for q in p["positions"]]
         if sleeves is not None:
             for p in (p for ps in data["lods"].values() for p in ps):
                 p["positions"], p["normals"] = lower_arms(p["positions"], p["normals"])
-            notes.append("it was modelled in a T-pose; the sleeves were turned down to the pose of the ped (--pose a keeps them)")
+            notes.append("T-pose arms turned down to the freemode bind pose (--pose a keeps them)")
+        if whole:
+            # Move last, so an adjustment cannot change the shoulder pivot or the arm detection.
+            for p in (p for ps in data["lods"].values() for p in ps):
+                p["positions"] = [tuple(v * scale + shift for v, shift in zip(q, move)) for q in p["positions"]]
         own_rig = not reference and own_weights(high)
         lods, how = {}, ""
         for lod, parts in data["lods"].items():
@@ -329,6 +359,7 @@ def make(
             how = (
                 "the bones in the file"
                 if own_rig
+                else "transferred from the freemode head, torso, legs and feet" if isinstance(weights_from, list)
                 else f"copied from {Path(weights_from).name} by place and direction"
                 if reference
                 else "the average of the game's own clothing at each place; good for clothes near the body, for skirts, capes and long "
@@ -354,6 +385,7 @@ def make(
     _options(Path(out), target, options)
     return {
         **_proof(target, slot, folder / written[0], options),
+        **({"pose": "t" if sleeves is not None else "a", "source_triangles": data["source_triangles"]} if whole else {}),
         "textures": written,
         "material": sorted(set(kinds)),
         "placed": placed,

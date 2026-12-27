@@ -19,6 +19,8 @@ Tested here: files are written, read back, compared with the game's own and rend
 
 The number that menus and saved outfits use counts through all packs in the order the server starts them. `clothing catalog <server>` and `clothing id --server` work that order out from server.cfg; a pack that is not started has no numbers. Adding a pack in front of others moves theirs.
 
+To wear these pieces together or bake a separate ped, see `fivemforge guide peds#from-an-idea-or-an-image` and `fivemforge guide ped-create` for `ped compose`.
+
 ## Slots
 
 | Id | Name | What | Id | Name | What |

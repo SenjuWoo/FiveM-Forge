@@ -1,6 +1,6 @@
 ---
-title: Add-on peds
-summary: A ped model as its own resource: the files it needs, peds.meta, spawning and playing it, menus, limits, and why it is invisible or crashes
+title: Make and stream a ped
+summary: Start with a picture, a mesh or game files. Build a look or an add-on, spawn it, play it and find out why it is invisible or crashes
 group: people
 keywords: ped, addon ped, custom ped, peds.meta, streamed ped, packed ped, yft, ymt, npc model, skin, character model, SetPlayerModel, CreatePed, PED_METADATA_FILE, animal, custom character, ped pack
 runs: yes
@@ -18,6 +18,15 @@ fivemforge asset view resources/my_guard/stream/my_guard.ydd                 # l
 `ped view` draws up to 16 at once and `--closeup` head and shoulders; it names those it could not find. `ped scan` prints as many rows as fit and says how many more there are.
 
 A single-player replacement (the files of `ig_bankman`) becomes a ped of its own with `--name`: nothing of the game is replaced, and two such packs do not collide. `ped new` takes the `peds.meta` that came with the model when there is one and writes a complete one when not.
+
+## From an idea or an image
+
+Choose by what has to change. A drawing or photo is a reference. A finished game pack already has the files for `ped new`.
+
+- **Realistic person:** keep the freemode body, hands and game face. Match the face with the head blend and features, then choose hair, clothes and props. For a new garment use `clothing model`, for a print or recolour use `clothing texture` (`fivemforge guide clothing`). Put the choices in `look.json` and run `fivemforge ped compose look.json --out look`. For a custom head use `ped head` with a fitted mesh or a texture painted on the head UV layout.
+- **Armoured or stylized character with a different outline:** make a textured full body in an A or T pose. Keep hands clear of thighs and feet apart. Run `fivemforge ped from body.glb --name demo_actor --gender male --out resources/demo_actor`. Inspect the fingers and face up close. Check how the weights bend shoulders, elbows and knees in the game.
+
+`fivemforge guide ped-create` has a working look file, the optional image and 3D commands, the route without them and the checks for both.
 
 ## The files
 

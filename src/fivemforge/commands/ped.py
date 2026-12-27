@@ -10,6 +10,9 @@ from ..registry import arg, command
 from ..util import ForgeError, clip
 
 ACTIONS = {
+    "from": "one textured A/T-pose GLB -> packed ped with skeleton, LODs, variation data and preview",
+    "head": "head mesh or painted UV map -> freemode head pack and a look for compose",
+    "compose": "look.json -> collection-based appearance, client helper and preview, optionally a packed ped",
     "new": "folder with name.yft, name.ymt and models -> add-on resource with peds.meta",
     "info": "components, textures, props and triangles of peds in a folder or resource",
     "check": "peds.meta, files, props and .ymt of a resource or server",
@@ -27,15 +30,24 @@ UNPROVEN = "whether the ped loads, moves and animates in the game"
     args=[
         arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
         arg("what", nargs="*", help="folder/resource, search words, ped names, or server dir"),
-        arg("--out", metavar="PATH", help="new: resource folder; view/scan: output .png sheet"),
-        arg("--name", metavar="NAME", help="new: model name (avoids replacing a game ped)"),
-        arg("--gender", choices=["male", "female", "animal", "unknown"], help="new: male/female walk & voice; find: filter gender"),
+        arg("--out", metavar="PATH", help="creation: output folder; view/scan: output .png sheet"),
+        arg("--name", metavar="NAME", help="from/new: model name; head: clothing pack name (custom_head)"),
+        arg("--gender", choices=["male", "female", "animal", "unknown"], help="from/new: male or female; find: filter gender"),
+        arg("--ped", choices=["male", "female"], help="head: target freemode body"),
+        arg("--weights-from", metavar="YDD", help="from/head: transfer weights from this skinned dictionary"),
+        arg("--scale", type=float, default=1.0, metavar="F", help="from/head: extra scale after fitting"),
+        arg("--move", default="", metavar="X,Y,Z", help="from/head: offset in metres, left, back and up"),
+        arg("--turn", default="", metavar="DEG", help="from/head: pre-rotate the mesh, e.g. 180 or x90,z180"),
+        arg("--pose", choices=["auto", "a", "t"], default="auto", help="from: source pose, lower T-pose arms to fit"),
+        arg("--format", type=str.lower, choices=["auto", "bc1", "bc3", "bc7"], default="auto", help="from/head: diffuse texture compression"),
+        arg("--bake", metavar="MODEL", help="compose: also build a packed add-on ped named MODEL"),
+        arg("--payload-only", action="store_true", help="compose: skip asset lookup, preview and bake"),
         arg("--group", metavar="WORD", help="find: filter group/category/ped_type"),
         arg("--server", metavar="DIR", help="find/view: include custom add-on peds from this server"),
         arg("--build", type=int, metavar="N", help="find/scan: filter or validate against game build"),
         arg("--variant", type=int, default=0, metavar="N", help="view: drawable variant index per slot (0)"),
         arg("--closeup", action="store_true", help="view: frame head and upper body"),
-        arg("--size", type=int, metavar="PX", help="view/scan: tile size, 192 to 768 (384)"),
+        arg("--size", type=int, metavar="PX", help="from/head: texture edge (1024); view/scan: tile size, 192 to 768 (384)"),
         arg("--range", dest="item_range", metavar="A-B", help="scan: slice of unique peds for --out sheet"),
         arg("--limit", type=int, metavar="N", help="find/scan: most rows; default: as many as fit in 8 KB"),
         arg("--edition", choices=["legacy", "enhanced", "both"], default="legacy", help="which game the files are for"),
@@ -43,6 +55,9 @@ UNPROVEN = "whether the ped loads, moves and animates in the game"
         arg("--force", action="store_true", help="replace existing output"),
     ],
     examples=[
+        "fivemforge ped from actor.glb --name demo_actor --gender male --out resources/demo_actor",
+        "fivemforge ped head head.glb --ped female --out face",
+        "fivemforge ped compose face/look.json --out look --bake demo_actor",
         "fivemforge ped find cop",
         "fivemforge ped view s_m_y_cop_01 ig_bankman --out peds.png",
         "fivemforge ped scan server",
@@ -52,6 +67,10 @@ UNPROVEN = "whether the ped loads, moves and animates in the game"
     notes="Spawning, menus and saving a ped model: fivemforge guide peds",
 )
 def ped(a) -> dict:
+    if a.action in ("from", "head", "compose"):
+        from ..clothing.ped_build import create
+
+        return create(a)
     return {"new": _new, "info": _info, "check": _check, "find": _find, "view": _view, "scan": _scan}[a.action](a)
 
 

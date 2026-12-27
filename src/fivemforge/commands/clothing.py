@@ -633,6 +633,7 @@ def _body(a) -> dict:
         "typical_garments": {
             names.LABELS[slot]: f"{size} m {('wide', 'deep', 'tall')[axis]}, {edge} at {height}"
             for slot, (axis, size, edge, height, _) in model.FIT.items()
+            if slot in names.LABELS
         },
         "next": [
             f"model the garment around it, 1 to 2 cm outside the skin, sleeves and hem wider; then fivemforge clothing model <mesh.glb> --slot tops "

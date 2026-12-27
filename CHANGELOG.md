@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 - 2026-12-27
+
+Character creation: `ped from`, `ped head` and `ped compose` turn a textured body mesh, a custom head or a collection-local look into packed add-on ped resources, with preview sheets and a client helper.
+
+- **`ped from <mesh.glb> --name --gender --out`**: one textured A/T-pose full-body GLB becomes a packed add-on ped: `<name>.yft` skeleton from the freemode ped of that gender, `<name>.ydd` fitted and weighted from the freemode head, torso, legs and feet with the game's three LODs, diffuse `<name>.ytd`, `<name>.ymt`, `peds.meta`, `fxmanifest.lua` and a six-view preview with two skinned poses. Flags `--pose auto|a|t`, `--weights-from`, `--scale`, `--move`, `--turn`, `--size`, `--format`, `--edition`. Broken GLBs, multi-object meshes and bodies over 250,000 triangles are refused before Blender starts. `clothing/model.py` gains the whole-body fit (`body` target, T-pose arm detection and lowering, weight references as a list of `.ydd`, `--move` applied last).
+- **`ped head <head.glb|face.png> --ped male|female --out`**: a fitted head mesh or a UV-aligned face texture becomes a freemode head pack (`custom_head` collection) with `look.json` for compose and an eight-view preview. A texture reuses the indexed base head mesh and replaces only its diffuse; the neck seam, expressions and overlays remain for the game.
+- **`ped compose <look.json> --out`**: resolves a freemode look by collection and local index (base game or custom packs in `packs`), writes `appearance.json` in illenium-appearance shape and `apply.lua`, draws a six-view contact sheet and with `--bake MODEL` builds a packed ped holding only the selected components and props (`<name>.ydd/.ytd/.ymt`, props in `<name>_p.ydd/.ytd`, `peds.meta`, `peds.json`). `--payload-only` validates the JSON without the game. `apply.lua` passes five simulator cases: collection-local component and prop variation, waiting for the head blend before features, hair tint and decorations, explicit prop clears and error paths before changing the ped.
+- **Guides and plan**: new `guide ped-create` (look file, custom head, full body, the optional image and 3D route and what each route cannot do) and `guide peds#from-an-idea-or-an-image`, cross-linked from `guide clothing`; plan intents `ped-create`, `ped-head` and `ped-compose` route "make a new ped from an image", "turn my drawing into a ped", "bake a ped" and the like to the new workflow.
+- **Baseline repairs**: both radio loops check elapsed time and wraparound, catching an intentionally mistimed second track; stable tags behind daily update feeds use a bounded one-page release lookup.
+
 ## 0.12.0 - 2026-12-27
 
 Folded in the lessons handed to the forge: simulator mocks of object natives take tables, the client Window Watchdog is explained, the Legacy webpack builder is documented, and the tyre collider size native describes its value.

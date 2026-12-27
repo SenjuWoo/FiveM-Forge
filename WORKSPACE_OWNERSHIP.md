@@ -1,7 +1,7 @@
 # Workspace ownership
 
 - Project root: `.` (this file's directory; one owner shared by every agent).
-- Active source: `.` on `main`. The version comes from `src/fivemforge/__init__.py`. The last published baseline for this cycle is `v0.10.0`.
+- Active source: `.` on `main`. The version comes from `src/fivemforge/__init__.py`. See `STATE.md` for the published tag and verified checksum.
 - Versioning: one source tree under Git at the project root, a tag per release (local Git works offline; GitHub only when publication is asked for). No version-copy folders; a project already in snapshot folders keeps only its active and previous folder.
 - Repository: existing repository; preserve its remote and visibility.
 - Publication intent: public on GitHub since 0.1.0; releases follow `docs/RELEASE.md`.

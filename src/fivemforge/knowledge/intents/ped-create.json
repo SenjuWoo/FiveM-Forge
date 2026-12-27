@@ -1,0 +1,41 @@
+[
+  {
+    "id": "ped-create",
+    "title": "Make a ped from an idea, a picture or a body mesh",
+    "match": ["make a ped from an image", "ped from a photo", "character from an image", "ped from an idea", "ped from a prompt", "character from a prompt", "ped from text", "ped from concept art", "turn my drawing into a ped", "ped from a sketch", "make a ped from scratch", "ped from a picture", "convert glb to ped", "body.glb to ped", "ped from a 3d mesh", "rig a ped", "ped from a turnaround sheet", "generate a ped"],
+    "steps": [
+      {"run": "fivemforge guide peds#from-an-idea-or-an-image", "why": "for a realistic person keep the game face and dress the freemode body with ped compose"},
+      {"run": "fivemforge guide ped-create", "why": "for a distinct silhouette, model the full body or turn separate reference views into a textured A or T pose GLB"},
+      {"run": "fivemforge ped from body.glb --name demo_actor --gender male --out resources/demo_actor", "why": "build the full mesh as an add-on, choosing the matching skeleton"},
+      {"run": "fivemforge ped check resources", "why": "check the files and look for name clashes"},
+      {"run": "fivemforge ped view demo_actor --server resources --out view.png", "why": "open the picture and inspect the fit and textures"}
+    ],
+    "guides": ["peds#from-an-idea-or-an-image", "ped-create", "clothing"],
+    "watch": ["a photo needs modelling first", "for ready game files use ped new", "check fingers, face and joint weights in motion"],
+    "done": ["inspect the model from all sides and report separately whether it loaded and moved in the game"]
+  },
+  {
+    "id": "ped-head",
+    "title": "Make a custom freemode head or change its texture",
+    "match": ["ped head", "ped head from a glb", "custom freemode head", "ped head from a UV texture", "head.glb", "face.png for a ped", "replace the head of a ped"],
+    "steps": [
+      {"run": "fivemforge ped head head.glb --ped male --out face", "why": "use a fitted head mesh, or replace head.glb with face.png painted on the head UV layout"},
+      {"run": "fivemforge ped compose face/look.json --out look", "why": "inspect the head with its matching body"}
+    ],
+    "guides": ["ped-create", "clothing"],
+    "watch": ["a portrait does not follow the head UV layout"],
+    "done": ["inspect the neck seam, eyes and mouth close up and check expressions in the game"]
+  },
+  {
+    "id": "ped-compose",
+    "title": "Compose a freemode look and optionally bake it as a ped",
+    "match": ["ped compose", "compose a freemode ped", "assemble a ped from clothing", "bake a ped", "ped from look.json", "bake a freemode outfit into a ped", "compose a character look"],
+    "steps": [
+      {"run": "fivemforge guide ped-create", "why": "choose components by collection and local index in look.json"},
+      {"run": "fivemforge ped compose look.json --out look", "why": "preview the assembled look, adding --bake demo_actor only for a separate model"}
+    ],
+    "guides": ["ped-create", "clothing", "ped-appearance"],
+    "watch": ["global clothing numbers change when packs move"],
+    "done": ["inspect the assembled outfit for skin through cloth and check any baked resource with ped check"]
+  }
+]

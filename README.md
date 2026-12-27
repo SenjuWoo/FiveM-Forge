@@ -82,7 +82,7 @@ A mesh becomes a car with doors, seats, wheels, breakable glass, collision and f
 
 ![Above: a contact sheet of the police car with open doors, its bones, its collision and its levels of detail. Below: a black hoodie from the front, side and back, with raised arms and in mid-step](docs/presentation/proof.jpg)
 
-Every asset command ends with a picture and a list of what survived the way into the game's format. Clothing is shown on the moving body, vehicles with collision and every level of detail. There are commands for weapons, native sounds, add-on peds, tattoos, particles, traffic and the pause map too.
+Every asset command ends with a picture and a list of what survived the way into the game's format. Clothing is shown on the moving body, vehicles with collision and every level of detail. There are commands for weapons, native sounds, add-on peds, tattoos, particles, traffic and the pause map too. Characters can be made as well: `ped from` turns one textured body mesh into an add-on ped, `ped head` makes a custom freemode head or face texture, and `ped compose` assembles a look from collection-local pieces, draws it and can bake it into a ped.
 
 ### Sounds and animations for roleplay
 

@@ -75,6 +75,8 @@ SAMPLES = {
     "Error: No current resource manager.": "setImmediate",
     "Unhandled error during handling of unhandled promise rejection": "try",
     "Error: Cannot find module 'mysql2'": "bundle",
+    "(node:151) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.": "screencapture",
+    "at MultipartParser.initWithBoundary (@file:`screenshot-basic/dist/server.js`:25875:19)": "Buffer.alloc",
     "SyntaxError: Cannot use import statement outside a module": "CommonJS",
     "Error: Access to this API has been restricted. code: 'ERR_ACCESS_DENIED'": "add_filesystem_permission",
     "add_filesystem_permission is only executable before the server finished execution.": "above the ensure lines",

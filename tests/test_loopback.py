@@ -167,11 +167,14 @@ def listening(pid: int) -> set[tuple[str, str]]:
             (socket.AF_INET, 24 if kind == "tcp" else 12, 4 if kind == "tcp" else 0, 20 if kind == "tcp" else 8),
             (socket.AF_INET6, 56 if kind == "tcp" else 28, 0, 52 if kind == "tcp" else 24),
         ):
-            size = ctypes.c_ulong(0)
-            call(None, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0)
-            buf = ctypes.create_string_buffer(size.value + 8192)
-            size = ctypes.c_ulong(len(buf))
-            if call(buf, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0):
+            for _ in range(4):  # the table can grow between the size query and the read when other programs open sockets
+                size = ctypes.c_ulong(0)
+                call(None, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0)
+                buf = ctypes.create_string_buffer(size.value + 8192)
+                size = ctypes.c_ulong(len(buf))
+                if not call(buf, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0):
+                    break
+            else:
                 continue
             for i in range(struct.unpack_from("<I", buf)[0]):
                 entry = buf.raw[4 + row * i : 4 + row * (i + 1)]
@@ -211,8 +214,12 @@ class Sockets(Temp):
 
     def test_the_watch_sees_a_program_that_listens(self):
         code = "import socket, time; s = socket.create_server(('127.0.0.1', 0)); print('up', flush=True); time.sleep(5); print('over', flush=True)"
-        seen = self.watch(lambda: process.run_until([sys.executable, "-c", code], self.dir, re.compile("over"), 30))
-        self.assertEqual({("tcp", "127.0.0.1")}, seen)
+        ran: dict = {}
+        def job():
+            ran.update(process.run_until([sys.executable, "-c", code], self.dir, re.compile("over"), 30))
+        seen = self.watch(job)
+        self.assertEqual({("tcp", "127.0.0.1")}, seen, ran)
+        self.assertIn("up", " ".join(ran["lines"]), ran)
 
     def scan(self, edition: str):
         self.write("srv/server.cfg", TRICKY)

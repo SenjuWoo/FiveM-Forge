@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.1 - 2026-12-26
+
+Guards and recovery for the FXServer `refresh` space-in-folder-name trap, conditional `refresh` on edit-only live pushes, and clothing/character restart guidance.
+
+- `forge-mailbox` (`server.lua`):
+  - `ops.status` now reports started resources containing spaces or `%20` in `spaced_resources`.
+  - `ops.reload` runs `ExecuteCommand('refresh')` only when `refresh` is not `false` (skipping the `command.refresh` ACE check when no refresh is needed), returns `refreshed` and `recovered`, and restarts any previously started non-protected resource left in `stopped` or `uninitialized` state after `refresh` (checking both immediately and once more after the wait window).
+- `fivemforge server mailbox push`:
+  - Computes `needs_refresh` (true only when files are new or a manifest changed), passes `refresh` through to `ops.reload`, and skips `refresh` on edit-only pushes.
+  - Before any push that needs `refresh`, queries `status`, merges local and remote `spaced_resources`, and refuses to upload while players are online (unless `--force`), naming the folders because a re-streaming map can crash nearby players.
+  - Warns when pushing clothing, appearance, or character-creation resources to check for players still creating a character (no saved look yet) and wait before restarting.
+- `fivemforge check` adds warning rule `RESOURCE-SPACE` for resource folder names containing spaces (not parent folders).
+- `fivemforge survey` reports `spaced_resources` with `%20` / `refresh` guidance.
+- `guide existing-server` documents space-named folders, conditional `refresh`, recovery after `refresh`, and clothing/character creation restart checks.
+
 ## 0.9.0 - 2026-12-26
 
 Hosted-server SFTP mailbox mode, whole-interior MLO door extraction with live lock reconciliation, parallel single-target tests, and field-hardened reload/survey guards.

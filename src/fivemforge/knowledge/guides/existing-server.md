@@ -24,6 +24,7 @@ Ask the owner first: who else changes files, when a restart is possible, which s
 | Rule | What it means for you |
 |---|---|
 | A folder in brackets is a category, any other folder is a resource named after it | renaming a folder breaks every `exports.name` and `@name/file` |
+| A folder name with spaces (`some map v1.1`) runs as `some%20map%20v1.1` | every `refresh` counts it as new and stops the running one; rename without spaces during a restart |
 | Two resources with one name: the first one found runs, with the warning `exists in more than one place` | a backup copy inside `resources/` can replace the live script without a word in the game. Keep copies outside |
 | `ensure [category]` stops at the first resource it cannot find | one missing dependency and the rest of the folder does not start |
 | `restart [category]` does not exist | `ensure` each resource by name |
@@ -96,6 +97,8 @@ For hot reloads, masked console logs, read-only SQL and staff-only client checks
 - **SQL is not live:** resources cache tables at start and overwrite old rows. Use the export, or reload that resource right after a SQL edit.
 - **Safe deletes:** search referencing tables, back up the row locally, run `DELETE ... WHERE id = ? AND name = ? LIMIT 1`, report `affectedRows`, reload, and prove it is gone through an export.
 - **Runtime co-dependents:** resources registering stashes, garages or phone apps without a manifest dependency must restart together; keep a list per server.
+- **`refresh` and spaces in folder names:** run `refresh` only when files are new or a manifest changed. `refresh` drops every running resource whose folder name has spaces (a re-streaming map can crash nearby players), so stop before `refresh` while players are online if any such folder exists, and after `refresh` restart every resource that ran before and stopped.
+- **Clothing and character creation:** before restarting a clothing, appearance or character-creation resource while players are online, check for players still creating a character (no saved look yet) and wait until they finish.
 - **Players on:** ask the owner first; a yes covers only what was named.
 - **Known limits:** Lua omits SQL `NULL` columns (missing key, not `null`); `screenshot-basic` / WebGL omits NUI (HUD, menus, prompts); client errors do not reach the server console.
 - **One busy lock:** `server mailbox serve --queue <dir>` holds `busy.lock` so two agents cannot overwrite `request.json`.

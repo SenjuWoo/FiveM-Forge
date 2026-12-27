@@ -93,6 +93,26 @@ class Survey(Temp):
         r_real = run("survey", sub, code=0)
         self.assertNotIn("ox_lib_warning", r_real)
 
+    def test_spaced_resource_folder_warning(self):
+        clean = run("survey", self.dir, code=0)
+        self.assertNotIn("spaced_resources", clean)
+
+        spaced_dir = self.resource("resources/[maps]/some map v1.1", {"server.lua": "return 1\n"})
+        r = run("survey", self.dir, code=0)
+        self.assertIn("spaced_resources", r)
+        self.assertEqual(r["spaced_resources"]["names"], ["some map v1.1"])
+        self.assertIn("refresh", r["spaced_resources"]["note"])
+        self.assertIn("%20", r["spaced_resources"]["note"])
+
+        chk_spaced = run("check", spaced_dir, code=0)
+        rules_spaced = [f["rule"] for f in chk_spaced["findings"]]
+        self.assertIn("RESOURCE-SPACE", rules_spaced)
+
+        parent_spaced = self.resource("parent with space/clean_res", {"server.lua": "return 1\n"})
+        chk_clean = run("check", parent_spaced, code=0)
+        rules_clean = [f["rule"] for f in chk_clean["findings"]]
+        self.assertNotIn("RESOURCE-SPACE", rules_clean)
+
 
 class Real(unittest.TestCase):
     @needs("qbcore")

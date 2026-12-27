@@ -238,14 +238,22 @@ end)
 local ops = {}
 
 function ops.status()
-    local stopped, started = {}, 0
+    local stopped, spaced, started = {}, {}, 0
     local n = GetNumResources() or 0
     for i = 0, n - 1 do
         local name = GetResourceByFindIndex(i)
         if name then
-            if GetResourceState(name) == 'started' then started = started + 1 else stopped[#stopped + 1] = name end
+            if GetResourceState(name) == 'started' then
+                started = started + 1
+                if name:find('%20', 1, true) or name:find('%s') then
+                    spaced[#spaced + 1] = name
+                end
+            else
+                stopped[#stopped + 1] = name
+            end
         end
     end
+    table.sort(spaced)
     local canRefresh = IsPrincipalAceAllowed('resource.' .. NAME, 'command.refresh')
     return {
         bridge = NAME,
@@ -255,6 +263,7 @@ function ops.status()
         onesync = GetConvar('onesync', ''),
         started = started,
         not_started = stopped,
+        spaced_resources = spaced,
         uptime = GetGameTimer() // 1000,
         can_refresh = canRefresh and true or false,
     }
@@ -306,7 +315,8 @@ function ops.reload(args)
             targets[#targets + 1] = name
         end
     end
-    if not IsPrincipalAceAllowed('resource.' .. NAME, 'command.refresh') then
+    local doRefresh = args.refresh ~= false
+    if doRefresh and not IsPrincipalAceAllowed('resource.' .. NAME, 'command.refresh') then
         error(('missing permission: add `add_ace resource.%s command.refresh allow` to server.cfg'):format(NAME), 0)
     end
     local extra = {}
@@ -334,24 +344,40 @@ function ops.reload(args)
     -- Stop dependents first, then targets
     for i = #extra, 1, -1 do StopResource(extra[i]) end
     for i = #targets, 1, -1 do StopResource(targets[i]) end
-    ExecuteCommand('refresh')
-    -- Start targets first, then dependents, then any previously started non-protected resource now stopped
-    local restarted, seenRestart = {}, {}
+    if doRefresh then
+        ExecuteCommand('refresh')
+    end
+    -- Start targets first, then dependents, then any previously started non-protected resource dropped by refresh
+    local restarted, recovered, seenRestart = {}, {}, {}
     local function startOne(name)
         if seenRestart[name] then return end
         seenRestart[name] = true
         StartResource(name)
         restarted[#restarted + 1] = name
     end
+    local function recoverDropped()
+        if not doRefresh then return 0 end
+        local count = 0
+        for _, name in ipairs(startedBefore) do
+            if not isProtected(name) and not seenRestart[name] then
+                local st = GetResourceState(name)
+                if st == 'stopped' or st == 'uninitialized' then
+                    startOne(name)
+                    recovered[#recovered + 1] = name
+                    count = count + 1
+                end
+            end
+        end
+        return count
+    end
     for _, name in ipairs(targets) do startOne(name) end
     for _, name in ipairs(extra) do startOne(name) end
-    for _, name in ipairs(startedBefore) do
-        if not isProtected(name) and GetResourceState(name) == 'stopped' then
-            startOne(name)
-        end
-    end
+    recoverDropped()
     local waitMs = math.max(0, math.min(tonumber(args.wait_ms) or 6000, 30000))
     if waitMs > 0 then Wait(waitMs) end
+    if recoverDropped() > 0 and waitMs > 0 then
+        Wait(math.min(waitMs, 1000))
+    end
     local states, notStarted = {}, {}
     for _, name in ipairs(restarted) do
         local st = GetResourceState(name)
@@ -377,7 +403,9 @@ function ops.reload(args)
     end
     return {
         ok = (#errors == 0 and #notStarted == 0),
+        refreshed = doRefresh,
         restarted = restarted,
+        recovered = recovered,
         states = states,
         not_started = notStarted,
         errors = errors,

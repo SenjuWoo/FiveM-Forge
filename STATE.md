@@ -1,6 +1,6 @@
 # State
 
-Version: **0.9.0**. Updated 2026-12-26. Results of the last full test run: `QUALITY.md`.
+Version: **0.9.1**. Updated 2026-12-26. Results of the last full test run: `QUALITY.md`.
 
 What it is for: give an AI agent every tool and fact it needs to make or edit anything for FiveM, easy to use, without filling its context. Say what a check is: the simulator, the headless browser and reading files back are not the game.
 
@@ -11,13 +11,15 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 | Foundation: CLI, parser, simulator, converter, Blender runner, `check`, `new`, `plan`, `guide` | done; genuine ESX, QBCore and Qbox boot in the simulator |
 | Look-ups, rules, `surface`, `audit`, templates, `add`, `survey` | done |
 | Assets: maps and interiors (new ones and changes to existing ones), vehicles, clothing, weapons, audio | done; read back and looked at as pictures, never seen in the game |
-| Servers: create, start, update, back up, database, `live`, `real`, `probe`, `devcopy`, `deploy-plan`, `push` | done; no run with a licence key and players, `push` never against a rented host |
+| Servers: create, start, update, back up, database, `live`, `real`, `probe`, `devcopy`, `deploy-plan`, `push`, `mailbox` | done; `server mailbox` live push (changed and new files) verified on a rented host; no run of stopped-server `push` against a rented host and no local `server start` with a licence key |
 | Sounds and animations for roleplay | done; measured, read back and drawn. Nobody has judged a sound by ear, no animation was played in the game |
 | Graphics, optimization, model LODs | done; the look of a grade was computed, never seen in the game |
 | Audit of 0.2.0 to 0.5.0 | done; repairs with tests, listed in `CHANGELOG.md` 0.5.0 and 0.5.1 (shader names, draw masks: compared with the game's files; `asset lod`: run on 832 of its models, everything but the new levels came back the same) |
 | Acceptance: five fresh agents with real jobs and a critic, then interior, car, clothing, weapon, prop and map once more from nothing | done; about 100 findings, most repaired with a test |
 
 ## Release
+
+0.9.0: tag `v0.9.0` on `d3e7f37`, CI run 52039399330, CodeQL 52039399345, release run 52040888898, zip SHA-256 `250bbb2c1c59f7083e703cef91c81fd4d4f005137d942bffee24d22078f2b6fb`. Published zip downloaded, SHA-256 verified, contents compared with the tag.
 
 0.8.0: tag `v0.8.0` on `5a25faf`, CI run 52033469385, CodeQL 52033469376, release run 52035116511, zip SHA-256 `5d1e5feb8e285aa810d2646b1cc6c4adcd1258b06b0dc7f264591c9c2faa373d`. Published zip downloaded, SHA-256 verified, contents compared with the tag.
 

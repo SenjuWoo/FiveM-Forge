@@ -142,6 +142,13 @@ def survey(a) -> dict:
                                           "note": "a join over two of them can stop with error 1267; what the database really has: fivemforge guide existing-server"}
     if escrowed:
         out["escrowed"] = {"note": "encrypted by the asset escrow: usable through their config, exports and events only", **clip(escrowed, 1000 if a.full else 30)}
+    if spaced := sorted(r.name for r in found if any(c.isspace() for c in r.name)):
+        out["spaced_resources"] = {
+            "names": spaced if a.full or len(spaced) <= 30 else spaced[:30],
+            **({"total": len(spaced)} if not a.full and len(spaced) > 30 else {}),
+            "note": "FXServer runs folders with spaces as `%20`; every `refresh` counts them as new and stops the running resource (a re-streaming map can crash nearby players)",
+            "fix": "rename these folders without spaces during a server restart (and update ensure/exports/references)",
+        }
     if ox_warn := _ox_lib_user_system_warning(by):
         out["ox_lib_warning"] = ox_warn
     ask = [f"{kind}: {' and '.join(names)} are installed; ask which one the players use" for kind, names in

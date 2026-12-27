@@ -16,7 +16,10 @@ import shutil
 import tempfile
 import time
 from pathlib import Path
+from urllib.parse import unquote
 
+from .. import survey as sv
+from ..resources import find_resources
 from ..util import NO_WINDOW, PKG, ForgeError, clip, read_text, write_text
 from . import changes, push
 
@@ -30,6 +33,31 @@ PROTECTED = frozenset({
 STREAMED_EXTS = frozenset({
     ".ydr", ".ydd", ".yft", ".ytd", ".ybn", ".ymap", ".ytyp", ".ymt", ".ycd", ".ypt", ".awc", ".rel", ".ymf",
 })
+_APPEARANCE_ROLES = frozenset({"appearance", "characters"})
+_APPEARANCE_RE = re.compile(r"(?:cloth|appear|skin|multichar|char(?:acter)?[-_]?creat)", re.I)
+
+
+def _needs_refresh(ch: changes.Changes) -> bool:
+    return bool(ch.new) or any(f.rsplit("/", 1)[-1] in changes.MANIFESTS for f in ch.files)
+
+
+def _spaced_in_repo(repo: Path) -> list[str]:
+    root = repo / "resources" if (repo / "resources").is_dir() else repo
+    found = find_resources(root)
+    return sorted({r.name for r in found if any(c.isspace() for c in r.name)})
+
+
+def _merge_spaced(local_names: list[str], remote_names: list[str] | None) -> list[str]:
+    by_low: dict[str, str] = {}
+    for raw in (*local_names, *(unquote(str(n)) for n in (remote_names or ()))):
+        clean = raw.strip()
+        if clean and any(c.isspace() for c in clean):
+            by_low.setdefault(clean.lower(), raw)
+    return sorted(by_low.values(), key=str.lower)
+
+
+def _appearance_resources(resources: list[str]) -> list[str]:
+    return [r for r in resources if sv.ROLE.get(r.lower()) in _APPEARANCE_ROLES or _APPEARANCE_RE.search(r)]
 
 
 def _norm_base(base: str, test_dir: str | None) -> str:
@@ -200,6 +228,40 @@ class MailboxSession:
         far = plan["far"]
         resources = plan["resources"]
         ch = plan["ch"]
+        needs_refresh = bool(plan["needs_refresh"])
+        spaced_local = list(plan.get("spaced_resources") or [])
+        out = {k: v for k, v in plan.items() if k not in ("all_files", "far", "ch")}
+        if needs_refresh:
+            st_ans = self.call("status", {}, timeout=timeout)
+            if not st_ans.get("ok"):
+                return {
+                    **out,
+                    "ok": False,
+                    "uploaded": 0,
+                    "error": st_ans.get("error") or "could not query server status before refresh",
+                    "fix": "check forge-mailbox is running before pushing new files or manifest changes",
+                    "exit": 1,
+                }
+            st = st_ans.get("result") or {}
+            spaced = _merge_spaced(spaced_local, st.get("spaced_resources"))
+            players = int(st.get("players") or 0)
+            if spaced:
+                out["spaced_resources"] = spaced
+            if spaced and players > 0 and not force:
+                shown = ", ".join(spaced[:8])
+                return {
+                    **out,
+                    "ok": False,
+                    "uploaded": 0,
+                    "players": players,
+                    "spaced_resources": spaced,
+                    "error": (
+                        f"NOTHING UPLOADED: refresh drops space-named resource(s) ({shown}) while "
+                        f"{players} player(s) are online; a map that streams again can crash nearby players"
+                    ),
+                    "fix": "wait until 0 players are online, rename those folders without spaces during a restart, or pass --force",
+                    "exit": 1,
+                }
         known = [n for n in files if n not in ch.new]
         new = changes.blobs(repo, "HEAD", files)
         old = changes.blobs(repo, since, known)
@@ -212,7 +274,6 @@ class MailboxSession:
             strange.extend(x for x in said if not push.ABSENT.search(x))
         foreign = [n for n in files if before[n] is not None and before[n] not in (old.get(n), new[n])]
         missing = [n for n in files if before[n] is None and n in old]
-        out = {k: v for k, v in plan.items() if k not in ("all_files", "far", "ch")}
         if (foreign or missing or strange) and not force:
             return {
                 **out,
@@ -242,7 +303,7 @@ class MailboxSession:
                 "fix": "re-run the push, or inspect the server files manually",
                 "exit": 1,
             }
-        reload_ans = self.call("reload", {"resources": resources, "wait_ms": wait_ms}, timeout=timeout)
+        reload_ans = self.call("reload", {"resources": resources, "wait_ms": wait_ms, "refresh": needs_refresh}, timeout=timeout)
         if reload_ans.get("ok"):
             return {
                 **out,
@@ -258,7 +319,7 @@ class MailboxSession:
         if rollback_targets:
             rollback_wrong = self._upload_and_verify({n: far[n] for n in rollback_targets}, rollback_targets, before)
             if not rollback_wrong:
-                rollback_reload = self.call("reload", {"resources": resources, "wait_ms": wait_ms}, timeout=timeout)
+                rollback_reload = self.call("reload", {"resources": resources, "wait_ms": wait_ms, "refresh": needs_refresh}, timeout=timeout)
         return {
             **out,
             "ok": False,
@@ -368,6 +429,20 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", f
         )
     inside = {n: n.removeprefix(ch.root) for n in ch.files}
     far = {n: f"{base}/{rel}".replace("//", "/") if base else rel for n, rel in inside.items()}
+    needs_refresh = _needs_refresh(ch)
+    spaced_local = _spaced_in_repo(repo)
+    appearance = _appearance_resources(resources)
+    warnings: list[str] = []
+    if needs_refresh and spaced_local:
+        warnings.append(
+            f"refresh drops space-named resource folder(s) ({', '.join(spaced_local[:8])}); "
+            "push stops if players are online"
+        )
+    if appearance:
+        warnings.append(
+            f"before restarting clothing/character resource(s) ({', '.join(appearance)}), "
+            "check for players still creating a character (no saved look yet) and wait"
+        )
     most = None if full else 40
     return {
         "ok": True,
@@ -378,6 +453,9 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", f
         "far": far,
         "ch": ch,
         "resources": resources,
+        "needs_refresh": needs_refresh,
+        **({"spaced_resources": spaced_local} if spaced_local else {}),
+        **({"warnings": warnings} if warnings else {}),
         "total": len(ch.files),
     }
 

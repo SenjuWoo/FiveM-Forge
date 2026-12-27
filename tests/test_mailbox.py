@@ -37,6 +37,7 @@ class MailboxSimulator(Temp):
         self.resource("srv/resources/dep", {"server.lua": "print('dep started ok')\n"}, "dependencies { 'demo' }\n")
         self.resource("srv/resources/leaf", {"server.lua": "print('leaf started ok')\n"}, "dependencies { 'dep' }\n")
         self.resource("srv/resources/silent_fail", {"server.lua": "if GlobalState.fail_silent then error('') end\n"})
+        self.resource("srv/resources/some%20map%20v1.1", {"server.lua": "print('map started')\n"})
         self.write(
             "srv/server.cfg",
             "\n".join([
@@ -47,6 +48,7 @@ class MailboxSimulator(Temp):
                 "ensure demo",
                 "ensure dep",
                 "ensure silent_fail",
+                "ensure some%20map%20v1.1",
                 "",
             ]),
         )
@@ -152,6 +154,48 @@ describe('forge-mailbox', function()
         expect(r.result.not_started[1]):is('silent_fail')
         expect(r.result.errors[1]):has('silent_fail')
     end)
+
+    it('reports space-encoded resources in status', function()
+        local s = send({ id = 'r10', op = 'status' })
+        expect(s.ok):is(true)
+        local found = false
+        for _, name in ipairs(s.result.spaced_resources or {}) do
+            if name == 'some%20map%20v1.1' then found = true end
+        end
+        expect(found):is(true)
+    end)
+
+    it('skips ExecuteCommand refresh when refresh=false even without refresh ACE', function()
+        local calls = sim:watch('ExecuteCommand')
+        sim:mock('IsPrincipalAceAllowed', false, 'server')
+        local r = send({ id = 'r11', op = 'reload', args = { resources = { 'demo' }, refresh = false, wait_ms = 0 } })
+        expect(r.ok):is(true)
+        expect(r.result.refreshed):is(false)
+        local sawRefresh = false
+        for _, c in ipairs(calls) do
+            if c.args and c.args[1] == 'refresh' then sawRefresh = true end
+        end
+        expect(sawRefresh):is(false)
+    end)
+
+    it('recovers previously started space-encoded resources dropped by refresh', function()
+        local dropped = false
+        sim:mock('ExecuteCommand', function(line)
+            if line == 'refresh' and not dropped then
+                dropped = true
+                sim:eval('forge-mailbox', 'StopResource("some%20map%20v1.1")')
+            end
+        end, 'server')
+        local r = send({ id = 'r12', op = 'reload', args = { resources = { 'demo' }, refresh = true, wait_ms = 0 } })
+        expect(r.ok):is(true)
+        local recovered = false
+        for _, name in ipairs(r.result.recovered or {}) do
+            if name == 'some%20map%20v1.1' then recovered = true end
+        end
+        expect(recovered):is(true)
+        expect(r.result.states['some%20map%20v1.1']):is('started')
+        expect(sim:eval('forge-mailbox', 'GetResourceState("some%20map%20v1.1")')):is('started')
+    end)
 end)
 """,
         )
@@ -199,12 +243,16 @@ class MailboxReal(Temp):
 class _FakeBridge(threading.Thread):
     """Watches `<root>/resources/forge-mailbox/request.json` and answers like `server.lua`."""
 
-    def __init__(self, mbox_dir: Path, reload_ok: bool = True):
+    def __init__(self, mbox_dir: Path, reload_ok: bool = True, players: int = 2,
+                 spaced_resources: list[str] | None = None):
         super().__init__(daemon=True)
         self.mbox_dir = mbox_dir
         self.reload_ok = reload_ok
+        self.players = players
+        self.spaced_resources = list(spaced_resources or [])
         self.stop_event = threading.Event()
         self.seen_ops: list[str] = []
+        self.seen_reloads: list[dict] = []
         self.last_id = None
 
     def run(self):
@@ -223,10 +271,20 @@ class _FakeBridge(threading.Thread):
                     op = data.get("op")
                     self.seen_ops.append(op)
                     if op == "status":
-                        ans = {"id": rid, "ok": True, "result": {"bridge": "forge-mailbox", "can_refresh": True, "players": 2}}
+                        ans = {
+                            "id": rid,
+                            "ok": True,
+                            "result": {
+                                "bridge": "forge-mailbox",
+                                "can_refresh": True,
+                                "players": self.players,
+                                "spaced_resources": self.spaced_resources,
+                            },
+                        }
                     elif op == "lua":
                         ans = {"id": rid, "ok": True, "result": {"value": 99, "output": []}}
                     elif op == "reload":
+                        self.seen_reloads.append(dict(data.get("args") or {}))
                         if self.reload_ok:
                             ans = {"id": rid, "ok": True, "result": {"restarted": data["args"]["resources"], "errors": []}}
                         else:
@@ -351,6 +409,83 @@ class MailboxSftpRehearsal(Temp):
         self._git(repo, "commit", "-m", "protected")
         with self.assertRaises(ForgeError):
             mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
+
+    def test_edit_only_push_skips_refresh_and_allows_online_players(self):
+        repo, remote = self._make_repo()
+        spaced = repo / "resources" / "[maps]" / "some map v1.1"
+        spaced.mkdir(parents=True)
+        (spaced / "fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "add spaced map before live")
+        self._git(repo, "tag", "-f", "live")
+        (repo / "resources" / "[local]" / "shop" / "server.lua").write_text("return 2\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "edit only")
+
+        plan = mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
+        self.assertFalse(plan["needs_refresh"])
+        self.assertEqual(plan["spaced_resources"], ["some map v1.1"])
+
+        bridge = _FakeBridge(remote / "resources" / "forge-mailbox", players=2, spaced_resources=["some%20map%20v1.1"])
+        bridge.start()
+        try:
+            res = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertTrue(res["ok"], res)
+            self.assertEqual(bridge.seen_reloads[-1].get("refresh"), False)
+        finally:
+            bridge.stop_event.set()
+            bridge.join(2)
+
+    def test_refresh_push_blocks_when_spaced_folder_and_players_online(self):
+        repo, remote = self._make_repo()
+        spaced = repo / "resources" / "[maps]" / "some map v1.1"
+        spaced.mkdir(parents=True)
+        (spaced / "fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\n", encoding="utf-8")
+        (repo / "resources" / "[local]" / "shop" / "extra.lua").write_text("return 3\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "new file")
+
+        bridge = _FakeBridge(remote / "resources" / "forge-mailbox", players=2, spaced_resources=["other%20map"])
+        bridge.start()
+        try:
+            blocked = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertFalse(blocked["ok"])
+            self.assertEqual(blocked["uploaded"], 0)
+            self.assertIn("some map v1.1", blocked["spaced_resources"])
+            self.assertIn("other map", blocked["spaced_resources"])
+            self.assertIn("some map v1.1", blocked["error"])
+            self.assertFalse((remote / "resources" / "[local]" / "shop" / "extra.lua").exists())
+
+            # Allowed with 0 players online
+            bridge.players = 0
+            ok_empty = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
+            self.assertTrue(ok_empty["ok"], ok_empty)
+            self.assertEqual(bridge.seen_reloads[-1].get("refresh"), True)
+            self.assertTrue((remote / "resources" / "[local]" / "shop" / "extra.lua").is_file())
+
+            # Allowed with force=True even when players are online
+            (repo / "resources" / "[local]" / "shop" / "extra2.lua").write_text("return 4\n", encoding="utf-8")
+            self._git(repo, "add", "-A")
+            self._git(repo, "commit", "-m", "new file 2")
+            bridge.players = 2
+            ok_forced = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0, force=True)
+            self.assertTrue(ok_forced["ok"], ok_forced)
+            self.assertEqual(bridge.seen_reloads[-1].get("refresh"), True)
+        finally:
+            bridge.stop_event.set()
+            bridge.join(2)
+
+    def test_plan_push_warns_on_clothing_or_character_resource(self):
+        repo, _ = self._make_repo()
+        appear = repo / "resources" / "illenium-appearance"
+        appear.mkdir(parents=True)
+        (appear / "fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\n", encoding="utf-8")
+        (appear / "server.lua").write_text("return 1\n", encoding="utf-8")
+        self._git(repo, "add", "-A")
+        self._git(repo, "commit", "-m", "add appearance")
+        plan = mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
+        joined = " ".join(plan.get("warnings") or []).lower()
+        self.assertIn("no saved look", joined)
 
 
 if __name__ == "__main__":

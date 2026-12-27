@@ -1,6 +1,8 @@
 # State
 
-Version: **0.10.0**. Updated 2026-12-26. Results of the last full test run: `QUALITY.md`.
+Published: **0.10.0**. Updated 2026-12-27. Results of the last full test run: `QUALITY.md`.
+
+In progress for 0.11.0. Keep work in the public Forge. Use synthetic examples and disposable deployment rehearsals independent of any particular server or framework. A local session now supports comparison, pinned push and recheck. The first focused gate passed 70 tests across five modules without skips, including the local SFTP rehearsal, simulator and keyless server. No hosted update or game client was involved. Continue with `PLAN.md` and run the full release gate on the final tree.
 
 What it is for: give an AI agent every tool and fact it needs to make or edit anything for FiveM, easy to use, without filling its context. Say what a check is: the simulator, the headless browser and reading files back are not the game.
 

@@ -308,7 +308,7 @@ MEANING = {"idle": "engine standing", "low": "pulling at low revs", "high": "pul
            "exhaust_low": "", "exhaust_high": ""}
 # Optional parts beyond the steady engine loops: (field, field after an engine upgrade, a loop, what the file is)
 EXTRA = {
-    "turbo": ("TurboWhine", "UpgradedTurboWhine", True, "the turbo spinning up; steady, pitched with the boost"),
+    "turbo": ("TurboWhine", "UpgradedTurboWhine", True, "the turbo or supercharger whine; steady, pitched with the boost"),
     "induction": ("InductionLoop", "UpgradedInductionLoop", True, "the intake roar under throttle; steady"),
     "gears": ("GearTransLoop", "UpgradedGearTransLoop", True, "the gearbox whine; steady"),
     "dump": ("DumpValve", "UpgradedDumpValve", False, "the blow-off valve when the foot leaves the gas, once"),
@@ -316,8 +316,10 @@ EXTRA = {
     "startup": ("EngineStartUp", None, False, "the engine catching, once"),
     "shutdown": ("EngineShutdown", None, False, "the engine turned off, once"),
 }
+# The game has one forced-induction whine: its supercharged cars use the turbo upgrade sound for the supercharger.
 ALIASES = {"dump_valve": "dump", "blowoff": "dump", "blow_off": "dump", "exhaust_pops": "pops", "transmission": "gears",
-           "gearbox": "gears", "start": "startup", "start_up": "startup"}
+           "gearbox": "gears", "start": "startup", "start_up": "startup",
+           "supercharger": "turbo", "supercharger_whine": "turbo", "blower": "turbo", "charger": "turbo", "turbo_whine": "turbo"}
 
 
 def _canonical(rows: dict[str, dict]) -> dict[str, Path]:

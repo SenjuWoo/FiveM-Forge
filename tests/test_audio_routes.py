@@ -17,7 +17,7 @@ class AudioRoutes(Temp):
                 self.assertIn(command, runs, result["route"])
 
     def test_car_sound_parts_route_to_the_engine_with_a_look_at_the_car(self):
-        for request in ("my car needs turbo sound and exhaust pops", "blow off valve sound on my car", "exhaust crackle for my car"):
+        for request in ("my car needs turbo sound and exhaust pops", "blow off valve sound on my car", "exhaust crackle for my car", "supercharger whine for my car"):
             with self.subTest(request):
                 result = run("plan", request, code=0)
                 runs = [s.get("run", "") for s in result["steps"]]
@@ -29,7 +29,7 @@ class AudioRoutes(Temp):
 
     def test_guides_name_the_new_parts_and_player(self):
         engine = run("guide", "engine-sound", code=0)["text"]
-        for word in ("audio car", "turbo.wav", "induction.wav", "gears.wav", "dump.wav", "pops.wav", "startup.wav", "shutdown.wav"):
+        for word in ("audio car", "turbo.wav", "supercharger.wav", "induction.wav", "gears.wav", "dump.wav", "pops.wav", "startup.wav", "shutdown.wav"):
             self.assertIn(word, engine)
         audio = run("guide", "audio#music-and-radio", code=0)["text"]
         self.assertIn("new podcast", audio)

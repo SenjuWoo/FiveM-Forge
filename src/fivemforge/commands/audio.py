@@ -20,7 +20,7 @@ ACTIONS = {
     "edit": "change or mix sounds: edit a.wav b.wav@0.8 --do \"cut 0 2; pitch -3; room hall\" --out c.wav",
     "sounds": "a resource that plays your sound files in the world for everyone near: sounds <folder or files> --out resources/shop_sounds",
     "gun": "own shot sounds for an add-on weapon: gun <weapon resource> <shot.wav ...>",
-    "engine": "an engine sound from loops: engine <folder with idle, low, high, and any of turbo, induction, gears, dump, pops, startup, shutdown> --out resources/v8_sound --like sultan",
+    "engine": "an engine sound from loops: engine <folder with idle, low, high, and any of turbo or supercharger, induction, gears, dump, pops, startup, shutdown> --out resources/v8_sound --like sultan",
     "car": "what a game car's sound settings are made of: car sultan; with part of a name it lists the cars that match",
     "check": "follow every sound of a resource from script to sample; a resources or server folder checks all in it",
     "scan": "measure a folder or file of loose sounds, NUI audio or .awc streams for bad levels, duplicates and clicks in loops",
@@ -406,7 +406,8 @@ def _car(a) -> dict:
     return {"ok": True, "model": q, "engine_settings": rows[q]["engine"], "car_changes": rows[q]["car"],
             "engine_changes": base.bundled()["engines"].get(rows[q]["engine"], {}), "sounds": sounds, "upgraded": upgraded,
             "means": "sounds: what the game plays now for each part `audio engine` can replace; hash_ names are sounds of the game's own files, null_sound is silence; "
-                     "upgraded: what plays once a turbo or other engine upgrade is installed, which a file of your own goes into as well",
+                     "upgraded: what plays once a turbo or other engine upgrade is installed, which a file of your own goes into as well; "
+                     "the turbo whine is also the supercharger whine: the game has one, and its supercharged cars use the turbo upgrade sound for it",
             "next": [f"fivemforge audio engine <folder with loops> --out resources/<name>_sound --like {q}", "fivemforge guide engine-sound"]}
 
 

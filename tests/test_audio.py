@@ -287,6 +287,17 @@ class Engines(Temp):
         twice = run("audio", "engine", self.dir / "in", "--out", self.dir / "e3x", "--like", "sultan", code=2)
         self.assertIn("dump", twice["error"])
 
+    def test_a_supercharger_uses_the_one_whine_the_game_has(self):
+        for n, f in (("idle", 40), ("low", 70), ("high", 140)):
+            wav(self.dir / "in" / f"{n}.wav", tone(f, 0.6))
+        wav(self.dir / "in/supercharger.wav", tone(1200, 0.6))
+        got = run("audio", "engine", self.dir / "in", "--out", self.dir / "scx", "--like", "tampa", code=0)
+        self.assertEqual(got["extra"], ["turbo"])
+        d = bank.read_dat151(self.dir / "scx/audio/scx_game.dat151.rel", {"scx_engine", "scx_turbo"})
+        f = d[joaat("scx_engine")]["fields"]
+        self.assertEqual((f["TurboWhine"], f["UpgradedTurboWhine"]), ("scx_turbo", "scx_turbo"))
+        self.assertEqual(run("audio", "check", self.dir / "scx", code=0)["samples"], 4)
+
     def test_bad_input(self):
         wav(self.dir / "in/idle.wav", tone(40, 1.0))
         self.assertIn("high, low", run("audio", "engine", self.dir / "in", "--out", self.dir / "e1x", "--like", "sultan", code=2)["error"])

@@ -98,7 +98,7 @@ fivemforge anim timing "anim@mp_player_intcelebrationmale@slow_clap:slow_clap"
 fivemforge new roleplay-scene my_scenes
 ```
 
-Sounds come from the models on your own computer when [AssetForge](https://github.com/SenjuWoo/AssetForge) is there, so any words work, and voices too. Without it a built-in synthesizer makes the 143 ready ones. `audio engine` builds a car's engine sound from steady loops, with optional turbo, induction and gearbox loops, and one-shot blow-off valve, exhaust pops, startup and shutdown; `audio car` shows what a game car's sound is made of. `new radio` plays stations in vehicles and at places for everyone near; `new podcast` is a player for shows and episodes that resumes where each listener stopped. Animations are written from poses in words, or made from clips of the game. The forge finds the moment a foot lands or hands meet, so the sound plays in step for everyone near.
+Sounds come from the models on your own computer when [AssetForge](https://github.com/SenjuWoo/AssetForge) is there, so any words work, and voices too. Without it a built-in synthesizer makes the 143 ready ones. `audio engine` builds a car's engine sound from steady loops, with optional turbo or supercharger, induction and gearbox loops, and one-shot blow-off valve, exhaust pops, startup and shutdown; `audio car` shows what a game car's sound is made of. `new radio` plays stations in vehicles and at places for everyone near; `new podcast` is a player for shows and episodes that resumes where each listener stopped. Animations are written from poses in words, or made from clips of the game. The forge finds the moment a foot lands or hands meet, so the sound plays in step for everyone near.
 
 ## What it catches
 

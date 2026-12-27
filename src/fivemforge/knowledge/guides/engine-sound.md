@@ -49,7 +49,7 @@ Any of these files adds that part of the sound as well; what you leave out stays
 
 | File | What it is | Plays as |
 |---|---|---|
-| `turbo.wav` | the turbo spooling, one steady pitch | loop; louder with boost, and after a turbo upgrade |
+| `turbo.wav` | the turbo whine, one steady pitch; `supercharger.wav` (also `blower.wav`, `charger.wav`) is the same file, because the game has one whine and its supercharged cars use the turbo upgrade sound for it | loop; louder with boost, and after a turbo upgrade |
 | `induction.wav` | the intake roar under throttle | loop; after an upgrade too |
 | `gears.wav` | the gearbox whine | loop; after an upgrade too |
 | `dump.wav` | the blow-off valve when the foot leaves the gas | once |

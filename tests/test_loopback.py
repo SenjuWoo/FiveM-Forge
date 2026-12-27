@@ -172,7 +172,8 @@ def listening(pid: int) -> set[tuple[str, str]]:
                 call(None, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0)
                 buf = ctypes.create_string_buffer(size.value + 8192)
                 size = ctypes.c_ulong(len(buf))
-                if not call(buf, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0):
+                rc = call(buf, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0)
+                if not rc:
                     break
             else:
                 continue

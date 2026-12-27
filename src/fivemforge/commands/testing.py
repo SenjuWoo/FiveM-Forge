@@ -220,6 +220,116 @@ def _lacking(plan: dict) -> list[dict]:
     ]
 
 
+def _script_kind(rel: str) -> str:
+    low = rel.lower()
+    if low.endswith(".lua"):
+        return "Lua"
+    if low.endswith((".js", ".mjs", ".cjs")):
+        return "JavaScript"
+    if low.endswith((".dll", ".cs")):
+        return "C#"
+    return "other"
+
+
+def _external_checks(targets: list) -> list[str]:
+    checks: list[str] = []
+    for r in targets:
+        pkg = r.path / "package.json"
+        if pkg.is_file() and '"test"' in read_text(pkg):
+            line = f"{r.name}: npm test" if len(targets) > 1 else "npm test"
+            if line not in checks:
+                checks.append(line)
+        if any(any(r.path.glob(pat)) for pat in ("*.slnx", "*.sln", "*.csproj")):
+            line = f"{r.name}: dotnet test" if len(targets) > 1 else "dotnet test"
+            if line not in checks:
+                checks.append(line)
+    return checks
+
+
+def _fit_scope_files(files: list[dict], *, full: bool) -> tuple[list[dict], int]:
+    if full:
+        return files, 0
+    keep = fitting(files, None, 20, 2200)
+    shown = files[:keep]
+    return shown, len(files) - len(shown)
+
+
+def _script_scope(targets: list, all_resources: list, *, full: bool, include_attempts: bool) -> dict | None:
+    """Summarize Lua vs non-Lua scripts in the active run plan; None when only Lua scripts exist."""
+    others = {r.name: r for r in all_resources}
+    lua_files: set[str] = set()
+    lua_attempts = 0
+    non_lua: dict[str, dict] = {}
+    for r in targets:
+        if not r.manifest_path:
+            continue
+        for side in ("server", "client"):
+            for f in r.script_files(side, others):
+                if f.get("owner") != r.name or f.get("missing"):
+                    continue
+                rel = f.get("rel") or ""
+                chunk = f.get("chunk") or f"@{r.name}/{rel}"
+                kind = _script_kind(rel)
+                if kind == "Lua":
+                    lua_files.add(chunk)
+                    lua_attempts += 1
+                else:
+                    row = non_lua.setdefault(chunk, {"file": chunk, "kind": kind, "sides": set()})
+                    row["sides"].add(side)
+    if not non_lua:
+        return None
+    counts: dict[str, int] = {}
+    files = []
+    for chunk in sorted(non_lua):
+        row = non_lua[chunk]
+        counts[row["kind"]] = counts.get(row["kind"], 0) + 1
+        files.append({"file": row["file"], "kind": row["kind"], "sides": sorted(row["sides"])})
+    shown, hidden = _fit_scope_files(files, full=full)
+    checks = _external_checks(targets)
+    out: dict = {
+        "lua_in_plan": len(lua_files),
+        **({"lua_load_attempts": lua_attempts} if include_attempts else {}),
+        "not_run": counts,
+        "files": shown,
+    }
+    if hidden:
+        out["not_shown"] = hidden
+    if checks:
+        out["checks"] = checks
+    return out
+
+
+def _merge_script_scopes(scopes: list[dict], *, full: bool) -> dict | None:
+    present = [s for s in scopes if s]
+    if not present:
+        return None
+    not_run: dict[str, int] = {}
+    by_file: dict[str, dict] = {}
+    checks: list[str] = []
+    lua_in_plan = 0
+    for s in present:
+        lua_in_plan += int(s.get("lua_in_plan") or 0)
+        for kind, n in (s.get("not_run") or {}).items():
+            not_run[kind] = not_run.get(kind, 0) + int(n)
+        for f in s.get("files") or ():
+            key = f["file"]
+            if key not in by_file:
+                by_file[key] = {"file": key, "kind": f["kind"], "sides": list(f["sides"])}
+            else:
+                by_file[key]["sides"] = sorted(set(by_file[key]["sides"]) | set(f["sides"]))
+        for c in s.get("checks") or ():
+            if c not in checks:
+                checks.append(c)
+    files = [by_file[k] for k in sorted(by_file)]
+    shown, hidden = _fit_scope_files(files, full=full)
+    out: dict = {"lua_in_plan": lua_in_plan, "not_run": not_run, "files": shown}
+    if hidden:
+        out["not_shown"] = hidden
+    if checks:
+        out["checks"] = checks
+    return out
+
+
 @command("test", "Run *_spec.lua files against the resource in an offline FiveM (server + clients)", "code",
          args=[arg("path", nargs="?", default=".", help="resource, resources folder, server folder or one spec file"),
                arg("--filter", metavar="TEXT", help="only tests whose name contains TEXT"),
@@ -243,6 +353,15 @@ def test(a) -> dict:
             if own and (own.name != "package.json" or '"test"' in read_text(own)):
                 raise ForgeError(f"the simulator runs Lua only; this resource has its own tests ({own.name})", f"run them with {run.split()[0]}",
                                  next=f'cd "{p.resolve().as_posix()}" && {run}')
+        if p.is_dir():
+            found = find_resources(p)
+            scope = _script_scope(found, found, full=False, include_attempts=False) if found else None
+            if scope and scope["lua_in_plan"] == 0 and scope["not_run"]:
+                kinds = ", ".join(sorted(scope["not_run"]))
+                raise ForgeError(
+                    f"the simulator runs Lua only; {p.name} has non-Lua scripts only ({kinds})",
+                    "run the resource's own test runner or add Lua specs",
+                )
         raise ForgeError(f"no *_spec.lua under {a.path}", "add tests/<name>_spec.lua to the resource", next="fivemforge guide testing")
     if getattr(a, "against", None):
         return _test_against(a, p, specs)
@@ -457,6 +576,10 @@ def _tested(target: Path, specs: list[Path], a, base: Path) -> tuple[dict, dict]
     if a.coverage:
         mine = {r.name for r in found}  # not the library files a script loads into itself
         out["coverage"] = [c for c in simrun.coverage_report(raw) if c["file"].split("/")[0] in mine]
+    idle_names = set(plan.get("idle") or ())
+    active_targets = [r for r in found if r.name not in idle_names]
+    if scope := _script_scope(active_targets, plan["resources"], full=getattr(a, "full", False), include_attempts=False):
+        out["script_scope"] = scope
     slow = sorted((r for r in rows if r.get("ms")), key=lambda r: -r["ms"])[:3]
     return out, {"slowest": [{"name": r["name"], "ms": r["ms"]} for r in slow]} if took > 10 and slow else {}
 
@@ -507,6 +630,8 @@ def _merge_spec_runs(ordered: list[Path], done: list[tuple[dict, dict]], a, targ
             out[k] = names
     if hint := next((x["next"] for x in parts if x.get("next")), None):
         out["next"] = hint
+    if scope := next((x["script_scope"] for x in parts if x.get("script_scope")), None):
+        out["script_scope"] = scope
     slow = sorted((r for _, s in done for r in s.get("slowest", [])), key=lambda r: -r["ms"])[:3]
     if elapsed > 10 and slow:
         out["slowest"] = slow
@@ -544,6 +669,8 @@ def _together(root: Path, targets: list[Path], done: list[tuple[dict, dict]], a)
             out[k] = names
     if hint := next((x["next"] for x in parts if x.get("next")), None):
         out["next"] = hint
+    if scope := _merge_script_scopes([x.get("script_scope") for x in parts], full=getattr(a, "full", False)):
+        out["script_scope"] = scope
     return out
 
 
@@ -650,6 +777,10 @@ def boot(a) -> dict:
                             "key, and what needs them fails here"}
     if skipped := plan.get("skipped_resources"):
         out["skipped_resources"] = {"count": len(skipped), "sample": skipped[:12]}
+    idle_names = set(plan.get("idle") or ())
+    active_targets = [r for r in found if r.name not in idle_names]
+    if scope := _script_scope(active_targets, plan["resources"], full=getattr(a, "full", False), include_attempts=True):
+        out["script_scope"] = scope
     if onward:
         out["next"] = onward
     raw["errors"] = lacking + sorted(raw.get("errors") or [], key=lambda e: e.get("kind") != "setup")  # the caller's own file first

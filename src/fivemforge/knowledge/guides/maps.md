@@ -27,6 +27,11 @@ A shell of walls placed as a prop is no interior: rain falls in, daylight and st
 3. `fivemforge new map <name>` or a file from an editor.
 4. `fivemforge map build <map.json or file> --out <resource>`.
 5. `fivemforge map info <resource> --picture plan.png` and look at the plan: distances, overlaps, names.
+   After changing portals, run `fivemforge map routes <resource>` (also accepts a .ytyp or .ytyp.xml).
+   Use `--interior main --room kitchen` for one path by name or room index, `--full` for all details.
+   Paths list zero-based portal IDs in order from limbo (room 0). A disconnected group can have links inside it.
+   A cut portal is the only way into the rooms beyond it. Check those links before deleting one.
+   This checks undirected connections only. Check visibility and walking through the openings in the game.
 6. `fivemforge check <resource>`, then on the server folder `fivemforge map merge <server>`.
 7. In the game: fly around it, stand on it, drive through, come back from 500 m away.
 

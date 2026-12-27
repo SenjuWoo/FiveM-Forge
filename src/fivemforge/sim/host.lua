@@ -774,6 +774,7 @@ function World:enterGame(client, opts)
   if client.gone then return end
   local id = client.id
   client.connecting = false
+  client.inScope = {}
   client.ped = self:addEntity({
     type = 'ped', model = joaat and joaat(opts.model or 'mp_m_freemode_01') or `mp_m_freemode_01`, modelName = opts.model or 'mp_m_freemode_01',
     pos = opts.coords or vector3(0, 0, 72), heading = opts.heading or 0.0, owner = id, player = id,
@@ -786,6 +787,7 @@ function World:enterGame(client, opts)
   self:emit(self.server, 'playerJoining', 'internal-net:' .. id, tostring(65535 + id))
   self:toOthers(client, 'onPlayerJoining')
   for _, res in ipairs(self.server.resources) do self:startResource(client, res.def) end
+  self:syncScopes()
 end
 
 -- What the server itself tells every other client about a player. In the game only those near the player hear it.
@@ -800,6 +802,31 @@ end
 -- The client that controls an entity, 0 for none. Out of its owner's reach an entity goes to the nearest player who sees it. When
 -- nobody does, the server keeps its own without an owner, and what a client made stays with that client.
 local SCOPE = 424.0
+function World:syncScopes()
+  local active = {}
+  for _, c in pairs(self.clients) do
+    if not c.gone and c.ped then active[#active + 1] = c end
+  end
+  table.sort(active, function(a, b) return a.id < b.id end)
+  for _, viewer in ipairs(active) do
+    viewer.inScope = viewer.inScope or {}
+    for _, target in ipairs(active) do
+      if viewer.id ~= target.id then
+        local sameBucket = (viewer.ped.bucket or 0) == (target.ped.bucket or 0)
+        local nowIn = sameBucket and #(viewer.ped.pos.xy - target.ped.pos.xy) <= SCOPE
+        local wasIn = viewer.inScope[target.id] == true
+        if nowIn and not wasIn then
+          viewer.inScope[target.id] = true
+          self:emit(self.server, 'playerEnteredScope', '', { player = tostring(target.id), ['for'] = tostring(viewer.id) })
+        elseif not nowIn and wasIn then
+          viewer.inScope[target.id] = nil
+          self:emit(self.server, 'playerLeftScope', '', { player = tostring(target.id), ['for'] = tostring(viewer.id) })
+        end
+      end
+    end
+  end
+end
+
 function World:ownerOf(e)
   if not e.net or e.player then return e.owner end
   local owner = self.clients[e.owner]
@@ -827,6 +854,12 @@ function World:drop(client, reason, by, code)
   self.server.bags['player:' .. client.id] = nil
   client.gone = true
   self.clients[client.id] = nil
+  for _, other in pairs(self.clients) do
+    if not other.gone and other.inScope and other.inScope[client.id] then
+      other.inScope[client.id] = nil
+      self:emit(self.server, 'playerLeftScope', '', { player = tostring(client.id), ['for'] = tostring(other.id) })
+    end
+  end
   self:toOthers(client, 'onPlayerDropped')
   local gone = {} -- a handler of entityRemoved may create entities, so remove them after the walk
   for _, e in pairs(self.entities) do

@@ -96,6 +96,7 @@
     "match": ["my mlo is invisible", "i fall through the floor of my mlo", "falling through the map", "walls see through from one side in my interior", "no light inside my interior", "interior is black", "map is not loading", "ymap not showing up", "invisible wall at my mlo", "mlo flickers", "interior disappears when i look around", "crash near my interior", "portals are broken", "check my map for errors", "rain inside my interior", "no collision in my map", "half of my map is missing in the game", "props of my map are missing ingame", "my mlo is dark inside", "i can see through the ceiling of my interior", "holes in the floor of my interior", "people walk through the wall", "walk through walls", "i can walk through the wall", "my mlo is laggy", "mlo causes lag"],
     "steps": [
       {"run": "fivemforge map check <resource>", "why": "names, portals, room numbers, flags, extents, manifest lines"},
+      {"run": "fivemforge map routes <resource>", "why": "checks interior room and portal connectivity, unreachable rooms and dead ends"},
       {"run": "fivemforge map info <resource> --picture plan.png", "why": "rooms, portals and collision as they are in the files"},
       {"run": "fivemforge map view <resource> --out pictures", "why": "shows missing faces, missing textures and dark rooms"},
       {"run": "fivemforge map merge <server>", "why": "another resource may stream the same file"},

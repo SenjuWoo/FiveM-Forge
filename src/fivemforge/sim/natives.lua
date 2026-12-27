@@ -478,6 +478,7 @@ function S.SetPlayerRoutingBucket(w, _, src, b)
   local old = p.ped.bucket or 0
   p.ped.bucket = new
   w:emit(w.server, 'onPlayerBucketChange', '', tostring(src), new, old) -- also when it stays the same
+  w:syncScopes()
 end
 function S.DropPlayer(w, res, src, reason)
   local p = player(w, src)
@@ -539,14 +540,15 @@ function S.GetEntityScript(w, res, h) local e = ent(w, res, h) return e and e.sc
 function N.GetEntityType(w, res, h) local e = ent(w, res, h) return e and TYPES[e.type] or 0 end
 function N.GetEntityModel(w, res, h) local e = ent(w, res, h) return e and signed(e.model) or 0 end
 function N.GetEntityCoords(w, res, h) local e = ent(w, res, h) return e and e.pos or ZERO end
-local function moveTo(e, p)
+local function moveTo(w, e, p)
   e.pos = p
   if e.type == 'vehicle' then for _, ped in pairs(e.seats) do ped.pos = p end end
+  if e.player or e.type == 'vehicle' then w:syncScopes() end
 end
-function N.SetEntityCoords(w, res, h, x, y, z) local e = ent(w, res, h) if e then moveTo(e, vec(x, y, z)) end end
+function N.SetEntityCoords(w, res, h, x, y, z) local e = ent(w, res, h) if e then moveTo(w, e, vec(x, y, z)) end end
 N.SetEntityCoordsNoOffset = N.SetEntityCoords
 C.SetEntityCoordsWithoutPlantsReset = N.SetEntityCoords
-function C.SetPedCoordsKeepVehicle(w, res, h, x, y, z) local e = ent(w, res, h) if e then moveTo(e.vehicle or e, vec(x, y, z)) end end
+function C.SetPedCoordsKeepVehicle(w, res, h, x, y, z) local e = ent(w, res, h) if e then moveTo(w, e.vehicle or e, vec(x, y, z)) end end
 N.GetEntityHeading, N.SetEntityHeading = getter('heading', 0.0), setter('heading', float)
 function N.GetEntityRotation(w, res, h) local e = ent(w, res, h) return e and vector3(e.rot.x, e.rot.y, e.heading) or ZERO end
 function N.SetEntityRotation(w, res, h, x, y, z) local e = ent(w, res, h) if e then e.rot = vec(x, y, z) e.heading = float(z) end end
@@ -628,7 +630,7 @@ end
 C.SetNetworkIdExistsOnAllMachines, C.SetNetworkIdCanMigrate, C.NetworkRegisterEntityAsNetworked =
   function() end, function() end, function(w, res, h) local e = ent(w, res, h) if e and not e.net then e.net = w.nextNet w.nextNet = w.nextNet + 1 end end
 function S.GetEntityRoutingBucket(w, res, h) local e = ent(w, res, h) return e and e.bucket or 0 end
-function S.SetEntityRoutingBucket(w, res, h, b) local e = ent(w, res, h) if e then e.bucket = num(b) end end
+function S.SetEntityRoutingBucket(w, res, h, b) local e = ent(w, res, h) if e then e.bucket = num(b) w:syncScopes() end end
 function S.SetRoutingBucketPopulationEnabled(w, _, b, on) w.noPopulation[num(b)] = not truthy(on) or nil end
 function S.SetRoutingBucketEntityLockdownMode(w, res, b, mode)
   if not w:lockdownMode(mode) then

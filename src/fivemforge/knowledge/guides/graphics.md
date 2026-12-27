@@ -96,6 +96,8 @@ GTA V uses a **Hable filmic tonemapper** inside its native post-FX pipeline. All
 
 For timed screen effects (flash, drug, EMP, hit), use `AnimpostfxPlay(name, durationMs, looped)` from `fivemforge data screen-effects` and stop looped effects with `AnimpostfxStop`.
 
+For an **ACES filmic** curve using the game's own Hable tone mapper at zero extra draw calls, use `fivemforge graphics new my_visuals --preset aces-filmic` (`forge_aces_filmic`): `a=0.32, b=0.175, c=0.073, d=0.2, e=0.012, f=0.469, w=9.9` fitted to Narkowicz ACES filmic from `-6` stops to `9.9` (within both dark and bright game bounds) with mid-grey unchanged, running in the extra timecycle slot. In-game pixels and FPS are not measured by the forge.
+
 ## HDR: what a server can do
 
 No PC version of the game sends HDR to the screen (Enhanced has it on consoles only; press and player reports, December 2026). "HDR" in a server pack means the tonemapping of the picture, not HDR10.

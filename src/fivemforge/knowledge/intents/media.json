@@ -73,6 +73,7 @@
   {"run": "fivemforge guide audio#choose", "why": "sound of the game, own native sound or page"},
   {"run": "fivemforge data sounds <words>", "why": "names of the game that need no file"},
   {"run": "fivemforge audio sounds <folder with .wav or .mp3> --out resources/<name> --distance <metres>", "why": "own sounds with place, distance and echo; scripts and exports playAt, playOn, loopAt included"},
+  {"run": "fivemforge audio scan <server>", "why": "scans sound resources in batch for missing banks, broken dat54/rel links and size limits"},
   {"run": "fivemforge audio check resources/<name>"},
   {"run": "fivemforge test resources/<name>"}],
  "guides": ["audio", "audio#a-sound-of-the-game", "audio#when-it-is-silent"],

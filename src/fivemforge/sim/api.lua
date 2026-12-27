@@ -253,6 +253,7 @@ function Player:setCoords(x, y, z)
   local p = type(x) == 'number' and vector3(x + 0.0, y + 0.0, z + 0.0) or vector3(x.x, x.y, x.z)
   self.realm.ped.pos = p
   if self.realm.ped.vehicle then self.realm.ped.vehicle.pos = p end
+  self.sim.world:syncScopes()
   self.sim:advance(self.sim.world.frame)
   return self
 end

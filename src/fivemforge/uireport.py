@@ -119,6 +119,7 @@ def play(
     record: Path | None = None,
     force: bool = False,
     own: bool = False,
+    baseline=None,
 ) -> dict:
     by_name = {r.name: r for r in [*others, res]}
     plans = {
@@ -126,9 +127,11 @@ def play(
     }
     findings, rows, sheets, lone = _Findings(len(sizes)), [], [], 0
     known = registered(res)
+    captured = set()
     if out.is_dir():  # only pictures an earlier run wrote; own: the folder is the forge's
         for f in out.glob("*.png"):
-            if re.fullmatch(r"sheet-.+|.+-\d+x\d+", f.stem) and (own or pictures.ours(f)):
+            old_diff = re.fullmatch(r"[\w-]+-[\w-]+-\d+x\d+\.diff\.png", f.name) and pictures.ours(f)
+            if old_diff or (re.fullmatch(r"sheet-.+|.+-\d+x\d+", f.stem) and (own or pictures.ours(f))):
                 f.unlink()
         for f in out.glob("*.png"):
             if any(f.stem.startswith((f"sheet-{_file(s['name'])}", f"{_file(s['name'])}-")) for s in scenarios):
@@ -167,13 +170,17 @@ def play(
             for p in plays:
                 for shot in p.shots:
                     lone += 1
-                    write_bytes(out / f"{_file(s['name'])}-{_file(shot['name'])}-{shot['size']}.png", pictures.signed(shot["png"]))
+                    path = out / f"{_file(s['name'])}-{_file(shot['name'])}-{shot['size']}.png"
+                    write_bytes(path, pictures.signed(shot["png"]))
+                    captured.add(path.name)
             rows.append(_summary(s, plays))
             _collect(findings, s, plays, known)
             sheets += made
             if record and not plays[0].failure and s.get("live"):
                 write_text(record, written(recorded(s, plays[0])) + "\n")
         engine = {"browser": browser.version, "major": browser.major}
+        if baseline:
+            comparison = baseline.compare(browser, out, captured, force)
     finally:
         browser.close()
     found = findings.rows()
@@ -188,6 +195,9 @@ def play(
     }
     if silent:
         report["browser_restarted"] = f"{silent}; a new browser did it, one size at a time"
+    if baseline:
+        report["comparison"] = comparison
+        report["ok"] = report["ok"] and comparison["ok"]
     client = uishot.CLIENT_CHROMIUM[edition]
     if engine["major"] > client + 1:
         report["engine"] = (

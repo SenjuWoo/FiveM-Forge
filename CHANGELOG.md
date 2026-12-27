@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0 - 2026-12-27
+
+Verified live-update recovery through one signed-in mailbox session, batch checks across UI/maps/audio/requirements, OneSync scope transitions, non-Lua `script_scope` reporting, and ACES filmic graphics preset.
+
+- **Verified live updates (`server mailbox`)**:
+  - One persistent mailbox session supports read-only comparison (pending changes, matching files, missing files, and foreign host edits), pinned-commit push (guarding against accidentally deploying a newer commit), recheck verification, and safe partial-upload rollback leaving concurrent host edits untouched (`mailops.py`, `mailqueue.py`, `guide live-updates`).
+  - Shared planning rules keep `server deploy-plan` and `server mailbox push` aligned on refresh needs, including edited maps and clean no-change results.
+  - Nested `capabilities server mailbox push` exposes just the flags for that subcommand.
+- **Batch verification tools**:
+  - `fivemforge requirements <path>` compares manifest `/server`, `/gameBuild`, `/onesync`, `/policy`, and `/native` constraints against `server.cfg` and supplied facts (`guide requirements`).
+  - `fivemforge map routes <resource>` checks interior room and portal connectivity, unreachable rooms, and dead ends (`maps/routes.py`).
+  - `fivemforge audio scan <path>` scans sound resources in batch for missing banks, broken dat54/rel links, and size limits (`audio/scan.py`).
+  - `fivemforge ui` adds pixel-diff screenshot comparison (`uidiff.py`) flagging moved/changed regions cleanly.
+- **Simulator & reporting**:
+  - OneSync `playerEnteredScope` / `playerLeftScope` transitions fire symmetrically at the 424 m XY boundary on join, move, routing-bucket change, and disconnect (`sim/host.lua`, `sim/api.lua`, `sim/natives.lua`).
+  - `boot` and `test` report `script_scope` when non-Lua scripts (JavaScript, C#, other) appear in the active plan, with bounded file lists and external test runner hints (`npm test`, `dotnet test`).
+- **Graphics**:
+  - Added `aces-filmic` preset (`forge_aces_filmic`) to `fivemforge graphics new` using Hable parameters (`a=0.32, b=0.175, c=0.073, d=0.2, e=0.012, f=0.469, w=9.9`) fitted to Narkowicz ACES filmic from `-6` stops to `9.9` (within both dark and bright game bounds, `0.07/255` worst / `0.03/255` mean sRGB error, mid-grey unchanged).
+- **Discovery & hygiene**:
+  - Added `requirements`, `audio scan`, and `map routes` to `knowledge/intents/` and kept `fivemforge guide` under 8,192 bytes.
+  - Added short editing request benchmark (`tests/fixtures/agent_requests.json`, `tests/test_agent_requests.py`).
+
 ## 0.10.0 - 2026-12-26
 
 Zero-restart live ops upgrade, batched SFTP transfers, empty-server live streamed asset push, `MapDataLoadedNode` hotspot scanner, and improved `plan` routing.

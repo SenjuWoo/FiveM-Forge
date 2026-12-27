@@ -88,6 +88,31 @@ PRESETS: dict[str, dict] = {
             "postfx_tonemap_filmic_exposure_bright": (-2.0, 0.0),
         },
     },
+    "aces-filmic": {
+        "modifier": "forge_aces_filmic",
+        "title": "ACES filmic",
+        "summary": "Hable curve fitted to ACES filmic from -6 stops to ~10: smooth highlight roll-off with mid-grey unchanged, 0 extra draw calls.",
+        "vars": {
+            "postfx_tonemap_filmic_override_dark": (1.0, 0.0),
+            "postfx_tonemap_filmic_override_bright": (1.0, 0.0),
+            "postfx_tonemap_filmic_a": (0.32, 0.0),
+            "postfx_tonemap_filmic_b": (0.175, 0.0),
+            "postfx_tonemap_filmic_c": (0.073, 0.0),
+            "postfx_tonemap_filmic_d": (0.2, 0.0),
+            "postfx_tonemap_filmic_e": (0.012, 0.0),
+            "postfx_tonemap_filmic_f": (0.469, 0.0),
+            "postfx_tonemap_filmic_w": (9.9, 0.0),
+            "postfx_tonemap_filmic_a_bright": (0.32, 0.0),
+            "postfx_tonemap_filmic_b_bright": (0.175, 0.0),
+            "postfx_tonemap_filmic_c_bright": (0.073, 0.0),
+            "postfx_tonemap_filmic_d_bright": (0.2, 0.0),
+            "postfx_tonemap_filmic_e_bright": (0.012, 0.0),
+            "postfx_tonemap_filmic_f_bright": (0.469, 0.0),
+            "postfx_tonemap_filmic_w_bright": (9.9, 0.0),
+            "postfx_tonemap_filmic_exposure_dark": (1.0, 0.0),
+            "postfx_tonemap_filmic_exposure_bright": (-2.0, 0.0),
+        },
+    },
     "cinematic": {
         "modifier": "forge_cinematic",
         "title": "Cinematic warm/cool grade",
@@ -349,7 +374,7 @@ end)
 RegisterCommand('visuals', function(_, args)
     local choice = args[1] and args[1]:lower() or nil
     if not choice then
-        print(('visuals: preset=%s (options: off, clean-rp, natural, hdr-filmic, cinematic, vibrant, noir)'):format(currentPreset))
+        print(('visuals: preset=%s (options: off, clean-rp, natural, hdr-filmic, aces-filmic, cinematic, vibrant, noir)'):format(currentPreset))
         return
     end
     if choice == 'reset' then

@@ -22,6 +22,7 @@ ACTIONS = {
     "gun": "own shot sounds for an add-on weapon: gun <weapon resource> <shot.wav ...>",
     "engine": "an engine sound from loops: engine <folder with idle, low, high> --out resources/v8_sound --like sultan",
     "check": "follow every sound of a resource from script to sample; a resources or server folder checks all in it",
+    "scan": "measure a folder or file of loose sounds, NUI audio or .awc streams for bad levels, duplicates and clicks in loops",
     "info": "what is inside an .awc, .dat54.rel or .dat151.rel; of a sound file its loudness, the moments it strikes, and a picture to look at",
 }
 
@@ -46,10 +47,11 @@ ACTIONS = {
                arg("--loudness", type=float, metavar="LUFS", help="level all files are brought to; sounds -16, gun -12, engine -14"),
                arg("--weapon", metavar="WEAPON", help="gun: which weapon of a resource with several"),
                arg("--like", metavar="NAME", help="gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose doors, horn and gears it keeps"),
-               arg("--full", action="store_true", help="sounds, info: every sound and stream"),
+               arg("--full", action="store_true", help="sounds, info, scan: every sound, stream and finding"),
                arg("--force", action="store_true", help="write into an existing folder, over edited scripts too")],
          examples=["fivemforge audio make door-knock keys --out wav", "fivemforge audio edit wav/door_knock_1.wav --do \"muffled 0.6; room hall\" --out wav/knock_far.wav", "fivemforge audio sounds ./wav --out resources/shop_sounds --distance 25", "fivemforge audio gun resources/viper shot_1.wav shot_2.wav tail.wav",
-                   "fivemforge audio engine ./v8 --out resources/v8_sound --like dominator", "fivemforge audio info shot.wav"],
+                   "fivemforge audio engine ./v8 --out resources/v8_sound --like dominator", "fivemforge audio info shot.wav",
+                   "fivemforge audio scan resources/shop_sounds"],
          notes="File names carry meaning: bell.wav; step_1.wav and step_2.wav are takes of one sound; hum_loop.wav is a loop. "
                "Music, web radio and long tracks go through NUI instead: fivemforge guide audio#choose")
 def audio(a) -> dict:
@@ -57,6 +59,11 @@ def audio(a) -> dict:
         return _presets(a)
     if not a.what:
         raise ForgeError(f"audio {a.action} needs a path", ACTIONS[a.action], next="fivemforge audio --help")
+    if a.action == "scan":
+        from ..audio.scan import scan
+        if len(a.what) != 1:
+            raise ForgeError("audio scan needs one path", "name a file or their common folder", next="fivemforge audio --help")
+        return scan(Path(a.what[0]), a.full)
     return {"make": _make, "say": _say, "edit": _edit, "sounds": _sounds, "gun": _gun, "engine": _engine, "check": _check, "info": _info}[a.action](a)
 
 

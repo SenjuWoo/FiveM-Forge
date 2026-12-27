@@ -76,12 +76,49 @@ class GraphicsData(unittest.TestCase):
                 self.assertEqual(steps, sorted(steps), pid)
         self.assertGreaterEqual(seen, 6)
 
+    def test_aces_filmic_curve_fit(self):
+        import math
+
+        def hable(x, a, b, c, d, e, f):
+            return (x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f) - e / f
+
+        def shown(x, p):
+            return hable(x, *p[:6]) / hable(p[6], *p[:6])
+
+        def aces_raw(x):
+            return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)
+
+        def srgb(u):
+            u = max(0.0, min(1.0, u))
+            return 12.92 * u if u <= 0.0031308 else 1.055 * (u ** (1.0 / 2.4)) - 0.055
+
+        stock = (0.22, 0.3, 0.1, 0.2, 0.01, 0.3, 4.0)
+        mid_target = shown(0.4, stock)
+        v = {k: x[0] for k, x in graphics.PRESETS["aces-filmic"]["vars"].items()}
+        p = [v[f"postfx_tonemap_filmic_{k}"] for k in "abcdefw"]
+        w = p[6]
+        # Match pre-exposure scaling so ACES(k*0.4)/ACES(k*w) == stock(0.4)
+        lo, hi = 0.1, 2.0
+        for _ in range(60):
+            m = (lo + hi) * 0.5
+            if aces_raw(m * 0.4) / aces_raw(m * w) < mid_target:
+                lo = m
+            else:
+                hi = m
+        k = (lo + hi) * 0.5
+        xs = [2 ** (-6 + i * (math.log2(w) + 6) / 400) for i in range(401)]
+        diffs = [abs(srgb(shown(x, p)) - srgb(aces_raw(k * x) / aces_raw(k * w))) * 255 for x in xs]
+        self.assertLessEqual(max(diffs), 1.3)
+        self.assertLessEqual(sum(diffs) / len(diffs), 0.4)
+        self.assertAlmostEqual(shown(0.4, p), mid_target, delta=0.01)
+
     def test_presets_command(self):
         r = run("graphics", "presets")
         self.assertEqual(r["_exit"], 0)
         ids = [p["id"] for p in r["presets"]]
-        self.assertEqual(len(ids), 6)
+        self.assertEqual(len(ids), 7)
         self.assertIn("hdr-filmic", ids)
+        self.assertIn("aces-filmic", ids)
         self.assertIn("clean-rp", ids)
 
 

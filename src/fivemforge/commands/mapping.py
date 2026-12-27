@@ -22,6 +22,7 @@ ACTIONS = {
     "refs": "script coordinates mapped to server interiors and rooms",
     "atlas": "search server MLOs, vanilla interiors and zones",
     "doors": "extract MLO door list, labels, entity sets and double-door pairs",
+    "routes": "MLO portal paths from limbo, disconnected rooms and cut portals (.ytyp, .ytyp.xml or resource)",
     "density": "count overlapping .ymap streaming extents or find MapDataLoadedNode hotspots",
 }
 SCRIPTED = {".json": "json", ".lua": "lua", ".csv": "csv", ".xml": "menyoo"}
@@ -55,8 +56,8 @@ def _q(p) -> str:
                arg("--texture", type=int, metavar="PX", help="prop: max texture side (1024)"),
                arg("--directx", action="store_true", help="prop: normal maps are already DirectX"),
                arg("--picture", metavar="FILE", help="info/atlas: save plan/atlas PNG"),
-               arg("--room", metavar="NAME", help="info: list room objects; view: only this room"),
-               arg("--interior", metavar="NAME", help="info/view/refs: select one interior by name"),
+               arg("--room", metavar="NAME", help="info: list room objects; view: only this room; routes: room name or index"),
+               arg("--interior", metavar="NAME", help="info/view/refs/routes: select one interior by name"),
                arg("--annotate", action="store_true", help="info/view: stamp object #id labels"),
                arg("--refs", metavar="SERVER", help="info --picture: overlay script coords from SERVER"),
                arg("--camera", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: camera position (interior or world coords, space-separated)"),
@@ -74,6 +75,7 @@ def _q(p) -> str:
                arg("--full", action="store_true", help="show everything instead of the first rows")],
          examples=["fivemforge map mlo bar.json --out resources/abc_bar",
                    "fivemforge map info resources/abc_bar --interior main --picture plan.png --annotate",
+                   "fivemforge map routes resources/abc_bar --room kitchen --full",
                    "fivemforge map view resources/abc_bar --out pics --annotate --portal 0",
                    "fivemforge map refs server/resources --interior abc_bar",
                    "fivemforge map atlas server/resources hospital --picture atlas.png",
@@ -81,7 +83,8 @@ def _q(p) -> str:
          notes="Start from: fivemforge new mlo <name>. Which tool: fivemforge guide maps")
 def map_(a) -> dict:
     return {"build": _build, "mlo": _mlo, "prop": _prop, "check": _check, "info": _info, "view": _view, "merge": _merge,
-            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas, "doors": _doors, "density": _density}[a.action](a)
+            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas, "doors": _doors, "routes": _routes,
+            "density": _density}[a.action](a)
 
 
 def _one(a, what: str) -> Path:
@@ -363,7 +366,9 @@ def _atlas(a) -> dict:
 
 def _doors(a) -> dict:
     import json
-    from ..maps import check, doors as mapdoors
+
+    from ..maps import check
+    from ..maps import doors as mapdoors
     from ..util import write_text
     path = _one(a, "an MLO resource, folder or ytyp/ymap")
     files = check.load(check.files(path), path if path.is_dir() else path.parent)
@@ -386,6 +391,12 @@ def _doors(a) -> dict:
         return {k: v for k, v in out.items() if k != "locks"} | {"out": str(dest), "next": "fivemforge recipe doorlock-sync --into <resource>"}
     out["next"] = f"fivemforge map doors {_q(path)} --out shared/door_catalog.lua"
     return out
+
+
+def _routes(a) -> dict:
+    from ..maps import routes
+    path = _one(a, "a .ytyp, .ytyp.xml or MLO resource")
+    return routes.analyze(path, room=a.room, interior=a.interior, full=a.full)
 
 
 def _density(a) -> dict:

@@ -62,8 +62,10 @@ component(
         arg("--reduced-motion", action="store_true", help="as a player who turned animations off"),
         arg("--online", action="store_true", help="let remote files load; they are still reported"),
         arg("--out", metavar="DIR", help="folder for the pictures"),
+        arg("--baseline", metavar="DIR", help="compare individual screenshots with a previous --out folder"),
+        arg("--max-change", type=float, metavar="PERCENT", help="with --baseline: exit 1 for missing, resized or over-budget shots (0–100)"),
         arg("--force", action="store_true", help="write over pictures in --out that the forge did not make"),
-        arg("--limit", type=int, default=20, metavar="N", help="findings to print (default 20)"),
+        arg("--limit", type=int, default=20, metavar="N", help="findings and comparison rows to print (default 20)"),
         arg("--browser", metavar="EXE", help="a Chrome, Edge or headless shell to use"),
         FRAMEWORK_ARG,
         LIB_ARG,
@@ -71,6 +73,7 @@ component(
     examples=[
         "fivemforge ui resources/[local]/shop",
         "fivemforge ui . buy --size 1920x1080",
+        "fivemforge ui . --baseline before --out after --max-change 0.5",
         "fivemforge ui . --command shop",
         'fivemforge ui . --send \'{"action":"open"}\'',
     ],
@@ -87,6 +90,12 @@ def ui(a) -> dict:
             )
         found = pages
     res = found[0]
+    out = Path(a.out).resolve() if a.out else home() / "ui" / res.name
+    baseline = None
+    if a.baseline is not None or a.max_change is not None:
+        from .. import uidiff
+
+        baseline = uidiff.prepare(a, out)
     m = res.manifest
     loading = a.loadscreen or not m.first("ui_page") and bool(m.first("loadscreen"))
     pages = m.values("loadscreen" if loading else "ui_page")
@@ -139,7 +148,6 @@ def ui(a) -> dict:
                 f"scenario {s['name']}: no resource {s['page']} with a page among the dependencies of {res.name}",
                 f"there is {', '.join(sorted(known)) or 'none'}",
             )
-    out = Path(a.out).resolve() if a.out else home() / "ui" / res.name
     rep = uireport.play(
         res,
         others,
@@ -155,6 +163,7 @@ def ui(a) -> dict:
         record=Path(a.record) if a.record else None,
         force=a.force,
         own=not a.out,
+        baseline=baseline,
     )
     if len(rep["findings"]) > a.limit:
         rep["not_shown"] = f"{len(rep['findings']) - a.limit} more findings: --limit {len(rep['findings'])}"
@@ -164,6 +173,8 @@ def ui(a) -> dict:
     where = shlex.quote(a.path) if re.search(r"[^\w./\[\]:\\-]", a.path) else a.path
     if first:
         rep["next"] = f"fivemforge ui {where} --new writes a scenario you can extend: clicks, keys, expected state"
+    if baseline:
+        uidiff.compact(rep, a.limit)
     return rep
 
 

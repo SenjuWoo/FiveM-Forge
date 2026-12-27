@@ -119,6 +119,8 @@ fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room ha
 
 ## When it is silent
 
+`fivemforge audio scan <folder-or-file>` ranks broken files, silence, clipping, level outliers, duplicates and loop clicks in loose sounds, NUI folders and AWC streams. Check skipped counts. Use `--full` for every measurement. Only names marked loop, whole WAV loops and bank loop points get seam checks. Listen before matching levels or removing a duplicate that scripts may need.
+
 `fivemforge audio check <resource>` follows every sound from script to sample and names the missing link. After that:
 
 | You see | Reason |

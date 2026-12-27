@@ -61,6 +61,7 @@
               "change max players", "set or setr", "server convar", "entity lockdown", "state bag strict mode", "ensure order", "rename my server", "server name", "change the name of the server"],
     "steps": [
       {"run": "fivemforge check <server folder>", "why": "finds wrong, dead, misspelled and late lines, with the line number"},
+      {"run": "fivemforge requirements <server folder>", "why": "compares manifest /server, /gameBuild, /onesync, /policy and /native constraints against server.cfg"},
       {"run": "fivemforge server setting <name>", "why": "what a setting does, its default, whether it still works"},
       {"run": "fivemforge server scan <server folder>", "why": "the real server reads the file"}
     ],

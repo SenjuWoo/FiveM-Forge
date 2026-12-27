@@ -109,3 +109,11 @@ A page that shows nothing must do nothing. Hidden means `display: none` or `hidd
 5. `fivemforge ui <resource> --edition enhanced`, then `check` and `test`.
 
 What it does not prove: the real controller, other resources that draw at the same place, and the feel in the game.
+
+## Compare screenshots
+
+Run `fivemforge ui . --out before`, edit, then `fivemforge ui . --baseline before --out after --max-change 0.5`. Keep folders separate. Match scenarios, sizes and browser. Use `--reduced-motion` on both runs for animations.
+
+`comparison` matches shots by filename, skipping sheets. Red in `.diff.png` marks pixels with a channel change above 8 of 255. Boxes exclude right and bottom edges. A single replacement size pairs at top left on the larger canvas.
+
+Only `--max-change` makes a missing, resized or over-budget shot fail (exit 1). The percentage applies per shot. Raise `--limit` for more rows.

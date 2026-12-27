@@ -34,6 +34,11 @@ FIXES = {
     "TRIGGER_EVENT_INTERNAL": {"ret": "BOOL"},
     # The runtime unpacks these msgpack results for Lua even where the docs say otherwise.
     "PERFORM_HTTP_REQUEST_INTERNAL_EX": {"params": [["requestData", "object", ""]]},
+    # The getter's own page is empty; the setter on the same page says its value is the "Radius of tire collider".
+    "GET_VEHICLE_WHEEL_TIRE_COLLIDER_SIZE": {
+        "d": "The tyre collider radius of this wheel in metres (typically 0.2 to 0.8): the radius the physics uses, often a few percent larger than the real wheel radius (0.335 against 0.317 measured). Answers on stock wheels too, unlike GetVehicleWheelSize.",
+        "rd": "Radius of the tyre collider, not the diameter: subtract it once from the wheel bone's z to sit a car on the floor; a few percent extra puts the tyres 1 to 2 cm under it until physics settles.",
+    },
 }
 
 
@@ -71,6 +76,10 @@ def build(gta: dict, cfx: dict) -> list[dict]:
                     row["d"] = x["description"].strip()
                 if x.get("resultsDescription"):
                     row["rd"] = x["resultsDescription"].strip()
+                if fix.get("d"):
+                    row["d"] = fix["d"]
+                if fix.get("rd"):
+                    row["rd"] = fix["rd"]
                 alias = [lua_name(a) for a in x.get("aliases", []) if a and a != name]
                 if alias:
                     row["a"] = sorted(set(alias) - {row["l"]})
@@ -151,9 +160,25 @@ def unlisted() -> frozenset[str]:
 
 @functools.lru_cache(maxsize=1)
 def load() -> tuple[dict, ...]:
-    """The official list, then what FiveM documents only elsewhere."""
+    """The official list with FIXES applied, then what FiveM documents only elsewhere."""
     have = {r["l"] for r in official()}
-    return (*official(), *(r for r in load_json(EXTRA)["rows"] if r["l"] not in have))
+    return (*map(_fixed, official()), *(r for r in load_json(EXTRA)["rows"] if r["l"] not in have))
+
+
+def _fixed(row: dict) -> dict:
+    """One row of the official list with the corrections of FIXES applied to its signature and text."""
+    fix = FIXES.get(row["n"])
+    if not fix:
+        return row
+    out = dict(row)
+    if "ret" in fix:
+        out["r"] = fix["ret"]
+    if "params" in fix:
+        out["p"] = fix["params"]
+    for key in ("d", "rd"):
+        if fix.get(key):
+            out[key] = fix[key]
+    return out
 
 
 def reported(name: str) -> bool:

@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.11.0
-Commit: the one tag `v0.11.0` points to
+Version: 0.12.0
+Commit: the one tag `v0.12.0` points to
 Date: 2026-12-27
-Assessor: verified mailbox compare/pinned push/recheck/recovery, `requirements`, `map routes`, `audio scan`, `ui` screenshot diff, OneSync scope transitions, `script_scope` in `boot`/`test`, `aces-filmic` graphics preset, and short editing request benchmark
+Assessor: verified the folded lessons: `sim:mock` table values for object natives, Window Watchdog `explain` rows, the Legacy webpack builder guide, and the tyre collider size native description
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 

@@ -57,6 +57,12 @@ class Native(unittest.TestCase):
             with self.subTest(words):
                 self.assertIn(want, self.names(words)[:6])
 
+    def test_a_native_whose_page_is_empty_says_its_unit(self):
+        r = run("native", "GetVehicleWheelTireColliderSize", code=0)["client"]
+        self.assertIn("radius", r["does"].lower())
+        self.assertIn("metres", r["does"].lower())
+        self.assertIn("not the diameter", r["returns"].lower())
+
     def test_every_curated_name_exists(self):
         known = natives.index()["by_lua"]
         self.assertEqual([n for _, names in natives.USES for n in names if n not in known], [])

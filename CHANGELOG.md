@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 - 2026-12-27
+
+Folded in the lessons handed to the forge: simulator mocks of object natives take tables, the client Window Watchdog is explained, the Legacy webpack builder is documented, and the tyre collider size native describes its value.
+
+- **Test simulator**: a mock of a native with an object result (`GetGamePool`) takes a plain Lua table as its value or as a function's return; it is msgpack-packed across the host border (`sim/natives.lua`). `guide test-api` says so and notes that a client pool lists only entities within 424 m of the player ped.
+- **Error table & guide**: `explain` knows the client Window Watchdog dialog `FiveM has stopped responding` with its suffixes `(DirectX query)`, `(NVIDIA drivers)`, `(script deadloop)` and the line `The game stopped responding for too long and needs to be restarted.`; `guide debugging#the-game-crashes` says how to read the dump first. It also knows the Node DEP0005 `Buffer()` deprecation warning from the old screenshot-basic resource and names its maintained replacement `screencapture`.
+- **Legacy webpack builder**: `guide typescript#the-webpack-builder-on-legacy` explains when `[builders]/webpack` rebuilds a `webpack_config` resource (cache `cache/<resource>/<config>.json`; mtime, size, inode of the files webpack read), why a hand-edited `dist/` is overwritten by the next source change, and how to patch a bundled package in `node_modules` and `dist/`.
+- **Natives**: `fivemforge native GetVehicleWheelTireColliderSize` now says the value is the tyre collider radius in metres (a few percent larger than the real wheel radius), not the diameter; description and return text are applied from `FIXES` on load and on build.
+
 ## 0.11.0 - 2026-12-27
 
 Verified live-update recovery through one signed-in mailbox session, batch checks across UI/maps/audio/requirements, OneSync scope transitions, non-Lua `script_scope` reporting, and ACES filmic graphics preset.

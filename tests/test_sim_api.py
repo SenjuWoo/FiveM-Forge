@@ -75,6 +75,25 @@ class Behaviour(Temp):
         deaf = run("test", self.resource("deaf", {"client.lua": "print(1)\n", "tests/a_spec.lua": spec.replace("count(1)", "count(0)")}), code=0)
         self.assertNotIn("unhandled", deaf, "nobody has to listen")
 
+    def test_a_mock_of_an_object_native_takes_a_table(self):
+        client = "AddEventHandler('pool:ask', function()\n  local list = GetGamePool('CVehicle')\n  Pool, First = #list, list[1]\nend)\n"
+        spec = """it('packs a table the mock returns', function()
+            local sim = Sim.new()
+            local ann = sim:join('Ann')
+            sim:mock('GetGamePool', function(pool) return { 9001 } end)
+            ann:eval('pool', "TriggerEvent('pool:ask')")
+            expect(ann:eval('pool', 'return Pool')):is(1)
+            expect(ann:eval('pool', 'return First')):is(9001)
+        end)
+        it('takes a table as the value itself', function()
+            local sim = Sim.new()
+            local ann = sim:join('Ann')
+            sim:mock('GetGamePool', { 9002 })
+            ann:eval('pool', "TriggerEvent('pool:ask')")
+            expect(ann:eval('pool', 'return First')):is(9002)
+        end)"""
+        run("test", self.resource("pool", {"client.lua": client, "tests/a_spec.lua": spec}), code=0)
+
     def test_a_player_gets_another_name(self):
         server = "AddEventHandler('onPlayerNameChanged', function(old, new) print('renamed', source, old, new) end)\n"
         spec = """it('renames', function()

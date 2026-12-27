@@ -2,7 +2,7 @@
 title: Scripts in TypeScript and JavaScript
 summary: Setup with esbuild, what the two sides can do, calling ox_lib, oxmysql and exports, source and await, tests, Enhanced
 group: code
-keywords: typescript, javascript, js, ts, node, esbuild, webpack, yarn, npm, citizenfx types, onNet, emitNet, exports, global.source, bundle, node_modules, vite, tsc
+keywords: typescript, javascript, js, ts, node, esbuild, webpack, webpack_config, yarn, npm, citizenfx types, onNet, emitNet, exports, global.source, bundle, node_modules, vite, tsc, rebuild, cache
 ---
 `fivemforge new typescript <name>` makes a finished setup: typed network events, checked input, a build, tests on Node. The built files are included, so it runs before you installed anything.
 
@@ -24,6 +24,15 @@ npm run check    # types, build, tests
 - Build on your PC and put `dist/` under version control. The builder resources `yarn` and `webpack` (an old webpack 4) are gone on Enhanced; on Legacy they build during the start.
 - `node_version` in the manifest does nothing any more. `node_modules` does not belong on the server when you bundle.
 - Bundled as above, a top-level `await` does not compile. Start async work in a function.
+
+## The webpack builder on Legacy
+
+A `webpack_config` line in the manifest makes the server's `[system]/[builders]/webpack` resource build that resource before it starts, on Legacy only. Before every start the builder compares its cache file `cache/<resource>/<config>.json` with the files webpack read when it last built: mtime, size, inode (`webpack_builder.js`, `shouldBuild`). No cache or any input changed: it builds, then starts the resource. Unchanged: it starts without building.
+
+- `dist/` holds outputs, not inputs: a hand edit of a committed `dist/server.js` stays across server and resource restarts.
+- Editing a source file webpack read (`src/`, a `package.json` it resolved, a dependency under `node_modules`) makes the next start rebuild and overwrite `dist/`.
+- To fix a bug inside a bundled package, patch it in `node_modules` and in `dist/`. `node_modules` is usually ignored by git: commit the patched file with `git add -f` or bump the package. Patching only `dist/` comes back broken at the next rebuild.
+- Without the yarn CLI, webpack 4's Node API still runs on a current Node with `NODE_OPTIONS=--openssl-legacy-provider`, or with the `md4` → `sha256` `crypto.createHash` shim the builder itself uses.
 
 ## source and await
 

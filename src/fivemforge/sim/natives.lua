@@ -51,8 +51,11 @@ function World:native(res, name, ...)
   local spec = self.natives[name]
   if mock then
     self.mockRealm = res.realm
-    if spec and spec.r[1] == 'void' and #spec.r > 1 then return outsOnly(mock(...)) end
-    return mock(...)
+    local got = table.pack(mock(...))
+    -- an object result never crosses the host border as a Lua table: pack it here, the wrapper unpacks it again (prelude.lua results)
+    if spec and spec.r[1] == 'object' and type(got[1]) == 'table' then got[1] = msgpack.pack(got[1]) end
+    if spec and spec.r[1] == 'void' and #spec.r > 1 then return outsOnly(table.unpack(got, 1, got.n)) end
+    return table.unpack(got, 1, got.n)
   end
   if side == 'server' and spec and spec.q then return self:askOwner(res, name, spec.q, ...) end
   local fn = (side == 'server' and S or C)[name] or N[name]

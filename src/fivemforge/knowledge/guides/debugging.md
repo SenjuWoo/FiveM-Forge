@@ -95,6 +95,7 @@ Most need developer mode: on Legacy the start option `+set moo 31337`, on Enhanc
 - Halve it: take half of the asset resources out, try, go on with the half that crashes. `fivemforge check <resources>` first: it finds oversized and broken files without the game.
 - `Pool Full` or a crash after hours: something is created and never deleted.
 - Crashes of one player only: their drivers, overlays, graphics mods. Let them start with an empty plugins folder.
+- The dialog `FiveM has stopped responding` is the Window Watchdog, not a crash: the main thread did not read its window messages for 45 s or more. The suffix names the usual cause: `(script deadloop)` a client script that never waits, `(DirectX query)` the GPU stuck on the last frame (bad assets or graphics mods), `(NVIDIA drivers)` a driver from 472 to 497; no suffix is usually CPU or memory load on the PC. Read the dump's SCRIPT THREAD INFO and the client log for a SCRIPT ERROR or Pool Full before blaming a resource.
 
 ## Bringing it back as a lesson
 

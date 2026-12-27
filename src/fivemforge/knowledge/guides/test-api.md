@@ -57,7 +57,7 @@ Examples: `fivemforge guide testing`. `sim` is a world from `Sim.new`, `p` a pla
 
 | Call | Does |
 |---|---|
-| `sim:mock(native, value or function, side)` | what a native returns. A function gets the arguments; side is `server` or `client`, default both |
+| `sim:mock(native, value or function, side)` | what a native returns. A function gets the arguments; side is `server` or `client`, default both. A table returned for a native with an object result (`GetGamePool`) is packed for you |
 | `sim:watch(native)` | a list that fills with the calls |
 | `sim:clip(dict, clip, seconds)` | how long an animation lasts for `GetEntityAnimCurrentTime` and `GetAnimDuration`; 2 s otherwise |
 | `sim:spawn('vehicle', 'sultan', vec3(...), fields)` | an entity that no script made; `population = 5` makes a pedestrian of the game |
@@ -65,6 +65,8 @@ Examples: `fivemforge guide testing`. `sim` is a world from `Sim.new`, `p` a pla
 | `sim:global(key, value)`, `sim:convar(name, value)`, `sim:replicated(name, value)` | reads, or sets when a value is given: GlobalState, convar, convar clients see |
 | `sim:kvp(resource, side)` | the key-value store as a table you may change: older time stamps are faster than waiting hours |
 | `sim:file(resource, path)` | what SaveResourceFile wrote |
+
+On a client `GetGamePool` lists only entities within 424 m of the player ped; an entity farther away has to come from `sim:mock('GetGamePool', { handle })`, not `sim:spawn`.
 
 ## Database and web
 

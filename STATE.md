@@ -21,6 +21,8 @@ What it is for: give an AI agent every tool and fact it needs to make or edit an
 
 ## Release
 
+0.14.2: tag `v0.14.2` on `b006278`, CI run 52219597655, CodeQL 52219597683, release run 52221420085, zip SHA-256 `a8b0430f91da500b398e02abeb0e5f922cd08eb32568e8e55aee9b0feb3ac98a`. Published zip downloaded, SHA-256 verified, contents compared with the tag (1512 files). Installed on this PC with `Install.ps1`: launcher 0.14.2, the .claude and .agents skill copies match, the skill also installed into Hermes' own skills folder, the Hermes code profile skill synced, `doctor --full` clean.
+
 0.14.1: tag `v0.14.1` on `d3f699c`, CI run 52203207929, CodeQL 52203207928, release run 52205212384, zip SHA-256 `92b2c98b0018b957c16edb2965e640ce7a5cd14eb04f86d3995e5721266d9b5f`. Published zip downloaded, SHA-256 verified, contents compared with the tag (1512 files). Installed on this PC with `Install.ps1`: launcher 0.14.1, the .claude and .agents skill copies match, the skill also installed into Hermes' own skills folder, the Hermes code profile skill synced, `doctor --full` clean.
 
 0.14.0: tag `v0.14.0` on `3886f0a`, CI run 52177973268, CodeQL 52177973282, release run 52180117735, zip SHA-256 `218b64e3b5533874c4b9e43b7b26ef600f441037fda54cf36c9b59e4ca72009b`. Published zip downloaded, SHA-256 verified, contents compared with the tag (1512 files). Installed on this PC with `Install.ps1`: launcher 0.14.0, both skill copies match, the Hermes code profile skill synced, `doctor --full` clean.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.2 - 2026-12-27
+
+Lessons from putting a seamless interior into a building of the game: vanilla collision of the base and `hi@` ybn, solid collision primitives in `asset script`, and stale files after a rebuild.
+
+- **`asset script` `cut` and `box` on collision primitives**: `cut` now removes a solid primitive (`Bound Poly Box`, `Bound Poly Capsule`, ...) whose whole box lies inside the opening and names one that crosses the opening (`... is a solid poly_box in the way and was not cut: remove or reshape it in the script`); it also drops meshes and BVH volumes it leaves empty, so cutting away a whole collision volume still exports. `box` on a `.ybn` whose chosen mesh is a solid primitive now adds a new `Bound Poly Box` beside it instead of appending faces to the primitive and stretching its bounds. Covered by a Blender test on converted house collision.
+- **`vanilla building` lists `hi@` and `ma@` collision beside the base**: the block match in `_ybn_for` now strips the `hi@`/`ma@` prefix, so the high- and medium-detail ybn files of the same area are named with `name.ybn` instead of being left out. Tested.
+- **`map mlo` rebuild removes stale room meshes even without a record**: with `--force`, untracked `stream/<name>_*` files of this build's own prefixes whose names the new build no longer writes (and that no other build owns) are removed too; other names stay. Covered by a test that deletes `.mapbuild.json` before a one-room rebuild.
+- **Guides**: new `guide mlo-edit#inside-a-building-of-the-game` — `map check`/`map view` cannot see the game's own collision; override the base and `hi@` (and `ma@`) ybn under the same names; building collision is often `Bound Poly Box` solids; how `cut`/`box` treat them. `guide collision` and `guide maps` say the same; `guide mlo-edit` notes `h4_prop_h4_garage_door_01a` is an open dark frame and names solid garage-door props; `guide mlo` documents the rebuild cleanup.
+
 ## 0.14.1 - 2026-12-27
 
 Lessons folded in from a busy roleplay server: a new font check, parameterised transactions in the SQL rules, and hard-won performance and live-testing guidance in the guides.

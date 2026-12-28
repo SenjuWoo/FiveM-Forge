@@ -2,7 +2,7 @@
 title: Change an interior that exists
 summary: Furniture, doors, light, entity sets, openings and new rooms in an MLO, also one from somebody else, without CodeWalker
 group: maps
-keywords: mlo edit, existing interior, foreign mlo, bought mlo, furniture, ytyp, move prop, remove prop, replace door, add room, cut wall, doorway, portal, sollumz, blender script
+keywords: mlo edit, existing interior, foreign mlo, bought mlo, furniture, ytyp, move prop, remove prop, replace door, add room, cut wall, doorway, portal, sollumz, blender script, hi@, ma@, vanilla collision, seamless mlo, bound poly box, garage door
 ---
 Two tools, both write a changed copy and compare it with the original. `map edit` changes what the ytyp and ymap say: objects, rooms, portals, sets, the place. `asset script` changes geometry: walls, floors, collision.
 
@@ -49,6 +49,7 @@ Bought maps with asset escrow (a `.fxap` file) have locked models, but their yty
 - Several interiors in one resource: `"interior": "<name>"` beside `changes`. A plain ymap: `"map": "<name>"`, then `at` counts in the world.
 - Numbers stay valid within one file of changes. After a removal list them again.
 - Your own mesh: `fivemforge map prop couch.glb --out <resource of its own>`, start that resource first, then `add` the model.
+- `h4_prop_h4_garage_door_01a` is an open dark frame, not a solid door: players see a frame and walk through it. Solid garage doors of the game: `prop_ss1_14_garage_door`, `m23_1_prop_m31_shutter_01a`, `prop_ch2_09c_garage_door`; `prop_bank_shutter` and `sf_prop_sf_shutter_01a` are perforated. Look first with `vanilla preview`.
 - Another look of walls or furniture: `fivemforge texture set`, see `fivemforge guide textures`.
 
 ## A doorway in a wall
@@ -70,7 +71,21 @@ Copy the results into `stream/`, then give the opening its portal. `between` is 
 {"changes": [{"do": "opening", "from": "bar", "to": "outside", "between": [[4.5, 5.9, 0], [5.6, 6.1, 2.2]]}]}
 ```
 
-Without a portal the room behind stays black. Between two rooms name both. A door follows with `add` and `portal`. If the game's own building stands around the interior, its wall is another one: `fivemforge guide maps`.
+Without a portal the room behind stays black. Between two rooms name both. A door follows with `add` and `portal`. If the game's own building stands around the interior, its wall is another one: see below and `fivemforge guide maps`.
+
+## Inside a building of the game
+
+The game's building has its own collision around the interior, and `map check` and `map view` cannot see it: the bay can look open and `map check` pass while a box of the vanilla `ybn` still blocks the doorway. Walk in with the game running before calling it done.
+
+- `fivemforge vanilla building <x> <y>` lists the collision files that touch the building. They come in variants: `name.ybn` is the base (often one solid box over the whole building), `hi@name.ybn` is the high-detail collision (wall panels, jambs, thin boxes across the mouth of a bay) and `ma@name.ybn` the medium one. The base and `hi@` both load: stream a modified copy under the same file name for every variant over the opening. Editing only the base leaves the `hi@` panels in the doorway.
+- `asset script` opens a `.ybn` of the game like any other file. Cut the opening in each variant, or delete the solid that blocks it.
+- Collision of the game's buildings is often made of solid primitives (`Bound Poly Box`, `Bound Poly Capsule`), not triangle meshes. `cut` takes faces away from meshes; a solid primitive whose whole box lies inside the opening is removed too, one that crosses the opening is named in the answer (`... is a solid poly_box in the way and was not cut`) and you remove or reshape it in the script: `bpy.data.objects.remove(o)`, or move its vertices. `box` on a `.ybn` of solid primitives makes a new `Bound Poly Box` beside them instead of stretching one of theirs.
+
+```python
+# open the bay in the game's building: cut the base and the hi@ copy the same way
+for name in ("dt1_15_0.ybn", "hi@dt1_15_0.ybn"):
+    cut([-1.5, -0.3, 0.0], [1.5, 0.3, 2.6], only=[name])
+```
 
 ## A new room
 

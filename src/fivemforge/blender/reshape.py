@@ -8,10 +8,12 @@ The script finds these names ready:
   meshes(top)         the mesh objects below it
   cut(lo, hi, only=None, lining=True)
                       an opening: takes away every surface inside the box, in all files or in those named in `only`, and closes the
-                      thickness of the wall around it
+                      thickness of the wall around it. A solid primitive (Bound Poly Box, Capsule, ...) whose whole box lies inside
+                      is removed; one crossing the opening is named in the answer and stays for the script to remove or reshape
   box(top, lo, hi, like=0, room=None)
                       a solid box in the look of a material of that file: `like` is part of a material's or texture's name, or an
-                      index. In a collision `room` gives it the number of a room, which the floor of every room needs
+                      index. In a collision `room` gives it the number of a room, which the floor of every room needs. On a file
+                      of solid primitives the box becomes a new Bound Poly Box beside them, never stretched into one of theirs
   say(text)           a line for the answer
 """
 from pathlib import Path
@@ -121,16 +123,23 @@ def _line(bm, back, lo, hi, lines, material):
 def cut(lo, hi, only=None, lining=True):
     lo, hi = [min(a, b) for a, b in zip(lo, hi)], [max(a, b) for a, b in zip(lo, hi)]
     bpy.context.view_layer.update()
-    total, rims, widest = 0, {True: [], False: []}, {}
+    total, dropped, rims, widest = 0, 0, {True: [], False: []}, {}
     for name, top in FILES.items():
         if only and name not in only:
             continue
         removed, solid = 0, "bound" in top.sollum_type
-        for o in meshes(top):
+        for o in list(meshes(top)):
             if any(o.sollum_type.endswith(s) for s in SOLIDS):
                 pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
                 if all(min(p[k] for p in pts) < hi[k] - EPS and max(p[k] for p in pts) > lo[k] + EPS for k in range(3)):
-                    say(f"{name}: {o.name} is a solid {o.sollum_type.rsplit('_', 1)[-1]} in the way and was not cut")
+                    kind = o.sollum_type.rsplit("_", 1)[-1]
+                    if all(lo[k] - EPS <= min(p[k] for p in pts) and max(p[k] for p in pts) <= hi[k] + EPS for k in range(3)):
+                        label = f"{name}: {o.name} (solid {kind})"
+                        bpy.data.objects.remove(o, do_unlink=True)
+                        dropped += 1
+                        say(f"{label} lay inside the opening and was removed")
+                    else:
+                        say(f"{name}: {o.name} is a solid {kind} in the way and was not cut: remove or reshape it in the script")
                 continue
             for me in data_of(o):
                 bm = bmesh.new()
@@ -145,6 +154,12 @@ def cut(lo, hi, only=None, lining=True):
                     if n > widest.get(solid, (0,))[0]:
                         widest[solid] = n, o, me, material
                 bm.free()
+        for o in list(meshes(top)):
+            if o.type == "MESH" and not o.data.polygons:
+                bpy.data.objects.remove(o, do_unlink=True)  # everything in it was cut away
+        for o in list(top.children_recursive):
+            if o.type == "EMPTY" and not o.children:
+                bpy.data.objects.remove(o, do_unlink=True)  # a BVH volume left with nothing in it
         if removed:
             say(f"{name}: {removed} faces cut away")
         total += removed
@@ -155,9 +170,9 @@ def cut(lo, hi, only=None, lining=True):
         bm.to_mesh(me)
         me.update()
         bm.free()
-    if not total:
+    if not total and not dropped:
         raise ValueError(f"nothing lies inside the box {lo} to {hi}: coordinates are those of the interior, see `fivemforge map info`")
-    return total
+    return total + dropped
 
 
 def _named(material):
@@ -166,7 +181,8 @@ def _named(material):
 
 
 def box(top, lo, hi, like=0, room=None):
-    """Six faces, joined to the first mesh of the file that uses the material. `room` is the number a collision carries for its room."""
+    """Six faces as a mesh, joined to the first mesh of the file that uses the material. A solid primitive stays as it is: the
+    box becomes a new Bound Poly Box beside it. `room` is the number a collision carries for its room."""
     pool = {m.name: m for o in meshes(top) for m in o.data.materials if m}
     if isinstance(like, int):
         mat = list(pool.values())[like]
@@ -175,6 +191,7 @@ def box(top, lo, hi, like=0, room=None):
         if not mat:
             raise ValueError(f"no material like {like!r}; there are: " + "; ".join(_named(m) for m in pool.values())[:400])
     o = next(o for o in meshes(top) if mat.name in [m.name for m in o.data.materials if m])
+    primitive = any(o.sollum_type.endswith(s) for s in SOLIDS)
     if room is not None:
         if "bound" not in o.sollum_type:
             raise ValueError("`room` is for collisions (.ybn)")
@@ -182,29 +199,45 @@ def box(top, lo, hi, like=0, room=None):
         copy = bpy.data.materials.get(name) or mat.copy()
         copy.name = name
         copy.collision_properties.room_id = room
-        for me in data_of(o):
-            if name not in [m.name for m in me.materials if m]:
-                me.materials.append(copy)
+        if not primitive:
+            for me in data_of(o):
+                if name not in [m.name for m in me.materials if m]:
+                    me.materials.append(copy)
         mat = copy
     bpy.context.view_layer.update()
     back = o.matrix_world.inverted()
-    for me in data_of(o):
-        slots = [m.name if m else "" for m in me.materials]
-        if mat.name not in slots:
-            continue
+    x, y, z = zip(lo, hi)
+    c = [Vector((a, b, d)) for a in x for b in y for d in z]
+    sides = ((0, (0, 1, 3, 2)), (0, (4, 6, 7, 5)), (1, (0, 4, 5, 1)), (1, (2, 3, 7, 6)), (2, (0, 2, 6, 4)), (2, (1, 5, 7, 3)))
+
+    def add_box(me, index):
         bm = bmesh.new()
         bm.from_mesh(me)
         uv = bm.loops.layers.uv.active
-        x, y, z = zip(lo, hi)
-        c = [Vector((a, b, d)) for a in x for b in y for d in z]
-        for n, ids in ((0, (0, 1, 3, 2)), (0, (4, 6, 7, 5)), (1, (0, 4, 5, 1)), (1, (2, 3, 7, 6)), (2, (0, 2, 6, 4)), (2, (1, 5, 7, 3))):
+        for n, ids in sides:
             f = bm.faces.new([bm.verts.new(back @ c[i]) for i in ids])
-            f.material_index = slots.index(mat.name)
+            f.material_index = index
             f.normal_update()
             _paint(bm, f, [c[i] for i in ids], [k for k in range(3) if k != n], uv)
         bm.to_mesh(me)
         bm.free()
         me.update()
+
+    if primitive:
+        # Appending faces to a Bound Poly Box stretches that one box over the old and the new place; a new object keeps both.
+        me = bpy.data.meshes.new("Bound Poly Box")
+        add_box(me, 0)
+        me.materials.append(mat)
+        new = o.copy()
+        new.data = me
+        new.sollum_type = "sollumz_bound_poly_box"
+        for coll in o.users_collection:
+            coll.objects.link(new)
+        return
+    for me in data_of(o):
+        slots = [m.name if m else "" for m in me.materials]
+        if mat.name in slots:
+            add_box(me, slots.index(mat.name))
 
 
 def main():

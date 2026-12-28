@@ -110,3 +110,4 @@ Do not ship `INTERIOR_PROXY_ORDER_FILE`: OneSync no longer needs it, and wrong l
 3. The model exists: `fivemforge data props <name>`.
 4. Another resource streams the same file: `fivemforge map merge <server>`.
 5. The client has the old state: reconnect, and clear the server cache after renaming files.
+6. A room built inside a building of the game is blocked by the building's own `ybn`: `map check` cannot see vanilla collision. Override the base, `hi@` and `ma@` files; `fivemforge guide mlo-edit` has the steps.

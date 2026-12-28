@@ -176,6 +176,30 @@ class Reshape(Edit):
         self.assertFalse(solid(2, 5, 1), "one walks through the opening")
         self.assertTrue(solid(3.3, 5, 1) and solid(2, 5, 2.5), "the wall beside and above it stands")
 
+    def test_a_box_beside_a_solid_primitive_and_a_cut_that_removes_one(self):
+        """`box` on a ybn of Bound Poly Box solids makes its own primitive instead of stretching one; `cut` removes a solid wholly inside."""
+        script, prim = self.dir / "prime.py", self.dir / "prim"
+        script.write_text('for o in meshes(files["abc_house.ybn"]):\n    mat = o.data.materials[0]\n    o.data.materials.clear()\n    o.data.materials.append(mat)\n'
+                          '    o.sollum_type = "sollumz_bound_poly_box"\n', encoding="utf-8")
+        prim_run = run("asset", "script", self.house / "stream/abc_house.ybn", "--run", script, "--out", prim, code=0)
+        before = bounds.load(prim / "abc_house.ybn")
+        self.assertTrue(before["parts"], "the house collision became solid primitives")
+        before_polys = prim_run["files"][0]["polygons"]
+        before_polys = before_polys[-1] if isinstance(before_polys, list) else before_polys
+        script.write_text('box(files["abc_house.ybn"], [20, 20, 0], [21, 22, 1], 0)\n', encoding="utf-8")
+        out = self.dir / "added"
+        add_run = run("asset", "script", prim / "abc_house.ybn", "--run", script, "--out", out, code=0)
+        self.assertEqual(add_run["files"][0]["polygons"], [before_polys, before_polys + 1], "a new primitive, not an expanded old one")
+        # cut fully around the original shell only: every solid inside goes, the box at 20..21 stays
+        lo, hi = [min(p.lo[k] for p in before["parts"]) - 1 for k in range(3)], [max(p.hi[k] for p in before["parts"]) + 1 for k in range(3)]
+        script.write_text(f"cut({lo!r}, {hi!r})\n", encoding="utf-8")
+        cut_out = self.dir / "cut_solids"
+        r = run("asset", "script", out / "abc_house.ybn", "--run", script, "--out", cut_out, code=0)
+        self.assertTrue(any("lay inside the opening and was removed" in s for s in r["script_said"]), r["script_said"])
+        left = bounds.load(cut_out / "abc_house.ybn")
+        self.assertEqual(len(left["parts"]), 1, [p.kind for p in left["parts"]])
+        self.assertTrue(near(left["lo"], (20, 20, 0), 0.05) and near(left["hi"], (21, 22, 1), 0.05), (left["lo"], left["hi"]))
+
     def test_a_script_that_fails_says_where(self):
         (self.dir / "bad.py").write_text("cut([90, 90, 90], [91, 91, 91])\n", encoding="utf-8")
         r = run("asset", "script", self.house / "stream/abc_house.ybn", "--run", self.dir / "bad.py", "--out", self.dir / "none", code=2)

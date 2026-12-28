@@ -96,6 +96,16 @@ class Out:
             for f in set(old) - set(part["files"]):
                 (self.root / f).unlink(missing_ok=True)
                 (enhanced / Path(f).name).unlink(missing_ok=True)
+            if self.force:
+                # A copied-over resource or a lost record leaves files the record never knew: under --force this build's own
+                # prefixed files that are no part of the new build go too; other builds' files and other names stay.
+                fresh = {Path(f).name for f in part["files"]}
+                owned = {Path(f).name for n, p in rec["parts"].items() for f in p.get("files", [])}
+                for p in sorted(stream.iterdir()) if stream.is_dir() else []:
+                    if (p.is_file() and p.name not in fresh and p.name not in owned and p.suffix.lower() in (".ydr", ".ytd", ".ymap", ".ytyp", ".ybn")
+                            and (p.stem == self.name or p.stem.startswith(self.name + "_"))):
+                        p.unlink()
+                        (enhanced / p.name).unlink(missing_ok=True)
             stream.mkdir(parents=True, exist_ok=True)
             for p in made:
                 shutil.copyfile(p, stream / p.name)

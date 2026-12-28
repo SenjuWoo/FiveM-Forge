@@ -45,6 +45,12 @@ def _entity(model: str, pos=(2.0, 2.0, 0.0)) -> dict:
 
 
 class BuildingInspector(unittest.TestCase):
+    def test_high_and_medium_detail_collision_beside_the_base(self):
+        rows = ["dt1_15_0.ybn", "hi@dt1_15_0.ybn", "ma@dt1_15_0.ybn", "unrelated_99.ybn"]
+        with mock.patch.object(place, "_touching", return_value=rows):
+            got = place._ybn_for((0.0,) * 3, (1.0,) * 3, "dt1_15_building")
+        self.assertEqual(got, rows[:3], "the base, the high-detail and the medium-detail ybn all belong to the building")
+
     def test_merged_block_warning_and_fit(self):
         objs = [
             {"model": "dt1_block_strip", "kind": "prop", "away": 2.0, "at": [100.0, 200.0, 30.0], "heading": 15.0,

@@ -279,6 +279,26 @@ class Interior(unittest.TestCase):
         cls.mlo = next(a for a in cls.types["archetypes"] if a["_type"] == "CMloArchetypeDef")
         cls.ymap = cls.files.maps["abc_house_milo_"][1]
 
+    def test_a_rebuild_removes_old_room_meshes_even_without_the_record(self):
+        out, spec = self.dir / "rebuilt", self.dir / "rebuilt.json"
+        two = copy.deepcopy(HOUSE)
+        two["name"] = "abc_rebuilt"
+        spec.write_text(json.dumps(two), encoding="utf-8")
+        run("map", "mlo", spec, "--out", out, code=0)
+        self.assertTrue((out / "stream/abc_rebuilt_living.ydr").is_file())
+        (out / ".mapbuild.json").unlink()
+        (out / "stream/someone_else.ydr").write_bytes(b"not ours")
+        one = copy.deepcopy(two)
+        one["rooms"] = {"hall": {"at": [0, 0], "size": [4, 7]}}
+        one["openings"] = [{"type": "door", "from": "hall", "to": "outside", "side": "south", "at": 0.8}]
+        del one["stairs"], one["entity_sets"]
+        spec.write_text(json.dumps(one), encoding="utf-8")
+        run("map", "mlo", spec, "--out", out, "--force", code=0)
+        self.assertFalse((out / "stream/abc_rebuilt_living.ydr").exists())
+        self.assertFalse((out / "stream/abc_rebuilt_attic.ydr").exists())
+        self.assertTrue((out / "stream/abc_rebuilt_hall.ydr").is_file())
+        self.assertTrue((out / "stream/someone_else.ydr").is_file(), "another name is not the build's")
+
     def test_it_reads_back_clean(self):
         self.assertEqual(self.result["read_back"], "no findings")
         self.assertEqual(self.result["not_tested"], "loading in the game")

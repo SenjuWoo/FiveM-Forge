@@ -395,11 +395,17 @@ def server_objects(server_path, x: float, y: float, z: float, radius: float) -> 
 
 
 def _ybn_for(lo, hi, model_name: str = "") -> list[str]:
-    """Collision files of the place: those with the model's name, else those of its block (hw1_23_build1: hw1_23_...)."""
+    """Collision files of the place: those with the model's name, else those of its block (hw1_23_build1: hw1_23_...).
+    `hi@` and `ma@` files are the high- and medium-detail collision of the same area and belong beside the base file."""
     rows, low = _touching("ybn", lo, hi), model_name.lower()
-    exact = [n for n in rows if low and low in n.lower()]
+
+    def plain(n: str) -> str:
+        s = n.lower().removeprefix("hei_")
+        return s.split("@", 1)[-1]
+
+    exact = [n for n in rows if low and low in plain(n)]
     block = "_".join(low.removeprefix("hei_").split("_")[:2])
-    return (exact or [n for n in rows if block and n.lower().removeprefix("hei_").startswith(block)] or rows)[:6]
+    return (exact or [n for n in rows if block and plain(n).startswith(block)] or rows)[:6]
 
 
 def _occluders_for(lo, hi) -> list[str]:

@@ -12,7 +12,7 @@ keywords: ybn, collision, fall through floor, falling through map, invisible wal
 |---|---|
 | prop | inside the `.ydr`; the archetype's `physicsDictionary` is the name of the model |
 | interior | one `.ybn`; its name is the `physicsDictionary` of the MLO archetype and stands in `physicsDictionaries` of the ymap |
-| terrain and buildings of the game | `.ybn` files per area; `hi@name.ybn` is the fine version for bullets and feet |
+| terrain and buildings of the game | `.ybn` files per area: the base file has the simple collision (often one solid box over a block), `hi@name.ybn` is the high-detail one for bullets and feet (thin wall panels) and `ma@name.ybn` the medium one; base and `hi@` both load |
 
 The root of a file is always a composite. Below it:
 
@@ -36,7 +36,7 @@ Each part has two sets: what it is, and what collides with it. Parts without fla
 
 `fivemforge data collision-flags 62` names the bits. Give a stair both parts: with steps only, people and carts hop.
 
-When an area has a `hi@` file, change both files. Bullets that hit air are the sign that only one was edited.
+When an area has a `hi@` or `ma@` file, change every variant. Bullets that hit air are the sign that only one was edited; a doorway blocked in the game while `map check` is quiet means the building's own base or `hi@` `ybn` still has a box across it. Stream a modified copy with the same file name; `fivemforge guide mlo-edit` has the steps.
 
 ## Materials and room numbers
 

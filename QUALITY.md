@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.14.1
-Commit: the one tag `v0.14.1` points to
+Version: 0.14.2
+Commit: the one tag `v0.14.2` points to
 Date: 2026-12-27
-Assessor: verified the folded lessons: `FONT-WOFF2` on a valid, a truncated and a headerless WOFF2 test file; `CLIENT-SQL` and `SQL-CONCAT` on `MySQL.transaction.await` lists (parameterised entries stored in locals quiet, concatenated and `format`-built text flagged, server-side concatenation flagged); every reviewed guide example runs under `test_sim_api`, guide Lua blocks pass `check`, and the installer puts the skill into a Hermes-only home and names the skill path and `forge_mcp.py` when no agent folder exists; the guide change is from another server's measured findings (the simulator numbers recorded in the guides are the lesson's measurements, not re-run here)
+Assessor: verified the folded lessons: `asset script` `box` adds a separate `Bound Poly Box` beside solid primitives and `cut` removes solids wholly inside the opening and prunes empty meshes/BVH volumes (Blender test on converted house collision); `vanilla building` lists `hi@` and `ma@` ybn beside the base; `map mlo --force` removes stale room meshes when `.mapbuild.json` is missing and keeps another build's files; guide Lua blocks pass `check` and the guide code runs; the vanilla building's own base/`hi@` collision blocking a doorway was measured by the lesson's author in game, not re-opened here
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
@@ -22,7 +22,7 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 54 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` never run against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.14.1: 1,569 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,569 tests, 267 skipped, 0 failed); `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.14.2: 1,572 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,572 tests, 269 skipped, 0 failed); `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

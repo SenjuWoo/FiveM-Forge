@@ -412,7 +412,8 @@ class MailboxSession:
             out.update(error="could not verify every file over SFTP", fix="check the resources path and read permissions",
                        read_errors=len(strange))
         elif groups["foreign_changes"]:
-            out.update(error="files on the server were changed there", fix="bring those changes into the git copy first")
+            out.update(error="files on the server were changed there",
+                       fix="run fivemforge server sync --apply to bring those changes into the git copy, then compare again")
         elif groups["not_on_the_server"]:
             out.update(error="files expected on the server are missing", fix="check --base and --since before sending any files")
         return out, before, want

@@ -76,7 +76,8 @@
     "steps": [
       {"run": "fivemforge check <resource>"},
       {"run": "fivemforge server deploy-plan <repo> --since <ref>", "why": "changed files by resource, what is held back, what to restart, whether players must reconnect"},
-      {"run": "fivemforge server push <user>@<host> --server <repo> --base /resources --dry-run", "why": "the same list with the remote paths; writes nothing"},
+      {"run": "fivemforge server connect user@host --base /resources --name <server>", "why": "save the SFTP login per server once; user, port and hostname fill from the address, ~/.ssh/config or this PC's account, and later push/sync/mailbox need no address"},
+      {"run": "fivemforge server push --dry-run", "why": "the same list with the remote paths; writes nothing. Use --server <repo> or cd into the project"},
       {"run": "fivemforge server push --server <repo> --base resources --test <folder with a copy of the remote files>", "why": "a rehearsal on this PC"},
       {"do": "stop the server in the panel, then run push without --dry-run; it compares first, writes nothing over a foreign change and reads everything back"},
       {"run": "fivemforge guide existing-server#upload-to-a-rented-server-sftp-and-panel", "why": "the first upload, the tag `live`, --undo"}
@@ -98,6 +99,7 @@
     ],
     "steps": [
       {"run": "fivemforge capabilities server mailbox", "why": "pick one operation and inspect its arguments"},
+      {"run": "fivemforge server connect user@host --base /resources", "why": "save the SFTP login once; mailbox serve and push then take no address or --base"},
       {"run": "fivemforge server deploy-plan <repo> --since live", "why": "for edits, separate live candidates from manual changes and full restarts"},
       {"run": "fivemforge server mailbox compare --server <repo> --since live --queue <session>", "why": "check the affected paths for edits on the host before writing"},
       {"run": "fivemforge server mailbox push --server <repo> --since live --base /resources --dry-run", "why": "review files, refresh, occupancy and affected resources locally"},
@@ -123,5 +125,22 @@
     "guides": ["server", "live-testing"],
     "watch": ["resources with Discord webhooks in their files would post to the real channels: devcopy names them", "encrypted resources stay out, their key belongs to the real server", "real player data only when it is needed"],
     "done": ["server start reports the resources as started, or names the ones that need an encrypted one"]
+  },
+  {
+    "id": "team-server",
+    "title": "Sync and resolve edits when several developers share a server",
+    "match": ["several developers", "multiple devs", "two developers same server", "someone else changed the server", "sync my copy with the server", "pull server changes", "resolve conflict with server", "edited on the server", "forgot to push", "server changed outside git", "sftp connection profiles", "save my sftp login", "server sync", "team server"],
+    "steps": [
+      {"run": "fivemforge server connect <name|user@host> --user <you> --base /resources [--default]", "why": "one saved SFTP login per developer and server in .fivemforge/connections.json; shared address facts can live in .fivemforge.json sftp"},
+      {"run": "fivemforge server connections", "why": "list saved logins and the active one without passwords"},
+      {"run": "fivemforge server disconnect <name>", "why": "forget a saved login or an old address"},
+      {"run": "fivemforge server sync --all", "why": "read-only one-session report: same, local_changed, server_changed, merged_clean, conflicts, only_local, missing_on_server"},
+      {"run": "fivemforge server sync --apply", "why": "write server-only files and clean three-way merges into the work copy; conflicts get diff3 markers, a backup and the server copy under .fivemforge/sync-theirs"},
+      {"do": "resolve markers, run fivemforge test, commit, move the live tag after the test, then server push"},
+      {"run": "fivemforge guide team-server"}
+    ],
+    "guides": ["team-server", "live-updates", "existing-server"],
+    "watch": ["read server sync before passing --force over a foreign change", "sync reads tracked resource files and skips server_owned; a resource that exists only on the server is not listed", "deleted and renamed files stay on the server until removed in the panel"],
+    "done": ["server sync reports nothing to bring in, push matches every file and the client test passes"]
   }
 ]

@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.14.2
-Commit: the one tag `v0.14.2` points to
-Date: 2026-12-27
-Assessor: verified the folded lessons: `asset script` `box` adds a separate `Bound Poly Box` beside solid primitives and `cut` removes solids wholly inside the opening and prunes empty meshes/BVH volumes (Blender test on converted house collision); `vanilla building` lists `hi@` and `ma@` ybn beside the base; `map mlo --force` removes stale room meshes when `.mapbuild.json` is missing and keeps another build's files; guide Lua blocks pass `check` and the guide code runs; the vanilla building's own base/`hi@` collision blocking a doorway was measured by the lesson's author in game, not re-opened here
+Version: 0.15.0
+Commit: the one tag `v0.15.0` points to
+Date: 2026-12-28
+Assessor: verified saved SFTP connections and `server sync`: `server connect` fills user/port/HostName from a temp `~/.ssh/config`, a shared `.fivemforge.json` `sftp` block, named profiles and the OS account; `server connections`/`disconnect` and missing-connection errors; first push with an address remembers it; `server sync` classifies `same`, `local_changed`, `server_changed`, `merged_clean`, `conflicts`, `only_local`, `missing_on_server` against a local `sftp-server` rehearsal; clean three-way merge, diff3 conflict markers, backup and server copies under `.fivemforge/`; CLI sync/push through a saved connection. No rented host or real SSH alias was used for this release; the `git merge-file` path ran locally only
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
@@ -21,8 +21,8 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Making sounds and animations | 3 | run: sound effects, voices and lines from two local models, each measured for its blows, length and hum; the synthesizer for the ready names; seen: the drawings of the 30 ready animations, and none has a joint bent too far or a hand that does not reach; run: the emotes and the scene template in the simulator, with two scenes near each other; `audio engine` with the optional turbo, induction, gears, dump, pops, startup and shutdown parts read back and clean in `audio check` and `check`; `audio car` lookups and near-name matches; the `podcast` template's 7 simulator specs and 46-step browser scenario pass and its screenshots were looked at. An independent check failed twice, with 13 groups of faults and then ten more; all are repaired with tests, a third check was not made. **Nobody has listened to a sound, no engine part was heard in the game, and no animation was played in the game** |
 | Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 54 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
-| Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` never run against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.14.2: 1,572 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,572 tests, 269 skipped, 0 failed); `forge_mcp.py --check` green |
+| Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `server connect`/`connections` and `server sync` (classification, clean merge, conflict markers, backup, server copies, saved-connection CLI) rehearsed against the local `sftp-server`; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` and `sync` never run against a rented host |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.15.0: 1,579 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,579 tests, 269 skipped, 0 failed); `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

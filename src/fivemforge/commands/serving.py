@@ -35,19 +35,19 @@ def _server(a, words: list[str]) -> Path:
     "server",
     args=[
         arg("action", choices=["create", "add", "scan", "start", "stop", "restart", "status", "run", "logs", "setting", "advisories", "artifacts",
-                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan", "push", "mailbox"]),
+                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan", "push", "sync", "connect", "connections", "disconnect", "mailbox"]),
         arg(
             "words",
             nargs="*",
             metavar="folder | console command | name",
-            help="run: the console command; setting: a convar; add: the server folder and the libraries; otherwise the server folder",
+            help="run: the console command; setting: a convar; add: the server folder and the libraries; push/sync: saved connection name or user@host; connect/disconnect: address or saved name",
         ),
-        arg("--server", metavar="DIR", help="server folder (default: the one you are in, else the one started last)"),
+        arg("--server", metavar="DIR", help="server folder or git project (default: the one you are in, else the one started last)"),
         arg("--framework", choices=["none", "own", "ox", "esx", "qbcore", "qbox"], default="none",
             help="create: what the server is built on; own: a core of your own, `fivemforge new framework`, with ox_inventory"),
         arg("--edition", choices=["legacy", "enhanced"], help="create, scan, setting, artifacts (default: the folder's own, else legacy)"),
         arg("--name", metavar="TEXT", help="create: server name in /info.json"),
-        arg("--port", type=int, metavar="N", help="create, devcopy: game port (30120); push: SSH port (22)"),
+        arg("--port", type=int, metavar="N", help="create, devcopy: game port (30120); push, mailbox, connect: SSH port (22)"),
         arg("--public", action="store_true", help="start, restart: let other computers in, when server.cfg listens on more than 127.0.0.1"),
         arg("--build", type=int, metavar="N", help="start, scan: another installed server build"),
         arg("--install", metavar="BUILD", help="artifacts: recommended, latest, pinned or a number"),
@@ -67,10 +67,10 @@ def _server(a, words: list[str]) -> Path:
         arg("--dry-run", action="store_true", help="add, update, backup, restore, push: only say what would happen"),
         arg("--link-streams", action="store_true", help="devcopy: link pure stream packs instead of copying"),
         arg("--keep-encrypted", action="store_true", help="devcopy: keep .fxap resources"),
-        arg("--since", metavar="REF", help="deploy-plan: git ref (HEAD~1) or 'working'; push: what runs on the server, a tag (live)"),
-        arg("--base", metavar="DIR", help="push: remote resources folder"),
-        arg("--info", metavar="URL", help="push: /dynamic.json URL to wait for stop"),
-        arg("--test", dest="test_dir", metavar="DIR", help="push/mailbox: rehearse against a local folder outside the repo"),
+        arg("--since", metavar="REF", help="deploy-plan: git ref (HEAD~1) or 'working'; push: what runs on the server, a tag (live); sync: baseline (live)"),
+        arg("--base", metavar="DIR", help="push, sync: remote resources folder (default from the saved connection)"),
+        arg("--info", metavar="URL", help="push: /dynamic.json URL to wait for stop (or saved with the connection)"),
+        arg("--test", dest="test_dir", metavar="DIR", help="push/sync/mailbox: rehearse against a local folder outside the repo"),
         arg("--bridge", metavar="PATH", help="mailbox: remote resource folder"),
         arg("--queue", metavar="DIR", help="mailbox serve: local queue. Reuse it for compare, push, reload, status or players"),
         arg("--if-head", metavar="SHA", help="mailbox push: require this exact reviewed to_commit before any transfer"),
@@ -78,7 +78,13 @@ def _server(a, words: list[str]) -> Path:
         arg("--width", type=int, metavar="PX", help="mailbox client-shot: width (1280)"),
         arg("--replicated", action="store_true", help="mailbox convar: replicate to clients"),
         arg("--force", action="store_true", help="devcopy: renew a copy the forge made; deploy-plan: into a folder with files; push: write over changes made on the server"),
-        arg("--full", action="store_true", help="scan, logs, restore, deploy-plan, push: every row"),
+        arg("--full", action="store_true", help="scan, logs, restore, deploy-plan, push, sync: every row"),
+        arg("--user", metavar="NAME", help="connect: SFTP account name (default: address, ssh config, then this PC's account)"),
+        arg("--host", metavar="HOST", help="connect: server address (host[:port]); alternative to the first word"),
+        arg("--note", metavar="TEXT", help="connect: what this server is or whose it is"),
+        arg("--default", action="store_true", help="connect: make this connection the project's active one"),
+        arg("--all", dest="all_files", action="store_true", help="sync: compare every tracked resource file, not only those changed since --since"),
+        arg("--apply", action="store_true", help="sync: write server changes and clean merges into the work copy; conflicts get markers"),
     ],
     examples=[
         "fivemforge server create myserver --framework qbox",
@@ -90,6 +96,9 @@ def _server(a, words: list[str]) -> Path:
         "fivemforge server setting sv_entityLockdown",
         "fivemforge server backup myserver --out D:/backups",
         "fivemforge server update C:/FXServer/server --dry-run",
+        "fivemforge server connect user@host --base /resources",
+        "fivemforge server push --dry-run",
+        "fivemforge server sync --apply",
     ],
     notes="scan needs no licence key and listens on this PC only. start needs the owner's key in secrets.cfg; the forge never asks for it and "
     "never prints it. start uses the endpoints of server.cfg: 127.0.0.1 is this PC alone, anything else lets others in and needs --public.",
@@ -295,16 +304,19 @@ def _deploy_plan(a) -> dict:
 
 
 def _push(a) -> dict:
+    from ..server import connections
     from ..server import push as spush
 
     target = a.words[0] if a.words else ""
     repo = Path(a.server) if a.server else Path(".")
+    cfg = connections.resolve_for(repo, target, base=a.base or "", info=a.info or "", port=a.port,
+                                  allow_missing=bool(a.test_dir or a.dry_run or a.base), remember_used=not a.test_dir)
     return spush.push(
         repo,
-        target,
-        base=a.base or "",
-        info=a.info or "",
-        port=a.port or 22,
+        cfg["name"] or cfg["target"],
+        base=cfg["base"],
+        info=cfg["info"],
+        port=cfg["port"],
         since=a.since or "live",
         undo=a.undo,
         force=a.force,
@@ -314,7 +326,68 @@ def _push(a) -> dict:
     )
 
 
+def _sync(a) -> dict:
+    from ..server import sync as ssync
+
+    if len(a.words) > 1:
+        raise ForgeError(f"one target, not {len(a.words)} words: {' '.join(a.words)}", "fivemforge server sync [connection|user@host]")
+    repo = Path(a.server) if a.server else Path(".")
+    return ssync.sync(
+        repo,
+        a.words[0] if a.words else "",
+        base=a.base or "",
+        info=a.info or "",
+        port=a.port,
+        since=a.since or "live",
+        all_files=a.all_files,
+        apply=a.apply,
+        test_dir=a.test_dir,
+        full=a.full,
+    )
+
+
+def _connect(a) -> dict:
+    from ..server import connections
+
+    if len(a.words) > 1:
+        raise ForgeError(f"one address, not {len(a.words)} words: {' '.join(a.words)}", "fivemforge server connect user@host --base /resources")
+    repo = Path(a.server) if a.server else Path(".")
+    if not repo.is_dir():
+        raise ForgeError(f"no folder {repo}", "run inside the project or pass --server <project folder>")
+    return connections.connect(
+        repo,
+        a.words[0] if a.words else "",
+        user=a.user or "",
+        host=a.host or "",
+        port=a.port,
+        base=a.base or "",
+        info=a.info or "",
+        name=a.name or "",
+        default=bool(a.default),
+        note=a.note or "",
+    )
+
+
+def _connections(a) -> dict:
+    from ..server import connections
+
+    if a.words:
+        raise ForgeError("connections takes no names", "fivemforge server connections lists them; server connect adds one; server disconnect <name> removes one")
+    repo = Path(a.server) if a.server else Path(".")
+    return connections.listing(repo)
+
+
+def _disconnect(a) -> dict:
+    from ..server import connections
+
+    if len(a.words) != 1:
+        raise ForgeError("disconnect needs one saved connection name", "fivemforge server connections lists them")
+    repo = Path(a.server) if a.server else Path(".")
+    return connections.disconnect(repo, a.words[0])
+
+
 def _mailbox(a) -> dict:
+    from ..server import connections
     from ..server import mailbox as mb
     from ..server.mailops import OPERATIONS
 
@@ -352,7 +425,8 @@ def _mailbox(a) -> dict:
         return submit(a.queue, job, wait=a.wait if a.wait is not None else 180)
     if sub == "init":
         return mb.init_resource(a.out or ".", force=a.force)
-    if a.test_dir and rest and "@" not in rest[0] and sub in ("reload", "convar", "client-shot", "client-lua"):
+    known = connections.read(repo)["connections"]
+    if a.test_dir and rest and "@" not in rest[0] and rest[0] not in known and sub in ("reload", "convar", "client-shot", "client-lua"):
         target = ""
         args_rest = rest
     else:
@@ -360,13 +434,16 @@ def _mailbox(a) -> dict:
         args_rest = rest[1:]
     if sub in ("push", "compare") and args_rest:
         raise ForgeError(f"unexpected arguments to mailbox {sub}", "give the repository with --server and the Git ref with --since")
+    cfg = connections.resolve_for(repo, target, base=a.base or "", info=a.info or "", port=a.port,
+                                  allow_missing=bool(a.test_dir), remember_used=not a.test_dir)
+    target, base_arg, port = cfg["target"], cfg["base"], cfg["port"]
     if sub == "push":
         return mb.push_live(
             repo,
             target,
-            base=a.base or "",
+            base=base_arg,
             bridge=a.bridge,
-            port=a.port or 22,
+            port=port,
             since=a.since or "live",
             undo=a.undo,
             force=a.force,
@@ -379,9 +456,9 @@ def _mailbox(a) -> dict:
     if sub == "serve":
         if not a.queue:
             raise ForgeError("server mailbox serve needs --queue <folder>", "fivemforge server mailbox serve user@host --base /resources --queue queue")
-        with mb.MailboxSession(target, base=a.base or "", bridge=a.bridge, port=a.port or 22, test_dir=a.test_dir, repo=repo) as mbox:
+        with mb.MailboxSession(target, base=base_arg, bridge=a.bridge, port=port, test_dir=a.test_dir, repo=repo) as mbox:
             return mbox.serve_queue(a.queue, repo_dir=a.server)
-    with mb.MailboxSession(target, base=a.base or "", bridge=a.bridge, port=a.port or 22, test_dir=a.test_dir, repo=repo) as mbox:
+    with mb.MailboxSession(target, base=base_arg, bridge=a.bridge, port=port, test_dir=a.test_dir, repo=repo) as mbox:
         if sub == "compare":
             return mbox.compare(repo, since=a.since or "live", undo=a.undo, full=a.full)
         if sub == "status":

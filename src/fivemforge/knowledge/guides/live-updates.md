@@ -20,6 +20,8 @@ Put server-written file patterns under `server_owned` in `.fivemforge.json`. Lis
 
 ## One sign-in
 
+Save the login once with `fivemforge server connect user@host --base /resources` (or name a shared `sftp` profile); mailbox, push and sync then take no address or `--base`, and `--port`, `--bridge`, `--base` still override for one run. Several developers on one server: see `fivemforge guide team-server`.
+
 For hosted servers, `fivemforge server mailbox init --out ./staging` writes the bridge locally. Install the resource and its printed configuration once through the host's normal maintenance process. For a direct comparison the bridge is optional. Authenticate in a terminal. Keep credentials out of chat and commands. Use a local queue outside the repository, accessible only to the people trusted to operate this server. Every writer to it can control the session.
 
 ```text
@@ -34,7 +36,7 @@ fivemforge server mailbox compare --server . --since live --queue ../session
 fivemforge server mailbox push --server . --since live --base /resources --dry-run
 ```
 
-`compare` reads only the paths that this committed update would send. It does not check unrelated edits, deletions, live configuration, loaded code or database values. `pending` means the expected older bytes or a missing new file. `matching` means the desired bytes are already there. On a conflict, reconcile remote changes and repeat the comparison. The push checks again. A batch can succeed only in part.
+`compare` reads only the paths that this committed update would send. It does not check unrelated edits, deletions, live configuration, loaded code or database values. `pending` means the expected older bytes or a missing new file. `matching` means the desired bytes are already there. On a conflict, reconcile remote changes with `fivemforge server sync --apply` (guide team-server) and repeat the comparison. The push checks again. A batch can succeed only in part.
 
 ## Apply and verify
 

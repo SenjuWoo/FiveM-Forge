@@ -170,7 +170,8 @@ class Sorting(Repo):
         with mock.patch.object(push, "push", return_value={"ok": True}) as p:
             run("server", "push", "a@b", "--server", self.repo, "--base", "r", "--since", "HEAD~1", "--port", 30120, code=0)
             run("server", "push", "a@b", "--server", self.repo, "--base", "r", code=0)
-        self.assertEqual([(c.kwargs["since"], c.kwargs["port"]) for c in p.call_args_list], [("HEAD~1", 30120), ("live", 22)])
+        # the first push remembered the address and its typed port; the second needs no address and reuses it
+        self.assertEqual([(c.kwargs["since"], c.kwargs["port"]) for c in p.call_args_list], [("HEAD~1", 30120), ("live", 30120)])
 
 
 def _has_sftp() -> bool:

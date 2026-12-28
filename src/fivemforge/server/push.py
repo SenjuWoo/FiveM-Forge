@@ -23,7 +23,7 @@ import urllib.request
 from pathlib import Path
 
 from ..util import NO_WINDOW, ForgeError, clip, which
-from . import changes
+from . import changes, connections
 
 STOP_WITHIN = 900  # seconds to wait for the server to stop
 SLOWEST = 40_000   # bytes a second a transfer may crawl along with before it counts as stuck
@@ -201,7 +201,7 @@ def _exchange(run: Session, stage: Path, far: dict[str, str], old: dict[str, byt
             **({"foreign_changes": foreign[:30]} if foreign else {}),
             **({"not_on_the_server": missing[:30]} if missing else {}),
             **({"sftp_said": strange[:5]} if strange else {}),
-            "fix": "bring those changes into the git copy first, or pass --force to write over them" if foreign
+            "fix": "run fivemforge server sync --apply to bring those changes into the git copy, or pass --force to write over them" if foreign
             else "is --base the resources folder of this server, and --since what runs there? --force uploads them anyway" if missing
             else "check the rights of this account",
         }, files
@@ -220,14 +220,21 @@ def _exchange(run: Session, stage: Path, far: dict[str, str], old: dict[str, byt
     return {}, [n for n in files if after[n] != want[n]]
 
 
-def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: int = 22, since: str = "live", undo: bool = False,
+def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: int | None = None, since: str = "live", undo: bool = False,
          force: bool = False, test_dir: str | None = None, dry_run: bool = False, full: bool = False) -> dict:
-    """Upload the changed resource files between `<since>` and HEAD, or bring back `<since>`."""
+    """Upload the changed resource files between `<since>` and HEAD, or bring back `<since>`.
+
+    `target` may be a saved connection name, the active connection (empty), or user@host (remembered after first use).
+    """
     repo = Path(repo_dir).resolve()
     if since == "working":
         raise ForgeError("server push uploads what is committed", "commit first, then --since live")
+    cfg = connections.resolve_for(repo, target, base=base, info=info, port=port,
+                                  allow_missing=bool(test_dir or dry_run or base), remember_used=not test_dir)
+    target, base, info, port = cfg["target"], cfg["base"], cfg["info"], cfg["port"]
     if not base:
-        raise ForgeError("server push needs --base <remote resources folder>", "for example --base /resources or --base resources")
+        raise ForgeError("server push needs --base <remote resources folder> or a saved connection",
+                         "fivemforge server connect user@host --base /resources, or pass --base /resources")
     base = re.sub(r"/{2,}", "/", base.replace("\\", "/")).rstrip("/") or "/"
     if re.match(r"[A-Za-z]:/", base):
         raise ForgeError(f"--base {base} is a folder of this PC", "Git Bash turns /resources into such a path: write --base //resources, or --base resources when the account starts in the folder above")
@@ -257,6 +264,8 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         "ok": True,
         "mode": "undo" if undo else "upload",
         "since": since,
+        **({"connection": cfg["name"]} if cfg.get("name") else {}),
+        **({"target": target} if target else {}),
         "files": files[:most],
         "to": far[files[0]] if files else base,
         **{k: v for k, v in ch.listed(full).items() if k not in ("safe_files", "deleted", "not_shown")},
@@ -294,7 +303,11 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     if against:
-        return {**plan, "ok": False, "uploaded": 0, **against, "exit": 1}
+        out = {**plan, "ok": False, "uploaded": 0, **against, "exit": 1}
+        if against.get("foreign_changes"):
+            who = cfg["name"] or target
+            out["next"] = ("fivemforge server sync " + (who + " " if who else "") + "--apply").replace("  ", " ")
+        return out
     right = len(files) - len(wrong)
     out = {**plan, "ok": not wrong, "uploaded": right, "verified": f"{right} of {len(files)} files match"}
     if wrong:

@@ -142,9 +142,12 @@ def repack(a) -> dict:
     if not out and not a.force:
         raise ForgeError(f"{lost[0].name} would be replaced", "--force replaces it, --out <folder> writes a copy",
                          next=f"fivemforge asset repack {quoted(a.path[0])} --force")
+    explicit = [Path(p) for p in a.path]
+    flat = bool(out and len(explicit) > 1 and all(p.is_file() for p in explicit)
+                and len({f.name for f in lost}) == len(lost))
     good, bad = [], []
     for f in lost:
-        dst = out / rel(f, root) if out else f
+        dst = out / (f.name if flat else rel(f, root)) if out else f
         try:
             rage.put_header(f, dst)
             good.append(str(dst))

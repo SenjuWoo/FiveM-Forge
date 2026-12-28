@@ -146,6 +146,7 @@ static partial class Program
         {
             name, lods, materials, vertex_layouts = layouts, embedded_textures = own.Count,
             box = new[] { V(d.BoundingBoxMin), V(d.BoundingBoxMax) }, sphere_radius = Math.Round(d.BoundingSphereRadius, 4),
+            centre = V((d.BoundingBoxMin + d.BoundingBoxMax) * 0.5f), size_m = V(d.BoundingBoxMax - d.BoundingBoxMin),
             vertex_box = lo.X <= hi.X ? new[] { V(lo), V(hi) } : null,
             bones = bones.Length, bone_names = bones.Select(b => b.Name).ToArray(), lights = lights.Select(Light).ToArray(),
             collision = bound == null ? null : Collision(bound),
@@ -180,9 +181,10 @@ static partial class Program
     // ---- collision ----------------------------------------------------------------------------
     static object Collision(Bounds root)
     {
-        long polys = 0, verts = 0, flat = 0; int parts = 0, unset = 0;
+        long polys = 0, verts = 0, flat = 0; int parts = 0, unset = 0, unlisted = 0;
         var kinds = new SortedDictionary<string, int>(); var materials = new SortedDictionary<string, long>();
             var shapes = new SortedDictionary<string, long>();
+        var part_boxes = new List<object>();
         void Count(uint material, long n) { var m = material.ToString(); materials[m] = materials.GetValueOrDefault(m) + n; }
         void Walk(Bounds b)
         {
@@ -193,6 +195,9 @@ static partial class Program
                 return;
             }
             parts++;
+            if (part_boxes.Count < 128) part_boxes.Add(new { type = b.Type.ToString(), box = new[] { V(b.BoxMin), V(b.BoxMax) },
+                centre = V((b.BoxMin + b.BoxMax) * 0.5f), size_m = V(b.BoxMax - b.BoxMin) });
+            else unlisted++;
             kinds[b.Type.ToString()] = kinds.GetValueOrDefault(b.Type.ToString()) + 1;
             if (b.Parent != null && b.CompositeFlags1.Flags1 == 0) unset++;
             if (b is not BoundGeometry g) { Count(b.MaterialIndex, 1); return; }
@@ -209,7 +214,9 @@ static partial class Program
         return new
         {
             type = root.Type.ToString(), parts, kinds, polygons = polys, shapes, vertices = verts, materials,
-            box = new[] { V(root.BoxMin), V(root.BoxMax) }, broken = new { zero_area_triangles = flat }, parts_without_flags = unset,
+            box = new[] { V(root.BoxMin), V(root.BoxMax) }, centre = V((root.BoxMin + root.BoxMax) * 0.5f), size_m = V(root.BoxMax - root.BoxMin),
+            broken = new { zero_area_triangles = flat }, parts_without_flags = unset,
+            part_boxes = part_boxes.ToArray(), part_boxes_not_listed = unlisted,
         };
     }
 

@@ -38,7 +38,14 @@ Everything here works without the game: `asset info` measures, `asset check` jud
 - Anything else: `fivemforge asset xml <file> --out <folder>`, edit the XML, `fivemforge asset bin <file>.xml --out <file>`. The result is read back and compared: a misspelt field is an error and nothing is written. `--allow <field>` lets one go on purpose.
 - Keep the XML name as it is (`crate.ydr.xml`): the middle part says what it becomes. Its textures lie in a folder `crate` next to it.
 - Shapes: export from Blender with Sollumz, or build anew with `map prop`, `clothing model`, `weapon new`. Do not edit vertices in XML.
+- Files written without their `RSC7` header: `fivemforge asset repack <files> --out <folder>` writes each as `<folder>/<name>`; a folder input keeps its subfolders. Two inputs with the same name keep their folders so neither overwrites the other. `--force` without `--out` rewrites them in place.
 - Work on a copy, always from the first source. Collision loses a little precision at every round.
+
+## Place or attach a prop by arithmetic
+
+`fivemforge asset info <file>` gives `bounds_m` (`min`, `max`, `centre`, `size_m` in metres) on each model, collision and archetype, and `axes` with the GTA V local frame (`+X` length, `+Y` width, `+Z` up; `[0,0,0]` is the model origin used by offsets and attachment), the measured `longest_axis`, `middle_axis`, `shortest_axis`, `top_face` (`+Z`) and `wheel_sides` (`+Y` and `-Y`). `collision.part_boxes` lists each collision part's own `centre`, `size_m`, `min` and `max` (up to 128 parts, listed up to `--limit`).
+
+Use these instead of guessing in game: compute the offset from `bounds_m.centre` to the point you want on the ped bone, and rotate around the model origin. A model built to the GTA frame has its length on X, top at max Z and wheels on the Y faces; if the measured axes disagree, the model was authored differently. Geometry alone cannot tell which end is the front or where a particular wheel sits: confirm that in game once, then reuse the arithmetic.
 
 ## Take files out of an archive
 

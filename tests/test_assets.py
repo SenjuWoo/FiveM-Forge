@@ -72,6 +72,44 @@ class Info(Built):
             self.assertIn(fact, text)
         self.assertLess(size(r), 3000)
 
+    def test_bounds_centre_and_axis_meanings_for_placement(self):
+        crate = self.crate(self.dir / "abc_crate.ydr")
+        r = run("asset", "info", crate, code=0)
+        m = r["models"]["items"][0]
+        self.assertEqual(m["bounds_m"], {
+            "min": [-0.4, -0.4, 0.0], "max": [0.4, 0.4, 0.8],
+            "centre": [0.0, 0.0, 0.4], "size_m": [0.8, 0.8, 0.8],
+        })
+        self.assertEqual(m["axes"]["extent_m"], {"X": 0.8, "Y": 0.8, "Z": 0.8})
+        self.assertEqual((m["axes"]["top_face"], m["axes"]["wheel_sides"]), ("+Z", "+Y and -Y"))
+        self.assertIn("model origin", m["axes"]["frame"])
+        home = self.room()
+        ybn = run("asset", "info", home / "stream" / "abc_room.ybn", code=0)
+        c = ybn["collision"]
+        self.assertEqual(c["bounds_m"]["centre"], [0.0, 0.0, 1.5])
+        self.assertEqual(c["bounds_m"]["max"], [4.24, 3.24, 3.24])
+        self.assertEqual(c["axes"]["longest_axis"], "X")
+        self.assertEqual(c["axes"]["shortest_axis"], "Z")
+        part = c["part_boxes"]["items"][0]
+        self.assertEqual((part["type"], part["centre"], part["size_m"]), ("GeometryBVH", [0.0, 0.0, 1.5], [8.4, 6.4, 3.4]))
+        self.assertEqual(c["part_boxes"]["total"], 1)
+
+    def test_repack_several_files_flat_but_a_folder_keeps_its_tree(self):
+        home = self.room()
+        stream = home / "stream"
+        ybn, ytyp = stream / "abc_room.ybn", stream / "abc_room.ytyp"
+        ybn.write_bytes(zlib.decompress(ybn.read_bytes()[16:], -15))
+        ytyp.write_bytes(ytyp.read_bytes()[16:])
+        flat = self.dir / "flat"
+        r = run("asset", "repack", ybn, ytyp, "--out", flat, code=0)
+        self.assertEqual(r["written"]["total"], 2)
+        self.assertTrue((flat / "abc_room.ybn").is_file() and (flat / "abc_room.ytyp").is_file())
+        self.assertFalse((flat / "stream").exists())
+        tree = self.dir / "tree"
+        run("asset", "repack", home, "--out", tree, code=0)
+        self.assertTrue((tree / "stream" / "abc_room.ybn").is_file())
+        self.assertTrue((tree / "stream" / "abc_room.ytyp").is_file())
+
     def test_folder_counts_one_edition(self):
         home = self.room()
         alone = run("asset", "info", home, code=0)

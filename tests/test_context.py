@@ -72,6 +72,62 @@ exports('cfxk_' .. random, fn)
         self.assertEqual(run("context", self.dir, "unknown")["matches"]["total"], 0)
         run("context", self.dir, "--limit", "0", code=2)
 
+    def test_provided_alias_resolves_to_owner_and_reports_ambiguity(self):
+        self.resource("ledger", {"server.lua": "exports('quote', quote)"}, "provide 'legacy-ledger'")
+        self.resource("store", {"server.lua": "local q = exports['legacy-ledger']:quote()\nTriggerEvent('sale')"})
+        self.resource("other", {"server.lua": "exports('legacy-ledger', f)"})
+        d = run("context", self.dir, "legacy-ledger", "--full", code=0)
+        self.assertEqual(d["mode"], "impact")
+        self.assertIn("store/server.lua:1", [r["at"] for r in d["matches"]["items"]])
+        self.assertIn("store", d["related"]["items"])
+        literal = run("context", self.dir, "legacy-ledger", "--exact", "--full", code=0)
+        self.assertEqual(literal["mode"], "symbols")
+        self.assertEqual([(r["resource"], r["name"]) for r in literal["matches"]["items"]], [("other", "legacy-ledger")])
+        self.resource("ledger2", {"server.lua": "exports('quote2', q2)"}, "provide 'legacy-ledger'")
+        both = run("context", self.dir, "legacy-ledger", "--full", code=0)
+        self.assertEqual(both["ambiguous"], {"legacy-ledger": ["ledger", "ledger2"]})
+
+    def test_local_lua_api_aliases_are_followed_and_invalidated(self):
+        self.resource("shop", {"server.lua": """local register = lib.callback.register
+local await = lib.callback.await
+register('shop:cached', handler)
+await('shop:cached', false)
+local gone = lib.callback.register
+gone = other
+gone('shop:lost', handler)
+do
+    local register = other
+    register('shop:shadowed', handler)
+end
+register('shop:scoped', handler)
+"""})
+        d = run("context", self.dir, "--kind", "callback", "--full", code=0)
+        self.assertEqual([(r["name"], r["role"]) for r in d["matches"]["items"]],
+                         [("shop:cached", "define"), ("shop:scoped", "define"), ("shop:cached", "call")])
+        self.assertEqual(d["skipped"]["unresolved_calls"], 2)
+
+    def test_nui_urls_with_host_aliases_and_fragments(self):
+        self.resource("screen", {
+            "web/app.js": """fetch(`https://${GetParentResourceName()}/buy`)
+fetch('https://' + GetParentResourceName() + '/sell')
+const host = GetParentResourceName()
+fetch(`https://${host}/use`)
+fetch('https://' + host + '/pay')
+$.post('https://' + host + '/join', data)
+fetch('https://example.com/outside')
+fetch(`https://${host}/${dynamic}`)
+const mutable = GetParentResourceName()
+mutable = 'elsewhere'
+fetch(`https://${mutable}/wrong`)
+"""
+        }, "file 'web/*.js'")
+        d = run("context", self.dir, "--kind", "nui", "--full", code=0)
+        found = {r["name"]: r["at"] for r in d["matches"]["items"]}
+        self.assertEqual(found, {
+            "buy": "screen/web/app.js:1", "sell": "screen/web/app.js:2", "use": "screen/web/app.js:4",
+            "pay": "screen/web/app.js:5", "join": "screen/web/app.js:6",
+        })
+
     def test_static_edges_from_resource_and_server_root(self):
         self.write(".fivemforge.json", '{"skip":["[maps]/*"], "ignore_dirs":["private"]}')
         self.resource("resources/[maps]/town", {"client.lua": "TriggerServerEvent('order')"})

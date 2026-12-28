@@ -2,7 +2,7 @@
 title: Testing on a running server and in the game
 summary: Drive a development server and the game of a connected person with commands: restart and read errors, run Lua, spawn, move, tune handling, take pictures, measure
 group: server
-keywords: live, place props, prop editor, test in game, F8, console, screenshot, resmon, profiler, performance, lag, hitch, debug, restart resource, teleport, spawn, handling, second client, developer mode
+keywords: live, place props, prop editor, test in game, F8, console, screenshot, resmon, profiler, performance, lag, hitch, debug, restart resource, teleport, spawn, handling, second client, developer mode, animation prop, ptfx, particle effect, hot push, live tuning, bone matrix, GetPedBoneCoords, GetEntityMatrix
 ---
 Go up this ladder and stop where the question is answered:
 
@@ -50,6 +50,17 @@ Lua given to `live lua` may be an expression or a block with `return`, and may u
 A picture shows the game without the pages of resources. For those, `fivemforge ui <resource>` or the person looks. Handling changes last until the vehicle is gone, and some values are read only when a vehicle is created; put what feels right into `handling.meta`.
 
 Restarting a resource that streams a map while somebody stands in it can crash that game. Teleport away first. Changed `.ytyp` files need a reconnect.
+
+## Tune animation props and particle effects live
+
+For prop placement on an animation or a particle offset (`ptfx`), keep the loop on one resource and print numbers from the game instead of judging screenshots:
+
+1. Commit the change you want to test. Uncommitted edits never go up.
+2. Hot push it while the person stays connected. On the local development server `fivemforge live restart <resource>` restarts only that resource and returns its errors. On a server reached through the mailbox `fivemforge server mailbox push --server . --since live --base /resources` restarts only the resources whose files changed; Lua, JS and UI edits are allowed with players online. Streamed assets (`.ycd` animation files, models, textures, maps) need 0 players online, so wait for an empty server when the animation asset itself changed; a Lua-only offset edit does not. A project with its own `live.py push --with-players` follows the same idea. Connected clients reload the restarted resource, so the person can run `/e <emote>` again without reconnecting.
+3. Probe with small read-only client Lua: `fivemforge live lua --player 1 "<lua>"` on the local server, or `fivemforge server mailbox client-lua <connection> 1 --server . --code "<lua>"` through the mailbox. Use `GetEntityMatrix`, `GetPedBoneCoords`/`GetPedBoneIndex`, `GetEntityCoords`, and for particles `StartNetworkedParticleFxLoopedAtCoord`/`DoesParticleFxLoopedExist` results: return the entity matrix, the ped bone's world frame, the computed offset, and every particle handle and the coordinate it was started at. Compare those values with the target, change the offset in Lua, push again.
+4. Verify the live tag matches what you pushed before testing against it: `git rev-parse live` is the commit the server is running, and `fivemforge server mailbox compare --server . --since live` reports `matching`. Move `live` forward only after the in-game test passes; keep each tuning step as its own commit so `--since live` is the last accepted state, not the previous guess.
+
+Entity matrices and bone frames are faster and more reliable than screenshots for prop offsets: a screenshot can hide a few centimetres of clipping or floating. A looped particle keeps its handle until `StopParticleFxLooped`; printing the handle and start coordinate shows whether the offset or the lifetime is wrong. A fancier new effect can be started at the same coordinate next to the old one and stopped once the new handle looks right.
 
 ## Place props with a connected builder
 

@@ -121,3 +121,5 @@ What stays by hand: colours, speed, number and picture of the particles. `fivemf
 | the call | `Looped` for endless effects, `NonLooped` for the others, as `particle play` prints it |
 | place | too high or low by a metre: ped coordinates are at the hip |
 | the effect | those named `..._spawn`, `muz_...` or `cut_...` are parts of others |
+
+Tuning a particle offset and handle live on a running server: `fivemforge guide live-testing` (Tune animation props and particle effects live).

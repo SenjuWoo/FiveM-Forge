@@ -193,3 +193,5 @@ For Mixamo download "FBX Binary", "Without Skin", 30 frames.
 ## Emote menus
 
 rpemotes-reborn and dpemotes are GPL-3: do not paste from them into closed scripts, and do not edit them; an update deletes your changes. `fivemforge new emotes my_pack --set format=rpemotes` makes a resource that hands its emotes over through the export `AddEmotes` on client and server; they go away with it. In dpemotes the entries go into `Client/AnimationList.lua`: `anim play sit --as dpemotes` prints them.
+
+Tuning a prop attached to an emote while the person stays connected: `fivemforge guide live-testing` (Tune animation props and particle effects live).

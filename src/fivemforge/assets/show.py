@@ -17,7 +17,39 @@ def size(box) -> list[float]:
     return [round(b - a, 2) for a, b in zip(*box)]
 
 
-def collision(c: dict | None) -> dict | None:
+def bounds(box) -> dict:
+    """Local bounds of a model or collision box: min/max corners, centre and extent in metres."""
+    lo, hi = box
+    return {
+        "min": [round(float(a), 3) for a in lo],
+        "max": [round(float(b), 3) for b in hi],
+        "centre": [round((float(a) + float(b)) / 2, 3) for a, b in zip(lo, hi)],
+        "size_m": [round(float(b) - float(a), 3) for a, b in zip(lo, hi)],
+    }
+
+
+def axes(box) -> dict:
+    """Which local axis is the long one and what the GTA frame means for placing or attaching the model."""
+    ext = dict(zip("XYZ", bounds(box)["size_m"]))
+    order = sorted(ext, key=ext.get, reverse=True)
+    return {
+        "frame": "GTA V model space: +X length, +Y width, +Z up; [0,0,0] is the model origin used by offsets and attachment",
+        "extent_m": ext,
+        "longest_axis": order[0],
+        "middle_axis": order[1],
+        "shortest_axis": order[2],
+        "top_face": "+Z",
+        "wheel_sides": "+Y and -Y",
+        "note": "A model built to the GTA frame has length on X, width on Y, height/thickness on Z, its top at max Z and wheels (if any) on the two Y faces. The measured axes show when a prop was authored differently; offset from bounds_m.centre for arithmetic placement.",
+    }
+
+
+def part_box(p: dict) -> dict:
+    b = bounds(p["box"])
+    return {"type": p.get("type", ""), "centre": b["centre"], "size_m": b["size_m"], "min": b["min"], "max": b["max"]}
+
+
+def collision(c: dict | None, limit: int = 12) -> dict | None:
     if not c:
         return None
     names = material_names()
@@ -26,18 +58,24 @@ def collision(c: dict | None) -> dict | None:
         "polygons": c["polygons"],
         "materials": {names.get(k, k): n for k, n in sorted(c["materials"].items(), key=lambda kv: -kv[1])[:12]},
         "size_m": size(c["box"]),
+        "bounds_m": bounds(c["box"]),
+        "axes": axes(c["box"]),
     }
     if c["parts"] > 1:
         out["parts"] = c["kinds"]
+    if c.get("part_boxes"):
+        out["part_boxes"] = clip([part_box(p) for p in c["part_boxes"]], limit, "--full shows all")
+        if c.get("part_boxes_not_listed"):
+            out["part_boxes_not_listed"] = c["part_boxes_not_listed"]
     return out
 
 
-def model(m: dict, materials: int = 12) -> dict:
+def model(m: dict, materials: int = 12, limit: int = 12) -> dict:
     lods = {
         k: f"{v['triangles']} triangles, {v['vertices']} vertices, {v['parts']} part{'s' if v['parts'] != 1 else ''}, to {v['distance']:g} m"
         for k, v in m["lods"].items()
     }
-    out = {"name": m["name"], "lods": lods, "size_m": size(m["box"])}
+    out = {"name": m["name"], "lods": lods, "size_m": size(m["box"]), "bounds_m": bounds(m["box"]), "axes": axes(m["box"])}
     rows = [f"{x['shader']}: " + (", ".join(f"{k}={v}" for k, v in x["textures"].items() if v) or "no textures") for x in m["materials"]]
     out["materials"] = rows if len(rows) <= materials else rows[:materials] + [f"... {len(rows) - materials} more"]
     outside = sorted({t for x in m["materials"] for t in x["external"]})
@@ -46,7 +84,7 @@ def model(m: dict, materials: int = 12) -> dict:
     if m["bones"]:
         out["bones"] = m["bones"]
     if m["collision"]:
-        out["collision"] = collision(m["collision"])
+        out["collision"] = collision(m["collision"], limit)
     if m["lights"]:
         out["lights"] = len(m["lights"])
     broken = {k: v for k, v in m["broken"].items() if v}
@@ -66,18 +104,18 @@ def one(a: dict, limit: int = 12) -> dict:
         out["textures"] = clip([texture(t) for t in rows], limit, "--full shows all")
     models = sorted((m for m in a.get("models") or [] if m["lods"]), key=lambda m: -sum(x["triangles"] for x in m["lods"].values()))
     if models:
-        out["models"] = clip([model(m) for m in models[:3]], 3) | {"total": len(models)}
+        out["models"] = clip([model(m, limit=limit) for m in models[:3]], 3) | {"total": len(models)}
     f = a.get("fragment")
     if f:
         out["fragment"] = {
             "groups": clip(f["groups"], limit * 2, "--full shows all"),
             "mass_kg": round(sum(c["mass"] for c in f["children"]), 1),
-            "collision": collision(f["collision"]),
+            "collision": collision(f["collision"], limit),
             "cloth": f["cloth"],
             "vehicle_glass": f["vehicle_glass"],
         }
     if a.get("collision"):
-        out["collision"] = collision(a["collision"])
+        out["collision"] = collision(a["collision"], limit)
     if a.get("archetypes") is not None:
         out["archetypes"] = clip([archetype(x) for x in a["archetypes"]], limit, "--full shows all")
     if "mlo_instances" in a:
@@ -95,7 +133,8 @@ def one(a: dict, limit: int = 12) -> dict:
 
 
 def archetype(x: dict) -> dict:
-    out = {"name": x["name"], "kind": x["kind"], "asset": x["asset_type"], "lod_m": x["lod_distance"], "flags": x["flags"], "size_m": size(x["box"])}
+    out = {"name": x["name"], "kind": x["kind"], "asset": x["asset_type"], "lod_m": x["lod_distance"], "flags": x["flags"],
+           "size_m": size(x["box"]), "bounds_m": bounds(x["box"]), "axes": axes(x["box"])}
     out |= {k: x[k] for k in ("texture_dictionary", "drawable_dictionary", "physics_dictionary", "clip_dictionary") if x[k]}
     if x["rooms"] is not None:
         out["rooms"] = {r["name"]: r["entities"] for r in x["rooms"]}

@@ -13,7 +13,7 @@ import stat
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import jslite, leaks
+from . import jslite, leaks, luaparse
 from .resources import MANIFESTS, glob_regex, is_glob, locate
 from .util import ForgeError, clip, fitting, read_text
 
@@ -40,12 +40,13 @@ _CALL = re.compile(
 _LUA = re.compile(r"""--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`\n]*`""", re.DOTALL)
 _HINT = re.compile(r"\b(?:exports|Register\w*|Add\w*Handler|Trigger\w*|ExecuteCommand|Callback|lib|Commands|Create\w*Callback|"
                    r"Await\w*Callback|emitNet|onNet|on|emit|fetch(?:Nui|NUI)?|post(?:Nui|NUI)?|(?:on|trigger)(?:Client|Server)Callback)\b")
+_ALIAS_DECL = re.compile(r"\blocal\s+[A-Za-z_][\w]*(?:\s*<[^>\n]*>)?\s*=\s*([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*)")
 
 
 _WRAPPER = re.compile(r"\b(?:function\s+([\w$]+)|(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?(?:function\s*)?)"
                       r"\s*\(\s*([\w$]+)\s*(?::\s*string\s*)?(?=[,)])")
 _HOST = re.compile(
-    r"""\bconst\s+([\w$]+)\s*(?::\s*string\s*)?=\s*
+    r"""\b(?:const|let|var)\s+([\w$]+)\s*(?::\s*string\s*)?=\s*
         (?:(typeof\s+(?:window\.)?GetParentResourceName\s*===?\s*(['"])function\3\s*\?\s*))?
         (?:window\.)?GetParentResourceName\s*\(\s*\)(?(2)\s*:\s*(['"\x60])[\w.-]+\4)[ \t]*(?=;|\r?$)""", re.MULTILINE | re.VERBOSE)
 _PARENT = r"GetParentResourceName\s*\(\s*\)|[\w$]+"
@@ -53,19 +54,162 @@ _FORWARD = re.compile(
     rf"""(?<![\w$.])(?:window\.)?fetch\s*\(\s*
         (?:`https://\$\{{\s*({_PARENT})\s*\}}/\$\{{\s*([\w$]+)\s*\}}`
           |["']https://["']\s*\+\s*({_PARENT})\s*\+\s*['"]/['"]\s*\+\s*([\w$]+))\s*(?=[,)])""", re.VERBOSE)
-_WEB_CALL = re.compile(
-    r"""(?<![\w$.])(?:(?:(?:window\.)?fetch|\$\.post)\s*\(\s*(?:`https://\$\{GetParentResourceName\(\)\}/([\w.-]+)`
-         |["'`]https://([\w-]+)/([\w.-]+)["'`])|([\w$]+)\s*\(\s*(['"`])([\w.:-]{1,160})\5)\s*(?=[,)])""", re.VERBOSE)
+_FETCH = re.compile(r"(?<![\w$.])(?:(?:window\s*\.\s*)?fetch|\$\.post)\s*\(")
+_HELPER_CALL = re.compile(r"(?<![\w$.])([\w$]+)\s*\(\s*(['\"`])([\w.:-]{1,160})\2\s*(?=[,)])")
+_HOST_MARK = "\x00NUI_HOST\x00"
+_JS_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0",
+               "\\": "\\", "'": "'", '"': '"', "`": "`"}
+
+
+def _unquote_js(body: str) -> str:
+    out, i = [], 0
+    while i < len(body):
+        if body[i] == "\\" and i + 1 < len(body):
+            out.append(_JS_ESCAPES.get(body[i + 1], body[i + 1]))
+            i += 2
+        else:
+            out.append(body[i])
+            i += 1
+    return "".join(out)
+
+
+def _fold_js(expr: str, hosts: set[str]) -> str | None:
+    """Fold a JS URL expression of literals, NUI host names and + into a string with a host marker; None if dynamic."""
+    pieces, i, n, want = [], 0, len(expr), True
+    while True:
+        while i < n and expr[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        if not want:
+            if expr[i] != "+":
+                return None
+            i += 1
+            want = True
+            continue
+        if expr[i] in ("'", '"'):
+            q, j = expr[i], i + 1
+            while j < n and expr[j] != q:
+                j += 2 if expr[j] == "\\" else 1
+            if j >= n:
+                return None
+            pieces.append(_unquote_js(expr[i + 1:j]))
+            i = j + 1
+        elif expr[i] == "`":
+            j, buf = i + 1, []
+            while j < n:
+                c = expr[j]
+                if c == "\\":
+                    buf.append(_unquote_js(expr[j:j + 2]))
+                    j += 2
+                elif c == "`":
+                    break
+                elif c == "$" and j + 1 < n and expr[j + 1] == "{":
+                    k, depth, quote = j + 2, 1, None
+                    while k < n and depth:
+                        ch = expr[k]
+                        if quote:
+                            if ch == "\\":
+                                k += 2
+                                continue
+                            if ch == quote:
+                                quote = None
+                        elif ch in "'\"`":
+                            quote = ch
+                        elif ch == "{":
+                            depth += 1
+                        elif ch == "}":
+                            depth -= 1
+                        k += 1
+                    if depth:
+                        return None
+                    inner = _fold_js(expr[j + 2:k - 1], hosts)
+                    if inner is None:
+                        return None
+                    buf.append(inner)
+                    j = k
+                else:
+                    buf.append(c)
+                    j += 1
+            if j >= n:
+                return None
+            pieces.append("".join(buf))
+            i = j + 1
+        elif m := re.match(r"(?:window\s*\.\s*)?GetParentResourceName\s*\(\s*\)", expr[i:]):
+            pieces.append(_HOST_MARK)
+            i += m.end()
+        elif m := re.match(r"[\w$]+", expr[i:]):
+            if m.group(0) not in hosts:
+                return None
+            pieces.append(_HOST_MARK)
+            i += m.end()
+        elif expr[i] == "(":
+            depth, j, quote = 1, i + 1, None
+            while j < n and depth:
+                ch = expr[j]
+                if quote:
+                    if ch == "\\":
+                        j += 2
+                        continue
+                    if ch == quote:
+                        quote = None
+                elif ch in "'\"`":
+                    quote = ch
+                elif ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth -= 1
+                j += 1
+            if depth:
+                return None
+            inner = _fold_js(expr[i + 1:j - 1], hosts)
+            if inner is None:
+                return None
+            pieces.append(inner)
+            i = j
+        else:
+            return None
+        want = False
+    return "".join(pieces) if pieces else None
+
+
+def _nui_path(value: str | None) -> str | None:
+    if not value or not value.startswith("https://"):
+        return None
+    rest = value[8:]
+    if _HOST_MARK in rest:
+        if rest.count(_HOST_MARK) != 1:
+            return None
+        before, after = rest.split(_HOST_MARK)
+        if before or not after.startswith("/"):
+            return None
+        path = after[1:]
+    else:
+        if "/" not in rest:
+            return None
+        host, path = rest.split("/", 1)
+        if not host or "." in host:
+            return None
+    return path if re.fullmatch(r"[\w./:-]{1,160}", path) else None
 
 
 def _web_calls(text):
-    """Accept local helpers only when their first parameter is the NUI URL path in a real fetch."""
+    """Accept direct fetch/$.post URLs (folding NUI hosts and static fragments) and local helper calls."""
     if "fetch" not in text and "$.post" not in text:
         return
     code = jslite.strip(text)
+    plain = jslite.strip_comments(text)
     wrappers = set()
+    hosts = set()
     if "GetParentResourceName" in text:
-        hosts = {m[1] for m in _HOST.finditer(jslite.strip_comments(text)) if not code[m.start()].isspace()}
+        for m in _HOST.finditer(plain):
+            if code[m.start()].isspace():
+                continue
+            name, tail = m[1], code[m.end():]
+            if re.search(rf"(?<![\w$.]){re.escape(name)}\s*(?:=(?!=)|[+\-*/]=|\+\+|--)"
+                         rf"|(?:const|let|var)\s+{re.escape(name)}\s*=", tail):
+                continue
+            hosts.add(name)
         forwards = {}
         for m in _FORWARD.finditer(text):
             if not code[m.start()].isspace() and ((m[1] or m[3]) in hosts or "(" in (m[1] or m[3])):
@@ -85,16 +229,90 @@ def _web_calls(text):
                     stop = body.end()
                 if any(start <= pos < stop and param == fn[3] for pos, param in forwards.items()):
                     wrappers.add(fn[1] or fn[2])
-    line, pos = 1, 0
-    for m in _WEB_CALL.finditer(text):
-        if code[m.start()].isspace() or (m[4] and (m[4] not in wrappers or code[max(0, m.start() - 32):m.start()].rstrip().endswith("."))):
+    for m in _FETCH.finditer(code):
+        if code[m.start()].isspace():
             continue
-        line += text.count("\n", pos, m.start())
-        pos = m.start()
-        yield "nui", "call", m[1] or m[3] or m[6], line, m[2], "client"
+        open_i = m.end() - 1
+        close_i = jslite.closing(code, open_i)
+        if close_i >= len(code):
+            continue
+        arg_end, depth = close_i, 0
+        for j in range(m.end(), close_i):
+            if code[j] in "([{":
+                depth += 1
+            elif code[j] in ")]}":
+                depth -= 1
+            elif code[j] == "," and depth == 0:
+                arg_end = j
+                break
+        path = _nui_path(_fold_js(plain[m.end():arg_end].strip(), hosts))
+        if path:
+            yield "nui", "call", path, 1 + text.count("\n", 0, m.start()), None, "client"
+    for m in _HELPER_CALL.finditer(text):
+        if code[m.start()].isspace() or m[1] not in wrappers:
+            continue
+        yield "nui", "call", m[3], 1 + text.count("\n", 0, m.start()), None, "client"
 
 
-def _calls(text, lua, side):
+def _lua_alias_calls(text, side):
+    """Calls through immutable local aliases of known APIs, plus alias calls that could not be resolved."""
+    if "local" not in text:
+        return [], 0
+    declared = _ALIAS_DECL.findall(text)
+    if "lib.callback" not in text and not any(x in _API for x in declared):
+        return [], 0
+    out, unresolved = [], 0
+    try:
+        tree = luaparse.parse(text)
+    except luaparse.LuaSyntaxError:
+        return [], 1 if declared else 0
+    aliases = set()
+    for node in luaparse.walk(tree):
+        if node.k != "Local":
+            continue
+        for decl in node.decls:
+            if decl.value is not None and luaparse.dotted(decl.value) in _API:
+                aliases.add(decl.name)
+    for node in luaparse.walk(tree):
+        if node.k != "Call" or node.fn.k != "Name":
+            continue
+        decl = getattr(node.fn, "decl", None)
+        api = None
+        if decl is not None and decl.kind == "local" and decl.writes == 0 and decl.value is not None:
+            dotted = luaparse.dotted(decl.value)
+            if dotted in _API:
+                api = dotted
+        if api is None:
+            if node.fn.name in aliases:
+                unresolved += 1
+            continue
+        if not node.args:
+            unresolved += 1
+            continue
+        try:
+            literal = luaparse.constant(node.args[0])
+        except ValueError:
+            unresolved += 1
+            continue
+        if not isinstance(literal, str) or not (name := re.match(_NAME, literal)):
+            unresolved += 1
+            continue
+        kind, role = _API[api]
+        name = name.group(0)
+        dest = side
+        if api in ("TriggerServerEvent", "TriggerLatentServerEvent"):
+            dest = "server"
+        elif api in ("TriggerClientEvent", "TriggerLatentClientEvent"):
+            dest = "client"
+        elif (kind == "callback" and role == "call") or api == "emitNet":
+            dest = {"server": "client", "client": "server"}.get(side, "shared")
+        if api == "on" and name.startswith("__cfx_nui:"):
+            kind, name = "nui", name[10:]
+        out.append((kind, role, name, node.line, None, dest))
+    return out, unresolved
+
+
+def _calls(text, lua, side, skipped=None):
     if side == "web":
         yield from _web_calls(text)
         return
@@ -140,6 +358,11 @@ def _calls(text, lua, side):
             elif api == "on" and name.startswith("__cfx_nui:"):
                 kind, name = "nui", name[10:]
             yield kind, role, name, line, None, dest
+    if lua:
+        aliased, unresolved = _lua_alias_calls(text, side)
+        if unresolved and skipped is not None:
+            skipped["unresolved_calls"] += unresolved
+        yield from aliased
 
 
 def _where(res, root):
@@ -261,7 +484,7 @@ def _sites(res, root, scanned, skipped, needle, providers, listing):
         scanned["files"] += 1
         if needle and needle not in text.casefold():
             continue
-        for kind, role, name, line, target, dest in _calls(text, file.lower().endswith(".lua"), side):
+        for kind, role, name, line, target, dest in _calls(text, file.lower().endswith(".lua"), side, skipped):
             yield kind, role, name, side, f"{(_where(owner, root) / file).as_posix()}:{line}", target, dest
 
 
@@ -293,7 +516,7 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
     needle = (query or "").casefold()
     prefilter = "" if not exact and any(r.name == query for r in found) else needle
     rows, aliases = [], {}
-    eligible, listings = [], {}
+    eligible, listings, provided = [], {}, defaultdict(set)
     names = Counter(r.name for r in found)
 
     def listing(owner):
@@ -317,10 +540,23 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
         if res.name in aliases:
             skipped["duplicate_names"] += 1
         aliases.setdefault(res.name, {res.name}).update(res.manifest.values("provide"))
+        for alias in res.manifest.values("provide"):
+            provided[alias].add(res.name)
         eligible.append(res)
 
     # A mounted resource may itself be linked. Never use a link outside the project to resolve an import.
     providers = {r.name: r for r in eligible if names[r.name] == 1 and r.path.is_relative_to(root)}
+    focus, ambiguous = None, {}
+    if not exact:
+        if query in aliases:
+            focus = query
+        elif query in provided:
+            owners = sorted(provided[query])
+            if len(owners) == 1:
+                focus = owners[0]
+                prefilter = ""
+            elif owners:
+                ambiguous[query] = owners
     for res in eligible:
         for category, role, name, side, at, target, dest in _sites(res, root, scanned, skipped, prefilter, providers, listing):
             if kind and category != kind:
@@ -335,7 +571,6 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
     if resource and not scanned["resources"]:
         raise ForgeError("resource missing or excluded", "check spelling, .fivemforge.json and escrow status", next="fivemforge survey .")
 
-    focus = query if query in aliases and not exact else None
     if focus:
         # Cross only one edge. A consumer's other references do not belong to this change.
         links = {"define": set(), "call": set()}
@@ -378,13 +613,16 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
                 args.extend([option, str(value)])
         matches["next"] = leaks.mask(shlex.join(args))
         matches["more"] = f"{len(hits) - offset - size} more: use matches.next"
-    return {
+    out = {
         "mode": "impact" if focus else "symbols",
         "scanned": scanned, "skipped": dict(skipped),
         "counts": dict(Counter(r["kind"] for r in hits)),
         "related": clip(related, len(related) if full else fitting(related, limit, 24, 900)),
         "matches": matches,
-        "checked": "Literal Lua, JS and TS/TSX in declared scripts, local imports and page files. Direct candidates only.",
+        "checked": "Literal Lua, JS and TS/TSX in declared scripts, local imports and page files; followed local Lua aliases and folded constant NUI URL fragments. Direct candidates only.",
         "not_checked": "Runtime flow, dynamic names, unknown wrappers, unresolved imports, C#, inline HTML, escrow and files over 2 MiB.",
         "next": ["fivemforge check <affected resource>", "fivemforge test <affected resource>"],
     }
+    if ambiguous:
+        out["ambiguous"] = ambiguous
+    return out

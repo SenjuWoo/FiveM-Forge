@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.15.0
-Commit: the one tag `v0.15.0` points to
+Version: 0.15.1
+Commit: the one tag `v0.15.1` points to
 Date: 2026-12-28
-Assessor: verified saved SFTP connections and `server sync`: `server connect` fills user/port/HostName from a temp `~/.ssh/config`, a shared `.fivemforge.json` `sftp` block, named profiles and the OS account; `server connections`/`disconnect` and missing-connection errors; first push with an address remembers it; `server sync` classifies `same`, `local_changed`, `server_changed`, `merged_clean`, `conflicts`, `only_local`, `missing_on_server` against a local `sftp-server` rehearsal; clean three-way merge, diff3 conflict markers, backup and server copies under `.fivemforge/`; CLI sync/push through a saved connection. No rented host or real SSH alias was used for this release; the `git merge-file` path ran locally only
+Assessor: verified the 0.15.1 lessons: `asset info` bounds/axes/part boxes on a crate and a room ybn, `asset repack --out` flat for several explicit files and tree-preserving for a folder, `context` unique/ambiguous `provide` alias impact, Lua API aliases with scope, reassignment, shadowing and `unresolved_calls`, and NUI `fetch`/`$.post` URLs with template, concatenation, constant host alias, external and reassigned-host controls; guide text checked by `test_guide_code`, `test_plan` and `test_agent_contract`
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
@@ -22,7 +22,7 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 54 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `server connect`/`connections` and `server sync` (classification, clean merge, conflict markers, backup, server copies, saved-connection CLI) rehearsed against the local `sftp-server`; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` and `sync` never run against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.15.0: 1,579 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,579 tests, 269 skipped, 0 failed); `forge_mcp.py --check` green |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.15.1: 1,584 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,584 tests, 271 skipped, 0 failed); `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

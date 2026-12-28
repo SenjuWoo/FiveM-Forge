@@ -67,7 +67,7 @@ class Rules(Temp):
 
     def test_every_rule_has_a_case_of_each_kind(self):
         only_bad = {"MANIFEST-CASE", "MANIFEST-STALE", "MANIFEST-NO-VERSION"}  # every other good case shows them quiet
-        only_here = {"LOCALS-200", "SECRET-SENT", "SECRET-IN-SOURCE"}  # the last two: test_exposed, which makes its keys at run time
+        only_here = {"LOCALS-200", "SECRET-SENT", "SECRET-IN-SOURCE", "FONT-WOFF2"}  # the secrets: test_exposed, which makes its keys at run time; FONT-WOFF2: test_judge (binary files)
         have = {(c[0], c[1]) for c in cases()}
         self.assertEqual(set(), {(r, k) for r in RULES - only_here for k in ("bad", "good") if (r, k) not in have and not (k == "good" and r in only_bad)})
 

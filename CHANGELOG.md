@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.14.1 - 2026-12-27
+
+Lessons folded in from a busy roleplay server: a new font check, parameterised transactions in the SQL rules, and hard-won performance and live-testing guidance in the guides.
+
+- **New check rule `FONT-WOFF2`**: a `.woff2` file whose header length (big-endian uint32 at offset 8) differs from its file size, or that has no `wOF2` header, is an error naming both numbers and how many bytes are short or too long. Truncated or text-mode font files make the browser refuse them (`Failed to decode downloaded font`, OTS parsing error); the fix is a binary copy or download, not padding. `guide ui` says to treat `.woff2`, `.ttf` and `.otf` files as binary.
+- **`CLIENT-SQL` and `SQL-CONCAT` understand `MySQL.transaction.await`**: a transaction list of `{ query = '... ?', values = { ... } }` entries (literal, stored in locals, or mixed with raw statements) is read per statement, with each entry's `values` bound to its `?` placeholders. Client values inside parameterised entries are no longer reported as part of the SQL text; concatenated or `format`-built query text still is, and server-side concatenation inside a transaction is now a `SQL-CONCAT` too.
+- **Guides from the lessons**:
+  - `guide performance`: vehicle-pool pattern (sweep `GetGamePool('CVehicle')` every 600 ms, check distance before `GetEntityModel`, follow only the matching set every 300 ms, with an example), one shared scan per tick for several effect threads, small core exports (current job / job-filtered roster) instead of `GetPlayerData()` per target, and a staff dashboard section (compact roster, lazy tab data and catalogs, one `IN` query, lazy setup counts, hidden NUI panels skip DOM scans).
+  - `guide state-bags`: per-player visuals through `AddStateBagChangeHandler` plus a 250 ms reconcile of only the ids that carry it and a 2–5 s `GetActivePlayers()` recovery sweep.
+  - `guide characters` and `guide cameras`: start world streaming before the camera dive and fade (`RequestCollisionAtCoord`, `LoadInterior`, `NewLoadSceneStartSphere`), track a `sceneActive` flag so `NewLoadSceneStop()` always runs, hold `SetFocusPosAndVel` during the wait, pin/unpin the interior, `ClearFocus()` before fading in, preload previewed spawn spots, and log one F8 line only for spawns of 2 s or more.
+  - `guide live-testing`: ask the tester to close and restart FiveM rather than relying on F8 `disconnect`/`connect`, which can hang on `Waiting for game to shutdown`.
+  - `guide existing-server`: OpenSSH `sftp` reads `[category]` folders as globs — write `?maps?` or escape the brackets, keep literal brackets in local paths, and verify uploads by reading back and comparing sha256.
+  - `guide testing-hard-cases`: proving idle work in the simulator — mock expensive natives, watch calls over 5–10 s, count shared functions only where `debug.getinfo(2, 'S').source` names the file, compare label order for scene-before-fade, and check `sim:errors()` because `pcall` can hide errors.
+- **Installer on a Hermes-only PC**: `Install.ps1` finds Hermes through `%LOCALAPPDATA%\hermes` and installs the skill into `%LOCALAPPDATA%\hermes\skills`; detected agent folders (`.claude`, `.agents`, `hermes`) get their `skills` folder created when missing. With no agent folder at all it prints where the skill is and a Hermes MCP registration example (`python <root>\forge_mcp.py`). Covered by an installer test in a temporary home.
+- **Blender LTS range named**: `setup blender` messages, the `blender` component description and `guide vehicle-model` now say the tested range for Sollumz 2.9.1 — Blender 4.2 to 4.5 LTS (4.5.10 LTS tested; 5.x untested) — instead of "4.2 or newer".
+- **Podcast resume place kept while the seek lands**: the player's 5-second save clock starts when the page loads and a save reads the pending target while a seek is on its way, so a page that was open more than 5 seconds before a resume seek lands no longer writes position 0 and empties the episode's `0:04 / 0:16` label.
+
 ## 0.14.0 - 2026-12-27
 
 Car sound parts, a podcast player, and a look at what a game car sounds like.

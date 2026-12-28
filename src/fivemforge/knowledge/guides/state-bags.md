@@ -85,6 +85,15 @@ setZone('harbour')
 
 One key per value is better than one big table: only the key that changed is sent.
 
+## Per-player visuals: a handler and a slow sweep
+
+For a value every nearby client draws (a prop in the hands, a fuel nozzle, carried loot) never read `Player(id).state` for every active player several times a second.
+
+- Register `AddStateBagChangeHandler('key', nil, function(bagName, _, value) ... end)`; the bag name of a player is `player:<id>` and `GetPlayerFromStateBagName(bagName)` gives the id. Keep a set of the ids that have the value now; `value == nil` means the key was removed.
+- Reconcile only that set on a 250 ms timer: attach or remove the prop, drop ids whose ped is gone.
+- Run one full `GetActivePlayers()` sweep every 2 to 5 s to find values that were already set or whose change was missed.
+- Measured in the simulator: 64 idle players over 10 s went from 40 sweeps and 2,560 `Player(id).state` reads to 2 sweeps and 128 reads; props still attached and removed on set and nil.
+
 ## Cost and limits
 
 - Every read unpacks the value again. In a loop keep it in a local or, better, store it from a handler.

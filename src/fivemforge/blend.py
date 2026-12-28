@@ -29,7 +29,7 @@ def blender() -> str:
     exe = which("blender")
     if not exe:
         raise ForgeError("Blender is not installed (or not on PATH)",
-                         "install Blender 4.2 or newer, or `fivemforge config tools.blender=<path to blender.exe>`")
+                         "install Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested), or `fivemforge config tools.blender=<path to blender.exe>`")
     return exe
 
 
@@ -41,7 +41,7 @@ def _env() -> dict:
 def probe() -> dict:
     mark = profile() / "forge-ready"
     if not which("blender"):
-        return {"ready": False, "fix": "install Blender 4.2 or newer, then: fivemforge setup blender"}
+        return {"ready": False, "fix": "install Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested), then: fivemforge setup blender"}
     if not mark.is_file():
         return {"ready": False, "fix": "fivemforge setup blender"}
     version = mark.read_text(encoding="utf-8").strip()
@@ -58,7 +58,7 @@ def install(**_) -> dict:
     blender()
     version = re.search(r"Blender (\d+\.\d+(?:\.\d+)?)", run_proc([blender(), "--version"], timeout=120)["stdout"])
     if not version or tuple(int(x) for x in version[1].split(".")[:2]) < (4, 2):
-        raise ForgeError(f"Blender {version[1] if version else '?'} is too old for Sollumz", "install Blender 4.2 or newer")
+        raise ForgeError(f"Blender {version[1] if version else '?'} is too old for Sollumz", "install Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested)")
     arc = home() / "cache" / "Sollumz-2.9.1.zip"
     download(SOLLUMZ[0], arc, SOLLUMZ[1])
     profile().mkdir(parents=True, exist_ok=True)
@@ -79,7 +79,7 @@ def install(**_) -> dict:
 def run(script, args: dict | None = None, blend_file=None, timeout: float = 900, need: bool = True) -> dict:
     """Run one of blender/*.py (or any path) and return what it passed to done()."""
     if need and not (profile() / "forge-ready").is_file():
-        raise ForgeError("Blender with Sollumz is not set up yet", "about a minute; needs Blender 4.2 or newer", next="fivemforge setup blender")
+        raise ForgeError("Blender with Sollumz is not set up yet", "about a minute; needs Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested)", next="fivemforge setup blender")
     path = Path(script) if Path(script).is_absolute() else SCRIPTS / script
     if not path.is_file():
         raise ForgeError(f"no Blender script {script}", f"scripts live in {SCRIPTS}")

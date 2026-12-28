@@ -521,6 +521,26 @@ def _entries(side, s, table) -> list[lp.Node]:
     return out
 
 
+def _statements(side, s, n) -> list[lp.Node]:
+    """The query expressions: the argument itself, or each entry's `query` in a transaction list."""
+    if n.k == "Name" and n.decl and n.decl.kind == "local" and not n.decl.writes and n.decl.value is not None and n.decl.value.k == "Table":
+        n = n.decl.value
+    if n.k != "Table":
+        return [n]
+    out = []
+    for key, x in n.items:
+        if key is not None:
+            continue
+        if x.k == "Table":
+            field = next((v for k, v in x.items if k is not None and k.k == "Str" and k.value == "query"), None)
+            out.append(field if field is not None else x)
+        elif x.k == "Name" and x.decl and x.decl.kind == "local" and not x.decl.writes and x.decl.value is not None and x.decl.value.k == "Table":
+            out += _statements(side, s, x.decl.value)
+        else:
+            out.append(x)
+    return out or [n]
+
+
 @checker
 def sql_text(ctx):
     report = once(ctx)
@@ -529,10 +549,11 @@ def sql_text(ctx):
         for c in s.calls:
             if side.name != "server" or not c.args or not is_sql(names_called(c)):
                 continue
-            for before, n in pasted(side, s, c.args[0]):
-                if re.match(r"\s*(select|insert|update|delete|replace)\b", before, re.I) and VALUE_SPOT.search(before) and (part := outside(side, s,
-                        n)):
-                    report("SQL-CONCAT", s, c.line, f"`{part}` is pasted into the SQL text", "'... WHERE id = ?', { id }")
+            for q in _statements(side, s, c.args[0]):
+                for before, n in pasted(side, s, q):
+                    if re.match(r"\s*(select|insert|update|delete|replace)\b", before, re.I) and VALUE_SPOT.search(before) and (part := outside(side, s,
+                            n)):
+                        report("SQL-CONCAT", s, c.line, f"`{part}` is pasted into the SQL text", "'... WHERE id = ?', { id }")
     for rel, sides, text in Code.of(ctx.run).foreign(ctx.res):
         if "server" in sides and not minified(text):
             for at, before, value in pasted_sql(text):

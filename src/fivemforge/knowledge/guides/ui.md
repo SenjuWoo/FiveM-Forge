@@ -89,6 +89,7 @@ A player who is stuck with a cursor: a page that crashed before it could close, 
 - mp3, ogg, opus, wav, flac, m4a, webm and mp4 with H.264, VP9 or AV1 play on both; HEVC does not. Video is decoded by the processor and costs frames.
 - `localStorage` is on the player's disk and shared by all servers whose resource has the same name. Good for a volume. For settings use `SetResourceKvp`, for anything of value the server.
 - Ship libraries and fonts with the resource. A CDN that is slow or gone is a broken page.
+- Fonts are binary: copy or download `.woff2`, `.ttf` and `.otf` files in binary mode, never through a text editor or line-ending conversion. A WOFF2 cut 1–2 bytes short is refused by the browser (`Failed to decode downloaded font`); `fivemforge check` reports it as `FONT-WOFF2` and padding bytes do not repair it — copy the file again.
 
 ## Cost
 

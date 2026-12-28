@@ -59,6 +59,12 @@ rule(
     "Only what files{}, ui_page and the script lines of the manifest name is downloaded; everything else is a 404 in the page.",
 )
 rule(
+    "FONT-WOFF2",
+    "error",
+    "A WOFF2 font file does not match its own length",
+    "The browser's OTS refuses it ('Failed to decode downloaded font', 'OTS parsing error: Failed to convert WOFF 2.0 font to SFNT'), and the page falls back to another font or loses its icons. The file was copied or downloaded in text mode or cut short: copy it again in binary mode; padding bytes do not repair it.",
+)
+rule(
     "NUI-BASE",
     "error",
     "The page asks for its files at the wrong place",
@@ -461,6 +467,31 @@ def _references(f: PageFile):
     elif f.kind in (".js", ".mjs"):
         for m in _IMPORT.finditer(f.text):
             yield m.start(1 if m[1] else 2), m[1] or m[2], True
+
+
+@checker
+def fonts(ctx):
+    """A WOFF2 header holds the whole file's length; when the file is not that long the browser refuses it."""
+    for rel in ctx.res.files:
+        if not rel.lower().endswith(".woff2"):
+            continue
+        path = ctx.res.path / rel
+        try:
+            size = path.stat().st_size
+            with path.open("rb") as f:
+                head = f.read(12)
+        except OSError:
+            continue
+        if len(head) < 12 or head[:4] != b"wOF2":
+            ctx.report("FONT-WOFF2", rel, 1, "no WOFF2 header at the start of the file",
+                       "copy the font again from its source in binary mode")
+            continue
+        declared = int.from_bytes(head[8:12], "big")
+        if declared != size:
+            missing = declared - size
+            how = f"{missing:,} bytes short" if missing > 0 else f"{-missing:,} bytes too long"
+            ctx.report("FONT-WOFF2", rel, 1, f"the WOFF2 header says {declared:,} bytes, the file is {size:,} ({how})",
+                       "copy or download the font again in binary mode; padding it does not repair it")
 
 
 @checker

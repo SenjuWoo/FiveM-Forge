@@ -156,6 +156,36 @@ class Installer(unittest.TestCase):
         self.assertTrue(Path(re.search(r"^base python: (.+)$", r.stdout, re.M)[1].strip()).is_file())
 
     @unittest.skipUnless(os.name == "nt" and shutil.which("powershell.exe") and shutil.which("python"), "Windows PowerShell 5.1")
+    def test_a_hermes_only_pc_gets_the_skill_and_a_bare_pc_is_told_where_it_is(self):
+        """No Claude or agents folder: Hermes still gets its copy, and a PC with no agent at all is told how to add it."""
+        with tempfile.TemporaryDirectory(prefix="forge test ") as d:
+            base = Path(d)
+            home, local, user = base / "home", base / "local", base / "user"
+            for folder in (home, local / "hermes", user):
+                folder.mkdir(parents=True)
+            for name in ("src", "skills"):
+                shutil.copytree(ROOT / name, home / name, ignore=shutil.ignore_patterns("__pycache__"))
+            for name in ("Install.ps1", "Uninstall.ps1", "fivemforge.cmd", "fivemforge"):
+                shutil.copy2(ROOT / name, home)
+            env = {k: v for k, v in os.environ.items() if k.upper() not in ("PSMODULEPATH", "PYTHONPATH", "PYTHONSAFEPATH")}
+            env.update(LOCALAPPDATA=str(local), USERPROFILE=str(user))
+
+            def install(env):
+                return subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(home / "Install.ps1"), "-NoPath"],
+                                      capture_output=True, text=True, errors="replace", timeout=300, env=env, cwd=base)
+
+            r = install(env)
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+            self.assertTrue((local / "hermes/skills/fivem-forge/SKILL.md").is_file(), r.stdout)
+            self.assertFalse((user / ".claude").exists() or (user / ".agents").exists())
+            bare = base / "bare"
+            bare.mkdir()
+            r = install({**env, "LOCALAPPDATA": str(bare / "local"), "USERPROFILE": str(bare / "user")})
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+            self.assertIn("skills\\fivem-forge", r.stdout)
+            self.assertIn("forge_mcp.py", r.stdout)
+
+    @unittest.skipUnless(os.name == "nt" and shutil.which("powershell.exe") and shutil.which("python"), "Windows PowerShell 5.1")
     def test_install_use_uninstall(self):
         """The whole way of a new user, in folders of its own; only the user PATH stays out of it."""
         with tempfile.TemporaryDirectory(prefix="forge test ") as d:

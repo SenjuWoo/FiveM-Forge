@@ -15,7 +15,7 @@ document.body.append(audio);
 let cur = null; // { show, ep }: the episode the player shows
 let pending = 0; // seconds to seek to once the length of the file is known
 let dragging = false;
-let savedAt = 0;
+let savedAt = performance.now();
 let token = 0; // rises with each load, so a slow file never replaces the one chosen after it
 
 // Files of the resource are fetched once and played from memory, so seeking works everywhere; web links play as they come.
@@ -129,7 +129,7 @@ if (!shows.length) {
 
 function touch() {
   if (!cur) return;
-  const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+  const position = pending > 0 ? pending : Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
   const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
   cur.ep.saved = { position, speed: rate(audio.playbackRate), duration };
   last = { show: cur.show.id, episode: cur.ep.id };
@@ -244,7 +244,7 @@ audio.addEventListener("seeked", () => {
 audio.addEventListener("timeupdate", () => {
   if (pending > 0 && (Math.abs(audio.currentTime - pending) < 0.5 || !audio.paused)) pending = 0;
   if (!dragging) draw();
-  if (cur && performance.now() - savedAt > 5000) touch();
+  if (cur && pending === 0 && performance.now() - savedAt > 5000) touch();
 });
 audio.addEventListener("play", draw);
 audio.addEventListener("pause", () => {

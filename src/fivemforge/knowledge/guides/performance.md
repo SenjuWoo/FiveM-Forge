@@ -58,9 +58,49 @@ end)
 | `exports.x:getData()` or `state.x` in a loop | fetch once, keep in a local, renew by event: each call copies everything |
 | server `Wait(0)` | an event, or 500 ms and more: a server tick is 50 ms for all resources together |
 | `GetGamePool('CVehicle')` every frame | twice per second, or `lib.getClosestVehicle` when it is needed |
+| several threads each sweeping `GetGamePool('CVehicle')` every tick | one scan per tick, a small callback or table all effects read; merge them and reuse each vehicle's distance |
+| `GetPlayerData()` or the whole player table walked for every target near the player | small core exports: a current-job getter or a job-filtered roster; cache rank and shop lookups and refresh on job or duty change |
 | `CreateObject` for 200 props | only those near the player, removed again when far |
 
 `fivemforge check` reports loops that run without need (`CLIENT-IDLE-LOOP`, `SERVER-FRAME-LOOP`).
+
+## Vehicle pools
+
+A resource that watches vehicles for tow trucks, fuel leaks, engine flames or durability should not read every vehicle's model every tick. Sweep the pool every 600 ms, check the distance **before** `GetEntityModel`, keep the matches in a set, and follow that small set every 300 ms for state, arms, hazards or cargo. Measured: 200 vehicles over 6 s went from 20 sweeps and 4,000 `GetEntityModel` reads to 10 sweeps and one model read per sweep for near vehicles.
+
+```lua
+-- client
+local WANT = { [`towtruck`] = true, [`towtruck2`] = true }
+local kept, nextSweep = {}, 0
+
+CreateThread(function()
+    while true do
+        local now = GetGameTimer()
+        if now >= nextSweep then
+            nextSweep = now + 600
+            local at, seen = GetEntityCoords(PlayerPedId()), {}
+            for _, v in ipairs(GetGamePool('CVehicle')) do
+                if #(GetEntityCoords(v) - at) < 60.0 and WANT[GetEntityModel(v)] then    -- distance before the model
+                    seen[v] = true
+                    kept[v] = kept[v] or true
+                end
+            end
+            for v in pairs(kept) do
+                if not seen[v] then kept[v] = nil end
+            end
+        end
+        for v in pairs(kept) do
+            if not DoesEntityExist(v) then
+                kept[v] = nil
+            else
+                local arm = Entity(v).state.arm                                  -- follow only the few that match
+                print(v, arm)
+            end
+        end
+        Wait(300)
+    end
+end)
+```
 
 ## Network
 
@@ -75,6 +115,16 @@ end)
 - Every column in a `WHERE` that is used often needs an index. `EXPLAIN SELECT ...` shows `ALL` when it reads the whole table.
 - oxmysql prints queries above 200 ms (`set mysql_slow_query_warning 200`).
 - `await` blocks only its own thread, not the server. A thousand queries at once still do.
+
+## Admin menus and staff dashboards
+
+- Send a compact roster when the menu opens — citizenid, charname, nickname, dead, job grade and duty — not each online player's whole `PlayerData`. Fetch balances and inventories only when the Players tab opens.
+- Load item, vehicle and ped catalogs when a picker needs them.
+- Count bans, warnings and records for all listed players with one `WHERE identifier IN (?)` query, not one query per online player or per search result.
+- Refresh setup and configuration counts on a lazy timer (about 15 s), not in an always-running thread.
+- Let NUI `setInterval` callbacks return early while their panel is hidden so they do not scan the DOM with `querySelector` every tick.
+
+Measured: dashboard roster payload 4.2 KB down to 1.7 KB, one record query per open instead of one per online player, and one query for a 12-character player search instead of eleven.
 
 ## Pages
 

@@ -100,3 +100,5 @@ By hand, in the server console or in F8: `profiler record 500`, wait, `profiler 
 ## What to ask the person
 
 Write them a short list with one action and one question per line, for example: "Stand at the shop door and press E. Does the menu open, and can you close it with Escape?" Take pictures and errors yourself in between. What nobody has seen in the game, report as not tested.
+
+When they have to come back after a resource restart, ask them to close FiveM completely and start it again. F8 `disconnect` then `connect` can stick on `Waiting for game to shutdown`; if it does, end `FiveM.exe` in Task Manager and launch it again. Do not rely on F8 reconnect alone while testing character select, spawn selectors or loading screens.

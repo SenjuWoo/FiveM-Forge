@@ -95,6 +95,42 @@ it('refuses while the ped does not exist', function()
 end)
 ```
 
+## Proving idle work
+
+Mock the expensive native (`GetActivePlayers`, `GetGamePool`, `GetEntityModel`, `RequestCollisionAtCoord`, `NewLoadSceneStartSphere`) and advance 5 to 10 s of simulated time: assert upper bounds for idle work and lower bounds for active work, so a spec fails on the old loop and passes on the new one.
+
+```lua
+-- tests/idle_spec.lua
+it('reads no player state while nobody carries anything', function()
+    local sim = Sim.new({ players = 2 })
+    local active, gamePool = sim:watch('GetActivePlayers'), sim:watch('GetGamePool')
+    sim:mock('GetGamePool', function() return {} end)
+    sim:advance(10000)
+    expect(#active):below(5)                    -- two sweeps, not forty
+    expect(#gamePool):below(5)
+end)
+```
+
+- `sim:watch(native)` returns the list of calls; `sim:mock(native, fn)` replaces the return and receives the arguments.
+- When only one file's calls matter, wrap shared functions and count calls by the caller's file: unrelated prelude code also calls `table.sort`. `debug.getinfo(2, 'S').source` holds the file name.
+
+```lua
+-- tests/cost_spec.lua
+it('counts the sorts of one file only', function()
+    local realSort, sortsInFile = table.sort, 0
+    table.sort = function(t, cmp)
+        if (debug.getinfo(2, 'S').source or ''):find('cost_spec', 1, true) then sortsInFile = sortsInFile + 1 end
+        return realSort(t, cmp)
+    end
+    table.sort({ 3, 1, 2 })
+    table.sort = realSort
+    expect(sortsInFile):is(1)
+end)
+```
+
+- To prove order (for example a scene load before the screen fade), push labels from the mocks and compare the recorded sequence.
+- Check `sim:errors()` is empty after the loop: a `pcall` inside the loop can swallow the error the spec was meant to catch.
+
 ## Pages, menus, keys
 
 ```lua

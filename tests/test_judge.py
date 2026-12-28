@@ -345,6 +345,39 @@ end, true)"""
 end)"""
         self.assertEqual(["CLIENT-SQL"], [f["rule"] for f in self.of(text, "CLIENT-SQL", "SQL-CONCAT")])
 
+    def test_a_transaction_of_parameterised_statements_is_no_client_sql(self):
+        """MySQL.transaction.await takes a list of { query, values }; the client's values are bound by ? there too."""
+        text = """RegisterNetEvent('appearance:save', function(data)
+    local encoded = json.encode(data)
+    local stmt = { query = 'UPDATE players SET appearance = ? WHERE citizenid = ?', values = { encoded, data.citizenid } }
+    MySQL.transaction.await({
+        stmt,
+        { query = 'INSERT INTO appearance_log (citizenid, data) VALUES (?, ?)', values = { data.citizenid, encoded } },
+    })
+end)"""
+        self.assertEqual([], self.of(text, "CLIENT-SQL", "SQL-CONCAT"))
+        unsafe = """RegisterNetEvent('appearance:save', function(data)
+    MySQL.transaction.await({
+        { query = 'UPDATE players SET appearance = ' .. data.appearance .. ' WHERE citizenid = ?', values = { data.citizenid } },
+    })
+end)"""
+        self.assertEqual(["CLIENT-SQL"], [f["rule"] for f in self.of(unsafe, "CLIENT-SQL", "SQL-CONCAT")])
+        unsafe = """RegisterNetEvent('appearance:save', function(data)
+    MySQL.transaction.await({
+        { query = ('INSERT INTO log (data) VALUES (%s)'):format(data.appearance), values = {} },
+    })
+end)"""
+        self.assertEqual(["CLIENT-SQL"], [f["rule"] for f in self.of(unsafe, "CLIENT-SQL", "SQL-CONCAT")])
+
+    def test_sql_pasted_inside_a_transaction_is_told(self):
+        text = """RegisterNetEvent('sheds:drop', function()
+    local ids = { 5, 6 }
+    MySQL.transaction.await({
+        { query = 'DELETE FROM sheds WHERE id = ' .. ids[1], values = {} },
+    })
+end)"""
+        self.assertEqual(["SQL-CONCAT"], [f["rule"] for f in self.of(text, "SQL-CONCAT")])
+
     def test_a_fix_for_a_command_argument_is_lua(self):
         """And it counts with text: what somebody types after a command is never a number."""
         self.one("RegisterCommand('tip', function(src, args) exports.ox_inventory:AddItem(src, 'cash', tonumber(args[1])) end)", "CLIENT-AMOUNT",
@@ -473,6 +506,20 @@ class Files(Server):
         self.assertIn("the same name as stream/a/abc_0.ydr", rows["STREAM-DUPLICATE"]["message"])
         self.assertIn("web/page1.html", " ".join(rows["MANIFEST-FILE"]["also"]))
         self.assertEqual(9, len(run("check", res, "--rule", "STREAM-DUPLICATE", "--rule", "MANIFEST-FILE", "--full", code=1)["findings"]))
+
+    def test_a_font_the_wrong_length_for_its_header_is_named(self):
+        self.resource("icons", {"web/icons.woff2": "?"}, "files { 'web/icons.woff2' }")
+        font = self.dir / "icons/web/icons.woff2"
+        font.write_bytes(b"wOF2" + bytes(4) + (40).to_bytes(4, "big") + bytes(28))
+        self.assertEqual([], self.rows("FONT-WOFF2"))
+        font.write_bytes(font.read_bytes()[:-2])
+        rows = self.rows("FONT-WOFF2")
+        self.assertEqual(1, len(rows))
+        self.assertEqual("error", rows[0]["level"])
+        self.assertIn("says 40 bytes", rows[0]["message"])
+        self.assertIn("38 (2 bytes short)", rows[0]["message"])
+        font.write_bytes(b"not a font")
+        self.assertIn("no WOFF2 header", self.rows("FONT-WOFF2")[0]["message"])
 
     def test_different_faults_of_a_script_stay_apart(self):
         res = self.resource("menu", {"server.lua": "".join(f"print(Missing{x}.a)\n" for x in "ABCD")})

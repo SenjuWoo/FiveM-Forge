@@ -17,9 +17,10 @@ $launcher = Join-Path $binDir 'fivemforge.cmd'
 $shLauncher = Join-Path $binDir 'fivemforge'
 $skillSrc = Join-Path $root 'skills\fivem-forge'
 $skillTargets = @(
-  (Join-Path $env:USERPROFILE '.claude\skills'),
-  (Join-Path $env:USERPROFILE '.agents\skills')
-) | Where-Object { Test-Path $_ }
+  (Join-Path $env:USERPROFILE '.claude'),
+  (Join-Path $env:USERPROFILE '.agents'),
+  (Join-Path $env:LOCALAPPDATA 'hermes')
+) | Where-Object { Test-Path $_ } | ForEach-Object { Join-Path $_ 'skills' }
 
 Write-Host '== FiveM-Forge install =='
 Write-Host "root: $root"
@@ -63,6 +64,9 @@ if (-not $NoPath -and ($userPath -split ';') -notcontains $binDir) {
   Write-Host "added $binDir to the user PATH (restart the shell)"
 }
 if (-not $NoAgentIntegration) {
+  if (-not $skillTargets) {
+    Write-Host "no agent skills folder found. Copy $skillSrc into your agent's skills folder, or for Hermes register the MCP server: command 'python', args '$root\forge_mcp.py' (stdio; see README.md 'For AI agents')."
+  }
   foreach ($t in $skillTargets) {
     $dst = Join-Path $t 'fivem-forge'
     if (Test-Path $dst) {

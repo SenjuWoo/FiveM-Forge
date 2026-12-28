@@ -74,10 +74,10 @@ The game loads the world around the player, not around the camera. A camera 500 
 ```lua
 -- client
 local function showPlace(coords)
+    SetFocusPosAndVel(coords.x, coords.y, coords.z, 0.0, 0.0, 0.0)
+    NewLoadSceneStartSphere(coords.x, coords.y, coords.z, 60.0, 0)  -- before the fade: streaming starts with the move
     DoScreenFadeOut(300)
     while not IsScreenFadedOut() do Wait(0) end
-    SetFocusPosAndVel(coords.x, coords.y, coords.z, 0.0, 0.0, 0.0)
-    NewLoadSceneStartSphere(coords.x, coords.y, coords.z, 60.0, 0)
     local stop = GetGameTimer() + 5000
     while not IsNewLoadSceneLoaded() and GetGameTimer() < stop do Wait(50) end
     NewLoadSceneStop()
@@ -87,6 +87,7 @@ end
 exports('showPlace', showPlace)
 ```
 
+- Start the scene load before the fade or camera dive; always stop it with `NewLoadSceneStop()` when the wait ends and in `onResourceStop`.
 - `ClearFocus()` on the way back.
 - Other players and networked cars there: on Legacy the server also looks around a player's free camera (`GetPlayerFocusPos(src)` on the server shows what it uses), so a security camera usually shows live people. Read in the server source, not seen in a game: test it with two players.
 - Every fade out needs its fade in on every path, also after an error: a black screen is the most reported bug of spawn scripts.

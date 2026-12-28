@@ -1695,8 +1695,19 @@ class Trace:
         self.sink(kind, short_call(n, name), n, got, st, used, {r: v.const[0] for r, v in got.items() if v.const})
 
     def sql(self, n: lp.Node, name: str, args: Args, st: State, used: bool) -> None:
-        text = known_text(args[0]) if args else ""
-        fields = args[1].fields if len(args) > 1 else None
+        listed = args[0].fields if len(args) == 1 and args and args[0].fields else None
+        if listed and any(x.fields and "query" in x.fields for x in listed.values()):
+            for x in listed.values():  # MySQL.transaction.await({ { query = '... ?', values = { ... } }, ... })
+                if x.fields and "query" in x.fields:
+                    self.sql_statement(x.fields["query"], x.fields.get("values", UNKNOWN), n, name, st, used)
+                else:
+                    self.sql_statement(x, UNKNOWN, n, name, st, used)
+            return
+        self.sql_statement(args[0] if args else UNKNOWN, args[1] if len(args) > 1 else UNKNOWN, n, name, st, used)
+
+    def sql_statement(self, query: V, params: V, n: lp.Node, name: str, st: State, used: bool) -> None:
+        text = known_text(query)
+        fields = params.fields
         if fields and text:
             spots = [(m[1] or "", m[2], m.end()) for m in PARAMETER.finditer(text)]
             where = re.search(r"\bwhere\b", text, re.I)
@@ -1709,7 +1720,7 @@ class Trace:
                 self.use("param", " ".join(text.split()), n, {col or "value": x.but(facts=x.facts | {"owner"}) if theirs else x}, st)
                 if MONEY_COLUMN.match(col) and re.match(r"\s*(update|insert)\b", text, re.I) and not re.search(r"\bwhere\b", text[:end], re.I):
                     self.sink("money-" if op == "-" or "minus" in x.tags else "money+", f"UPDATE {col}", n, {"amount": x}, st, used)
-        self.sink("sql", short_call(n, name), n, {"query": args[0] if args else UNKNOWN}, st, used)
+        self.sink("sql", short_call(n, name), n, {"query": query}, st, used)
 
     def file(self) -> str:
         """The file being read, with its resource in front when that is another one."""

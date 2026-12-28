@@ -85,6 +85,13 @@ def _server(a, words: list[str]) -> Path:
         arg("--default", action="store_true", help="connect: make this connection the project's active one"),
         arg("--all", dest="all_files", action="store_true", help="sync: compare every tracked resource file, not only those changed since --since"),
         arg("--apply", action="store_true", help="sync: write server changes and clean merges into the work copy; conflicts get markers"),
+        arg("--panel", metavar="URL", help="connect: host panel URL or its /server/<id>/activity page"),
+        arg("--panel-server", "--panel-id", dest="panel_server", metavar="ID", help="connect: server short id from the panel URL"),
+        arg("--panel-key", metavar="KEY", help="connect: panel Client API key (kept local, never printed)"),
+        arg("--panel-key-prompt", action="store_true", help="connect: ask for the panel API key at a hidden prompt"),
+        arg("--panel-key-env", metavar="VAR", help="connect: env var holding the panel API key"),
+        arg("--panel-full-hours", type=float, metavar="H", help="connect, sync: hours before a full file read (24; 0 off)"),
+        arg("--no-activity", action="store_true", help="sync: read every tracked file, ignoring the panel feed"),
     ],
     examples=[
         "fivemforge server create myserver --framework qbox",
@@ -343,6 +350,8 @@ def _sync(a) -> dict:
         apply=a.apply,
         test_dir=a.test_dir,
         full=a.full,
+        no_activity=bool(a.no_activity),
+        panel_full_hours=a.panel_full_hours,
     )
 
 
@@ -365,6 +374,12 @@ def _connect(a) -> dict:
         name=a.name or "",
         default=bool(a.default),
         note=a.note or "",
+        panel=a.panel or "",
+        panel_server=a.panel_server or "",
+        panel_key=a.panel_key or "",
+        panel_key_env=a.panel_key_env or "",
+        panel_key_prompt=bool(a.panel_key_prompt),
+        panel_full_hours=a.panel_full_hours,
     )
 
 

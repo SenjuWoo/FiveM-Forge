@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.15.1
-Commit: the one tag `v0.15.1` points to
+Version: 0.16.0
+Commit: the one tag `v0.16.0` points to
 Date: 2026-12-28
-Assessor: verified the 0.15.1 lessons: `asset info` bounds/axes/part boxes on a crate and a room ybn, `asset repack --out` flat for several explicit files and tree-preserving for a folder, `context` unique/ambiguous `provide` alias impact, Lua API aliases with scope, reassignment, shadowing and `unresolved_calls`, and NUI `fetch`/`$.post` URLs with template, concatenation, constant host alias, external and reassigned-host controls; guide text checked by `test_guide_code`, `test_plan` and `test_agent_contract`
+Assessor: verified the 0.16.0 panel activity work with mocked Pterodactyl-style feeds and signed-URL downloads on a local `sftp-server` rehearsal plus 22 unit tests in `tests/test_panel_activity.py`: oldest-first backward paging, both event path forms, `server:file.uploaded`, signed-URL download without the API key, no-SFTP incremental files, fallback on missing key/pruned log, periodic full check, connect/listing/prompt/git-ignore, setup and check probes; guide text checked by `test_guide_code`, `test_plan` and `test_agent_contract`. Never exercised against a live panel.
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 
@@ -21,8 +21,8 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Making sounds and animations | 3 | run: sound effects, voices and lines from two local models, each measured for its blows, length and hum; the synthesizer for the ready names; seen: the drawings of the 30 ready animations, and none has a joint bent too far or a hand that does not reach; run: the emotes and the scene template in the simulator, with two scenes near each other; `audio engine` with the optional turbo, induction, gears, dump, pops, startup and shutdown parts read back and clean in `audio check` and `check`; `audio car` lookups and near-name matches; the `podcast` template's 7 simulator specs and 46-step browser scenario pass and its screenshots were looked at. An independent check failed twice, with 13 groups of faults and then ten more; all are repaired with tests, a third check was not made. **Nobody has listened to a sound, no engine part was heard in the game, and no animation was played in the game** |
 | Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 54 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
-| Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `server connect`/`connections` and `server sync` (classification, clean merge, conflict markers, backup, server copies, saved-connection CLI) rehearsed against the local `sftp-server`; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` and `sync` never run against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.15.1: 1,584 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,584 tests, 271 skipped, 0 failed); `forge_mcp.py --check` green |
+| Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `server connect`/`connections` and `server sync` (classification, clean merge, conflict markers, backup, server copies, saved-connection CLI) rehearsed against the local `sftp-server`; the panel activity feed, cursor, fallback and signed-URL file source exercised with mocked panel answers, never against a rented panel; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` and `sync` never run against a rented host |
+| Tests | 4 | run: `python tests/run_tests.py --offline` on 0.16.0: 1,606 tests, 0 skipped, 0 failed; once more with only what CI sets up (1,606 tests, 271 skipped, 0 failed); `forge_mcp.py --check` green |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 
@@ -32,10 +32,12 @@ Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small ga
 - The optional engine sound parts (turbo, induction, gears, dump, pops, startup, shutdown) were written and read back but never heard in the game, and the podcast page ran only in headless Chromium, not in FiveM's own page engine.
 - `plan` picks the wrong first route for about four of ten short requests it was not tuned on. `also_fits` and `search` are the way out.
 - No rule names a hole that needs the meaning of a job, a place or a role. `surface` lists the way, a person or an agent has to judge it.
+- The panel activity sync was exercised only with mocked panel responses; pagination, key rejection and signed file downloads against a live Pterodactyl/Pelican panel were not run by this checkout.
 
 ## Not checked
 
 - The game client, a server with a licence key and real players, macOS.
+- A live Pterodactyl/Pelican panel's activity feed and signed file downloads against a populated FiveM server (the 0.16.0 panel work is mocked only).
 - A ped built by `ped from`, `ped head` or `ped compose --bake` loading, animating and blending its face in the game; its previews are still pictures and posed draws.
 - Turbo, blow-off valve, exhaust pops, induction, gear, startup and shutdown sounds of `audio engine` in the game, and the `podcast` page inside FiveM's CEF.
 - How the sounds of the models and of the synthesizer sound to a person, and how the ready animations look on a moving ped.

@@ -2,7 +2,7 @@
 title: Several developers on one server
 summary: Saved SFTP logins per server, syncing server-side edits and resolving conflicts before a push
 group: server
-keywords: several developers, multiple devs, team, shared server, same server, sync, conflict, conflicts, server changed, sftp connection, saved login, saved sftp, server connect, server sync, merge, three-way, forgot to push, edited on server, whose server, staging, prod, connections
+keywords: several developers, multiple devs, team, shared server, same server, sync, conflict, conflicts, server changed, sftp connection, saved login, saved sftp, server connect, server sync, merge, three-way, forgot to push, edited on server, whose server, staging, prod, connections, panel activity, activity feed, pterodactyl, pelican, host panel, panel api key, api credentials, fast sync, incremental sync, pruned log
 ---
 Two people can upload to the same server with the forge without overwriting each other. Each developer keeps a saved SFTP login per server on their own PC, runs `server sync` before a push, and lets the forge stop or merge a file somebody else changed.
 
@@ -63,6 +63,45 @@ fivemforge test <resource>
 git add -A && git commit -m "sync server edits"
 fivemforge server push --dry-run             # then stop the server in the panel and push
 ```
+
+## Fast full sync with the host panel activity feed
+
+`server sync --all` normally lists and reads every tracked resource file over SFTP. On a Pterodactyl or Pelican panel (many rented hosts use one), the panel keeps an activity log of files changed in its file manager, over SFTP, and through its API, and serves files through its Client API. The forge reads that log first and downloads only the files touched since the last check:
+
+1. In the panel, open **Account → API Credentials → Create API Key** and copy the **Client API key** (it usually starts `ptlc_`). The server short id is in the panel URL: `https://<panel>/server/<id>/...` (the eight-character id).
+2. Save the panel details with the SFTP login once. Either pass the whole activity page URL (`/server/<id>/activity`) or the panel address and `--panel-server <id>`:
+
+```text
+fivemforge server connect prod --panel https://control.example.com/server/1a2b3c4d/activity --panel-key-prompt
+fivemforge server connect prod --panel https://control.example.com --panel-server 1a2b3c4d --panel-key-env FIVEMFORGE_PANEL_KEY
+```
+
+`--panel-key-prompt` asks for the key at a hidden prompt (type it there, never in chat or a command line). `--panel-key <KEY>` also works, but the key lands in shell history. `FIVEMFORGE_PANEL_KEY` (or `PTERODACTYL_API_KEY`/`PELICAN_API_KEY`) is the environment override, and `--panel-key-env NAME` names another variable. The key is saved only in `.fivemforge/connections.json` on this PC, which sits under a `.fivemforge/.gitignore` the forge writes, and `server connect`/`server connections` never print it (`panel_key_saved` is shown instead). A team can commit the shared `panel`, `panel_server` and `panel_key_env` in `.fivemforge.json` (in the `sftp` single block or a named profile) so each developer only saves their own SFTP user. On Windows/PowerShell, add `-ExecutionPolicy Bypass` when launching a `.ps1` helper; the hidden prompt itself needs no script.
+
+`server connect` checks the key with one cheap activity request (`per_page=1`) and returns `panel_check` (`{"ok": true, "status": 200, ...}`). If the key is missing or rejected (HTTP 401/403/404), it still saves the connection, reports `panel_check.ok: false`, lists exact setup steps in `panel_setup`, and says the slow path will be used; it never blocks. The fallback command is `fivemforge server sync --all --no-activity`.
+
+3. Run `fivemforge server sync --all`. The first run reads every tracked file over SFTP and records a timestamp/id cursor in `.fivemforge/panel-cursor.json` (local state, never committed). Later runs ask the panel for activity since the cursor (100 entries per page; Pterodactyl returns pages oldest to newest, so the forge reads page 1 for the page count, jumps to the last page and walks back to the cursor), turn the entries into paths, and download only the matching tracked files plus your locally changed files through `GET /api/client/servers/<id>/files/download?file=/<path>` — the signed `attributes.url` is fetched without the API key, and its bytes are compared with your git baseline (the same byte comparison as the SFTP scan). When there are no changed files the forge makes no SFTP session and no file downloads at all.
+
+Activity entry shapes handled: `server:sftp.write`/`create`/`delete` carry `properties.files` (absolute server paths); `server:file.write` carries `properties.file`; `server:file.uploaded` carries `properties.directory` plus `properties.file`; `server:file.delete`/`rename` carry `directory` plus `files` (strings or `{from, to}` objects); directory events cover every tracked file below them. Paths arrive as `/txData/<server>/resources/...` or `/resources/...`; both are normalised against the tracked resource files and the connection's `--base`. Runtime noise and untracked files are ignored because only tracked resource files are candidates.
+
+The answer includes an `activity` object:
+
+```json
+{"used": true, "mode": "incremental", "panel": "https://control.example.com", "server": "1a2b3c4d",
+ "tracked": 1650, "fetched": 14, "pages": 1, "entries": 47, "paths": 63, "source": "panel",
+ "cursor": "2026-12-28T16:20:00+00:00"}
+```
+
+`activity.fetched` is the number of files actually read (over the panel API, or SFTP for a local `--test` folder), `tracked` the tracked total, `entries`/`paths` what the activity entries named, and `source` tells you whether the bytes came from `panel` or `sftp` (`none` when nothing needed reading). On a 1,650-file server, a 47-entry window that named 63 paths produced 14 changed files in about 21 seconds, and a no-change check took about 2 seconds, against minutes for the full SFTP scan. The other groups (`same`, `server_changed`, `conflicts`, …) keep their meaning for the files compared.
+
+The full scan is still the fallback and the periodic check:
+
+- Every 24 hours by default (`--panel-full-hours <H>` on `server connect` or `server sync`, or `panel_full_hours` in the connection/shared block; `0` turns the periodic check off), `server sync --all` reads every file again and then uses the activity feed from there.
+- `fivemforge server sync --all --no-activity` forces a full read now.
+- A missing key, HTTP 401/403/404 (key lacks activity read permission or the server id is wrong), panel rate limit, network error, or a pruned/cleared activity log falls back to reading every file, reports why under `activity.fallback`, adds setup steps in `activity.setup` for key/auth failures, and never fails the sync. If downloading through the panel fails, the forge falls back to SFTP for that read and reports `activity.file_fallback`; sync still only reads. Nothing is written without `--apply`.
+- Events not recorded by the panel (direct disk edits, scripts writing inside the container, a hoster with a different audit API) are not visible in the feed; the periodic full check and `--no-activity` catch them. For another hoster's audit API, use its equivalent if it exposes file paths; otherwise leave the panel unset and use the full scan.
+
+Read-only `server sync --all` is the probe (`dry_run: true`; it only writes with `--apply`): run it once to see `activity` (first run full, later incremental), and use `--no-activity` when you want a full verification. `fivemforge server sync` (without `--all`) still compares exactly the files this update would send since `--since`; it does not need or query the panel feed. `--panel-server` and `--panel-id` are aliases. Probe the panel endpoints with this dry run before building on them; measure the fast and full paths before choosing one.
 
 Before `--apply` writes, the file as it was goes to `.fivemforge/sync-backup/<stamp>/`; nothing of yours is lost. A conflict file gets both sides in diff3 markers (`<<<<<<< local`, `||||||| base`, `=======`, `>>>>>>> server`) and the server's bytes in `sync-theirs`; the command exits 1 while conflicts remain. Binary conflicts are left as your file with the server copy beside them.
 

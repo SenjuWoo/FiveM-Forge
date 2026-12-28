@@ -132,9 +132,10 @@
     "match": ["several developers", "multiple devs", "two developers same server", "someone else changed the server", "sync my copy with the server", "pull server changes", "resolve conflict with server", "edited on the server", "forgot to push", "server changed outside git", "sftp connection profiles", "save my sftp login", "server sync", "team server"],
     "steps": [
       {"run": "fivemforge server connect <name|user@host> --user <you> --base /resources [--default]", "why": "one saved SFTP login per developer and server in .fivemforge/connections.json; shared address facts can live in .fivemforge.json sftp"},
-      {"run": "fivemforge server connections", "why": "list saved logins and the active one without passwords"},
+      {"run": "fivemforge server connect <name> --panel https://<panel>/server/<id>/activity --panel-key-prompt", "why": "save a Pterodactyl/Pelican Client API key hidden (usually starts ptlc_); server sync --all then uses the activity feed and panel file downloads; FIVEMFORGE_PANEL_KEY and --panel-key-env also work"},
+      {"run": "fivemforge server connections", "why": "list saved logins, panel url/server and the active one without passwords or API keys"},
       {"run": "fivemforge server disconnect <name>", "why": "forget a saved login or an old address"},
-      {"run": "fivemforge server sync --all", "why": "read-only one-session report: same, local_changed, server_changed, merged_clean, conflicts, only_local, missing_on_server"},
+      {"run": "fivemforge server sync --all", "why": "read-only report; with a panel key the first run reads every tracked file, later runs read activity since the saved cursor and download only touched files (fallback full scan on missing key, 401/403/404, pruned log or --no-activity)"},
       {"run": "fivemforge server sync --apply", "why": "write server-only files and clean three-way merges into the work copy; conflicts get diff3 markers, a backup and the server copy under .fivemforge/sync-theirs"},
       {"do": "resolve markers, run fivemforge test, commit, move the live tag after the test, then server push"},
       {"run": "fivemforge guide team-server"}

@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from ..util import ForgeError, load_json, read_text, save_json
+from . import panel as panel_mod
 
 FILE = Path(".fivemforge") / "connections.json"
 
@@ -121,6 +122,10 @@ def read(repo: Path) -> dict:
 
 def write(repo: Path, data: dict) -> Path:
     p = _path(repo)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    ignore = p.parent / ".gitignore"
+    if not ignore.is_file():
+        ignore.write_text("*\n", encoding="utf-8")
     save_json(p, data, indent=2)
     return p
 
@@ -158,7 +163,9 @@ def _auto_name(host: str, user: str, taken: dict, explicit: bool) -> str:
 
 
 def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port: int | None = None, base: str = "",
-            info: str = "", name: str = "", default: bool = False, note: str = "") -> dict:
+            info: str = "", name: str = "", default: bool = False, note: str = "",
+            panel: str = "", panel_server: str = "", panel_key: str = "", panel_key_env: str = "",
+            panel_key_prompt: bool = False, panel_full_hours: float | None = None) -> dict:
     """Save one connection from an address or shared settings; fills account, port and base from what is known."""
     repo = Path(repo_dir).resolve()
     data = read(repo)
@@ -170,16 +177,17 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
     shared_single = dict(single)
     if shared_single.get("address"):
         shared_single.update({k: v for k, v in parse_address(shared_single.pop("address")).items() if v})
+    shared_defaults = ("base", "info", "note", "panel", "panel_server", "panel_key", "panel_key_env", "panel_full_hours")
     if host:
         parsed = parse_address(host)
-        chosen = {**{k: shared_single[k] for k in ("base", "info", "note") if shared_single.get(k)},
+        chosen = {**{k: shared_single[k] for k in shared_defaults if shared_single.get(k)},
                   **{k: v for k, v in parsed.items() if v}}
         origin = "address"
     elif target and target in profiles:
         chosen, given_name, origin = dict(profiles[target]), target, "project"
     elif target:
         parsed = parse_address(target)
-        chosen = {**{k: shared_single[k] for k in ("base", "info", "note") if shared_single.get(k)},
+        chosen = {**{k: shared_single[k] for k in shared_defaults if shared_single.get(k)},
                   **{k: v for k, v in parsed.items() if v}}
         origin = "address"
     elif name and name in profiles:
@@ -209,6 +217,47 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
         chosen["info"] = info
     if note:
         chosen["note"] = note
+    panel_raw = panel_mod.raw_fields(chosen)
+    if panel_raw.get("url") and not panel_raw.get("server"):
+        parsed_panel = panel_mod.parse_panel(str(panel_raw["url"]))
+        panel_raw["url"] = parsed_panel["url"]
+        if parsed_panel["server"]:
+            panel_raw["server"] = parsed_panel["server"]
+    if panel:
+        parsed_panel = panel_mod.parse_panel(panel, panel_server or str(panel_raw.get("server") or ""))
+        panel_raw["url"] = parsed_panel["url"]
+        if parsed_panel["server"]:
+            panel_raw["server"] = parsed_panel["server"]
+    if panel_server:
+        if not panel_raw.get("url"):
+            raise ForgeError("the panel server id needs the panel address",
+                             "pass --panel https://control.example or the panel's /server/<id>/activity page")
+        parsed_panel = panel_mod.parse_panel(str(panel_raw["url"]), panel_server)
+        panel_raw["url"], panel_raw["server"] = parsed_panel["url"], parsed_panel["server"]
+    if panel_key_prompt and not panel_key:
+        panel_key = getpass.getpass("Panel Client API key (hidden): ").strip()
+    if panel_key:
+        panel_raw["key"] = panel_key
+    if panel_key_env:
+        panel_raw["key_env"] = panel_key_env
+    if panel_full_hours is not None:
+        try:
+            hours = float(panel_full_hours)
+        except (TypeError, ValueError) as e:
+            raise ForgeError(f"panel full check interval {panel_full_hours!r} is no number", "use hours, for example 24, or 0 to disable it") from e
+        if hours < 0:
+            raise ForgeError(f"panel full check interval {hours:g} is negative", "use hours, for example 24, or 0 to disable it")
+        panel_raw["full_hours"] = hours
+    if panel_raw.get("url") or panel_raw.get("server"):
+        if not panel_raw.get("url"):
+            raise ForgeError("the panel server id needs the panel address",
+                             "pass --panel https://control.example or the panel's /server/<id>/activity page")
+        if not panel_raw.get("server"):
+            raise ForgeError(f"the panel address {panel_raw['url']!r} has no server short id",
+                             "pass --panel-server <id> (the id in the panel URL /server/<id>) or the full activity URL")
+    elif panel_raw.get("key") or panel_raw.get("key_env"):
+        raise ForgeError("the panel API key needs a panel address and server short id",
+                         "also pass --panel https://control.example and --panel-server <id>")
     h = str(chosen.get("host") or "").strip()
     if not h:
         raise ForgeError("the connection has no host", "fivemforge server connect user@host --base /resources")
@@ -242,6 +291,16 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
         entry["info"] = url
     if chosen.get("note"):
         entry["note"] = str(chosen["note"])
+    panel_saved = bool(panel_raw.get("url"))
+    if panel_saved:
+        entry["panel"] = str(panel_raw["url"])
+        entry["panel_server"] = str(panel_raw["server"])
+        if panel_raw.get("key"):
+            entry["panel_key"] = str(panel_raw["key"])
+        if panel_raw.get("key_env"):
+            entry["panel_key_env"] = str(panel_raw["key_env"])
+        if panel_raw.get("full_hours") not in (None, ""):
+            entry["panel_full_hours"] = float(panel_raw["full_hours"])
     conns[nm] = entry
     if default or not prior_active or prior_active not in conns:
         data["active"] = nm
@@ -264,6 +323,32 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
         out["info"] = url
     if entry.get("note"):
         out["note"] = entry["note"]
+    if panel_saved:
+        out["panel"] = entry["panel"]
+        out["panel_server"] = entry["panel_server"]
+        out["panel_key_saved"] = bool(entry.get("panel_key"))
+        if entry.get("panel_key_env"):
+            out["panel_key_env"] = entry["panel_key_env"]
+        if entry.get("panel_full_hours") is not None:
+            out["panel_full_hours"] = entry["panel_full_hours"]
+        if not entry.get("panel_key") and not entry.get("panel_key_env"):
+            out.setdefault("notes", []).append(
+                "no panel API key saved: set FIVEMFORGE_PANEL_KEY (or PTERODACTYL_API_KEY), or reconnect with --panel-key / --panel-key-env; sync reads every file until then")
+        else:
+            out.setdefault("notes", []).append(
+                "sync --all reads the panel activity feed first and fetches only changed files; the full scan still runs when the feed is unavailable or older than the periodic check")
+        pset = panel_mod.settings({"panel": {
+            "url": entry["panel"], "server": entry["panel_server"], "key": entry.get("panel_key", ""),
+            "key_env": entry.get("panel_key_env", ""), "full_hours": entry.get("panel_full_hours", panel_mod.DEFAULT_FULL_HOURS),
+        }})
+        if pset is not None:
+            checked = panel_mod.check(pset)
+            out["panel_check"] = {k: v for k, v in checked.items() if k != "setup"}
+            if not checked.get("ok"):
+                if checked.get("setup"):
+                    out["panel_setup"] = checked["setup"]
+                out.setdefault("notes", []).append(
+                    f"panel activity unavailable ({checked.get('reason')}); server sync --all --no-activity reads every file over SFTP until it works")
     if origin == "project":
         out["from"] = ".fivemforge.json sftp"
     if not (str(chosen.get("user") or "") or ssh.get("user")):
@@ -274,6 +359,21 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
     return out
 
 
+def _panel_listing(entry: dict) -> dict:
+    raw = panel_mod.raw_fields(entry)
+    if not raw.get("url"):
+        return {}
+    out = {"panel": raw["url"], "panel_server": raw.get("server", ""), "panel_key_saved": bool(raw.get("key"))}
+    if raw.get("key_env"):
+        out["panel_key_env"] = raw["key_env"]
+    if raw.get("full_hours") not in (None, ""):
+        try:
+            out["panel_full_hours"] = float(raw["full_hours"])
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
 def listing(repo_dir) -> dict:
     repo = Path(repo_dir).resolve()
     data = read(repo)
@@ -281,7 +381,7 @@ def listing(repo_dir) -> dict:
         {"name": n, "active": n == data.get("active"), "user": e.get("user", ""), "host": e.get("host", ""),
          "port": e.get("port", 22), "base": e.get("base", ""), **({"hostname": e["hostname"]} if e.get("hostname") else {}),
          **({"info": e["info"]} if e.get("info") else {}),
-         **({"note": e["note"]} if e.get("note") else {})}
+         **({"note": e["note"]} if e.get("note") else {}), **_panel_listing(e)}
         for n, e in sorted(data["connections"].items())
     ]
     out: dict = {"ok": True, "connections": rows, "active": data.get("active") or "", "saved": str(_path(repo))}
@@ -370,7 +470,13 @@ def resolve(repo_dir, word: str = "", *, base: str = "", info: str = "", port: i
         b = _clean_base(b)
     url = str(info or entry.get("info") or "")
     _check_info(url)
-    return {
+    panel_raw = panel_mod.raw_fields(entry)
+    for src in (single, profiles.get(name) or {}, profiles.get(word) or {}):
+        got = panel_mod.raw_fields(src)
+        for k in ("url", "server", "key", "key_env", "full_hours"):
+            if got.get(k) not in (None, "") and panel_raw.get(k) in (None, ""):
+                panel_raw[k] = got[k]
+    out = {
         "name": name,
         "source": source,
         "target": f"{who}@{h}" if h else "",
@@ -381,6 +487,9 @@ def resolve(repo_dir, word: str = "", *, base: str = "", info: str = "", port: i
         "base": b,
         "info": url,
     }
+    if panel_raw:
+        out["panel"] = panel_raw
+    return out
 
 
 def remember(repo_dir, cfg: dict) -> str:

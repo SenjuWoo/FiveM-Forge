@@ -673,6 +673,14 @@
       "tested": "1.0.3889.0",
       "adopt": "src/fivemforge/knowledge/data/budgets.json",
       "note": "Measured medians and limits per kind of file. Measure again only when the game's assets change much."
+    },
+    {
+      "id": "audio-occlusion",
+      "kind": "github-commit",
+      "source": "snakewiz/gtav-audio-occlusion",
+      "tested": "b7c4afa734cd8d387cfd2972c951b6b6e2c43050",
+      "adopt": "src/fivemforge/audio/occlusion.py, then run test_audio_places",
+      "note": "Hash of the file name, room keys and the order of paths; compared with the occlusion files of GTA V Legacy 1.0.3889.0."
     }
   ]
 }

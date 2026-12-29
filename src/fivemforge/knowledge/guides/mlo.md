@@ -111,7 +111,7 @@ escrow_ignore { 'stream/**/*.ymap', 'stream/**/*.ybn', 'shared/*.lua' }
 
 | Missing | You notice | Made by |
 |---|---|---|
-| audio occlusion (`<number>.ymt`) | street noise inside, voices through walls | ragekit `rk occlusion <ytyp> <out> --ymap <ymap>`; again after every move, the number holds the position |
+| audio occlusion (`<number>.ymt`) | street noise inside, voices through walls | `fivemforge audio room <resource>`, with the echo of the rooms; again after every move, the number holds the position. `guide place-sounds#rooms` |
 | navmesh (`.ynv`) | peds of scripts cannot find a way inside; players notice nothing | ragekit `rk navmesh` for one flat level, or CodeWalker |
 
-Neither was tried here.
+The occlusion file is compared with those of the game, not heard. The navmesh was not tried here.

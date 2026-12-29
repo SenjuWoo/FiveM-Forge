@@ -13,6 +13,7 @@ The full licence texts are in `licenses/`, or beside the files where the table s
 | Shader and vertex layout tables | Sollumz/szio, Copyright (c) 2025 Sollumz contributors | MIT | converter and Blender data |
 | Structure tables of vehicle and weapon metas | alexguirre/rage-parser-dumps | MIT | `knowledge/data/*_schema.json` |
 | Interior and entity set names | Bob74/bob74_ipl | MIT | `knowledge/data` |
+| How the occlusion of interiors names its files, rooms and paths | snakewiz/gtav-audio-occlusion, Copyright (c) 2021 snakewiz | MIT | `audio/occlusion.py` |
 | Backdoor indicators | ImJer/blum-panel-fivem-backdoor-analysis | MIT | `knowledge/audit.json` |
 | Backdoor indicators | zImSkillz/fivem-known-backdoors | Apache-2.0 | `knowledge/audit.json` |
 

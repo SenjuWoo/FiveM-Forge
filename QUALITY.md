@@ -5,7 +5,7 @@ How good the current version is, scored from things that were run or looked at. 
 Version: 0.18.0
 Commit: the one tag `v0.18.0` points to
 Date: 2026-12-29
-Assessor: verified the 0.18.0 batch push manifests (one `manifest` per upload: root, paths, sizes, sha256, one summary, clipped display at eight entries with `--full`), best-route and shared-server authority guidance, and the one-pass panel path matching with `tests/test_panel_matching.py` (4 tests), `tests/test_ship_to_server.py` (29), `tests/test_mailbox.py` (12), `tests/test_panel_activity.py` (34), `test_plan`, `test_guide_code`, `test_agent_contract` and `test_repo_hygiene`. Manifest output is checked on dry-run and local rehearsal; panel matching is checked against an exhaustive oracle; full gate results are in `STATE.md`.
+Assessor: verified the 0.18.0 batch push manifests (one `manifest` per upload: root, paths, sizes, sha256, one summary, clipped display at eight entries with `--full`), best-route and shared-server authority guidance, and the one-pass panel path matching with `tests/test_panel_matching.py` (4 tests), `tests/test_ship_to_server.py` (29), `tests/test_mailbox.py` (12), `tests/test_panel_activity.py` (34), `test_plan`, `test_guide_code`, `test_agent_contract` and `test_repo_hygiene`. Manifest output is checked on dry-run and local rehearsal; panel matching is checked against an exhaustive oracle. Full local offline gate: 1,623 tests, 0 skipped, 0 failed; CI-minimal home gate: 1,623 tests, 271 skipped, 0 failed.
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 

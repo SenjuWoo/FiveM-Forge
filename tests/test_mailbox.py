@@ -582,6 +582,8 @@ class MailboxSftpRehearsal(Temp):
 
         plan = mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
         self.assertEqual(plan["co_dependents"], ["my_hud", "my_shops"])
+        self.assertEqual((plan["manifest"]["root"], plan["manifest"]["count"], len(plan["manifest"]["sha256"])), ("resources", 4, 64))
+        self.assertIn("resources/[local]/shop/added.lua", plan["manifest"]["paths"])
 
         bridge = _FakeBridge(remote / "resources" / "forge-mailbox", players=2)
         bridge.start()
@@ -589,6 +591,8 @@ class MailboxSftpRehearsal(Temp):
             res = mailbox.push_live(repo, base="resources", test_dir=str(remote), wait_ms=0)
             self.assertTrue(res["ok"], res)
             self.assertEqual(res["uploaded"], 4)
+            self.assertEqual(res["manifest"]["sha256"], plan["manifest"]["sha256"])
+            self.assertEqual(res["manifest"]["id"], plan["manifest"]["id"])
             self.assertEqual(bridge.seen_reloads[-1].get("dependents"), ["my_hud", "my_shops"])
             self.assertEqual((remote / "resources" / "[local]" / "shop" / "a.lua").read_text(), "return 'new_a.lua'\n")
 
@@ -599,6 +603,8 @@ class MailboxSftpRehearsal(Temp):
             )
             self.assertTrue(undone["ok"], undone)
             self.assertEqual(undone["mode"], "mailbox-undo")
+            self.assertEqual(undone["manifest"]["count"], 3)
+            self.assertNotIn("resources/[local]/shop/added.lua", undone["manifest"]["paths"])
             self.assertIn("resources/[local]/shop/added.lua", undone["stays_on_the_server"])
             self.assertEqual((remote / "resources" / "[local]" / "shop" / "a.lua").read_text(), "return 'old_a.lua'\n")
         finally:

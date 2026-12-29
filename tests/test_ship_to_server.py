@@ -1,4 +1,5 @@
 """push, deploy-plan and devcopy: what must never happen to the files of somebody else."""
+import hashlib
 import http.server
 import json
 import shutil
@@ -381,6 +382,32 @@ class Clone(Temp):
         devcopy._remove(self.dir / "dev")
         self.assertFalse((self.dir / "dev").exists())
         self.assertTrue((src / "resources/cars/stream/a.ytd").is_file())
+
+
+class BatchManifest(Repo):
+    def test_push_dry_run_reports_one_manifest_for_the_whole_batch(self):
+        self.start()
+        self.commit("live")
+        _text(self.shop / "server.lua", "return 2\n")
+        _text(self.shop / "new.lua", "return 3\n")
+        self.git("add", "-A", at=self.top)
+        self.commit()
+        r = run("server", "push", "--server", self.repo, "--base", "resources", "--dry-run", code=0)
+        m = r["manifest"]
+        self.assertEqual((m["format"], m["root"], m["target_root"], m["count"]), ("fivemforge-push-manifest/1", "resources", "resources", 2))
+        rows = {row["path"]: row for row in m["files"]}
+        self.assertEqual(set(rows), {"resources/[local]/shop/server.lua", "resources/[local]/shop/new.lua"})
+        self.assertEqual(rows["resources/[local]/shop/server.lua"]["remote"], "resources/[local]/shop/server.lua")
+        self.assertEqual(rows["resources/[local]/shop/server.lua"]["size"], len(b"return 2\n"))
+        self.assertEqual(rows["resources/[local]/shop/server.lua"]["sha256"], hashlib.sha256(b"return 2\n").hexdigest())
+        self.assertEqual(rows["resources/[local]/shop/new.lua"]["sha256"], hashlib.sha256(b"return 3\n").hexdigest())
+        self.assertEqual(m["total_bytes"], len(b"return 2\n") + len(b"return 3\n"))
+        self.assertEqual(m["paths"], [row["path"] for row in m["files"]])
+        self.assertEqual(len(m["sha256"]), 64)
+        self.assertIn(m["id"], m["summary"])
+        self.assertIn("2 file(s)", m["summary"])
+        again = run("server", "push", "--server", self.repo, "--base", "resources", "--dry-run", code=0)
+        self.assertEqual(again["manifest"]["sha256"], m["sha256"])
 
 
 class LogsAndMasks(unittest.TestCase):

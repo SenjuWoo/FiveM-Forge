@@ -2,7 +2,7 @@
 title: Several developers on one server
 summary: Saved SFTP logins per server, syncing server-side edits and resolving conflicts before a push
 group: server
-keywords: several developers, multiple devs, team, shared server, same server, sync, conflict, conflicts, server changed, sftp connection, saved login, saved sftp, server connect, server sync, merge, three-way, forgot to push, edited on server, whose server, staging, prod, connections, panel activity, activity feed, pterodactyl, pelican, host panel, panel api key, api credentials, fast sync, incremental sync, pruned log
+keywords: several developers, multiple devs, team, shared server, same server, sync, conflict, conflicts, server changed, sftp connection, saved login, saved sftp, server connect, server sync, merge, three-way, forgot to push, edited on server, whose server, staging, prod, connections, panel activity, activity feed, pterodactyl, pelican, host panel, panel api key, api credentials, fast sync, incremental sync, pruned log, batch manifest, multi file push, files/write, best route, local copy authoritative
 ---
 Two people can upload to the same server with the forge without overwriting each other. Each developer keeps a saved SFTP login per server on their own PC, runs `server sync` before a push, and lets the forge stop or merge a file somebody else changed.
 
@@ -82,7 +82,7 @@ Every sync answer has an `awareness` object (and the CLI warns/recommends this p
 - `untracked_packs`, `skipped_ignored`, `skipped_binary`, `untracked_binary`, `binary_compared`: ignored/untracked packs and binary files that text `git diff` skips; `skipped_ignored`/`skipped_binary` name files not compared until `--include-untracked`.
 - `protocol`: the short checklist below.
 
-Before editing: (1) inspect `git status`, recent commits and any uncommitted files from other agents, (2) compare `live` tag vs `HEAD`, (3) check whether the server is running and panel activity/fast sync since the cursor, and (4) read `STATE.md`/`PLAN.md`/owner notes. Remember live database/editor values override config files and some editors write files at runtime; include ignored/untracked packs and binary assets in comparisons (text diffs skip them); never overwrite another developer's concurrent edits. Ask before upload, restart, console or database changes. After work, report what ran, what was simulated, what is local vs live, and update the state notes.
+Before editing: use whichever available route is best for the job (panel key, saved SFTP, direct address, or `--test`); there is no single required path. On a shared server inspect/sync the live server first and ask before overwriting or assuming — your local copy is not automatically authoritative. Then (1) inspect `git status`, recent commits and any uncommitted files from other agents, (2) compare `live` tag vs `HEAD`, (3) check whether the server is running and panel activity/fast sync since the cursor, and (4) read `STATE.md`/`PLAN.md`/owner notes. Remember live database/editor values override config files and some editors write files at runtime; include ignored/untracked packs and binary assets in comparisons (text diffs skip them); never overwrite another developer's concurrent edits. Ask before upload, restart, console or database changes. After work, report what ran, what was simulated, what is local vs live, and update the state notes.
 
 ## Fast full sync with the host panel (Client API)
 
@@ -196,6 +196,12 @@ fivemforge server sync --apply
 ```
 
 `server sync` merges on top of the `since` baseline, so a conflict only appears where both developers changed the same lines; separate edits combine by themselves. A file another developer uploaded after your `live` tag that you did not touch is `server_changed` and comes in cleanly. A file they deleted in the panel is `missing_on_server`.
+
+## One manifest for a multi-file push
+
+A push of many files is one batch, not one push per file. `server push` and `server mailbox push` return a single `manifest` for the whole batch: `root`/`target_root`, `count`, `total_bytes`, an `id` and `sha256` covering the complete sorted batch, plus `paths` and `files` entries `{path, remote, size, sha256}`. The default answer clips the display lists at 40 entries (`not_shown` says how many; `--full` shows every file) while `count`, `total_bytes` and `sha256` always describe all files. Read back and verify against that manifest and report one summary (`uploaded`/`verified`/`total`), not a manifest per file.
+
+When uploading through a route that only accepts single-file writes (for example panel `files/write` called in a loop over 132 files), build one manifest first from the target root and every file's path, size and sha256, make the writes, then read back/hash every file against that manifest and report one summary. The panel activity log can still show one entry per written file; the manifest is the batch record that groups them. If a file fails verification, report that file under the one manifest and fail the batch instead of replacing the batch record.
 
 ## Limits worth knowing
 

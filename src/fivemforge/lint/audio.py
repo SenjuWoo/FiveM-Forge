@@ -1,7 +1,7 @@
 """Native sound: data_file lines against the files, bank names in scripts, sound ids. The logic is in audio/check.py."""
 from __future__ import annotations
 
-from ..audio import check
+from ..audio import check, stations
 from . import checker, rule, server_checker
 
 rule("AUDIO-DATA", "error", "a sound file is not declared the way the game looks for it",
@@ -11,18 +11,28 @@ rule("AUDIO-ID", "warning", "sound ids are never released", "GetSoundId hands ou
 rule("AUDIO-DOUBLE", "error", "two resources have a sound bank the game cannot tell apart", "folders are compared by their first eight letters; the bank mounted last is the one both play")
 rule("AUDIO-FILE", "error", "a sound file does not hold what is asked of it", "`fivemforge audio check` converts the files back and follows every sound to its sample")
 rule("AUDIO-SAMPLE", "warning", "a sample is clipped or nearly silent", "clipping cannot be repaired later; levels are set before the bank is built")
-RULES = ("AUDIO-DATA", "AUDIO-BANK", "AUDIO-ID", "AUDIO-DOUBLE", "AUDIO-FILE", "AUDIO-SAMPLE")
+rule("AUDIO-CRASH", "error", "a game settings file is mounted as another kind", "a .dat150 or .dat151 behind AUDIO_SOUNDDATA is reported to crash the game (citizenfx/fivem issue 3653)")
+rule("AUDIO-RADIO", "error", "a radio station does not reach its songs", "list, station, track list, sound and bank are found by name; one that is missing makes the station silent or invisible, without a message")
+rule("AUDIO-RADIO-NAME", "error", "a radio station cannot be told apart or found", "natives, the text of the wheel and the picture go by RadioName, letter by letter in capitals")
+rule("AUDIO-RADIO-TEXT", "warning", "a radio station has no name on the wheel", "the wheel shows the text entry with the name of the station")
+rule("AUDIO-RADIO-SLOTS", "warning", "the server adds more radio stations than the game has room for", "the game has 96 places and uses most of them itself; what happens above that is not defined")
+rule("AUDIO-RADIO-SIZE", "warning", "a radio is a very large download", "every player loads the whole resource before the first join")
+RULES = ("AUDIO-DATA", "AUDIO-BANK", "AUDIO-ID", "AUDIO-DOUBLE", "AUDIO-FILE", "AUDIO-SAMPLE", "AUDIO-CRASH",
+         "AUDIO-RADIO", "AUDIO-RADIO-NAME", "AUDIO-RADIO-TEXT", "AUDIO-RADIO-SLOTS", "AUDIO-RADIO-SIZE")
 
 
 @checker
 def audio(ctx):
     for id, *row in [*check.wiring(ctx.res), *check.scripts(ctx)]:
         ctx.report(id, *row)
+    if any(r["type"] == "AUDIO_GAMEDATA" for r in check.declared(ctx.res)):
+        for id, *row in stations.findings(ctx.res, "\n".join(f.text for f in ctx.lua)):
+            ctx.report(id, *row)
 
 
 @server_checker
 def clashes(run):
     from . import Ctx
     ctx = {r.name: Ctx(run, r) for r in run.resources}
-    for name, id, *row in check.across(run.resources):
+    for name, id, *row in [*check.across(run.resources), *stations.across(run.resources)]:
         ctx[name].report(id, *row)

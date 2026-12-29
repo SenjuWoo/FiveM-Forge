@@ -8,13 +8,21 @@ class AudioRoutes(Temp):
             ("make a podcast player", "fivemforge new podcast <name>"),
             ("listen to podcasts in the car", "fivemforge new podcast <name>"),
             ("I need an audiobook player", "fivemforge new podcast <name>"),
-            ("custom radio station", "fivemforge new radio <name>"),
-            ("my own radio station", "fivemforge new radio <name>"),
+            ("car radio where players paste a youtube link", "fivemforge new radio <name>"),
+            ("play music in the club", "fivemforge new radio <name>"),
         ):
             with self.subTest(request):
                 result = run("plan", request, code=0)
                 runs = [s.get("run", "") for s in result["steps"]]
                 self.assertIn(command, runs, result["route"])
+
+    def test_the_station_on_the_wheel(self):
+        for request in ("custom radio station", "my own radio station", "i want my own station in the cars like radio los santos", "put my mp3 files on the car radio wheel", "radio station with dj and ads for my server",
+                        "Ich will einen eigenen Radiosender im Auto", "eigene musik im autoradio", "quiero una emisora de radio propia en el coche", "crear emisora de radio con mis canciones", "make radio with my songs in gta wheel pls"):
+            with self.subTest(request):
+                result = run("plan", request, code=0)
+                self.assertIn("fivemforge audio radio new", " ".join(s.get("run", "") for s in result["steps"]), result["route"])
+        self.assertEqual(run("plan", "add a song to my radio station", code=0)["route"], "radio-songs")
 
     def test_car_sound_parts_route_to_the_engine_with_a_look_at_the_car(self):
         for request in ("my car needs turbo sound and exhaust pops", "blow off valve sound on my car", "exhaust crackle for my car", "supercharger whine for my car"):

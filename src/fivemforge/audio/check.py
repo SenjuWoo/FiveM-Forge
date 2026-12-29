@@ -42,7 +42,7 @@ def wiring(res: Resource) -> list[tuple]:
     rows, sent = declared(res), res.client_files()
     found = defaultdict(list)  # (what several of them are called, level) -> [(line, name, message, fix)]
     manifest = res.manifest_path.name
-    on_disk = [f for f in res.files if f.endswith((".awc", ".rel")) and not f.startswith("stream/")]
+    on_disk, crash = [f for f in res.files if f.endswith((".awc", ".rel")) and not f.startswith("stream/")], []
     for r in rows:
         value = r["value"]
         suffix = SUFFIX.get(r["type"])
@@ -54,6 +54,10 @@ def wiring(res: Resource) -> list[tuple]:
         elif not r["files"]:
             want = f"a folder with .awc files called {value}" if r["type"] == "AUDIO_WAVEPACK" else f"{value[:-4]}{suffix or '.rel'}"
             several = "data_file lines have no file"
+            other = next((f for f in on_disk if r["type"] == "AUDIO_SOUNDDATA" and re.fullmatch(re.escape(value.strip("/")) + r"15[01]\.rel", f)), None)
+            if other:
+                crash.append(("AUDIO-CRASH", manifest, r["line"], f"AUDIO_SOUNDDATA '{value}' leads to {other}, which holds game settings; this is reported to crash the game", f"data_file 'AUDIO_GAMEDATA' '{value}'"))
+                continue
             if value.endswith(".awc"):
                 want, several = "the folder, not the file: " + value.rpartition("/")[0], "AUDIO_WAVEPACK lines name a file instead of its folder"
             found[several, None].append(
@@ -70,7 +74,7 @@ def wiring(res: Resource) -> list[tuple]:
                 value = str(PurePosixPath(f).parent) if kind == "AUDIO_WAVEPACK" else f[:-len(SUFFIX[kind])] + ".dat"
                 found["files are not loaded: no data_file line names them", "warning"].append(
                     (1, f, f"{f} is not loaded: no data_file line names it", f"data_file '{kind}' '{value}'"))
-    out = []
+    out = crash
     for (several, level), hits in found.items():
         line, _, message, fix = hits[0]
         if len(hits) > 1:
@@ -157,7 +161,11 @@ def contents(res: Resource) -> tuple[dict, list[tuple]]:
     with tempfile.TemporaryDirectory(prefix="forge-audio-") as td:
         for i, (b, f) in enumerate(banks(res).items()):
             try:
-                rows = bank.read_awc(res.path / f, Path(td) / str(i))
+                rows = bank.read_awc(res.path / f)
+                if any(r["channel"] for r in rows.values()):  # a song: millions of samples, its level was set when it was made
+                    info["tracks"] = info.get("tracks", 0) + 1
+                else:
+                    rows = bank.read_awc(res.path / f, Path(td) / str(i))
             except ForgeError as e:
                 found.append(("AUDIO-FILE", f, 1, f"cannot be read: {e}", "export it again", "warning"))
                 continue
@@ -191,6 +199,11 @@ def contents(res: Resource) -> tuple[dict, list[tuple]]:
         for script, child in rows.items():
             if key(child) not in sounds:
                 found.append(("AUDIO-FILE", f, 1, f"{script} in the set {name} leads to {child}, which no file of this resource defines", "define the sound, or point it to one that exists", "warning"))
+    from .stations import follow
+    heard, broken = follow(res, sounds, stream_ids)
+    if heard:
+        info["stations"] = heard
+    found += broken
     for (b, n), s in samples.items():
         now = wave.stats(s)
         if now["clipped"] > 50:

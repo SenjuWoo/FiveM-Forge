@@ -116,6 +116,20 @@ def read(path: Path, rate: int = RATE) -> tuple[Sound, dict]:
     return Sound(rate, a), said
 
 
+def plain(path: Path) -> Sound:
+    """A 16-bit WAV with one channel as it is, fast: a song has ten million samples."""
+    raw = Path(path).read_bytes()
+    at, rate, data = 12, RATE, b""
+    while at + 8 <= len(raw):
+        tag, size = raw[at:at + 4], struct.unpack("<I", raw[at + 4:at + 8])[0]
+        if tag == b"fmt ":
+            rate = struct.unpack("<I", raw[at + 12:at + 16])[0]
+        elif tag == b"data":
+            data = raw[at + 8:at + 8 + size]
+        at += 8 + size + (size & 1)
+    return Sound(rate, array.array("h", data[:len(data) // 2 * 2]))
+
+
 def _ffmpeg(exe: str, path: Path, rate: int) -> bytes:
     with tempfile.TemporaryDirectory(prefix="forge-audio-") as td:
         out = Path(td) / "o.raw"

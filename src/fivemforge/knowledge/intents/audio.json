@@ -1,0 +1,120 @@
+[
+{
+ "id": "radio-station",
+ "title": "An own station on the radio wheel of every car",
+ "match": [
+  "custom radio station",
+  "my own radio station",
+  "radio station",
+  "add my own songs to gta radio",
+  "car radio with own music",
+  "own station on the radio wheel",
+  "replace the gta radio with my music",
+  "make a radio station with my songs",
+  "radio station with a dj and adverts",
+  "talk show on the radio wheel",
+  "add a radio station to the game",
+  "server radio station with our own ads",
+  "put my mp3 on the car radio",
+  "new station in the q menu",
+  "native radio station",
+  "remove the gta radio stations and add mine",
+  "radio with jingles",
+  "eigener radiosender im auto",
+  "eigenen radiosender erstellen",
+  "meine musik im autoradio",
+  "radiosender mit werbung und moderator",
+  "emisora de radio propia",
+  "crear una emisora de radio en el coche",
+  "mi musica en la radio del coche",
+  "radio station i can pick in the car",
+  "songs on the in game radio"
+ ],
+ "steps": [
+  {
+   "do": "put the songs into a folder; talk, ads and jingles into folders with these names inside it"
+  },
+  {
+   "run": "fivemforge audio radio new resources/<name> <folder with music> --label \"<name on the wheel>\"",
+   "why": "banks at the loudness of the game's stations, titles, the station itself; read back and followed to the samples"
+  },
+  {
+   "do": "look at the picture it names; titles and order stand in radio.json"
+  },
+  {
+   "run": "fivemforge check resources/<name>"
+  },
+  {
+   "run": "fivemforge test resources/<name>"
+  },
+  {
+   "run": "fivemforge audio radio list resources",
+   "why": "how many stations the whole server adds and how much room is left"
+  }
+ ],
+ "guides": [
+  "radio-stations"
+ ],
+ "ask": [
+  "the songs as files; a web link or a playlist needs the page instead: fivemforge new radio <name>"
+ ],
+ "watch": [
+  "every player downloads the whole station before the first join: 2.9 MB for a minute of stereo",
+  "more than 8 added stations on a server are a risk"
+ ],
+ "done": [
+  "check and test pass and every track has a waveform; the wheel, the titles and the same second for two players are left for the game"
+ ]
+},
+{
+ "id": "radio-songs",
+ "title": "Change the songs of an own radio station",
+ "match": [
+  "add songs to my radio station",
+  "add a song to my station",
+  "remove a song from my radio station",
+  "delete a track from the radio station",
+  "change the title of a song on my radio",
+  "add an advert to my radio station",
+  "add a jingle to the station",
+  "new songs for our radio station",
+  "change the order of the songs on the radio",
+  "second station in the same resource",
+  "how many radio stations can i add",
+  "ein lied zu meinem radiosender hinzufuegen",
+  "lied aus dem radiosender entfernen",
+  "anadir canciones a mi emisora",
+  "quitar una cancion de mi emisora"
+ ],
+ "steps": [
+  {
+   "run": "fivemforge audio radio list <radio resource>",
+   "why": "stations, tracks, sizes"
+  },
+  {
+   "run": "fivemforge audio radio add <radio resource> <files>",
+   "why": "--as talk, advert or jingle when it is no song"
+  },
+  {
+   "run": "fivemforge audio radio remove <radio resource> \"<title>\"",
+   "why": "or --station <name> for a whole station"
+  },
+  {
+   "run": "fivemforge audio radio update <radio resource>",
+   "why": "after a change of titles or order in radio.json"
+  },
+  {
+   "run": "fivemforge check <radio resource>"
+  }
+ ],
+ "guides": [
+  "radio-stations"
+ ],
+ "watch": [
+  "players reconnect: a bank that is loaded stays as it was"
+ ],
+ "done": [
+  "the list shows the songs you want, check is clean"
+ ]
+}
+]

@@ -124,10 +124,11 @@ def write_rel(root: str, items: str, containers: list[str], out: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="forge-audio-") as td:
         x = Path(td) / f"{out.name}.xml"
         write_text(x, f'<?xml version="1.0" encoding="UTF-8"?>\n<{root}><Version value="{VERSION}"/>{paths}<Items>\n{items}</Items></{root}>\n')
-        _bin(x, out)
+        convert(x, out)
 
 
-def _bin(xml: Path, out: Path) -> None:
+def convert(xml: Path, out: Path) -> None:
+    """XML to the game's file; a field that is lost on the way is an error."""
     r = rage.to_bin(xml, out)
     if r.get("not_imported"):
         raise ForgeError(f"{out.name}: fields were lost: {', '.join(map(str, r['not_imported'][:6]))}", "report it: a forge bug", code=3)
@@ -140,7 +141,7 @@ def make_awc(streams: dict[str, tuple[Sound, bool]], out: Path) -> dict:
         for n, (s, _) in streams.items():
             wave.write(td / out.stem / f"{n}.wav", s)
         write_text(td / f"{out.stem}.awc.xml", awc_xml(streams))
-        _bin(td / f"{out.stem}.awc.xml", out)
+        convert(td / f"{out.stem}.awc.xml", out)
         back = read_awc(out, td / "back")
     lost = [n for n in streams if stream_id(n) not in back]
     if lost:
@@ -166,23 +167,30 @@ def stream_id(name: str) -> int:
     return (int(name[5:], 16) if re.fullmatch(r"hash_[0-9A-Fa-f]{8}", name) else joaat(name)) & 0x1FFFFFFF
 
 
-def read_awc(path: Path, folder: Path) -> dict[int, dict]:
-    """{stream id: {name, samples, rate, loop, codec, sound}} of an .awc. Multi-channel banks have no single samples."""
-    x = Path(folder) / f"{Path(path).stem}.awc.xml"
-    x.parent.mkdir(parents=True, exist_ok=True)
-    rage.to_xml(path, x, tex=folder)
-    out = {}
-    for item in ET.fromstring(read_text(x)).iterfind("Streams/Item"):
-        f = next((c for c in item.iterfind("Chunks/Item") if c.findtext("Type") in ("format", "streamformat")), None)
-        name = item.findtext("Name") or item.findtext("FileName") or "?"
-        row = {"name": name, "samples": 0, "rate": 0, "loop": -1, "codec": f.findtext("Codec") if f is not None else "", "sound": None}
+def read_awc(path: Path, folder: Path | None = None) -> dict[int, dict]:
+    """{stream id: {name, samples, rate, loop, codec, channel, markers, sound}} of an .awc. Samples are decoded only into a `folder`."""
+    with tempfile.TemporaryDirectory(prefix="forge-audio-") as td:
+        x = Path(folder or td) / f"{Path(path).stem}.awc.xml"
+        x.parent.mkdir(parents=True, exist_ok=True)
+        rage.to_xml(path, x, tex=folder)
+        root = ET.fromstring(read_text(x))
+    out, wavs = {}, {p.name: p for p in Path(folder).rglob("*.wav")} if folder else {}
+    for item in root.iterfind("Streams/Item"):
+        # A track of several channels has one nameless stream with the data and one per channel that says what it is.
+        channel = item.find("StreamFormat")
+        f = channel if channel is not None else next((c for c in item.iterfind("Chunks/Item") if c.findtext("Type") == "format"), None)
+        if not item.findtext("Name"):
+            continue
+        name = item.findtext("Name")
+        row = {"name": name, "samples": 0, "rate": 0, "loop": -1, "codec": f.findtext("Codec") if f is not None else "", "channel": channel is not None, "markers": [], "sound": None}
         if f is not None and f.find("Samples") is not None:
             row.update(samples=int(f.find("Samples").get("value")), rate=int(f.find("SampleRate").get("value")))
             row["loop"] = int(f.find("LoopPoint").get("value")) if f.find("LoopPoint") is not None else -1
-        wav = next((p for p in Path(folder).rglob(item.findtext("FileName") or "-")), None)
-        if wav:
-            rate, _, data = wave._wav(wav.read_bytes(), wav.name)
-            row["sound"] = Sound(rate, array.array("h", (max(-32768, min(32767, round(v * wave.FULL))) for v in data)))
+        for m in item.iterfind("Chunks/Item/Markers/Item"):
+            v = m.find("Value")
+            row["markers"].append((m.findtext("Name"), v.get("value") if v.get("value") is not None else v.text, int(m.find("SampleOffset").get("value"))))
+        if item.findtext("FileName") in wavs:
+            row["sound"] = wave.plain(wavs[item.findtext("FileName")])
         out[stream_id(name)] = row
     return out
 

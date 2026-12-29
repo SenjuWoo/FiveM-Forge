@@ -95,9 +95,9 @@
  "done": ["length, first blow and picture fit the scene, `audio check` is clean, and somebody has listened"]},
 
 {"id": "music-radio", "title": "Music, radio and speakers", "match": [
-  "car radio with youtube", "radio station", "custom radio", "my own radio station", "custom radio station", "music player", "boombox", "play music in the club", "dj booth", "stream a web radio", "xsound", "play a song for everyone nearby",
-  "speaker prop with music", "background music", "music in the vehicle for all passengers", "loop a song in an area", "add my own songs to gta radio", "nightclub music", "spotify in the car",
-              "spotify", "car radio with own music"],
+  "car radio with youtube", "radio where players paste a link", "web radio in the car", "car radio with links", "music player", "boombox", "play music in the club", "dj booth", "stream a web radio", "xsound", "play a song for everyone nearby",
+  "speaker prop with music", "background music", "music in the vehicle for all passengers", "loop a song in an area", "nightclub music", "spotify in the car",
+              "spotify"],
  "steps": [
   {"run": "fivemforge guide audio#music-and-radio"},
   {"run": "fivemforge new radio <name>", "why": "speakers at places and in vehicles, in sync for late comers, volume by distance, allowed addresses on the server"},

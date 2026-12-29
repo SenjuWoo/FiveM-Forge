@@ -8,10 +8,10 @@ import unicodedata
 from pathlib import Path
 
 from .. import lint, reload
-from ..audio import bank, check, effects, local, look, packs, synth, wave
+from ..audio import bank, check, effects, local, look, packs, radio, synth, wave
 from ..registry import arg, command
 from ..resources import locate
-from ..util import ForgeError, clip, home, shell_word, short
+from ..util import ForgeError, clip, home, joaat, shell_word, short
 
 ACTIONS = {
     "presets": "the ready sounds for some words: presets door police",
@@ -19,6 +19,7 @@ ACTIONS = {
     "say": "a voice line, a laugh or a scream by a model on this computer: say \"Hands where I can see them!\" \"(laughs)\" --voice \"a tired policeman\" --out wav",
     "edit": "change or mix sounds: edit a.wav b.wav@0.8 --do \"cut 0 2; pitch -3; room hall\" --out c.wav",
     "sounds": "a resource that plays your sound files in the world for everyone near: sounds <folder or files> --out resources/shop_sounds",
+    "radio": "own stations on the radio wheel of every car: radio new resources/night_fm ./music --label \"Night FM\"; also radio add, remove, update, list",
     "gun": "own shot sounds for an add-on weapon: gun <weapon resource> <shot.wav ...>",
     "engine": "an engine sound from loops: engine <folder with idle, low, high, and any of turbo or supercharger, induction, gears, dump, pops, startup, shutdown> --out resources/v8_sound --like sultan",
     "car": "what a game car's sound settings are made of: car sultan; with part of a name it lists the cars that match",
@@ -45,7 +46,13 @@ ACTIONS = {
                arg("--category", metavar="NAME", help=f"sounds: mixer category (scripted): {', '.join(bank.CATEGORIES)}"),
                arg("--set", action="append", default=[], metavar="SOUND.OPTION=VALUE", dest="values", help="sounds: for one sound, for example --set bell.distance=80,bell.volume=3; "
                    f"options: {', '.join(packs.OPTIONS)}, category"),
-               arg("--loudness", type=float, metavar="LUFS", help="level all files are brought to; sounds -16, gun -12, engine -14"),
+               arg("--loudness", type=float, metavar="LUFS", help="level all files are brought to; sounds -16, gun -12, engine -14, radio -10 as the game's own songs"),
+               arg("--label", metavar="NAME", help="radio new: the name on the wheel"),
+               arg("--genre", choices=list(radio.GENRES), help="radio new: what kind of music it is; the game picks stations for cars by it"),
+               arg("--order", choices=list(radio.ORDERS), help="radio new: programme (everybody hears the same second, talk and adverts between the songs) or shuffle (the game picks for each car)"),
+               arg("--as", choices=list(radio.KINDS), dest="kind", help="radio new, add: what the files are, when their folder does not say it"),
+               arg("--station", metavar="NAME", help="radio add, remove: which station of a resource with several"),
+               arg("--only", action="store_true", help="radio new: hide the stations of the game, so the wheel shows only added ones"),
                arg("--weapon", metavar="WEAPON", help="gun: which weapon of a resource with several"),
                arg("--like", metavar="NAME", help="gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose sounds you did not give it keeps (doors, horn, gearbox, turbo and exhaust parts)"),
                arg("--full", action="store_true", help="sounds, info, scan: every sound, stream and finding"),
@@ -62,6 +69,9 @@ def audio(a) -> dict:
         return _car(a)
     if not a.what:
         raise ForgeError(f"audio {a.action} needs a path", ACTIONS[a.action], next="fivemforge audio --help")
+    if a.action == "radio":
+        from ..audio import radio_action
+        return radio_action.run(a)
     if a.action == "scan":
         from ..audio.scan import scan
         if len(a.what) != 1:
@@ -434,14 +444,15 @@ def _check(a) -> dict:
 
 def _info(a) -> dict:
     p = Path(a.what[0])
+    if p.is_dir():
+        if (p / "fxmanifest.lua").is_file() or (p / "__resource.lua").is_file():
+            return {**_check(a), "note": "a resource: this is what audio check says; audio info looks into one file of it"}
+        raise ForgeError(f"{p} is a folder", "audio info looks into one file; audio scan measures all sounds of a folder", next=f"fivemforge audio scan {shell_word(p)}")
     if not p.is_file():
         raise ForgeError(f"no file {p}", "give an .awc, a .rel or a sound file")
     low = p.name.lower()
     if low.endswith(".awc"):
-        with tempfile.TemporaryDirectory(prefix="forge-audio-") as td:
-            rows = bank.read_awc(p, Path(td))
-        return {"file": p.name, "bytes": p.stat().st_size, "streams": clip([{"name": r["name"], "codec": r["codec"], "loop": r["loop"] >= 0, **(wave.stats(r["sound"]) if r["sound"] else {})}
-                                                                          for r in rows.values()], 10**6 if a.full else 30, "--full")}
+        return {"file": p.name, "bytes": p.stat().st_size, **_bank(p, a.full)}
     if low.endswith(".dat54.rel"):
         d = bank.read_dat54(p)
         return {"file": p.name, "banks": d["containers"][:20], "sets": {n: dict(list(s.items())[:20]) for n, s in list(d["sets"].items())[:10]},
@@ -456,3 +467,21 @@ def _info(a) -> dict:
     now["length_s"] = now.pop("seconds")  # `seconds` of an answer is how long the command took
     return {"file": p.name, **was, **now, "loop_step": wave.seam(s), "strikes_at": [b["at"] for b in look.beats(s)], **look.nature(s), "look_at": _look(p.stem, [(p.stem, s)]),
             "means": "lufs: loudness, about -16 for effects; peak_db above -1 or clipped above 0: too hot; loop_step above 3: a click when it loops; strikes_at: seconds at which something starts, to line it up with an animation"}
+
+
+MARKS = {f"hash_{joaat(n):08X}": n for n in ("trackid", "beat", "dj", "rockout")}
+
+
+def _bank(p: Path, full: bool) -> dict:
+    """What an .awc holds. A long track is read without its samples: ten million of them say nothing more than its length."""
+    rows = bank.read_awc(p)
+    if any(r["channel"] for r in rows.values()):
+        one = next(iter(rows.values()))
+        marks = [{"at_s": round(at / one["rate"], 1), "mark": MARKS.get(name, name), "value": value} for r in rows.values() for name, value, at in r["markers"]] if one["rate"] else []
+        return {"is": "one long track, played while it loads: radio songs, talk and music are stored so", "channels": "stereo" if len(rows) == 2 else "mono" if len(rows) == 1 else len(rows),
+                "codec": one["codec"], "rate": one["rate"], "length_s": round(one["samples"] / (one["rate"] or 1), 2), "streams": [r["name"] for r in rows.values()],
+                **({"marks": clip(marks, 10**6 if full else 12, "--full")} if marks else {})}
+    with tempfile.TemporaryDirectory(prefix="forge-audio-") as td:
+        rows = bank.read_awc(p, Path(td))
+    return {"streams": clip([{"name": r["name"], "codec": r["codec"], "loop": r["loop"] >= 0, **(wave.stats(r["sound"]) if r["sound"] else {})} for r in rows.values()],
+                            10**6 if full else 30, "--full")}

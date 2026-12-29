@@ -16,6 +16,7 @@ runs: yes
 | hit of an own blade or club | `audio sounds`, then `recipe hit-sound` | the server hears of the hit and plays it for everyone near |
 | engine of a vehicle | `guide engine-sound`, own loops with `audio engine` | the engine mixes it with the revs; turbo, induction, gears, blow-off valve, exhaust pops, startup and shutdown go in the same folder |
 | music, web radio, anything over 30 s, a volume slider | NUI: `fivemforge new radio <name>` | a page streams mp3 and ogg, can seek, fade and change volume |
+| a station on the radio wheel of every car | `fivemforge audio radio new <resource> <folder with music>`, `guide radio-stations` | the game plays it like its own stations, no page |
 | podcasts, talk shows, audiobooks | `fivemforge new podcast <name>` | shows and episodes from files or web links; each player picks up where they stopped, speed and skipping |
 | an effect inside your own menu page | `new Audio('click.ogg')` in that page | it is there already |
 | voices through a radio or telephone | `fivemforge new radio-voice <name>`, `fivemforge guide voice` | pma-voice brings the effect on Legacy; an effect on a voice is reported to crash Enhanced clients |
@@ -118,7 +119,7 @@ fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room ha
 - Volume by distance: send the page a number a few times per second, not every frame, and let it fade there.
 - `PannerNode` and other Web Audio effects need a server that allows it (CORS); without it the page plays silence. Plain volume always works.
 - **xsound** (MIT) is the usual ready resource: `exports.xsound:PlayUrlPos(name, url, volume, coords, loop)`, `Distance`, `Destroy`. Use it when the server has it; `interact-sound` is its old, simpler sister.
-- An own station in the game's radio wheel: no complete working example is known. Turn the game radio off in that car (`SetVehRadioStation(vehicle, 'OFF')`) and play through NUI.
+- An own station on the game's radio wheel, chosen like any other, without a page: `fivemforge audio radio new`, `fivemforge guide radio-stations`.
 
 ## When it is silent
 

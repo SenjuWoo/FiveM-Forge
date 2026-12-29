@@ -15,6 +15,7 @@
   "mission_mine": "Estás en una misión: %s",
   "mission_drive": "Aquí necesitas el vehículo de la misión",
   "mission_back": "Tu depósito ha vuelto: el servidor se reinició durante tu misión",
+  "mission_broken": "no se pudo preparar, no pierdes nada",
   "mission_wave": "Oleada %d de %d superada",
   "mission_blip": "Misión"
 }

@@ -142,9 +142,21 @@ end
 ---@param run Run
 local function begin(run)
     local step = run.plan.steps[run.step]
-    run.data = { word = wordOf(step) }
-    run.data.client = kinds[run.data.word].start(run, step)
-    for _, src in ipairs(here(run)) do send(run, src) end
+    run.data = {}
+    local ok, err = pcall(function()
+        run.data.word = wordOf(step)
+        run.data.client = kinds[run.data.word].start(run, step)
+    end)
+    if ok then
+        for _, src in ipairs(here(run)) do send(run, src) end
+        return
+    end
+
+    -- A wrong model or a typing error in the config: nobody pays for that.
+    print(('^1mission %s, step %d: %s^7'):format(run.plan.id, run.step, err))
+    local deposit, payer = run.plan.deposit, run.people[run.payer]
+    finish(run, false, 'mission_broken')
+    if payer then Reward.refund(payer, deposit, run.plan.id) elseif deposit then SetResourceKvp(SAVED .. run.payer, json.encode(deposit)) end
 end
 
 ---@param run Run
@@ -246,7 +258,7 @@ function Missions.start(src, plan)
     runs[count] = run
     begin(run)
     watch()
-    return true
+    return runs[run.id] ~= nil
 end
 
 ---Ends a mission; the ones who are on it hear why.

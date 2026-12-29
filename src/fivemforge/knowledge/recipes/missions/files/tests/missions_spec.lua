@@ -107,6 +107,14 @@ describe('missions', function()
         expect(mine()):is(false)
     end)
 
+    it('give the deposit back when a step cannot be set up', function()
+        start("{ title = 'Test', deposit = { cash = 100 }, steps = { { jump = 3 } } }", { cash = 100 })
+        begin()
+        expect(mine()):is(false)
+        expect(Town.money(p, 'cash')):is(100)
+        expect(#sim:log('without a known word')):is(1)
+    end)
+
     it('drive somebody from place to place', function()
         start([[{ title = 'Test', steps = {
             { vehicle = 'taxi', at = vector4(905.0, 900.0, 30.0, 0.0) },
@@ -122,8 +130,7 @@ describe('missions', function()
         expect(mine()):is(2)
         drive(950.0)
         sim:advance(18000) -- nobody walks in the simulator: after a while he is put into the car
-        local _, now = p:last('{{name}}:mission')
-        expect((now or p:last('{{name}}:mission')).place.coords.x):is(990.0)
+        expect(p:last('{{name}}:mission').place.coords.x):is(990.0)
         drive(990.0)
         expect(mine()):is(false)
     end)

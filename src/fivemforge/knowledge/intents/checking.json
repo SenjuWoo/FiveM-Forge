@@ -4,7 +4,7 @@
     "title": "Repair what is wrong in a script, one mistake at a time, with a way back",
     "match": [
       "check my resource for errors", "find the mistakes in my script and fix them", "fix my script for me", "repair my script automatically", "what is wrong with my script", "my script has bugs please fix",
-      "next problem to fix", "apply the fix from check", "autofix findings", "fix all safe findings", "scrpt broken pls fix it", "clean up the errors one by one", "i want the errors gone from my script",
+      "next problem to fix", "apply the fix from check", "autofix findings", "fix all safe findings", "scrpt broken pls fix it", "clean up the errors one by one", "get all errors out of my script", "i want the errors gone from my script",
       "hat mein script fehler", "repariere mein script", "finde die fehler in meinem script", "mach mein script heile", "script automatisch reparieren", "was ist kaputt an meinem script",
       "arregla mi script", "mi script tiene errores", "corrige los errores de mi recurso", "encuentra los fallos de mi script", "reparar mi script automaticamente"
     ],
@@ -15,8 +15,8 @@
       {"run": "fivemforge check <resource> --run", "why": "uses everything once and shows what still goes wrong"},
       {"run": "fivemforge check <resource> --undo", "why": "only when a repair was not wanted: the last one is taken back"}
     ],
-    "guides": ["debugging", "security"],
-    "watch": ["work on a copy or a folder in git, not on the running server", "a finding with `sure: likely` can be right as it is: read the line first"],
+    "guides": ["checking", "debugging"],
+    "watch": ["work on a copy or a folder in git, not on the running server", "a finding with `sure: medium` can be a false alarm: read the line first"],
     "done": ["check has no error and no warning left, and check --run sees none"]
   },
   {
@@ -32,7 +32,7 @@
       {"run": "fivemforge check <resource> --undo", "why": "the files of the last repair as they were; again for the one before"},
       {"run": "fivemforge check <resource> --next", "why": "what is open now"}
     ],
-    "guides": ["debugging"],
+    "guides": ["checking"],
     "watch": ["a file that was changed by hand since the repair is left alone and named"],
     "done": ["the answer lists the files that are back"]
   },
@@ -52,7 +52,7 @@
       {"run": "fivemforge surface <resource> --spec", "why": "writes the hostile calls down as tests that stay"},
       {"run": "fivemforge test <resource>"}
     ],
-    "guides": ["testing", "security"],
+    "guides": ["checking", "testing"],
     "watch": ["`called` says how much was reached: what is missing there was not tried", "a call marked as guessed proves nothing about the script when it fails"],
     "done": ["nothing is found, `called` is complete, and the points under not_checked were looked at in the game"]
   },

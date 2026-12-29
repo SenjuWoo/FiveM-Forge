@@ -29,7 +29,7 @@ rule("PLAYER-NUMBER", "error", "A server id and a client's own number of a playe
      "Clients count players in their own way. GetPlayerFromServerId(id) and GetPlayerServerId(player) turn one into the other; without it somebody else is meant, or nobody.")
 rule("IDENTIFIERS-SENT", "error", "Licences or addresses of players are sent to clients",
      "A client shows everything it gets to whoever looks. With a licence somebody can be impersonated on other servers, an address gives away where they live.")
-rule("KEY-COMMAND", "error", "A key for a command that does not exist", "RegisterKeyMapping presses a command. Without RegisterCommand of exactly that name the key does nothing.")
+rule("KEY-COMMAND", "error", "A key for a command that does not exist", "RegisterKeyMapping presses a command. Without RegisterCommand of that name the key does nothing; capitals do not matter.")
 
 HANDLES = {"Entity", "Ped", "Vehicle", "Object"}
 CHAT = re.compile(r"^(?:chat:(?:addMessage|addSuggestion|addSuggestions|removeSuggestion|addTemplate|clear)|chatMessage)$")
@@ -342,10 +342,10 @@ def _keys(ctx, code, report) -> None:
         ctx.run._commands = {r.path: _commands(code.side(r, "client")) for r in ctx.run.resources}
     if any(text is None or "\0" in text for text in ctx.run._commands[ctx.res.path]) or code.opaque(ctx.res, "client"):
         return
-    known = set().union(*ctx.run._commands.values())
+    known = {k.lower() for k in set().union(*ctx.run._commands.values()) if k}  # the console compares names without looking at capitals
     for s in client.listed:
         for c in s.calls:
-            if lp.callee(c) == "RegisterKeyMapping" and c.args and (text := client.text(c.args[0], s)) and "\0" not in text and text not in known and " " not in text:
-                near = next((k for k in sorted(filter(None, known)) if text.lstrip("+") in k or k in text), "")
+            if lp.callee(c) == "RegisterKeyMapping" and c.args and (text := client.text(c.args[0], s)) and "\0" not in text and text.lower() not in known and " " not in text:
+                near = next((k for k in sorted(known) if text.lower().lstrip("+") in k or k in text.lower()), "")
                 report("KEY-COMMAND", s, c.line, f"no command is called '{text}', so the key does nothing", f"'{near}'" if near else f"RegisterCommand('{text}', function() ... end, false)",
                        edit=[respelled(s, c.args[0], near)] if near and c.args[0].k == "Str" else None)

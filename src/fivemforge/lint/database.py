@@ -304,7 +304,8 @@ def _all_rows(side, s, c, sql: str, entries, report) -> None:
     if not asked or not (e.kind == "command" and len(e.fn.params) > 1 and e.fn.params[1].reads or e.kind != "command"):
         return
     table = (re.search(r"(?i)\b(?:update|from)\s+`?(\w+)", sql) or [None, "the table"])[1]
-    report("SQL-ALL", s, c.line, f"this {'empties' if re.match(r'(?i)\s*delete', sql) else 'changes'} every row of `{table}`, whoever is meant with {asked[-1].name}", "... WHERE <column> = ?', { value })")
+    does = "empties" if re.match(r"(?i)\s*delete", sql) else "changes"
+    report("SQL-ALL", s, c.line, f"this {does} every row of `{table}`, whoever is meant with {asked[-1].name}", "... WHERE <column> = ?', { value })")
 
 
 def _too_early(side, s, c, report) -> None:

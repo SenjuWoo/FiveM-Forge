@@ -206,6 +206,15 @@ class Decisions(Temp):
         self.assertEqual(CRATE, self.text())
 
 
+class FromCode(Temp):
+    def test_every_option_has_a_value_for_callers_that_do_not_know_it(self):
+        from fivemforge.commands import checking
+        from fivemforge.registry import COMMANDS
+        names = {(x.names[0].lstrip("-") if x.names[0].startswith("-") else x.names[0]).replace("-", "_") for x in COMMANDS["check"].args}
+        self.assertEqual(names, set(checking.LEFT_OUT))
+        self.assertTrue(checking.check(checking.Namespace(path=str(self.resource("shop", {"server.lua": "print('open')\n"}))))["ok"])
+
+
 class Order(unittest.TestCase):
     def test_every_name_in_the_ranking_is_a_rule(self):
         lint.load()

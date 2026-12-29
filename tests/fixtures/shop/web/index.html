@@ -21,6 +21,11 @@
     })
     document.getElementById('buy').onclick = () =>
       fetch(`https://${GetParentResourceName()}/buy`, { method: 'POST', body: JSON.stringify({ item: 'bread', n: 1 }) })
+    addEventListener('keydown', ({ key }) => {
+      if (key !== 'Escape') return
+      shop.hidden = true
+      fetch(`https://${GetParentResourceName()}/close`, { method: 'POST', body: '{}' })
+    })
   </script>
 </body>
 </html>

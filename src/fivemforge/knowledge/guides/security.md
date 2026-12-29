@@ -130,7 +130,7 @@ Give it the whole folder: a core's own functions that register callbacks, comman
 
 ## Before you run foreign code
 
-`fivemforge audit <folder>` searches for known backdoors, hidden loaders and droppers without running anything. Leaked paid resources are the usual carrier. No finding is no proof: read code that is new, small and unreadable, and anything that calls `PerformHttpRequest`, `load` or `ExecuteCommand`.
+`fivemforge audit <folder>` searches Lua, JavaScript and C# for known backdoors, hidden loaders, scripts that write into other resources, and commands or rights for one fixed player, without running anything. Leaked paid resources are the usual carrier. No finding is no proof: read code that is new, small and unreadable, and anything that calls `PerformHttpRequest`, `load` or `ExecuteCommand`.
 
 ## After a backdoor
 

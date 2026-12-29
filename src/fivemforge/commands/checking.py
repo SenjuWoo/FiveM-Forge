@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from argparse import Namespace
 from collections import Counter
 from pathlib import Path
 
@@ -65,6 +66,10 @@ def together(lines: list[dict], many: bool) -> list[dict]:
 FIRST = 5  # findings of the default answer: enough to start, few enough to be read
 
 
+LEFT_OUT = {"path": ".", "next": False, "run": False, "apply": None, "dry": False, "undo": False, "edition": "legacy", "level": None, "rule": [], "explain": None,
+            "rules": False, "limit": None, "full": False, "strict": False, "third_party": False, "force": False}
+
+
 @command("check", "Find what will not work, is exploitable or will bite later: scripts, manifest, streamed files, metas. Repairs it too", "code",
          args=[arg("path", nargs="?", default=".", help="resource, resources folder or server folder; a file shows only its own findings"),
                arg("--next", action="store_true", help="only the one finding to repair now, complete with the lines to change"),
@@ -87,6 +92,7 @@ FIRST = 5  # findings of the default answer: enough to start, few enough to be r
          notes='Exit 1 on errors. The first finding is the one to repair first. Silence one place with `-- forge: ignore RULE`, a resource with '
                '.fivemforge.json {"ignore": ["RULE"]}. In a server, .fivemforge.json {"server": {"third_party": ["[ox]"]}} names folders with code of others.')
 def check(a) -> dict:
+    a = Namespace(**{**LEFT_OUT, **vars(a)})  # `port` and others call this from code, with only the options they know
     lint.load()
     if a.rules:
         return {"rules": {level: [r for r in sorted(lint.RULES) if lint.RULES[r].level == level] for level in lint.LEVELS}, "next": "fivemforge check --explain <rule, or its first word>"}

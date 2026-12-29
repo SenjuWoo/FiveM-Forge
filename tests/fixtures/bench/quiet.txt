@@ -233,3 +233,8 @@ files { 'web/build/index.html', 'web/build/app.js' }
 console.log('up');
 --- web/public/index.html
 <!DOCTYPE html><html><head><link rel="stylesheet" href="%PUBLIC_URL%/x.css"><script src="/bundle.js"></script></head><body></body></html>
+
+=== key-other-capitals | quiet | a key names its command with other capitals: the console does not care
+--- client.lua
+RegisterCommand('showmap', function() print('map') end, false)
+RegisterKeyMapping('showMap', 'Show the map', 'keyboard', 'F7')

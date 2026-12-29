@@ -151,10 +151,12 @@ class Rules(Temp):
 
     def test_the_next_step_fits_the_resource(self):
         script = {"server.lua": "print(1)\n"}
-        for name, files, want in (("a", {**script, "tests/a_spec.lua": "it('x', function() end)\n"}, "test"), ("b", script, "boot"),
+        for name, files, want in (("a", {**script, "tests/a_spec.lua": "it('x', function() end)\n"}, "check"), ("b", script, "check"),
                                   ("c", {"stream/c.ymap": "<CMapData/>"}, "asset check")):
-            with self.subTest(want):
-                self.assertTrue(run("check", self.resource(name, files, "this_is_a_map 'yes'"), code=0)["next"].startswith(f"fivemforge {want} "))
+            with self.subTest(name):
+                following = run("check", self.resource(name, files, "this_is_a_map 'yes'"), code=0)["next"]
+                self.assertTrue(following.startswith(f"fivemforge {want} "), following)
+                self.assertEqual(want == "check", following.endswith("--run"), "scripts are used once, a map has nothing to use")
 
     def test_a_file_is_listed_and_parsed_once(self):
         """Each rule asks for the scripts of a resource; building that list again for each of them took most of a check."""

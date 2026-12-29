@@ -194,7 +194,7 @@ def port(a) -> dict:
 def _prove(dest: Path, framework: str) -> dict:
     """check, boot and the resource's own specs on the new framework."""
     path, out = dest.as_posix(), {}
-    rep = check(Namespace(path=path, edition="legacy", level="warning", rule=[], explain=None, rules=False, limit=8, full=False, strict=False))
+    rep = check(Namespace(path=path, level="warning", limit=8))
     out["check"] = {k: rep[k] for k in ("ok", "errors", "warnings", "findings") if rep.get(k) or k == "ok"}
     if framework == "own":
         if not startup.server_of(dest):

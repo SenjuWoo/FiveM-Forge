@@ -308,20 +308,11 @@
    "weed farm",
    "process drugs lab",
    "gather and process items",
-   "farming plants that grow",
-   "wood cutting and selling",
    "smelt ore into bars",
    "cooking meth lab",
    "workbench recipes",
    "collect materials",
-   "harvest fields",
-   "fishing with rods and bait",
-   "hunting animals and selling the meat",
-   "mining with a pickaxe",
-   "lumberjack",
-   "farming",
-   "cooking",
-   "fishing"
+   "cooking"
   ],
   "steps": [
    {

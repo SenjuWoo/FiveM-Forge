@@ -2,7 +2,7 @@
  {
   "id": "module-fishing",
   "title": "Fishing",
-  "match": ["fishing script", "fishing job", "players can fish with a rod", "go fishing at the pier", "catch rare fish and sell them", "fish minigame", "angeln script", "angler job", "leute sollen angeln können", "script de pesca", "pescar con caña", "bait and rod"],
+  "match": ["fishing", "fishing script", "fishing with rods and bait", "fishing job", "players can fish with a rod", "go fishing at the pier", "catch rare fish and sell them", "fish minigame", "angeln script", "angler job", "leute sollen angeln können", "script de pesca", "pescar con caña", "bait and rod"],
   "steps": [
    {"run": "fivemforge new script <name> --with fishing,minigames,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add fishing <resource>", "why": "instead, when it shall go into a script you have"},
@@ -19,7 +19,7 @@
  {
   "id": "module-hunting",
   "title": "Hunting",
-  "match": ["hunting script", "hunting job", "hunt deer and skin them", "animals to hunt", "sell meat and hides", "wildlife hunting", "jagd script", "jäger job", "tiere jagen und häuten", "script de caza", "cazar ciervos", "hunting ground with animals"],
+  "match": ["hunting", "hunting script", "hunting animals and selling the meat", "hunting job", "hunt deer and skin them", "animals to hunt", "sell meat and hides", "wildlife hunting", "jagd script", "jäger job", "tiere jagen und häuten", "script de caza", "cazar ciervos", "hunting ground with animals"],
   "steps": [
    {"run": "fivemforge new script <name> --with hunting,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add hunting <resource>", "why": "instead, when it shall go into a script you have"},
@@ -36,7 +36,7 @@
  {
   "id": "module-mining",
   "title": "Mining",
-  "match": ["mining script", "mining job", "mine ore with a pickaxe", "dig for gold and gems", "miner job", "stone quarry job", "bergbau script", "erz abbauen", "minenarbeiter", "script de minería", "picar piedra", "get iron from rocks"],
+  "match": ["mining", "mining script", "mining with a pickaxe", "mining job", "mine ore with a pickaxe", "dig for gold and gems", "miner job", "stone quarry job", "bergbau script", "erz abbauen", "minenarbeiter", "script de minería", "picar piedra", "get iron from rocks"],
   "steps": [
    {"run": "fivemforge new script <name> --with mining,crafting,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add mining <resource>", "why": "instead, when it shall go into a script you have"},
@@ -53,7 +53,7 @@
  {
   "id": "module-forestry",
   "title": "Forestry",
-  "match": ["lumberjack job", "lumberjack script", "cut trees for wood", "woodcutter job", "chop trees with an axe", "logging job", "holzfäller job", "bäume fällen", "leñador", "talar árboles", "sell wood logs", "timber job"],
+  "match": ["lumberjack", "lumberjack job", "wood cutting and selling", "lumberjack script", "cut trees for wood", "woodcutter job", "chop trees with an axe", "logging job", "holzfäller job", "bäume fällen", "leñador", "talar árboles", "sell wood logs", "timber job"],
   "steps": [
    {"run": "fivemforge new script <name> --with forestry,crafting,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add forestry <resource>", "why": "instead, when it shall go into a script you have"},
@@ -70,7 +70,7 @@
  {
   "id": "module-farming",
   "title": "Farming",
-  "match": ["farming script", "farming job", "plant seeds and harvest later", "grow vegetables", "water plants", "farmer job", "field with crops", "farm script with plants that grow", "landwirtschaft script", "samen pflanzen und ernten", "bauer job", "script de granja", "plantar y cosechar"],
+  "match": ["farming", "farming script", "farming plants that grow", "harvest fields", "farming job", "plant seeds and harvest later", "grow vegetables", "water plants", "farmer job", "field with crops", "farm script with plants that grow", "landwirtschaft script", "samen pflanzen und ernten", "bauer job", "script de granja", "plantar y cosechar"],
   "steps": [
    {"run": "fivemforge new script <name> --with farming,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add farming <resource>", "why": "instead, when it shall go into a script you have"},
@@ -248,7 +248,7 @@
  {
   "id": "module-weather",
   "title": "Weather events",
-  "match": ["weather events", "storm event", "weather script", "weather sync", "snow event", "blackout during a storm", "dynamic weather", "unwetter event", "wetter script", "wetter synchronisieren", "eventos de clima", "script del tiempo atmosférico", "weather that changes slowly"],
+  "match": ["weather events", "storm event", "weather script", "snow event", "blackout during a storm", "dynamic weather", "unwetter event", "wetter script", "eventos de clima", "script del tiempo atmosférico", "weather that changes slowly"],
   "steps": [
    {"run": "fivemforge new script <name> --with weather --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add weather <resource>", "why": "instead, when it shall go into a script you have"},

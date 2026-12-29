@@ -72,3 +72,7 @@ An existing server, made by hand or by txAdmin: `fivemforge survey <folder>`, th
 The same folder works on Linux: `bash <server build>/run.sh +exec server.cfg`, started inside the server folder. Two things break there and not on Windows: file names differ by capital letters, and hidden files such as `.fxap` get lost in uploads.
 
 Keep four things apart, so an update replaces only the first: the server build, the server folder, `txData`, the database. Run it as a user without administrator rights. Updating: `fivemforge guide artifacts`. Web panel, restarts, admins: `fivemforge guide txadmin`.
+
+## Shared live server (more than one developer or agent)
+
+Before editing a server other people use, run the awareness pass: `fivemforge server sync --all --dry-run` and read `awareness` (git dirty files and recent commits, `live` tag vs `HEAD`, server running state, panel activity since the cursor, untracked ignored/binary packs), plus `prerequisites` and `coverage`. Read `STATE.md`/`PLAN.md`/owner notes first; live database or editor values override config files and some editors write files at runtime. Never overwrite concurrent edits; ask before upload, restart, console or database changes; after work report what ran, what was simulated and what is local vs live. Full protocol: `fivemforge guide team-server#live-shared-server-awareness-pass-do-this-before-editing`.

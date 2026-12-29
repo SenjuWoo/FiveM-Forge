@@ -2,7 +2,7 @@
 title: Lua as FiveM runs it
 summary: source, threads, waiting, what CfxLua adds and lacks, vectors, tables across borders, files
 group: code
-keywords: lua, cfxlua, source, Wait, CreateThread, Citizen.Await, promise, vector3, require, os, io, json, msgpack, compound, safe navigation, joaat, defer, LoadResourceFile, SaveResourceFile
+keywords: lua, cfxlua, source, Wait, CreateThread, Citizen.Await, promise, vector, vector2, vector3, vector4, vec, norm, swizzle, table.unpack, require, os, io, json, msgpack, compound, safe navigation, joaat, defer, LoadResourceFile, SaveResourceFile
 runs: yes
 ---
 Legacy runs CfxLua, a Lua 5.4 with extras; Enhanced runs the same extras on Lua 5.5, seen in its server build 182 of December 2026 (`fivemforge guide enhanced`). `fivemforge check` compiles with the real compiler.
@@ -66,16 +66,16 @@ end, true)
 
 ## Vectors
 
-`vector2/3/4` and `vec2/3/4` are values, not tables. They cannot be changed, only made again.
+`vector2/3/4` and `vec2/3/4` are first-class values, not tables; they cannot be changed, only made again. `vector(...)`/`vec(...)` picks the type by argument count: 1 -> number, 2 -> vector2, 3 -> vector3, 4 -> vector4 (`vector(1) == 1`; no `vector1` type). `vector2` is XY, `vector3` world XYZ, `vector4` XYZ + `w` (often a heading by convention). Use `.x/.y/.z/.w`, swizzles (`.xy`, `.xyz`), componentwise `+ - * /`, unary `-`, `#v`/`norm(v)` for length, `table.unpack(v)`, and `#(a-b)` (or `#(a.xy-b.xy)`) for distance — never `#table`. Convert to plain tables at JSON/NUI/SQL/event borders and validate numbers when rebuilding; `fivemforge guide vectors` has the full guide.
 
 ```lua
 -- shared
 local shop = vec3(25.7, -1347.3, 29.5)
 local at = shop + vec3(3.0, 0.0, 0.0)
-print(#(shop - at))                         -- distance: 3.0
+print(#(shop - at), norm(shop))            -- distance 3.0, length of shop
 local row = json.decode('{"x":1.5,"y":2.5,"z":3.5}')
 local back = vec3(row.x, row.y, row.z)      -- from the database or json it comes back as a table
-print(type(back), back.xy)
+print(type(back), back.xy, type(vector(1, 2)))
 ```
 
 ## Tables that cross a border

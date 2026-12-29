@@ -259,5 +259,19 @@
     "guides": ["debugging#the-game-crashes"],
     "ask": ["when: joining, at one place, with one vehicle or ped, or after some hours? one player or all?"],
     "done": ["the action that crashed works ten times in a row"]
+  },
+  {
+    "id": "lua-vectors",
+    "title": "Use CfxLua vectors correctly: vector()/vec(), vector2/3/4, no vector1, table boundaries",
+    "match": ["vector", "vector2", "vector3", "vector4", "vector1", "vec3", "vec4", "swizzle", "swizzles", "norm", "vector heading", "vector to table", "table to vector", "how do vectors work", "vector math"],
+    "steps": [
+      {"run": "fivemforge guide vectors", "why": "vector()/vec() 1-4 args (1 -> number, 2 -> vector2, 3 -> vector3, 4 -> vector4), no vector1 type; fields, swizzles, arithmetic, #v/norm(v), distance, table boundaries"},
+      {"run": "fivemforge native vector4", "why": "runtime row: XYZ + w (w is often heading by convention, not an engine guarantee); check each native's signature"},
+      {"do": "convert vectors to plain {x,y,z,w} tables at JSON/NUI/SQL/event borders and rebuild/validate numbers; compare distance with #(a-b) or #(a.xy-b.xy), never #table"},
+      {"run": "fivemforge check <resource>", "why": "compiles the Lua with the real CfxLua compiler"}
+    ],
+    "guides": ["vectors", "lua#vectors"],
+    "watch": ["vector2/vector3/vector4 are first-class immutable values, not tables; vector(1) == 1 and there is no vector1 type", "many natives return/accept vectors while others take separate x,y,z or x,y,z,heading; read the native signature", "plain tables have no vector arithmetic and #table is not a distance; converting across JSON/NUI/SQL needs explicit rebuild with checked numbers"],
+    "done": ["the code uses the right constructor/dispatch, handles w per native, and converts/validates vectors at every table boundary"]
   }
 ]

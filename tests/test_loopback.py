@@ -167,14 +167,15 @@ def listening(pid: int) -> set[tuple[str, str]]:
             (socket.AF_INET, 24 if kind == "tcp" else 12, 4 if kind == "tcp" else 0, 20 if kind == "tcp" else 8),
             (socket.AF_INET6, 56 if kind == "tcp" else 28, 0, 52 if kind == "tcp" else 24),
         ):
-            for _ in range(4):  # the table can grow between the size query and the read when other programs open sockets
+            for _ in range(20):  # the table can grow between the size query and the read when other programs open sockets
                 size = ctypes.c_ulong(0)
                 call(None, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0)
-                buf = ctypes.create_string_buffer(size.value + 8192)
+                buf = ctypes.create_string_buffer(size.value + 65536)
                 size = ctypes.c_ulong(len(buf))
                 rc = call(buf, ctypes.byref(size), False, 2 if family == socket.AF_INET else 23, table, 0)
                 if not rc:
                     break
+                time.sleep(0.005)
             else:
                 continue
             for i in range(struct.unpack_from("<I", buf)[0]):
@@ -214,8 +215,8 @@ class Sockets(Temp):
         return seen
 
     def test_the_watch_sees_a_program_that_listens(self):
-        code = "import socket, time; s = socket.create_server(('127.0.0.1', 0)); print('up', flush=True); time.sleep(60)"
-        seen, started = set(), []
+        code = "import os, socket, time; s = socket.create_server(('127.0.0.1', 0)); print('up', os.getpid(), flush=True); time.sleep(60)"
+        seen, started, said = set(), [], []
         begin = hidden.Program.__init__
 
         def program(this, *a, **kw):
@@ -227,14 +228,17 @@ class Sockets(Temp):
             try:
                 deadline = time.time() + 30
                 while time.time() < deadline and not seen:
-                    if any(x.startswith("up") for x in list(c.lines)):
-                        for pid in started:
-                            seen |= listening(pid)
+                    for line in list(c.lines):
+                        if line.startswith("up "):
+                            said.append(int(line.split()[1]))
+                    pids = said or started
+                    for pid in pids:
+                        seen |= listening(pid)
                     time.sleep(0.05)
             finally:
                 c.kill()
         self.assertTrue(started)
-        self.assertEqual({("tcp", "127.0.0.1")}, seen, list(c.lines))
+        self.assertEqual({("tcp", "127.0.0.1")}, seen, {"lines": list(c.lines), "started": started, "said": said, "child": c.proc.pid})
 
     def scan(self, edition: str):
         self.write("srv/server.cfg", TRICKY)

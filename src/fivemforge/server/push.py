@@ -118,6 +118,7 @@ class Session:
     def __init__(self, cmd: list[str], **kw):
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace", **kw)
         self.said: list[str] = []
+        self.out: list[str] = []
         self.through = 0
         self.heard = time.monotonic()
         self._threads = [threading.Thread(target=self._read, args=(s, e), daemon=True) for s, e in ((self.p.stdout, False), (self.p.stderr, True))]
@@ -125,12 +126,17 @@ class Session:
             t.start()
 
     def _read(self, stream, err: bool) -> None:
-        for line in stream:
+        while True:
+            line = stream.readline()
+            if not line:
+                break
             self.heard = time.monotonic()
             if err and END in line:
                 self.through += 1
             elif err:
                 self.said.append(line.strip())
+            else:
+                self.out.append(line.rstrip("\r\n"))
 
     def do(self, lines: list[str], patience: float) -> list[str]:
         """Run the lines; what sftp complained about. `patience`: seconds without a sign of life."""
@@ -150,6 +156,33 @@ class Session:
                 raise ForgeError(f"no sign of life from SFTP for {patience:.0f} s", "check the connection, then run server push again: it finishes what is missing")
             time.sleep(0.02)
         return [x for x in self.said[first:] if x]
+
+    def capture(self, lines: list[str], patience: float) -> tuple[list[str], list[str]]:
+        """Run the lines and return (stdout lines, stderr complaints). Used for remote listings."""
+        want, first, first_out = self.through + 1, len(self.said), len(self.out)
+        self.heard = time.monotonic()
+        try:
+            self.p.stdin.write("\n".join([*lines, f"get {END}{want} {END}"]) + "\n")
+            self.p.stdin.flush()
+        except OSError:
+            pass
+        while self.through < want:
+            if self.p.poll() is not None:
+                self._threads[1].join(2)
+                raise ForgeError(f"the SFTP session ended: {' '.join(x for x in self.said[-4:] if x)[:300] or 'no reason given'}",
+                                 "check address, port and password; leave the server stopped and run server push again")
+            if time.monotonic() - self.heard > patience:
+                raise ForgeError(f"no sign of life from SFTP for {patience:.0f} s", "check the connection, then run server push again: it finishes what is missing")
+            time.sleep(0.02)
+        last, quiet = len(self.out), time.monotonic()
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:  # let the stdout reader catch up with a listing that was already written
+            time.sleep(0.02)
+            if len(self.out) != last:
+                last, quiet = len(self.out), time.monotonic()
+            elif time.monotonic() - quiet > 0.3:
+                break
+        return [x for x in self.out[first_out:] if x.strip()], [x for x in self.said[first:] if x]
 
     def close(self) -> None:
         try:

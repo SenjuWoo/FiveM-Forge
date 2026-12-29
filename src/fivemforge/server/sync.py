@@ -20,10 +20,118 @@ from ..util import NO_WINDOW, ForgeError, clip, which
 from . import changes, connections, panel, push
 
 
+def _to_repo_rel(path: str, base: str, root: str) -> str:
+    """A panel/server path turned into the repo-relative path (resources/... when root is resources/)."""
+    p = str(path or "").replace("\\", "/").strip("/")
+    b = str(base or "").replace("\\", "/").strip("/")
+    if b and (p == b or p.startswith(b + "/")):
+        rel = p[len(b):].strip("/")
+    else:
+        hay = "/" + p
+        root_name = str(root or "").strip("/") or "resources"
+        marker = "/" + root_name + "/"
+        idx = hay.rfind(marker)
+        if idx >= 0:
+            rel = hay[idx + len(marker):]
+        elif hay.startswith(marker):
+            rel = hay[len(marker):]
+        else:
+            rel = p
+    r = str(root or "").strip("/")
+    return (r + "/" + rel).strip("/") if r else rel.strip("/")
+
+
+def _under_root(rel: str, root: str) -> bool:
+    if not rel:
+        return False
+    r = str(root or "").strip("/")
+    return rel == r or rel.startswith(r + "/") if r else True
+
+
+def _pack_of(rel: str, root: str) -> str:
+    r = str(root or "").strip("/")
+    inner = rel[len(r) + 1:] if r and rel.startswith(r + "/") else rel
+    return inner.split("/", 1)[0] if inner else rel
+
+
+BINARY_EXTS = frozenset({
+    ".ytd", ".ydr", ".ydd", ".yft", ".ycd", ".ymap", ".ytyp", ".ymt", ".ybn", ".ynv", ".ydec", ".awc", ".rpf",
+    ".dds", ".tga", ".bmp", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico",
+    ".ogg", ".mp3", ".wav", ".flac", ".itd", ".nft", ".ttf", ".otf", ".woff", ".woff2",
+    ".bik", ".mp4", ".webm", ".zip", ".gz", ".bin", ".pak", ".dat",
+})
+
+
+def _is_binary_path(rel: str) -> bool:
+    name = str(rel or "").rsplit("/", 1)[-1]
+    return "." in name and ("." + name.rsplit(".", 1)[-1].lower()) in BINARY_EXTS
+
+
+LS_LINE = re.compile(r"^([d\-l])\S{9}[+@.]?\s+\S+\s+\S+\s+\S+\s+\d+\s+[A-Za-z]{3}\s+\d{1,2}\s+(?:\d{1,2}:\d{2}|\d{4})\s+(.*)$")
+
+
+def _sftp_ls(run, path: str) -> tuple[list[str], list[str], list[str], bool]:
+    lines, said = run.capture([f"ls -ln {push._pattern(path)}"], 60)
+    dirs: list[str] = []
+    files: list[str] = []
+    prefix = path.rstrip("/") + "/" if path and path != "/" else ""
+    for line in lines:
+        m = LS_LINE.match(line.strip())
+        if not m:
+            continue
+        kind, name = m.group(1), m.group(2).strip()
+        if not name or name in (".", ".."):
+            continue
+        if prefix and name.startswith(prefix):
+            full = name
+        elif path and path != "/":
+            full = path.rstrip("/") + "/" + name
+        else:
+            full = "/" + name
+        if kind == "d":
+            dirs.append(full)
+        elif kind == "-":
+            files.append(full)
+    return dirs, files, said, bool(lines)
+
+
+def _sftp_inventory(run, base: str) -> list[str]:
+    """Recursively list server files under base over the open SFTP session (fallback when panel files/list is unavailable)."""
+    raw = str(base or "").replace("\\", "/").strip()
+    if not raw or raw == "/":
+        root = "/"
+    elif raw.startswith("/"):
+        root = "/" + raw.strip("/")
+    else:
+        root = raw.strip("/")
+    queue = [root]
+    seen: set[str] = set()
+    out: list[str] = []
+    first = True
+    while queue and len(out) < panel.MAX_INVENTORY_FILES:
+        directory = queue.pop(0)
+        if directory in seen:
+            continue
+        seen.add(directory)
+        dirs, files, said, saw_output = _sftp_ls(run, directory)
+        if first:
+            if said:
+                raise ForgeError(f"SFTP could not list {directory}: {said[0][:200]}", "check --base and the account's read rights")
+            if not saw_output:
+                raise ForgeError(f"SFTP listing of {directory} returned no output", "the local SFTP client did not report its listing; panel files/list is the reliable inventory")
+        first = False
+        out.extend(files[:max(0, panel.MAX_INVENTORY_FILES - len(out))])
+        queue.extend(sub for sub in dirs if sub not in seen)
+    return out
+
+
 def _panel_files(cands: list[str], panel_cfg: dict, far: dict[str, str], download_map: dict[str, str]) -> dict[str, bytes | None]:
-    """Read server files through the panel's Client API (files/download -> signed URL) without SFTP."""
-    remote: dict[str, bytes | None] = {}
-    for n in cands:
+    """Read server files through the panel's Client API (files/download -> signed URL) without SFTP.
+
+    Small change sets are read in order; larger full scans use a few workers so maps and clothing
+    packs do not turn into thousands of serial round trips.
+    """
+    def one(n: str) -> bytes | None:
         tries: list[str] = []
         raw = download_map.get(n)
         if raw:
@@ -33,16 +141,18 @@ def _panel_files(cands: list[str], panel_cfg: dict, far: dict[str, str], downloa
         far_p = "/" + str(far.get(n) or "").replace("\\", "/").lstrip("/")
         if far_p != "/" and far_p not in tries:
             tries.append(far_p)
-        got = None
-        found = False
         for path in tries:
             data = panel.download_file(panel_cfg, path)
             if data is not None:
-                got = data
-                found = True
-                break
-        remote[n] = got if found else None
-    return remote
+                return data
+        return None
+
+    if len(cands) <= 24:
+        return {n: one(n) for n in cands}
+    from concurrent.futures import ThreadPoolExecutor
+    workers = min(8, len(cands))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return dict(zip(cands, pool.map(one, cands)))
 
 
 def _merge_text(git_exe: str, base: bytes, ours: bytes, theirs: bytes, stage: Path) -> tuple[bytes | None, int, str]:
@@ -85,7 +195,7 @@ def _homes(repo: Path, ch: changes.Changes, rev: str):
 
 def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: int | None = None, since: str = "live",
          all_files: bool = False, apply: bool = False, test_dir: str | None = None, full: bool = False,
-         no_activity: bool = False, panel_full_hours: float | None = None) -> dict:
+         no_activity: bool = False, panel_full_hours: float | None = None, include_untracked: bool = False) -> dict:
     repo = Path(repo_dir).resolve()
     if not repo.is_dir():
         raise ForgeError(f"no folder {repo}", "give the repository folder with --server")
@@ -108,6 +218,72 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         clean_base = clean_base.lstrip("/")
         if not (there / clean_base).is_dir():
             raise ForgeError(f"test folder {there} has no '{clean_base}' subfolder", "create the matching remote base directory in --test")
+    prof = changes.profile(repo)
+    include_untracked = bool(include_untracked) or bool(prof.get("include_untracked"))
+    panel_settings = panel.settings(cfg)
+    panel_cfg = panel_settings if all_files else None
+    valid_since = bool(since) and not since.startswith("-") and not any(c in since for c in "\n\r\x00")
+    git_repo = False
+    head_hint = ""
+    baseline_hint = ""
+    try:
+        changes.git(repo, "rev-parse", "--is-inside-work-tree")
+        git_repo = True
+    except ForgeError as e:
+        if "not installed" in str(e):
+            raise
+    if git_repo:
+        try:
+            head_hint = changes.git(repo, "rev-parse", "--verify", "HEAD^{commit}").decode("ascii", "replace").strip()
+        except ForgeError:
+            head_hint = ""
+        if head_hint:
+            if since == "working":
+                baseline_hint = head_hint
+            elif valid_since:
+                try:
+                    baseline_hint = changes.git(repo, "rev-parse", "--verify", f"{since}^{{commit}}").decode("ascii", "replace").strip()
+                except ForgeError:
+                    baseline_hint = ""
+    panel_key_ready = bool(panel_settings and panel_settings.get("key"))
+    panel_full_ready = bool(panel_key_ready and not test_dir)
+    sftp_target_ready = bool(cfg.get("target") or test_dir)
+
+    def prerequisites_out() -> dict:
+        missing: list[str] = []
+        if not git_repo:
+            missing.append("git_repo")
+        if git_repo and not head_hint:
+            missing.append("commit")
+        if git_repo and head_hint and valid_since and since != "working" and not baseline_hint:
+            missing.append("baseline_ref")
+        if not (panel_key_ready or sftp_target_ready):
+            missing.append("panel_key or sftp_target")
+        return {
+            "git_repo": git_repo, "commit": bool(head_hint), "since": since,
+            "baseline_ref": bool(baseline_hint) if valid_since else False,
+            "baseline": baseline_hint[:12],
+            "panel_key": panel_key_ready, "panel_full_scan": panel_full_ready,
+            "sftp_target": sftp_target_ready,
+            "file_sources": ([name for name, ok in (("panel", panel_key_ready), ("sftp", sftp_target_ready)) if ok]),
+            "ready": not missing, "missing": missing,
+        }
+
+    if not git_repo:
+        raise ForgeError(
+            f"server sync needs a git work copy with one baseline commit (no git repository in {repo})",
+            "one-time setup in the server folder: git init && git add -A && git commit -m \"baseline before panel sync\" && git tag live; then run fivemforge server sync --all --dry-run and check prerequisites and coverage",
+            next="fivemforge server sync --all --dry-run", prerequisites=prerequisites_out())
+    if not head_hint:
+        raise ForgeError(
+            f"server sync needs one baseline commit in {repo} (the repository has no commit yet)",
+            "commit the first snapshot once: git add -A && git commit -m \"baseline before panel sync\" && git tag live; then run fivemforge server sync --all --dry-run",
+            next="fivemforge server sync --all --dry-run", prerequisites=prerequisites_out())
+    if valid_since and since != "working" and not baseline_hint:
+        raise ForgeError(
+            f"the baseline reference --since {since!r} does not exist in {repo}",
+            f"create the baseline tag once: git tag {since} HEAD (or pass --since HEAD), then run fivemforge server sync --all --dry-run; keep update archives until coverage shows every folder is covered",
+            next="fivemforge server sync --all --dry-run", prerequisites=prerequisites_out())
     ch = changes.read(repo, since)
     if since == "working":
         try:
@@ -119,7 +295,7 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         base_rev, head_rev = ch.base_commit, ch.head_commit
     tracked, home = _homes(repo, ch, head_rev)
     tracked_set = set(tracked)
-    owns = changes.profile(repo).get("server_owned") or ()
+    owns = prof.get("server_owned") or ()
     local_pool = [n for n in dict.fromkeys([*ch.files, *ch.uncommitted]) if not changes.owned(n, owns)]
     full_pool = [n for n in tracked if (not ch.root or n.startswith(ch.root)) and home(n) and not changes.owned(n, owns)]
     cands = list(full_pool) if all_files else list(local_pool)
@@ -127,7 +303,6 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     odd_set = set(odd)
     cands = [n for n in cands if n not in odd_set]
 
-    panel_cfg = panel.settings(cfg) if all_files else None
     if panel_cfg is not None and panel_full_hours is not None:
         try:
             hours = float(panel_full_hours)
@@ -151,6 +326,28 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     activity_paths: list[str] = []
     activity_pages = 0
     activity_tracked = len(full_pool) if all_files else len(cands)
+    tracked_under_root = [n for n in tracked if (not ch.root or n.startswith(ch.root))]
+    tracked_root_set = set(tracked_under_root)
+    inventory_source = ""
+    inventory_known = False
+    inventory_server_files = 0
+    panel_inventory: list[dict] = []
+    panel_inventory_error = ""
+    server_only_files: list[str] = []
+    untracked_packs: list[str] = []
+    untracked_pack_counts: dict[str, int] = {}
+    skipped_changes: list[str] = []
+    included_untracked: list[str] = []
+    periodic_due = False
+    periodic_hours = 0.0
+    periodic_last_full = ""
+
+    def variants_for(names: list[str]) -> dict[str, list[str]]:
+        return {
+            n: [n.removeprefix(ch.root),
+                f"{clean_base}/{n.removeprefix(ch.root)}".replace("//", "/") if clean_base else n.removeprefix(ch.root)]
+            for n in names if n not in odd_set
+        }
 
     def activity_out(fetched: int) -> dict:
         info = {"used": activity_used, "mode": activity_mode or "full",
@@ -194,6 +391,8 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         cursor_key = panel.cursor_key(panel_cfg, clean_base)
         cursor_state = panel.load_cursor(repo, cursor_key)
         hours = float(panel_cfg.get("full_hours") or 0.0)
+        periodic_hours = hours
+        periodic_last_full = (cursor_state or {}).get("full_at") or ""
         periodic = False
         if cursor_state is not None:
             last_full = cursor_state.get("full_at") or ""
@@ -207,6 +406,7 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
                     periodic = (datetime.now(timezone.utc) - previous).total_seconds() >= hours * 3600
                 except ValueError:
                     periodic = True
+        periodic_due = periodic
         if no_activity:
             activity_mode, activity_used, activity_reason = "full", False, "--no-activity"
         elif cursor_state is None or periodic:
@@ -227,11 +427,8 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
             if res.get("ok") and not res.get("gap"):
                 activity_entries = list(res.get("newer") or [])
                 activity_paths = panel.extract_paths(activity_entries)
-                variants = {
-                    n: [n.removeprefix(ch.root),
-                        f"{clean_base}/{n.removeprefix(ch.root)}".replace("//", "/") if clean_base else n.removeprefix(ch.root)]
-                    for n in full_pool if n not in odd_set
-                }
+                activity_mode, activity_used = "incremental", True
+                variants = variants_for(full_pool)
                 matched_list, download_map = panel._match_paths(activity_paths, variants)
                 matched = set(matched_list)
                 local_valid = [n for n in local_pool if n not in odd_set]
@@ -240,7 +437,38 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
                 for n in local_valid:
                     if n not in cands:
                         cands.append(n)
-                activity_mode, activity_used = "incremental", True
+                known_variants = variants_for(tracked_under_root)
+                raw_to_rel: dict[str, str] = {}
+                for raw in activity_paths:
+                    hit, _ = panel._match_paths([raw], known_variants)
+                    if hit:
+                        continue
+                    rel = _to_repo_rel(raw, clean_base, ch.root)
+                    if not rel or not _under_root(rel, ch.root) or rel in tracked_root_set:
+                        continue
+                    base_name = rel.rsplit("/", 1)[-1]
+                    if raw.rstrip("/").rsplit("/", 1)[-1] == base_name:
+                        raw_to_rel[rel] = raw
+                    else:
+                        raw_to_rel.setdefault(rel, raw)
+                server_only_files = sorted(raw_to_rel.keys())
+                untracked_packs = sorted({_pack_of(r, ch.root) for r in server_only_files})
+                untracked_pack_counts = {p: sum(1 for r in server_only_files if _pack_of(r, ch.root) == p)
+                                         for p in untracked_packs}
+                inventory_source = "activity"
+                inventory_known = True
+                if include_untracked:
+                    include_list = [r for r in server_only_files
+                                    if r not in odd_set and "." in r.rsplit("/", 1)[-1]]
+                    for r in include_list:
+                        if r not in cands:
+                            cands.append(r)
+                        if r in raw_to_rel:
+                            download_map.setdefault(r, raw_to_rel[r])
+                    included_untracked = include_list
+                    skipped_changes = [r for r in server_only_files if r not in include_list]
+                else:
+                    skipped_changes = list(server_only_files)
                 if activity_entries:
                     newest = panel.newest_cursor(activity_entries, full_at=cursor_state.get("full_at") or "")
                     if newest is not None:
@@ -263,12 +491,223 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         if any(word in low for word in ("key", "401", "403", "404", "needed")):
             activity_setup = panel.setup_steps(panel_cfg)
 
-    if not cands:
+    if all_files and activity_mode != "incremental":
+        inventory_raw: list[str] = []
+        if panel_cfg is not None and not test_dir:
+            try:
+                inv = panel.inventory(panel_cfg, clean_base)
+                panel_inventory = [item if isinstance(item, dict) else {"path": str(item), "is_file": True, "size": 0}
+                                   for item in (inv.get("files") or [])]
+                inventory_raw = [str(item.get("path") or "") for item in panel_inventory]
+                inventory_source = "panel"
+                inventory_known = True
+            except panel.PanelError as e:
+                panel_inventory_error = str(e)
+                inventory_source = "panel-error"
+                inventory_known = False
+        elif test_dir:
+            root_dir = there / clean_base.strip("/") if clean_base.strip("/") else there
+            inventory_raw = []
+            if root_dir.is_dir():
+                for p in sorted(root_dir.rglob("*")):
+                    if p.is_file():
+                        rel_part = p.relative_to(root_dir).as_posix()
+                        base_part = clean_base.strip("/")
+                        inventory_raw.append("/" + (f"{base_part}/{rel_part}" if base_part else rel_part))
+            inventory_source = "test_dir"
+            inventory_known = True
+        if inventory_known:
+            rels: list[str] = []
+            inv_raw_map: dict[str, str] = {}
+            for raw_path in inventory_raw:
+                rel = _to_repo_rel(raw_path, clean_base, ch.root)
+                if rel and _under_root(rel, ch.root):
+                    if rel not in rels:
+                        rels.append(rel)
+                    inv_raw_map.setdefault(rel, raw_path)
+            inventory_server_files = len(rels)
+            server_only_files = sorted(r for r in rels if r not in tracked_root_set)
+            untracked_packs = sorted({_pack_of(r, ch.root) for r in server_only_files})
+            untracked_pack_counts = {p: sum(1 for r in server_only_files if _pack_of(r, ch.root) == p)
+                                     for p in untracked_packs}
+            if include_untracked:
+                include_list = [r for r in server_only_files if r not in odd_set]
+                for r in include_list:
+                    if r not in cands:
+                        cands.append(r)
+                    if r in inv_raw_map:
+                        download_map.setdefault(r, inv_raw_map[r])
+                included_untracked = include_list
+                skipped_changes = [r for r in server_only_files if r not in include_list]
+            else:
+                skipped_changes = list(server_only_files)
+            if panel_cfg is not None and not test_dir and cands:
+                inv_paths = [str(item.get("path") or "") for item in panel_inventory]
+                _, matched_inventory = panel._match_paths(inv_paths, variants_for(cands))
+                for k, raw_path in matched_inventory.items():
+                    download_map.setdefault(k, raw_path)
+                for r in included_untracked:
+                    if r in inv_raw_map:
+                        download_map.setdefault(r, inv_raw_map[r])
+
+    def coverage_out() -> dict:
+        most = None if full else 40
+
+        def listed(values: list[str]) -> list[str]:
+            return list(values) if most is None or len(values) <= most else list(values[:most])
+
+        if not all_files:
+            return {"scope": f"files changed since {since}", "tracked_files": len(cands),
+                    "inventory": "changes", "complete": None, "include_untracked": include_untracked}
+        so = listed(server_only_files)
+        sk = listed(skipped_changes)
+        cov: dict = {
+            "inventory": inventory_source or "none",
+            "inventory_known": inventory_known,
+            "tracked_files": len(tracked_under_root),
+            "server_files": (inventory_server_files if inventory_known and inventory_source != "activity" else None),
+            "untracked_packs": untracked_packs,
+            "untracked_pack_counts": untracked_pack_counts,
+            "server_only_count": len(server_only_files),
+            "server_only_files": so,
+            "skipped_changes": {"count": len(skipped_changes), "paths": sk},
+            "included_untracked": len(included_untracked),
+            "include_untracked": include_untracked,
+            "complete": bool(inventory_known and not skipped_changes),
+        }
+        if len(so) < len(server_only_files):
+            cov["server_only_not_shown"] = f"{len(server_only_files) - len(so)} of {len(server_only_files)}: --full"
+        if len(sk) < len(skipped_changes):
+            cov["skipped_changes"]["not_shown"] = f"{len(skipped_changes) - len(sk)} of {len(skipped_changes)}: --full"
+        warning = ""
+        if not inventory_known:
+            if panel_inventory_error:
+                warning = f"server file inventory unavailable ({panel_inventory_error}); ignored/untracked packs are not covered"
+            else:
+                warning = "server file inventory unavailable; ignored/untracked packs are not covered (save a panel key or use --test)"
+        elif skipped_changes:
+            packs = ", ".join(untracked_packs[:8]) + ("..." if len(untracked_packs) > 8 else "")
+            warning = (f"{len(skipped_changes)} server file(s) outside tracked candidates are not compared "
+                       f"(packs: {packs or 'loose files'}); run with --include-untracked or set include_untracked in "
+                       f".fivemforge.json, and keep update archives for those folders until covered")
+        elif untracked_packs:
+            packs = ", ".join(untracked_packs[:8]) + ("..." if len(untracked_packs) > 8 else "")
+            warning = (f"{len(server_only_files)} untracked server file(s) in packs {packs} are included in this "
+                       f"comparison but outside git; keep update archives for them until tracked")
+        if warning:
+            cov["warning"] = warning
+        if untracked_packs:
+            cov["update_archives"] = list(untracked_packs)
+        if skipped_changes:
+            cov["next"] = "fivemforge server sync --all --include-untracked"
+            cov["ai_checklist"] = [
+                "run a dry-run first and read prerequisites + coverage before applying",
+                "make one baseline commit and tag live before calling any update archive obsolete",
+                "keep update archives for: " + ", ".join(untracked_packs[:8]),
+            ]
+        elif untracked_packs:
+            cov["ai_checklist"] = [
+                "untracked packs are compared in this run; git still ignores them",
+                "keep update archives for: " + ", ".join(untracked_packs[:8]) + " until they are tracked",
+            ]
+        cov["periodic_full_check"] = {
+            "hours": periodic_hours,
+            "last_full_at": periodic_last_full,
+            "due": periodic_due,
+            "needed": (f"a full server file read repeats every {periodic_hours:g} h to catch direct disk edits, "
+                       f"pruned logs and untracked files" if periodic_hours > 0
+                       else "off (--panel-full-hours 0); run server sync --all --no-activity for a full check"),
+        }
+        return cov
+
+    def awareness_out(fetched: int) -> dict:
+        dirty_paths: list[str] = []
+        try:
+            for _st, path in changes._status(repo):
+                if path.startswith(".fivemforge/"):
+                    continue
+                if path not in dirty_paths:
+                    dirty_paths.append(path)
+        except ForgeError:
+            pass
+        recent: list[dict] = []
+        try:
+            raw = changes.git(repo, "log", "-5", "--pretty=format:%h%x1f%s%x1f%cI").decode("utf-8", "replace")
+            for line in raw.splitlines():
+                parts = line.split("\x1f")
+                if len(parts) >= 2:
+                    recent.append({"commit": parts[0], "subject": parts[1], "date": parts[2] if len(parts) > 2 else ""})
+        except ForgeError:
+            pass
+        branch = ""
+        try:
+            branch = changes.git(repo, "rev-parse", "--abbrev-ref", "HEAD").decode("utf-8", "replace").strip()
+        except ForgeError:
+            pass
+        live_tag: dict = {"name": "live", "exists": False, "commit": "", "matches_head": False}
+        try:
+            lc = changes.git(repo, "rev-parse", "--verify", "live^{commit}").decode("ascii", "replace").strip()
+            live_tag = {"name": "live", "exists": True, "commit": lc[:12], "matches_head": bool(head_hint and lc == head_hint)}
+        except ForgeError:
+            pass
+        if panel_settings and panel_settings.get("key") and not test_dir:
+            state = panel.server_state(panel_settings)
+            server_info: dict = {"running": state.get("running"), "state": state.get("state", "unknown")}
+            if state.get("reason"):
+                server_info["reason"] = state["reason"]
+            if state.get("suspended"):
+                server_info["suspended"] = True
+        elif test_dir:
+            server_info = {"running": None, "state": "unknown", "reason": "test_dir rehearsal"}
+        elif panel_settings:
+            server_info = {"running": None, "state": "unknown", "reason": "panel key is not saved"}
+        else:
+            server_info = {"running": None, "state": "unknown", "reason": "no panel connection saved"}
+        if panel_cfg is not None:
+            a = activity_out(fetched)
+            act = {k: a[k] for k in ("used", "mode", "entries", "paths", "fetched", "source", "cursor", "reason",
+                                     "fallback", "file_fallback") if k in a}
+        else:
+            act = {"mode": "not queried", "note": "run server sync --all --dry-run for the activity pass"}
+        skipped_list = list(skipped_changes)
+        skipped_bin = [p for p in skipped_list if _is_binary_path(p)]
+        untracked_bin = [p for p in server_only_files if _is_binary_path(p)]
+        compared_bin = sorted({n for n in cands if _is_binary_path(n)})
+        return {
+            "git": {"head": head_hint[:12], "branch": branch, "clean": not dirty_paths,
+                    "dirty_count": len(dirty_paths), "dirty_files": dirty_paths[:30],
+                    **({"dirty_not_shown": f"{len(dirty_paths) - 30} more"} if len(dirty_paths) > 30 else {})},
+            "recent_commits": recent,
+            "live_tag": live_tag,
+            "server": server_info,
+            "panel_activity": act,
+            "untracked_packs": untracked_packs,
+            "skipped_ignored": skipped_list[:30],
+            "skipped_binary": skipped_bin[:30],
+            "untracked_binary": untracked_bin[:30],
+            "binary_compared": compared_bin[:30],
+            "protocol": [
+                "Before editing: read STATE/PLAN/owner notes and this awareness pass; check git status, recent commits, live tag vs HEAD, server state, panel activity since the cursor, and ignored/binary assets.",
+                "Live database/editor values override config files and some editors write files at runtime; never overwrite another developer's concurrent edits.",
+                "Ask before upload, restart, console or database changes; after work report what ran, what was simulated and what is local vs live, then update state.",
+            ],
+        }
+
+    sftp_inventory_possible = bool(all_files and not inventory_known and not test_dir and cfg.get("target"))
+    if not cands and not sftp_inventory_possible:
         if cursor_update:
             panel.save_cursor(repo, cursor_key, cursor_update)
+        cov = coverage_out()
+        aw = awareness_out(0)
         out = {"ok": True, "mode": "sync", "since": since,
                "scope": "all resource files" if all_files else f"files changed since {since}",
                "counts": {}, "note": "no resource files in this comparison",
+               "prerequisites": prerequisites_out(), "coverage": cov,
+               "awareness": aw,
+               "skipped_ignored": aw["skipped_ignored"], "skipped_binary": aw["skipped_binary"],
+               "dirty_files": aw["git"]["dirty_files"],
+               "recommend": "Run the live shared-server awareness pass first (server sync --all --dry-run) and read awareness, prerequisites and coverage.",
+               **({"warning": cov["warning"]} if cov.get("warning") else {}),
                **({"connection": cfg["name"]} if cfg["name"] else {}),
                "next": f"fivemforge server deploy-plan {repo} --since {since}"}
         if panel_cfg is not None:
@@ -288,9 +727,14 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     stage = Path(tempfile.mkdtemp(prefix="forge-sync-"))
     remote: dict = {}
     strange: list[str] = []
-    if panel_cfg is not None and activity_mode == "incremental" and not test_dir:
+    panel_file_cfg = panel_settings if (panel_settings and panel_settings.get("key")) else None
+    if all_files and not test_dir and panel_cfg is not None and panel_inventory_error:
+        panel_full_ready = False
+    if panel_file_cfg is not None and not test_dir:
         try:
-            remote = _panel_files(cands, panel_cfg, far, download_map)
+            if all_files and activity_mode != "incremental" and panel_inventory_error:
+                raise panel.PanelError(f"files/list failed: {panel_inventory_error}")
+            remote = _panel_files(cands, panel_file_cfg, far, download_map)
             file_source = "panel"
         except panel.PanelError as e:
             file_fallback = str(e)
@@ -303,14 +747,53 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
             cmd, kw = [push._find_sftp(), "-D", srv], {"cwd": str(there), "env": env, "creationflags": NO_WINDOW}
         else:
             if not cfg["target"]:
-                raise ForgeError("server sync needs <user@host> (or --test <folder>)",
-                                 "fivemforge server connect user@host --base /resources, or fivemforge server sync user@host --base /resources")
+                cov = coverage_out() if all_files else {}
+                return {"ok": False, "mode": "sync", "since": since,
+                        "error": "server sync needs a panel key that can list and download files, or an SFTP target"
+                                 + (f" (panel file read failed: {file_fallback})" if file_fallback else ""),
+                        "fix": "save a panel key with fivemforge server connect --panel https://<panel>/server/<id>/activity --panel-key-prompt --base /resources, or save an SFTP target with fivemforge server connect user@host --base /resources",
+                        "prerequisites": prerequisites_out(),
+                        **({"coverage": cov} if all_files else {}),
+                        **({"activity": activity_out(0)} if panel_cfg is not None else {}),
+                        "exit": 1}
             cmd, kw = [push._find_sftp(), "-P", str(int(cfg["port"])), "-o", "ServerAliveInterval=30", cfg["target"]], {}
         fetched = False
         try:
             run = push.Session(cmd, **kw)
             try:
                 run.do([f'lcd "{stage.as_posix()}"'], 300)
+                if all_files and not inventory_known and hasattr(run, "capture"):
+                    try:
+                        inv_raw = _sftp_inventory(run, clean_base)
+                        inv_rels: list[str] = []
+                        for raw_path in inv_raw:
+                            rel = _to_repo_rel(raw_path, clean_base, ch.root)
+                            if rel and _under_root(rel, ch.root) and rel not in inv_rels:
+                                inv_rels.append(rel)
+                        inventory_source = "sftp"
+                        inventory_known = True
+                        inventory_server_files = len(inv_rels)
+                        server_only_files = sorted(r for r in inv_rels if r not in tracked_root_set)
+                        untracked_packs = sorted({_pack_of(r, ch.root) for r in server_only_files})
+                        untracked_pack_counts = {p: sum(1 for r in server_only_files if _pack_of(r, ch.root) == p)
+                                                 for p in untracked_packs}
+                        if include_untracked:
+                            include_list = [r for r in server_only_files if r not in odd_set]
+                            for rel in include_list:
+                                if rel not in cands:
+                                    cands.append(rel)
+                                    inside[rel] = rel.removeprefix(ch.root).lstrip("/")
+                                    far[rel] = f"{clean_base}/{inside[rel]}".replace("//", "/") if clean_base else inside[rel]
+                                    working[rel] = (repo / rel).read_bytes() if (repo / rel).is_file() else None
+                                    ours[rel] = working[rel]
+                            included_untracked = include_list
+                            skipped_changes = [r for r in server_only_files if r not in include_list]
+                        else:
+                            skipped_changes = list(server_only_files)
+                    except ForgeError as e:
+                        panel_inventory_error = str(e)
+                        inventory_source = "sftp-error"
+                        inventory_known = False
                 size_hint = sum(len(v or b"") for v in ours.values())
                 said = run.do([f"get {push._pattern(far[n])} rem{i:05d}" for i, n in enumerate(cands)],
                               180 + size_hint / push.SLOWEST)
@@ -326,7 +809,10 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         if strange:
             shutil.rmtree(stage, ignore_errors=True)
             return {"ok": False, "mode": "sync", "since": since, "error": "could not read every file over SFTP",
-                    "fix": "check --base, the account's read rights and the connection", "sftp_said": strange[:5], "exit": 1}
+                    "fix": "check --base, the account's read rights and the connection", "sftp_said": strange[:5],
+                    "prerequisites": prerequisites_out(),
+                    **({"coverage": coverage_out()} if all_files else {}),
+                    "exit": 1}
 
     same, local_changed, server_changed, merged_clean, conflicts = [], [], [], [], []
     only_local, missing_on_server, merge_kinds, merged_bytes = [], [], {}, {}
@@ -338,7 +824,10 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
                 (missing_on_server if before is not None else only_local).append(n)
                 continue
             if mine is None:
-                missing_on_server.append(n)
+                if n not in tracked_set and before is None:
+                    server_changed.append(n)
+                else:
+                    missing_on_server.append(n)
                 continue
             if theirs == mine:
                 same.append(n)
@@ -417,6 +906,8 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     if cursor_update:
         panel.save_cursor(repo, cursor_key, cursor_update)
     most = None if full else 40
+    cov = coverage_out()
+    aw = awareness_out(len(cands))
     out: dict = {
         "ok": not conflicts,
         "mode": "sync",
@@ -424,6 +915,14 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         "scope": "all resource files" if all_files else f"files changed since {since}",
         "base": clean_base,
         "counts": counts,
+        "file_source": file_source,
+        "prerequisites": prerequisites_out(),
+        "coverage": cov,
+        "awareness": aw,
+        "skipped_ignored": aw["skipped_ignored"], "skipped_binary": aw["skipped_binary"],
+        "dirty_files": aw["git"]["dirty_files"],
+        "recommend": "Run the live shared-server awareness pass first (server sync --all --dry-run) and read awareness, prerequisites and coverage.",
+        **({"warning": cov["warning"]} if cov.get("warning") else {}),
         **({"connection": cfg["name"]} if cfg["name"] else {}),
         **({"resources": sorted({home(n) for n in cands if home(n)})} if full else {}),
         **({"activity": activity_out(len(cands))} if panel_cfg is not None else {}),

@@ -23,6 +23,10 @@ from ..util import ForgeError, UA, load_json, offline, save_json
 PER_PAGE = 100
 MAX_PAGES = 100
 DEFAULT_FULL_HOURS = 24.0
+MAX_FILE_BYTES = 128 * 1024 * 1024
+MAX_INVENTORY_FILES = 50000
+IGNORE_INVENTORY_DIRS = frozenset({".git", ".fivemforge"})
+BROAD_INVENTORY_DIRS = IGNORE_INVENTORY_DIRS | frozenset({"node_modules", "cache", "logs"})
 CURSOR_FILE = Path(".fivemforge") / "panel-cursor.json"
 KEY_ENVS = ("FIVEMFORGE_PANEL_KEY", "PTERODACTYL_API_KEY", "PELICAN_API_KEY")
 PANEL_KEY = re.compile(r"^[A-Za-z0-9._~-]+$")
@@ -530,29 +534,155 @@ def setup_steps(panel_cfg: dict | None = None) -> list[str]:
     sid = str((panel_cfg or {}).get("server") or "<id>")
     return [
         f"Open {url}/server/{sid}/activity, then Account -> API Credentials -> Create API Key; copy the Client API key (usually starts ptlc_).",
-        f"Save it hidden: fivemforge server connect <name> --panel {url}/server/{sid}/activity --panel-key-prompt "
-        f"(or set FIVEMFORGE_PANEL_KEY and add --panel-key-env FIVEMFORGE_PANEL_KEY).",
+        f"Save it hidden: fivemforge server connect --panel {url}/server/{sid}/activity --panel-key-prompt --base /resources "
+        f"(or set FIVEMFORGE_PANEL_KEY and add --panel-key-env FIVEMFORGE_PANEL_KEY). No SFTP user@host is needed when the key can use files/list and files/download.",
         f"The key stays in git-ignored .fivemforge/connections.json and is never printed; validate with "
-        f"GET {url}/api/client/servers/{sid}/activity?per_page=1 and Authorization: Bearer <key>. "
-        f"Until it works, server sync --all --no-activity reads every file over SFTP.",
+        f"GET {url}/api/client/servers/{sid}/activity?per_page=1 and files/list?directory=/ using Authorization: Bearer <key>, "
+        f"or run fivemforge server connect again: panel_full_scan ready means first and periodic full scans use the panel only.",
+        "Git baseline once (server sync needs a commit and a tag for --since): git init && git add -A && "
+        "git commit -m \"baseline before panel sync\" && git tag live; then run fivemforge server sync --all --dry-run "
+        "(the live shared-server awareness pass), read awareness, prerequisites and coverage, and keep update archives for folders still listed as untracked packs. "
+        "SFTP is only the fallback when the panel cannot list or read files; server sync --all --no-activity forces a full read (panel files/list when the key works, else SFTP).",
     ]
 
 
 def check(panel_cfg: dict, timeout: float = 8) -> dict:
-    """Cheap 200 probe: one activity entry; failure carries setup steps for the slow path."""
+    """Cheap probes: one activity entry and one files/list of the server root; failures carry setup steps."""
     if not isinstance(panel_cfg, dict) or not panel_cfg.get("url") or not panel_cfg.get("server"):
-        return {"ok": False, "reason": "panel address and server id are needed", "setup": setup_steps(panel_cfg)}
+        return {"ok": False, "reason": "panel address and server id are needed", "setup": setup_steps(panel_cfg),
+                "full_scan": False, "full_scan_method": "files/list+files/download", "full_scan_reason": "panel address and server id are needed"}
     if not panel_cfg.get("key"):
-        return {"ok": False, "reason": "no panel API key", "setup": setup_steps(panel_cfg)}
+        return {"ok": False, "reason": "no panel API key", "setup": setup_steps(panel_cfg),
+                "full_scan": False, "full_scan_method": "files/list+files/download", "full_scan_reason": "no panel API key"}
     endpoint = (str(panel_cfg["url"]).rstrip("/") + "/api/client/servers/"
                 + urllib.parse.quote(str(panel_cfg["server"]), safe="") + "/activity"
                 + "?" + urllib.parse.urlencode({"page": 1, "per_page": 1}))
     try:
         data = _get_json(endpoint, str(panel_cfg["key"]), timeout)
     except PanelError as e:
-        return {"ok": False, "reason": str(e), "setup": setup_steps(panel_cfg)}
+        return {"ok": False, "reason": str(e), "setup": setup_steps(panel_cfg),
+                "full_scan": False, "full_scan_method": "files/list+files/download", "full_scan_reason": str(e)}
     entries = data.get("data") if isinstance(data.get("data"), list) else []
-    return {"ok": True, "status": 200, "entries": len(entries)}
+    full_scan = False
+    full_scan_reason = ""
+    try:
+        list_dir(panel_cfg, "/", timeout)
+        full_scan = True
+    except PanelError as e:
+        full_scan_reason = str(e)
+    out = {"ok": True, "status": 200, "entries": len(entries), "full_scan": full_scan,
+           "full_scan_method": "files/list+files/download", "full_scan_reason": full_scan_reason}
+    if not full_scan:
+        out["setup"] = setup_steps(panel_cfg)
+    return out
+
+
+def list_dir(panel_cfg: dict, directory: str = "/", timeout: float = 15) -> list[dict]:
+    """One panel files/list page: normalized file and directory entries with server paths."""
+    if not isinstance(panel_cfg, dict) or not panel_cfg.get("url") or not panel_cfg.get("server"):
+        raise PanelError("panel address and server id are needed to list files")
+    if not panel_cfg.get("key"):
+        raise PanelError("panel API key is needed to list files")
+    clean = "/" + str(directory or "/").replace("\\", "/").lstrip("/")
+    if clean != "/":
+        clean = clean.rstrip("/") or "/"
+    endpoint = (str(panel_cfg["url"]).rstrip("/") + "/api/client/servers/"
+                + urllib.parse.quote(str(panel_cfg["server"]), safe="") + "/files/list?directory="
+                + urllib.parse.quote(clean, safe="/"))
+    data = _get_json(endpoint, str(panel_cfg["key"]), timeout)
+    raw = data.get("data") if isinstance(data.get("data"), list) else []
+    out: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        attrs = item.get("attributes") if isinstance(item.get("attributes"), dict) else item
+        name = str(attrs.get("name") or "").strip("/")
+        if not name or name in (".", "..") or "/" in name:
+            continue
+        is_file = attrs.get("is_file")
+        if is_file is None:
+            mode = str(attrs.get("mode") or "")
+            mimetype = str(attrs.get("mimetype") or "")
+            is_file = not (mode.startswith("d") or mimetype == "inode/directory")
+        size = 0
+        if attrs.get("size") not in (None, ""):
+            try:
+                size = max(0, int(attrs["size"]))
+            except (TypeError, ValueError):
+                size = 0
+        path = (clean.rstrip("/") + "/" + name) if clean != "/" else "/" + name
+        out.append({"name": name, "path": path, "is_file": bool(is_file), "size": size,
+                    "modified_at": str(attrs.get("modified_at") or ""), "mimetype": str(attrs.get("mimetype") or "")})
+    return out
+
+
+def walk_files(panel_cfg: dict, root: str = "/resources", timeout: float = 15,
+               max_files: int = MAX_INVENTORY_FILES, ignore_dirs=IGNORE_INVENTORY_DIRS) -> list[dict]:
+    """Every file below root through recursive files/list; raises PanelError instead of cutting the list."""
+    start = "/" + str(root or "/").replace("\\", "/").lstrip("/")
+    if start != "/":
+        start = start.rstrip("/") or "/"
+    files: list[dict] = []
+    stack = [start]
+    seen: set[str] = set()
+    while stack:
+        directory = stack.pop()
+        if directory in seen:
+            continue
+        seen.add(directory)
+        for item in list_dir(panel_cfg, directory, timeout):
+            if item["is_file"]:
+                files.append(item)
+                if len(files) > max_files:
+                    raise PanelError(f"panel file list has more than {max_files} files under {start}")
+            elif item["name"] not in ignore_dirs:
+                stack.append(item["path"])
+    return files
+
+
+def inventory(panel_cfg: dict, base: str = "/resources", timeout: float = 15) -> dict:
+    """Recursive server file list for coverage: starts at base, falls back to the server root on a missing base."""
+    clean = "/" + str(base or "").replace("\\", "/").lstrip("/")
+    if clean != "/":
+        clean = clean.rstrip("/") or "/"
+    root = clean or "/"
+    def _norm(items) -> list[dict]:
+        return [item if isinstance(item, dict) else {"path": str(item), "is_file": True, "size": 0} for item in (items or [])]
+
+    try:
+        return {"root": root, "files": _norm(walk_files(panel_cfg, root, timeout=timeout,
+                                                        ignore_dirs=IGNORE_INVENTORY_DIRS if root != "/" else BROAD_INVENTORY_DIRS))}
+    except PanelError as first:
+        if root == "/" or "HTTP 404" not in str(first):
+            raise
+        return {"root": "/", "files": _norm(walk_files(panel_cfg, "/", timeout=timeout, ignore_dirs=BROAD_INVENTORY_DIRS))}
+
+
+def server_state(panel_cfg: dict, timeout: float = 5) -> dict:
+    """Best-effort server state for the awareness pass; never raises and never blocks a sync."""
+    out = {"state": "unknown", "running": None, "reason": ""}
+    if not isinstance(panel_cfg, dict) or not panel_cfg.get("url") or not panel_cfg.get("server"):
+        out["reason"] = "panel address and server id are needed"
+        return out
+    if not panel_cfg.get("key"):
+        out["reason"] = "no panel API key"
+        return out
+    endpoint = (str(panel_cfg["url"]).rstrip("/") + "/api/client/servers/"
+                + urllib.parse.quote(str(panel_cfg["server"]), safe="") + "/resources")
+    try:
+        data = _get_json(endpoint, str(panel_cfg["key"]), timeout)
+        attrs = data.get("attributes") if isinstance(data, dict) else None
+        attrs = attrs if isinstance(attrs, dict) else (data if isinstance(data, dict) else {})
+        state = str(attrs.get("current_state") or attrs.get("status") or "").strip().lower()
+        if state:
+            out["state"] = state
+            out["running"] = state == "running"
+            out["suspended"] = bool(attrs.get("is_suspended"))
+            return out
+        out["reason"] = "panel answer had no current_state"
+    except Exception as e:  # noqa: BLE001 - awareness must never break a sync
+        out["reason"] = str(e)[:200]
+    return out
 
 
 def _file_endpoint(panel_cfg: dict) -> str:
@@ -560,11 +690,11 @@ def _file_endpoint(panel_cfg: dict) -> str:
             + urllib.parse.quote(str(panel_cfg.get("server") or ""), safe="") + "/files/download")
 
 
-def download_file(panel_cfg: dict, path: str, timeout: float = 20) -> bytes | None:
+def download_file(panel_cfg: dict, path: str, timeout: float = 20, max_bytes: int = MAX_FILE_BYTES) -> bytes | None:
     """Bytes of one server file through GET /files/download, following attributes.url without the API key.
 
     Returns None when the panel answers 404 for the file (missing on the server); auth, rate-limit,
-    network and signed-URL failures raise PanelError so the caller can fall back to SFTP.
+    network, oversized-file and signed-URL failures raise PanelError so the caller can fall back to SFTP.
     """
     if not isinstance(panel_cfg, dict) or not panel_cfg.get("url") or not panel_cfg.get("server") or not panel_cfg.get("key"):
         raise PanelError("panel address, server id and API key are needed to download files")
@@ -587,9 +717,14 @@ def download_file(panel_cfg: dict, path: str, timeout: float = 20) -> bytes | No
     req = urllib.request.Request(signed, headers={"User-Agent": UA, "Accept": "*/*"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read()
+            raw = resp.read(max_bytes + 1)
             if resp.headers.get("Content-Encoding") == "gzip":
-                raw = gzip.decompress(raw)
+                try:
+                    raw = gzip.decompress(raw)
+                except (OSError, EOFError) as e:
+                    raise PanelError(f"signed download for {clean} returned bad gzip: {e}") from e
+            if len(raw) > max_bytes:
+                raise PanelError(f"file {clean} is larger than {max_bytes} bytes")
             return raw
     except urllib.error.HTTPError as e:
         raise PanelError(f"download link answered HTTP {e.code}")

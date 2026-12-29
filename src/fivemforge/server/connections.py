@@ -197,10 +197,12 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
     elif len(profiles) == 1:
         given_name = next(iter(profiles))
         chosen, origin = dict(profiles[given_name]), "project"
+    elif panel or panel_server:
+        chosen, origin = {}, "panel"
     else:
         raise ForgeError(
-            "name the SFTP server to connect to",
-            "fivemforge server connect user@host --base /resources, or put a shared \"sftp\" block in .fivemforge.json",
+            "name the SFTP server to connect to, or pass --panel <url>",
+            "fivemforge server connect user@host --base /resources, or fivemforge server connect --panel https://<panel>/server/<id>/activity --panel-key-prompt --base /resources, or put a shared \"sftp\" block in .fivemforge.json",
         )
     if chosen.get("address"):
         p = parse_address(chosen.pop("address"))
@@ -259,11 +261,12 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
         raise ForgeError("the panel API key needs a panel address and server short id",
                          "also pass --panel https://control.example and --panel-server <id>")
     h = str(chosen.get("host") or "").strip()
-    if not h:
-        raise ForgeError("the connection has no host", "fivemforge server connect user@host --base /resources")
-    ssh = _ssh_values(h)
+    panel_ready = bool(panel_raw.get("url") and panel_raw.get("server"))
+    if not h and not panel_ready:
+        raise ForgeError("the connection has no host", "fivemforge server connect user@host --base /resources, or pass --panel <url> --panel-key-prompt --base /resources for a panel-only connection")
+    ssh = _ssh_values(h) if h else {}
     real_host = ssh.get("hostname") or h
-    who = str(chosen.get("user") or ssh.get("user") or getpass.getuser())
+    who = str(chosen.get("user") or ssh.get("user") or (getpass.getuser() if h else ""))
     try:
         p_num = int(chosen.get("port") or ssh.get("port") or 22)
     except (TypeError, ValueError) as e:
@@ -276,16 +279,29 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
     _check_info(url)
     explicit = bool(name or given_name)
     nm = (name or given_name).strip()
-    if not nm:
+    if not nm and h:
         for n, e in conns.items():
             if e.get("host") == h and e.get("user") == who and int(e.get("port", 22)) == p_num:
                 nm = n
                 break
     if not nm:
-        nm = _auto_name(h, who, conns, explicit)
+        if h:
+            nm = _auto_name(h, who, conns, explicit)
+        else:
+            stem = "panel-" + re.sub(r"[^A-Za-z0-9._-]+", "-", str(panel_raw.get("server") or "server")).strip("-.") or "panel-server"
+            taken = conns.get(stem)
+            if taken is None or (taken.get("panel") == panel_raw.get("url") and taken.get("panel_server") == panel_raw.get("server")):
+                nm = stem
+            else:
+                n = 2
+                while f"{stem}-{n}" in conns:
+                    n += 1
+                nm = f"{stem}-{n}"
     prior_active = data.get("active") or ""
-    entry = {"host": h, "user": who, "port": p_num, "base": b}
-    if real_host != h:
+    entry = {"base": b}
+    if h:
+        entry.update({"host": h, "user": who, "port": p_num})
+    if h and real_host != h:
         entry["hostname"] = real_host
     if url:
         entry["info"] = url
@@ -309,7 +325,7 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
         "ok": True,
         "connection": nm,
         "active": data["active"],
-        "target": f"{who}@{h}",
+        "target": f"{who}@{h}" if h else "",
         "host": h,
         "user": who,
         "port": p_num,
@@ -317,12 +333,14 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
         "saved": str(path),
         "notes": ["Keep .fivemforge/ out of git: this file is this PC's login, not a shared secret."],
     }
-    if real_host != h:
+    if h and real_host != h:
         out["hostname"] = real_host
     if url:
         out["info"] = url
     if entry.get("note"):
         out["note"] = entry["note"]
+    panel_full_ready = False
+    panel_key_ready = False
     if panel_saved:
         out["panel"] = entry["panel"]
         out["panel_server"] = entry["panel_server"]
@@ -333,7 +351,7 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
             out["panel_full_hours"] = entry["panel_full_hours"]
         if not entry.get("panel_key") and not entry.get("panel_key_env"):
             out.setdefault("notes", []).append(
-                "no panel API key saved: set FIVEMFORGE_PANEL_KEY (or PTERODACTYL_API_KEY), or reconnect with --panel-key / --panel-key-env; sync reads every file until then")
+                "no panel API key saved: set FIVEMFORGE_PANEL_KEY (or PTERODACTYL_API_KEY), or reconnect with --panel-key-prompt / --panel-key / --panel-key-env; full scans read every file until then")
         else:
             out.setdefault("notes", []).append(
                 "sync --all reads the panel activity feed first and fetches only changed files; the full scan still runs when the feed is unavailable or older than the periodic check")
@@ -342,20 +360,75 @@ def connect(repo_dir, target: str = "", *, user: str = "", host: str = "", port:
             "key_env": entry.get("panel_key_env", ""), "full_hours": entry.get("panel_full_hours", panel_mod.DEFAULT_FULL_HOURS),
         }})
         if pset is not None:
+            panel_key_ready = bool(pset.get("key"))
             checked = panel_mod.check(pset)
             out["panel_check"] = {k: v for k, v in checked.items() if k != "setup"}
-            if not checked.get("ok"):
+            panel_full_ready = bool(checked.get("full_scan"))
+            out["panel_full_scan"] = {"ready": panel_full_ready,
+                                      "method": checked.get("full_scan_method") or "files/list+files/download"}
+            if checked.get("full_scan_reason"):
+                out["panel_full_scan"]["reason"] = checked["full_scan_reason"]
+            if not checked.get("ok") or not panel_full_ready:
                 if checked.get("setup"):
                     out["panel_setup"] = checked["setup"]
+                if not checked.get("ok"):
+                    out.setdefault("notes", []).append(
+                        f"panel activity unavailable ({checked.get('reason')}); server sync --all --no-activity reads every file over SFTP until it works")
+                elif panel_full_ready is False:
+                    out.setdefault("notes", []).append(
+                        f"panel key reads activity but files/list failed ({checked.get('full_scan_reason')}); full scans need an SFTP target until it works")
+            elif not h:
                 out.setdefault("notes", []).append(
-                    f"panel activity unavailable ({checked.get('reason')}); server sync --all --no-activity reads every file over SFTP until it works")
+                    "panel-only connection: no SFTP target saved; server sync --all uses files/list + files/download for first and periodic full scans and falls back to SFTP only when a target exists")
+    from . import changes as changes_mod
+    git_repo = commit_ok = baseline_ok = False
+    try:
+        changes_mod.git(repo, "rev-parse", "--is-inside-work-tree")
+        git_repo = True
+    except ForgeError:
+        pass
+    if git_repo:
+        try:
+            changes_mod.git(repo, "rev-parse", "--verify", "HEAD^{commit}")
+            commit_ok = True
+        except ForgeError:
+            pass
+        if commit_ok:
+            try:
+                changes_mod.git(repo, "rev-parse", "--verify", "live^{commit}")
+                baseline_ok = True
+            except ForgeError:
+                pass
+    missing_prereq = []
+    if not git_repo:
+        missing_prereq.append("git_repo")
+    if git_repo and not commit_ok:
+        missing_prereq.append("commit")
+    if git_repo and commit_ok and not baseline_ok:
+        missing_prereq.append("baseline_ref")
+    if not (panel_key_ready or h):
+        missing_prereq.append("panel_key or sftp_target")
+    prereq = {
+        "git_repo": git_repo, "commit": commit_ok, "baseline_ref": baseline_ok, "since": "live",
+        "panel_key": panel_key_ready, "panel_full_scan": panel_full_ready,
+        "sftp_target": bool(h), "file_sources": [name for name, ok in (("panel", panel_key_ready), ("sftp", bool(h))) if ok],
+        "ready": not missing_prereq, "missing": missing_prereq,
+    }
+    out["prerequisites"] = prereq
+    if not (git_repo and commit_ok and baseline_ok):
+        out["migration"] = [
+            "one-time baseline in the server folder: git init && git add -A && git commit -m \"baseline before panel sync\" && git tag live",
+            "run fivemforge server sync --all --dry-run (the awareness pass) and read awareness, prerequisites and coverage (untracked packs) before retiring any update archive",
+            "keep update archives for folders coverage reports as untracked or server-only until they are tracked (or rerun with --include-untracked)",
+        ]
     if origin == "project":
         out["from"] = ".fivemforge.json sftp"
-    if not (str(chosen.get("user") or "") or ssh.get("user")):
+    if h and not (str(chosen.get("user") or "") or ssh.get("user")):
         out.setdefault("notes", []).append(f"user {who!r} came from this PC's account; pass --user to change it")
     if not had_base:
         out.setdefault("notes", []).append("base /resources was assumed; pass --base if the SFTP login starts there")
-    out["next"] = f"fivemforge server push --server {repo} --dry-run" if repo != Path.cwd().resolve() else "fivemforge server push --dry-run"
+    out["next"] = (f"fivemforge server push --server {repo} --dry-run" if repo != Path.cwd().resolve() else "fivemforge server push --dry-run") \
+        if h else ("fivemforge server sync --all --dry-run --server " + str(repo) if repo != Path.cwd().resolve() else "fivemforge server sync --all --dry-run")
     return out
 
 
@@ -458,7 +531,14 @@ def resolve(repo_dir, word: str = "", *, base: str = "", info: str = "", port: i
                 entry[k] = v
     h = str(entry.get("host") or "").strip()
     if not h and word:
-        raise ForgeError("the connection has no host", "fivemforge server connect user@host --base /resources")
+        panel_guess = panel_mod.raw_fields(entry)
+        for src in (single, profiles.get(word) or {}):
+            got = panel_mod.raw_fields(src)
+            for k in ("url", "server"):
+                if got.get(k) and not panel_guess.get(k):
+                    panel_guess[k] = got[k]
+        if not (panel_guess.get("url") and panel_guess.get("server")):
+            raise ForgeError("the connection has no host", "fivemforge server connect user@host --base /resources, or pass --panel <url> --panel-key-prompt for a panel-only connection")
     ssh = _ssh_values(h) if h else {}
     who = str(entry.get("user") or ssh.get("user") or (getpass.getuser() if h else ""))
     try:

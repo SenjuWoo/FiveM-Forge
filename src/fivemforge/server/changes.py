@@ -41,6 +41,8 @@ def profile(repo: Path) -> dict:
                 '"co_dependents" in .fivemforge.json must map resource names to lists of resource names',
                 '"co_dependents": {"ox_inventory": ["my_shops"]}',
             )
+    if "include_untracked" in d and not isinstance(d["include_untracked"], bool):
+        raise ForgeError('"include_untracked" in .fivemforge.json must be true or false', '"include_untracked": true')
     return d
 
 

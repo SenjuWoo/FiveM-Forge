@@ -29,8 +29,12 @@
 ["GlobalState", "both", "GlobalState.key = value", "", "the server writes, clients read"],
 ["json.encode", "both", "json.encode(value, { indent = true })", "string", ""],
 ["json.decode", "both", "json.decode(text)", "value, position, error", "returns nil on broken text: check it"],
-["vector3", "both", "vector3(x, y, z)  /  vec3(x, y, z)", "vector", "#(a - b) is the distance; a.xy drops z"],
-["vector4", "both", "vector4(x, y, z, heading)  /  vec4(...)", "vector", "v.xyz is the position, v.w the heading"],
+["vector", "both", "vector(...) / vec(...)", "number | vector2 | vector3 | vector4", "argument count picks the type: 1 -> number, 2 -> vector2, 3 -> vector3, 4 -> vector4. vector(1) == 1; there is no vector1 type"],
+["vector2", "both", "vector2(x, y) / vec2(x, y)", "vector2", "first-class XY value, not a table; .x/.y, swizzles, #v length, norm(v), table.unpack(v). Plain tables have no vector arithmetic"],
+["vector3", "both", "vector3(x, y, z) / vec3(x, y, z)", "vector3", "first-class world XYZ value, not a table; #(a - b) distance, a.xy drops z; immutability: build a new vector"],
+["vector4", "both", "vector4(x, y, z, w) / vec4(x, y, z, w)", "vector4", "first-class XYZ + w value, not a table; v.xyz is position, v.w often a heading by convention (not an engine guarantee)"],
+["vec", "both", "vec(...) / vec2(x, y) / vec3(x, y, z) / vec4(x, y, z, w)", "number | vector2 | vector3 | vector4", "short aliases of vector(...) and vector2/3/4; same 1-4 argument dispatch and first-class values"],
+["norm", "both", "norm(v)", "number", "length of a vector2/3/4; same as #v. #table is not a distance because plain tables are not vectors"],
 ["joaat", "both", "joaat('adder')  /  `adder`", "signed hash", "the backtick form is computed when the script loads"],
 ["Citizen.Trace", "both", "Citizen.Trace(text)", "", "print without a new line"]
 ]}

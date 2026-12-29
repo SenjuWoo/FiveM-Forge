@@ -16,6 +16,7 @@ const known = (key) => value(key) !== undefined && value(key) !== false;
 
 /** What changed a moment ago: "when it matters" shows it for that long. */
 const fresh = new Map();
+const moved = {}; // how much the money went up or down, also while its line was hidden
 function touch(key) {
   clearTimeout(fresh.get(key));
   fresh.set(key, setTimeout(() => { fresh.delete(key); draw([key]); }, 6000));
@@ -87,9 +88,9 @@ function compass() {
   const tape = h("div.tape");
   const names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   for (let at = -75; at < 435; at += 15) { // a little more than once around, so both ends are always covered
-    const left = `left: ${at * DEGREE}rem`;
+    const style = { left: `${at * DEGREE}rem` };
     const name = names[(((at + 360) % 360) / 45)];
-    tape.append(name ? h(name.length === 1 ? "span.main" : "span", { style: left }, name) : h("i", { style: left }));
+    tape.append(name ? h(name.length === 1 ? "span.main" : "span", { style }, name) : h("i", { style }));
   }
   let last = 0;
   return { root: h("div.compass.k-plate", { "aria-hidden": "true" }, tape), draw() {
@@ -139,18 +140,16 @@ function fact(name) {
   const text = h("strong");
   const small = h("small");
   const root = h(`div.fact.${name}`, null, small, text, icon(FACTS[name]));
-  let last;
   return { root, draw() {
     const now = value(name);
     const money = name === "cash" || name === "bank";
     text.textContent = money ? (config?.currency ?? "$%s").replace("%s", number(now)) : String(now);
     if (name === "job") small.textContent = value("grade") || "";
-    if (money && last !== undefined && now !== last && !arranging) {
-      small.textContent = `${now > last ? "+" : "\u2212"}${number(Math.abs(now - last))}`;
-      small.className = now > last ? "more" : "less";
+    if (money && moved[name]) {
+      small.textContent = `${moved[name] > 0 ? "+" : "\u2212"}${number(Math.abs(moved[name]))}`;
+      small.className = moved[name] > 0 ? "more" : "less";
     }
     small.hidden = name !== "job" && !fresh.has(name);
-    last = now;
   } };
 }
 
@@ -325,7 +324,10 @@ window.addEventListener("settings", () => {
 
 listen({
   hud(values) {
-    for (const key of ["job", "cash", "bank"]) if (key in values && state[key] && values[key] !== state[key]) touch(key);
+    for (const key of ["job", "cash", "bank"]) if (key in values && known(key) && values[key] !== state[key]) {
+      if (key !== "job") moved[key] = values[key] - state[key];
+      touch(key);
+    }
     Object.assign(state, values);
     if ("map" in values || "edge" in values) place();
     if ("visible" in values || "speed" in values) draw();

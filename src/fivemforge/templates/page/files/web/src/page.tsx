@@ -1,4 +1,8 @@
+//@if kind=panel,shop
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+//@else
+import { useEffect, useEffectEvent, useLayoutEffect, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+//@end
 import { ICONS } from "../kit/icons.js";
 import { listen, onBack, onStep, post, settings, t } from "../kit/nui.js";
 

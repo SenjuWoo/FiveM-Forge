@@ -47,13 +47,21 @@ def skills() -> list[dict]:
     return [{"path": str(d / SKILL), "state": "match" if _tree(d / SKILL) == want else "differs"} for d in agent_folders() if (d / SKILL).is_dir()]
 
 
+def _keep(skill: Path) -> str:
+    """A copy that somebody changed goes into the temporary folder before it is taken away; -> where."""
+    if _tree(skill) == _tree(ROOT / "skills" / SKILL):
+        return ""
+    kept = Path(tempfile.gettempdir()) / f"fivemforge-skill-backup-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}-{skill.parent.parent.name.strip('.')}"
+    return str(shutil.copytree(skill, kept, dirs_exist_ok=True))
+
+
 def put_skill(folder: Path) -> str:
-    """Copies the skill into one of agent_folders(). A copy that somebody changed goes into the temporary folder first."""
+    """Copies the skill into one of agent_folders()."""
     src, dst = ROOT / "skills" / SKILL, folder / SKILL
     if dst.is_dir():
         if _tree(dst) == _tree(src):
             return str(dst)
-        shutil.copytree(dst, Path(tempfile.gettempdir()) / f"fivemforge-skill-backup-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}")
+        _keep(dst)
         shutil.rmtree(dst)
     shutil.copytree(src, dst)
     return str(dst)
@@ -81,7 +89,7 @@ def _user_path(change=None) -> str:
 def _tell_windows() -> None:
     """New windows read the changed variable at once, without signing out."""
     import ctypes
-    ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 3000, ctypes.byref(ctypes.c_ulong()))
+    ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 3000, ctypes.byref(ctypes.c_size_t()))
 
 
 def _same(a: str, b: Path) -> bool:
@@ -178,7 +186,7 @@ def install(path: bool = True, skill: bool = True) -> dict:
 
 def uninstall(path: bool = True, skill: bool = True) -> dict:
     """Takes away what install() made. The forge's own folder stays: the person deletes it."""
-    gone = []
+    gone, kept = [], []
     if path and WINDOWS:
         _user_path(lambda folders: [f for f in folders if not _same(f, bin_dir())])
         gone.append("PATH entry")
@@ -193,6 +201,8 @@ def uninstall(path: bool = True, skill: bool = True) -> dict:
     if skill:
         for d in agent_folders():
             if (d / SKILL).is_dir():
+                kept.append(_keep(d / SKILL))
                 shutil.rmtree(d / SKILL)
                 gone.append(str(d / SKILL))
-    return {"removed": gone, "left": str(ROOT) if is_checkout() else str(home())}
+    kept = [k for k in kept if k]
+    return {"removed": gone, **({"changed_copies_of_the_skill": kept} if kept else {}), "left": str(ROOT) if is_checkout() else str(home())}

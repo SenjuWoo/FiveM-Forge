@@ -9,10 +9,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import Temp, needs, run
+from support import Temp, needs, one_browser, run
 
 from fivemforge.audio import bank, base, wave
 from fivemforge.util import ForgeError, joaat
+
+setUpModule = one_browser
 
 
 def pcm(values, bits=16, code=1) -> bytes:

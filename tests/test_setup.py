@@ -219,6 +219,17 @@ class Install(Temp):
         self.assertEqual("mine", next((self.dir / "aside").glob("*/SKILL.md")).read_text(encoding="utf-8"))
         self.assertNotEqual("mine", (copy / "SKILL.md").read_text(encoding="utf-8"))
 
+    def test_uninstall_keeps_a_changed_skill_aside(self):
+        (self.dir / "aside").mkdir()
+        same, changed = (self.dir / a / "skills" for a in (".one", ".two"))
+        with mock.patch.object(installing.tempfile, "gettempdir", return_value=str(self.dir / "aside")), \
+                mock.patch.object(installing, "agent_folders", return_value=[same, changed]), mock.patch.object(installing, "bin_dir", return_value=self.dir / "bin"):
+            installing.put_skill(same)
+            (Path(installing.put_skill(changed)) / "SKILL.md").write_text("mine", encoding="utf-8")
+            got = installing.uninstall(path=False)
+        self.assertEqual([], [*same.iterdir(), *changed.iterdir()])
+        self.assertEqual(["mine"], [(Path(k) / "SKILL.md").read_text(encoding="utf-8") for k in got["changed_copies_of_the_skill"]])
+
     def test_the_launcher_names_its_folder(self):
         folder = self.dir / "it's here ü"
         with mock.patch.object(installing, "ROOT", folder), mock.patch.object(installing, "bin_dir", return_value=self.dir):

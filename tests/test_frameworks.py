@@ -5,11 +5,12 @@ import re
 import shutil
 import unittest
 
-from support import FIXTURES, ROOT, Temp, needs, run
+from support import FIXTURES, ROOT, Temp, needs, one_browser, run
 
 from fivemforge import fwapi, fwport, luaparse
 from fivemforge.resources import Resource
 
+setUpModule = one_browser
 FW = FIXTURES / "fw"
 LUA = re.compile(r"\{(\w+)(?:\?[^{}]*)?\}|<<|>>")
 

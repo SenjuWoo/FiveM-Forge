@@ -268,7 +268,8 @@ def clean(a) -> dict:
     for p in (p for ps in paths.values() for p in ps):
         if not (p.is_symlink() or p.is_junction()):     # somebody put it elsewhere on purpose
             _delete(p, left)
-    return {"ok": not left, "freed_mb": sum(mb.values()), **({"in_use": left[:10], "note": "a program holds these; close it and run this again"} if left else {}),
+    freed = sum(mb.values()) - round(sum(_size(p) for ps in paths.values() for p in ps) / 1e6)
+    return {"ok": not left, "freed_mb": freed, **({"in_use": left[:10], "note": "a program holds these; close it and run this again"} if left else {}),
             "next": "fivemforge setup" if "tools" in names else "fivemforge doctor"}
 
 

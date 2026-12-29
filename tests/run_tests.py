@@ -21,14 +21,19 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # These start first: a long one that begins last keeps everybody waiting. The order comes from `--slow`; a wrong one only costs time.
-LONG = ("test_ui", "test_agent_contract", "test_recipes", "test_maps", "test_server", "test_ui_templates", "test_frameworks", "test_real", "test_plan", "test_templates",
-        "test_uidiff", "test_lint", "test_audio", "test_players", "test_anims", "test_assets", "test_clothing", "test_vehicles", "test_panel_activity",
-        "test_ship_to_server", "test_live_update")
+LONG = ("test_ui", "test_panel_activity", "test_server", "test_vehicles", "test_ui_templates", "test_people", "test_weapons", "test_ship_to_server",
+        "test_assets", "test_clothing", "test_templates", "test_lint", "test_probe", "test_optimize", "test_agent_contract", "test_operations", "test_audio",
+        "test_frameworks", "test_live_update", "test_operations_recipe", "test_recipes", "test_maps", "test_ped_build", "test_real", "test_server_lists",
+        "test_anims", "test_plan")
+
+# Hundreds of small repositories that nobody keeps: no waiting for the disk, no tidying up, no asking for a signature.
+GIT_CONFIG = {"core.fsync": "none", "gc.auto": "0", "maintenance.auto": "false", "commit.gpgsign": "false", "tag.gpgsign": "false"}
+GIT = {"GIT_CONFIG_COUNT": str(len(GIT_CONFIG))} | {f"GIT_CONFIG_{part}_{i}": x for i, kv in enumerate(GIT_CONFIG.items()) for part, x in zip(("KEY", "VALUE"), kv)}
 
 
 def one(module: str, pattern: str | None, timeout: float) -> tuple[str, int, str, float]:
     argv = [sys.executable, "-m", "unittest", "-v", "--durations", "15", *(["-k", pattern] if pattern else []), module]
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(HERE.parent / "src"), str(HERE)]), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(HERE.parent / "src"), str(HERE)]), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", **GIT)
     t = time.time()
     try:
         r = subprocess.run(argv, cwd=HERE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)

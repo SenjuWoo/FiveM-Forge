@@ -35,6 +35,9 @@ SPEAKS = re.compile(
 )
 
 
+CALLS = re.compile(r"""\bexports\s*(?:\.\s*|\[\s*['"])(es_extended|qb-core|qbx_\w+|ox_core|ND_Core)\b""")
+
+
 def pairs(rows: list[str]) -> dict:
     out = {}
     for row in rows:
@@ -55,16 +58,24 @@ def framework_of(found: list, root: Path | None = None) -> str | None:
         there = next((CORES[r.name] for r in find_resources(server / "resources") if r.name in CORES), None)
         if there:
             return there
-    for r in found:
+    written = [r for r in found if r.manifest_path]
+    for r in written:
         own = r.path / ".fivemforge.json"
         try:
             named = json.loads(read_text(own)).get("framework") if own.is_file() else None
         except (ValueError, AttributeError):
             named = None
-        for name in [named, *(CORES.get(d) for d in r.manifest.values("dependency") + r.manifest.values("dependencie"))]:
+        for name in [named, *(CORES.get(d) for d in r.dependencies())]:
             if name in frameworks.FRAMEWORKS:
                 return name
-    return None
+    called = spoken(written)
+    return called[0] if len(called) == 1 else None
+
+
+def spoken(found: list) -> list[str]:
+    """The frameworks whose exports the code calls. More than one: a script that works with several and asks which one runs."""
+    names = [m for r in found for p in sorted(r.path.rglob("*.lua")) if "node_modules" not in p.parts for m in CALLS.findall(read_text(p))]
+    return list(dict.fromkeys(CORES.get("qbx_core" if n.startswith("qbx_") else n) for n in names))
 
 
 def _alone(found: list, search: list[Path]) -> bool:
@@ -166,6 +177,9 @@ def _plan(target: str, libs: list[str], framework: str | None = None, spare: boo
         extra["profile_setup"] = str((profile_dir / profile["setup"]).resolve())
     if server != root:
         ordered, missing = simrun.with_dependencies(found, search, first)
+        if framework is None and not wanted and (core := next((CORES[r.name] for r in ordered if r.name in CORES and r not in found), None)):
+            if frameworks.probe(core)["ready"]:  # it came along as a dependency of a dependency: it needs its inventory all the same
+                return _plan(target, libs, core, spare, scripts_only, home, also)
         missing += [n for n in lacking if n not in {*missing, *(r.name for r in found)}]
         out = {"resources": ordered, "missing": missing, "framework": wanted, **extra}
         return root, found, {**out, "server": server, "startup": startup.read(server, find_resources(server / "resources"))} if server else out
@@ -722,6 +736,17 @@ def _reached(path: str, raw: dict, tried: bool, not_run: dict) -> tuple[dict, st
     return out, f"fivemforge boot {quote(path)} --login" if raw.get("framework") else SETUP_GUIDE
 
 
+def _no_character(path: str, found: list) -> dict:
+    """--login where no framework runs: the run counts all the same, only nobody got a character."""
+    knows = spoken([r for r in found if r.manifest_path])
+    if knows:
+        ways = [f"fivemforge boot {quote(path)} --framework {name} --login" for name in knows]
+        return {"note": "nobody got a character: no framework was started. The code works with " + ", ".join(knows) + "; run it once with each",
+                "with_a_framework": ways, "next": ways[0]}
+    return {"note": "nobody got a character: this code names no framework (known: ESX, QBCore, Qbox, ox_core, ND_Core). --framework starts one of them, "
+            "a setup file brings the players into any other", "next": SETUP_GUIDE}
+
+
 @command("boot", "Start resources offline, join players, let time pass, report errors, warnings and cost, and what never ran", "code",
          args=[arg("path", nargs="?", default=".", help="resource, resources folder or server folder"),
                arg("--players", type=int, default=1, metavar="N"),
@@ -756,9 +781,6 @@ def boot(a) -> dict:
                       "run": int(a.seconds * 1000), "commands": a.run, "typed": getattr(a, "type", []), "login": login, "coverage": bool(bodies), "bodies": bodies,
                       "setup": {"path": Path(setup).resolve().as_posix(), "name": Path(setup).name} if setup else None,
                       "logLines": a.log}, a.timeout)
-    if login and not raw.get("framework"):
-        raise ForgeError("--login knows ESX, QBCore, Qbox, ox_core and ND_Core, and none of them is started here",
-                         "name it with --framework, or write a setup file for this framework", next=SETUP_GUIDE)
     never = simrun.not_run(raw, bodies, getattr(a, "full", True))
     players, onward = _reached(a.path, raw, bool(setup or login), never)
     lacking = _lacking(plan)
@@ -790,6 +812,8 @@ def boot(a) -> dict:
     if plan["missing"]:
         out["dependencies_not_found"] = plan["missing"]
         out["next"] = frameworks.missing_hint(plan["missing"]) or "pass --lib <folder that holds them>"
+    if login and not raw.get("framework"):
+        out.update(_no_character(a.path, found))
     if not getattr(a, "full", True):  # a caller in code that does not know --full gets everything, as before
         _shorten(out, log=a.log <= 30)  # more lines than the default: somebody asked for them
     return out

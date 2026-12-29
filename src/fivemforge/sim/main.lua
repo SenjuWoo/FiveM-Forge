@@ -18,6 +18,7 @@ end
 
 local World = part('host.lua')
 part('natives.lua', World)
+part('entities.lua', World)
 local api = part('api.lua', World)
 plan.natives = json.decode((assert(readFile(plan.nativesFile), 'cannot read the native table')))
 api.Sim.plan = plan

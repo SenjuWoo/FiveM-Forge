@@ -29,8 +29,9 @@ local remove = {
 ---@param plate string?
 ---@return boolean given false when the vehicle is gone or has no plate, and when no key script runs
 function Bridge.giveKeys(src, vehicle, plate)
+    if not DoesEntityExist(vehicle) then return false end -- before its plate: natives of the server raise an error for a vehicle that is gone
     plate = plate or plateOf(vehicle)
-    if not plate or not DoesEntityExist(vehicle) then return false end
+    if not plate then return false end
     local done, answer = Bridge.call('keys', give, src, vehicle, plate)
     return done and answer ~= false
 end
@@ -40,8 +41,9 @@ end
 ---@param plate string?
 ---@return boolean taken
 function Bridge.removeKeys(src, vehicle, plate)
+    if not DoesEntityExist(vehicle) then return false end -- before its plate: natives of the server raise an error for a vehicle that is gone
     plate = plate or plateOf(vehicle)
-    if not plate or not DoesEntityExist(vehicle) then return false end
+    if not plate then return false end
     local done, answer = Bridge.call('keys', remove, src, vehicle, plate)
     return done and answer ~= false
 end

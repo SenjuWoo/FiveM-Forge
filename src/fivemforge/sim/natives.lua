@@ -13,6 +13,7 @@ local World = ...
 local N, S, C = {}, {}, {}
 local floor = math.floor
 local ZERO = vector3(0.0, 0.0, 0.0)
+local FAIL = '\0fail' -- returned with a message: the native raises it, see prelude.lua
 local SCOPE = 424.0 -- OneSync culling radius around a player; height does not count
 
 local function num(v) return tonumber(v) or 0 end
@@ -58,6 +59,10 @@ function World:native(res, name, ...)
     return table.unpack(got, 1, got.n)
   end
   if side == 'server' and spec and spec.q then return self:askOwner(res, name, spec.q, ...) end
+  if side == 'server' and World.needsEntity[name] then
+    local h = num((...))
+    if h ~= 0 and not self:entity(self.server, h) then return FAIL, ('Tried to access invalid entity: %d'):format(floor(h)) end
+  end
   local fn = (side == 'server' and S or C)[name] or N[name]
   if fn then return fn(self, res, ...) end
   local r = spec and spec.r or {}
@@ -131,8 +136,6 @@ local function setProp(field, conv)
 end
 local float = function(v) return num(v) + 0.0 end
 
--- What a native returns to raise an error in the script, followed by the text.
-local FAIL = '\0fail'
 -- Arguments (counted from 0, in the order they are looked at) for which nil raises an error. Asked one by one on the genuine
 -- server 38435; natives about a player take nil and answer as for a player who is not there.
 World.notNull = {
@@ -227,14 +230,14 @@ end
 function C.TriggerServerEventInternal(w, res, name, payload) big(w, res, name, payload) w:toServer(res.realm, name, payload, w:where(res)) end
 function C.TriggerLatentServerEventInternal(w, res, name, payload) w:toServer(res.realm, name, payload, w:where(res), true) end
 function S.TriggerClientEventInternal(w, res, name, target, payload)
+  if target == nil then return FAIL, 'Argument at index 1 was null.' end
   big(w, res, name, payload)
-  if target == nil or target == '' then
-    w:note('errors', { where = w:where(res), kind = 'script', message = ('TriggerClientEvent(%q) with a nil player'):format(name) })
-    return
-  end
   w:toClient(target, name, payload, w:where(res))
 end
-S.TriggerLatentClientEventInternal = function(w, res, name, target, payload) w:toClient(target, name, payload, w:where(res)) end
+S.TriggerLatentClientEventInternal = function(w, res, name, target, payload)
+  if target == nil then return FAIL, 'Argument at index 1 was null.' end
+  w:toClient(target, name, payload, w:where(res))
+end
 function N.DuplicateFunctionReference(w, _, ref)
   local _, instance, idx = w:resolveRef(ref)
   local target = w.byInstance[instance]
@@ -258,7 +261,7 @@ end
 function S.VerifyPasswordHash(_, _, p, h) return h == hashed(p, h:match('^%$sim%$(%x+)%$') or '') end
 
 local function player(w, src)
-  src = num(src)
+  src = World.netId(src) or 0
   local p = w.clients[src > 65535 and src - 65535 or src]
   if p and (src > 65535) == (p.connecting or false) then return p end
 end

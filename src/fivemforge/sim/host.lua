@@ -325,8 +325,15 @@ function World:toServer(client, name, payload, from, latent)
   self:send({ realm = self.server, name = name, payload = payload, source = 'net:' .. client.id, from = from })
 end
 
+-- The server reads the number of a player with C's atoi: 'Saved' is 0 and reaches nobody, 1.5 is player 1.
+function World.netId(v)
+  if v == nil then return nil end
+  return tonumber(tostring(v):match('^%s*([+-]?%d+)')) or 0
+end
+
 function World:toClient(target, name, payload, from)
-  target = tonumber(target) or -1
+  local given = target
+  target = World.netId(target)
   local hit = false
   for _, c in pairs(self.clients) do
     if (target == -1 or c.id == target) and not c.gone then
@@ -336,7 +343,8 @@ function World:toClient(target, name, payload, from)
     end
   end
   if not hit and target ~= -1 and not name:find('_cb_fivemforge_test$') then
-    self:note('warnings', { where = from, message = ('TriggerClientEvent(%q) to player %s, who is not connected'):format(name, target) })
+    self:note('warnings', { where = from, message = (tonumber(given) and 'TriggerClientEvent(%q) to player %s, who is not connected'
+      or 'TriggerClientEvent(%q) to %q, which is no player: the second argument is who gets the event, and nobody got it'):format(name, tonumber(given) and target or tostring(given)) })
   end
 end
 
@@ -388,7 +396,6 @@ end
 
 local function filterMatch(filter, value)
   if not filter or filter == '' then return true end
-  if filter:sub(-1) == '*' then return value:sub(1, #filter - 1) == filter:sub(1, -2) end
   return filter == value
 end
 

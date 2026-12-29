@@ -15,6 +15,8 @@ end
 local on = {
   showContext = function(s, d) s.menu = d end,
   hideContext = function(s) s.menu = nil end,
+  setMenu = function(s, d) s.list = d end,
+  closeMenu = function(s) s.list = nil end,
   openDialog = function(s, d) s.dialog = d end,
   closeInputDialog = function(s) s.dialog = nil end,
   sendAlert = function(s, d) s.alert = d end,
@@ -58,6 +60,24 @@ function Player:choose(title)
 end
 -- Close the open menu with Escape.
 function Player:closeMenu() page(self).menu = nil return post(self, 'closeContext') end
+
+-- The open list menu of lib.showMenu { title, items }, or nil. p:pick('Sultan') presses Enter on an entry, p:pick(nil) closes it.
+function Player:list() return page(self).list end
+function Player:pick(label)
+  local list = page(self).list
+  if not list then error('no ox_lib list menu is open', 2) end
+  local labels = {}
+  for i, o in ipairs(list.items) do
+    labels[i] = tostring(o.label)
+    if label and labels[i]:find(label, 1, true) then
+      if o.close ~= false then page(self).list = nil end
+      return post(self, 'confirmSelected', { i - 1, o.values and (o.defaultIndex or 1) - 1 or nil })
+    end
+  end
+  if label then error(('the menu %q has no entry %q: %s'):format(list.title or '', label, table.concat(labels, ', ')), 2) end
+  page(self).list = nil
+  return post(self, 'closeMenu')
+end
 
 -- Fill in the open input dialog: p:answer({ 5, 'text' }); without values it is cancelled.
 function Player:answer(values)

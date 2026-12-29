@@ -539,7 +539,6 @@ end
 function World:newPed(player, model)
   local old = player.ped
   local new = self:addEntity({ type = 'ped', model = model, pos = old.pos, heading = old.heading, bucket = old.bucket, owner = old.owner, player = old.player })
-  for state in pairs({ frozen = 1, invincible = 1, visible = 1 }) do new[state] = old[state] end
   local car, at = old.vehicle, nil
   for seat, ped in pairs(car and car.seats or {}) do if ped == old then at = seat end end
   player.ped = new
@@ -588,9 +587,10 @@ C.SetEntityMaxHealth, C.SetPedMaxHealth = setter('maxHealth', num), setter('maxH
 function C.IsEntityDead(w, res, h) local e = ent(w, res, h) return e == nil or e.health <= 0 end
 C.IsPedDeadOrDying, C.IsPedFatallyInjured = C.IsEntityDead, C.IsEntityDead
 N.GetPedArmour, N.SetPedArmour = getter('armour', 0), setter('armour', num)
-N.FreezeEntityPosition = setter('frozen', truthy)
+local function by(state, set) return function(w, res, h, v) local e = ent(w, res, h) if e then e.by = e.by or {} e.by[state] = res.name end set(w, res, h, v) end end
+N.FreezeEntityPosition = by('frozen', setter('frozen', truthy))
 S.IsEntityPositionFrozen, C.IsEntityPositionFrozen = getter('frozen', false), getter('frozen', false)
-C.SetEntityInvincible, C.SetEntityVisible = setter('invincible', truthy), setter('visible', truthy)
+C.SetEntityInvincible, C.SetEntityVisible = setter('invincible', truthy), by('visible', setter('visible', truthy))
 function C.IsEntityVisible(w, res, h) local e = ent(w, res, h) return e and e.visible ~= false or false end
 C.SetEntityAlpha, C.GetEntityAlpha = setter('alpha', num), getter('alpha', 255)
 C.ResetEntityAlpha = function(w, res, h) local e = ent(w, res, h) if e then e.alpha = 255 end end
@@ -1065,7 +1065,7 @@ C.BeginTextCommandSetBlipName = begin
 function C.EndTextCommandSetBlipName(_, res, h) local b = blipOf(res, h) if b and res.realm.text then b.name = table.concat(res.realm.text.parts) end end
 function C.SetNewWaypoint(_, res, x, y) res.realm.waypoint = vector3(float(x), float(y), 0.0) end
 
-function C.DoScreenFadeOut(w, res, ms) res.realm.fade = { to = 'out', at = w.clock + num(ms) } end
+function C.DoScreenFadeOut(w, res, ms) res.realm.fade = { to = 'out', at = w.clock + num(ms), by = res.name } end
 function C.DoScreenFadeIn(w, res, ms) res.realm.fade = { to = 'in', at = w.clock + num(ms) } end
 function C.IsScreenFadedOut(w, res) local f = res.realm.fade return f ~= nil and f.to == 'out' and f.at <= w.clock end
 function C.IsScreenFadedIn(w, res) local f = res.realm.fade return f == nil or (f.to == 'in' and f.at <= w.clock) end

@@ -18,6 +18,7 @@ from .surface import MOVES, PLACED, good_arguments, items_named, literal, place_
 
 SECONDS = 60  # of this PC's time for one drive; what is left then is named
 SPOTS = 12
+CLOSES = re.compile(r"SetNuiFocus\(\s*false")
 JOB = re.compile(r"""\bjob(?:\.name|Name)?\s*[=~]=\s*(["'])(\w+)\1""", re.I)
 GUESS = ((r"^(?:target|player|playerid|serverid|targetid|other|victim|id|src|to)$", "other.id"),
          (r"net_?id$|^net$|^entity$|vehicle$|^veh$|^car$", "car.net"),
@@ -27,7 +28,9 @@ GUESS = ((r"^(?:target|player|playerid|serverid|targetid|other|victim|id|src|to)
          (r"^job", "'police'"),
          (r"amount|count|price|quantity|qty|number|index|slot|grade|level|value|money|duration|seconds|^(?:n|i|x|y|z|num|time)$", "1"),
          (r"^(?:is|has|can|should)[A-Z_]|state$|status$|toggle|enabled?$|^bool", "true"),
+         (r"^(?:hunger|thirst|stress|health|armou?r|fuel|percent)", "50"),
          (r"^(?:data|info|payload|options|settings|args)$", "{}"))
+FRAMEWORK = re.compile(r"(?:esx|QBCore|qbx_core|ox|ND)(?::|$)")  # its own events: it sends them itself, with what belongs in them
 
 
 def guess(name: str) -> str:
@@ -39,7 +42,9 @@ def ways(code: Code, found) -> list[dict]:
     for res in found:
         for e in code.entries(res):
             kind = "received" if e.kind == "event" and e.side == "client" else e.kind
-            if kind not in ("event", "callback", "command", "nui", "item", "http", "received") or "*" in e.name or e.name == "?" or e.carries:
+            if kind not in ("event", "callback", "command", "nui", "item", "http", "received", "statebag") or "*" in e.name or e.name == "?" or e.carries:
+                continue
+            if kind == "received" and FRAMEWORK.match(e.name) and not code.names(res, "server", "send").exact.get(e.name):
                 continue
             key = kind, e.side, e.name
             if key in seen:
@@ -56,6 +61,8 @@ def _way(code: Code, res, e, kind: str) -> dict | None:
            "good": "", "guessed": [], "args": [], "closed": not e.open}
     if not e.fn or kind == "http":
         return row
+    if kind == "statebag":
+        return {**row, "last": e.fn.end, **_state(code, res, e)}
     row["last"] = e.fn.end
     trace, body = code.trace(e), _body(e)
     if hit := JOB.search(body):
@@ -79,6 +86,16 @@ def _way(code: Code, res, e, kind: str) -> dict | None:
     return row
 
 
+def _state(code: Code, res, e) -> dict:
+    """Whose state the handler of AddStateBagChangeHandler listens to, and a value the resource itself gives this key."""
+    bag = e.call.args[1].value if e.call and len(e.call.args) > 1 and e.call.args[1].k == "Str" else ""
+    whose = "global" if bag == "global" else "player" if bag.startswith("player") else "entity" if bag.startswith("entity") else ""
+    key = re.escape(e.name)
+    sets = re.compile(rf"""(?:\bstate:set\(\s*["']{key}["']\s*,\s*|\b(?:state|GlobalState)\.{key}\s*=\s*)(true|false|-?\d+(?:\.\d+)?|'[^'\n]*'|"[^"\n]*")\s*[,)\n;]""")
+    said = next((m[1] for f in code.lua(res) if (m := sets.search(f.text))), None)
+    return {"bag": whose, "good": said or "true", "guessed": [] if said else ["value"]}
+
+
 def _body(e) -> str:
     return "\n".join(e.script.f.text.splitlines()[e.fn.line - 1:e.fn.end]) if e.script else ""
 
@@ -100,8 +117,9 @@ def arguments(code: Code, res, e, kind: str) -> tuple[list[str], list[str]]:
 
 
 def _better(text: str) -> str:
-    """`{ amount = 'x', plate = 'x' }` with a guess per field."""
-    return re.sub(r"\b(\w+) = 'x'", lambda m: f"{m[1]} = {guess(m[1])}", text)
+    """`{ amount = 'x', plate = 'x' }` with a guess per field, and x, y and z of a place as numbers with a point."""
+    text = re.sub(r"\b(\w+) = 'x'", lambda m: f"{m[1]} = {guess(m[1])}", text)
+    return re.sub(r"\b([xyzw]) = 1\b(?!\.)", r"\1 = 1.0", text) if all(f"{k} = 1" in text for k in "xyz") else text
 
 
 def _from_server(code: Code, res, row: dict) -> tuple[list[str], list[str]]:
@@ -120,7 +138,7 @@ def _from_server(code: Code, res, row: dict) -> tuple[list[str], list[str]]:
             text = written(tree.get(name, {}), name, [])
             known = guess(name) if text == "'x'" else _better(text)
         out.append(known)
-    return out, guessed
+    return out, guessed + (["its values"] if row["entry"].fn.vararg and not sent else [])
 
 
 def _words(code: Code, e) -> tuple[list[str], list[str]]:
@@ -176,7 +194,9 @@ def _numbers(text: str) -> tuple:
 
 
 def plan(code: Code, found, seconds: float = SECONDS) -> dict:
-    return {"seconds": seconds, "ways": ways(code, found), "spots": spots(code, found)}
+    rows = ways(code, found)
+    closes = {r.name: any(CLOSES.search(f.text) for f in code.lua(r)) for r in found}
+    return {"seconds": seconds, "ways": rows, "spots": spots(code, found), "closes": closes, "items": [w["name"] for w in rows if w["kind"] == "item"]}
 
 
 # ---- what was seen, as findings --------------------------------------------------------------------------------------------------------------
@@ -213,14 +233,14 @@ def report(seen: dict, checked, found) -> list[dict]:
     for key, f in rows.items():
         if key[4] == "hostile" and key[1:4] in usual:
             continue  # the line fails for players too
+        level, said, sure = _said(f)
         if twins := _twins(checked, f):
             call = f["calls"][0]
-            for twin in twins:
+            for twin in twins if sure or level != "info" else ():
                 twin["proven"] = True
                 twin.setdefault("ran", f"it happened when it was run, with {call['way']} ({call['with']}): {f['message']}")
             continue
         before = len(checked.findings)
-        level, said, sure = _said(f)
         Ctx(checked, names[f["resource"]]).report(f["rule"], f["file"], f["line"], said, FIX.get(f["rule"], "") or _fix(f["message"], f["rule"]), level, proven=sure)
         out += checked.findings[before:]
     return out
@@ -246,11 +266,19 @@ def _said(f: dict) -> tuple[str, str, bool]:
     if rule in CRASH and not sure or rule == "RUN-FREE" and " money" not in message:
         level = "warning"
     said = f"{message}. Seen with {first['way']} ({first['with']}) by {first['who']}"
-    if rule in CRASH and meant and not sure:
-        said += f"; {', '.join(first['guessed'][:3])} {'is' if len(first['guessed']) == 1 else 'are'} a guess of the forge: look whether a player can send that"
     if others := len({c["way"] for c in calls}) - 1:
         said += f", and with {others} more"
-    return level, said, bool(sure) or rule not in CRASH
+    if rule in ("RUN-ERROR", "RUN-SQL") and meant and all(c["who"] == "the page" and c["with"] == "{}" for c in meant):
+        return "info", said + ": the page of the resource itself would send more than that", True
+    if rule not in CRASH or not meant or sure:
+        return level, said, True
+    said += f"; {', '.join(first['guessed'][:3])} {'is' if len(first['guessed']) == 1 else 'are'} a guess of the forge"
+    if rule != "RUN-SILENT" and all(any(guess(n) in NO_IDEA for n in c["guessed"]) or c["way"].startswith(("client event", "state")) for c in meant):
+        return "info", f"{said}: with the values the resource really sends it may be right", False
+    return level, f"{said}: look whether a player can send that", False
+
+
+NO_IDEA = ("'test'", "{}")  # what guess() gives for a name that says nothing
 
 
 PROVES = {"RUN-MONEY": "CLIENT-AMOUNT CLIENT-PRICE CLIENT-ITEM CLIENT-TABLE CLIENT-CART CLIENT-WRAP REWARD-UNLIMITED", "RUN-FREE": "REWARD-OPEN REWARD-UNLIMITED",
@@ -299,21 +327,21 @@ def _fix(message: str, rule: str) -> str:
 
 def summary(seen: dict, complete: bool) -> dict:
     """{"events": "12 of 12 called"} and what was left."""
-    names = {"event": "server events", "callback": "server callbacks", "command": "commands", "nui": "page callbacks", "received": "client events", "item": "usable items",
+    names = {"event": "server events", "callback": "server callbacks", "command": "commands", "nui": "page callbacks", "received": "client events", "item": "usable items", "statebag": "state bag handlers",
              "http": "HTTP handlers", "place": "places", "key": "keys", "option": "target options"}
     out = {names[k]: f"{v['called']} of {v['total']}" for k, v in (seen.get("ways") or {}).items() if k in names}
     left = seen.get("left") or []
     return {"calls": seen.get("calls", 0), **out, **({"not_called": left if complete else left[:8] + ([f"{len(left) - 8} more"] if len(left) > 8 else [])} if left else {})}
 
 
-def unknown(code: Code, found) -> list[str]:
-    """Ways in that no drive can use, by kind and number."""
-    rows = {"exports": 0, "state bag handlers": 0, "ways with a name made at run time": 0, "JavaScript and C# scripts": 0}
+def unknown(code: Code, found, seen: dict) -> list[str]:
+    """What no drive can use, by kind and number, and calls into resources that are not on this PC."""
+    rows = {"exports": 0, "ways with a name made at run time": 0, "JavaScript and C# scripts": 0}
     for res in found:
         for e in code.entries(res):
-            rows["state bag handlers"] += e.kind == "statebag"
             rows["ways with a name made at run time"] += "*" in e.name or e.name == "?"
         rows["exports"] += sum(len(code.exports(res, side).exact) for side in ("server", "client"))
         rows["JavaScript and C# scripts"] += len(list(code.foreign(res)))
-    return [f"{n} {what}" for what, n in rows.items() if n]
+    lacks = [f"what {', '.join(sorted(names))} of {res} does: {res} is not on this PC" for res, names in (seen.get("lacks") or {}).items() if names]
+    return [f"{n} {what}" for what, n in rows.items() if n] + lacks
 

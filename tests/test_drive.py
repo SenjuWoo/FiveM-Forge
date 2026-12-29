@@ -83,9 +83,31 @@ RegisterCommand('open', function()
     lib.showContext('m')
 end, false)
 """}, "shared_script '@ox_lib/init.lua'\ndependency 'ox_lib'\n")
-        out = run("boot", res, "--drive", "--full", code=None)
-        found = [f for f in out["findings"] if f["rule"] == "RUN-ERROR"]
-        self.assertEqual(found, [], "a player who fills in the form is no error")
+        out = run("boot", res, "--drive", "--full", code=0)
+        # who cancels the form gets nil: print(answer[1]) needs a check first
+        self.assertEqual([(f["rule"], f["at"], f["why"]) for f in out["findings"]], [])
+
+    def test_list_menus_and_states(self):
+        res = self.resource("lists", {"client.lua": """
+RegisterCommand('cars', function()
+    FreezeEntityPosition(PlayerPedId(), true)
+    lib.registerMenu({ id = 'cars', title = 'Cars', options = { { label = 'Sultan' }, { label = 'Adder' } }, onClose = function() FreezeEntityPosition(PlayerPedId(), false) end },
+        function(choice) print('took ' .. choice) end)
+    lib.showMenu('cars')
+end, false)
+AddStateBagChangeHandler('hidden', 'global', function(_, _, value) print(value.x) end)
+""", "server.lua": "GlobalState:set('hidden', 5, true)"}, "shared_script '@ox_lib/init.lua'\ndependency 'ox_lib'\n")
+        out = run("boot", res, "--drive", "--full", code=1)
+        rows = {f["rule"]: f for f in out["findings"]}
+        self.assertEqual(set(rows), {"RUN-STUCK", "RUN-ERROR"}, "who chose a car stays frozen, and the state is no table")
+        self.assertIn("command cars", rows["RUN-STUCK"]["message"])
+        self.assertIn("state hidden", rows["RUN-ERROR"]["message"])
+
+    def test_what_is_not_on_this_pc_is_no_mistake(self):
+        res = self.resource("radio", {"client.lua": "RegisterCommand('radio', function() exports['some-voice']:setChannel(5) end, false)"})
+        out = run("boot", res, "--drive", code=0)
+        self.assertEqual(out["findings"], [])
+        self.assertIn("some-voice is not on this PC", out["not_checked"][0])
 
     def test_the_second_start_with_players_in_the_game(self):
         res = self.resource("again", {"server.lua": "local seen = {}\nAddEventHandler('playerJoining', function() seen[source] = { n = 1 } end)\n"

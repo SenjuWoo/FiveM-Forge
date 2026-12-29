@@ -115,7 +115,7 @@ if plan.mode == 'test' then
     end
   end
 else
-  local sim = api.Sim.new({ settle = plan.settle or 4000 })
+  local sim = api.Sim.new({ settle = plan.settle or 4000, items = plan.drive and plan.drive.items })
   local w, players, hasCharacter = sim.world, {}, nil
   local function failed(where, message) w:note('errors', { where = where, kind = 'setup', message = message, trace = '' }) end
   local waiting = {}

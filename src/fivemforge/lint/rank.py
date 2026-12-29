@@ -45,6 +45,8 @@ def why(finding: dict) -> str:
 def sure(finding: dict) -> str:
     if finding.get("proven"):
         return "seen"
+    if finding["rule"].startswith("RUN-"):
+        return "medium"  # it happened, but with a value the forge had to guess
     return "medium" if _in(finding["rule"], MEDIUM) else "high"
 
 

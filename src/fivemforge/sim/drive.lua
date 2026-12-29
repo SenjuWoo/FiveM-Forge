@@ -17,12 +17,18 @@ local HOSTILE, MENU, CONTROLS, PER_FRAME = 60, 12, 8, 60
 local ENDLESS = 'it runs and runs without a Wait: the server or the game stands still until it is over'
 
 local started = os.clock()
-local out = { calls = 0, ways = {}, findings = {}, left = {} }
+local out = { calls = 0, ways = {}, findings = {}, lacks = {}, left = {} }
 local seen, step = {}, nil
 
 local function late() return os.clock() - started > drive.seconds end
 
 local function note(what, where, message, trace)
+  local export, lacks = message:match('No such export (%S+) in resource ([%w_%-]+)')
+  if lacks and not w.defs[lacks] then -- not on this PC: nobody can say whether the call is right
+    out.lacks[lacks] = out.lacks[lacks] or {}
+    out.lacks[lacks][export] = true
+    return
+  end
   local key = what .. '|' .. tostring(where) .. '|' .. message:gsub('%d%d+', '#') .. '|' .. ((what == 'error' or what == 'warn') and '' or step.way)
   local old = seen[key]
   if old then old.times = old.times + 1 return end
@@ -38,7 +44,7 @@ local function ours(e)
 end
 
 local read, heard = #w.errors, 0
-local OWN = { 'kicked by the server', 'was dropped by the server', 'who is not connected', 'is not Lua; the simulator', 'is not simulated' } -- the drive's own doing, or known
+local OWN = { 'kicked by the server', 'was dropped by the server', 'who is not connected', 'is not Lua; the simulator', 'is not simulated', 'has no mock' } -- the drive's own doing, or known
 local function warnings()
   for i = heard + 1, #w.warnings do
     local e, own = w.warnings[i], false
@@ -156,16 +162,18 @@ local function count(way, called)
   if called then kind.called = kind.called + 1 else kind.total = kind.total + 1 end
 end
 
--- How the player stands there after a call, and the call it began with: { frozen = step }.
-local held = {}
+-- How the resources under test left the player after a call, and the call it began with: { frozen = { step, resource } }.
+local held, forced = {}, {}
 local function watch()
   local ped, fade = me.realm.ped, me.realm.fade
-  for state, is in pairs({ frozen = ped.frozen or false, invisible = ped.visible == false, ['in front of a black screen'] = fade and fade.to == 'out' or false }) do
-    held[state] = is and (held[state] or step) or nil
-  end
+  local by = ped.by or {}
+  for state, from in pairs({
+    frozen = ped.frozen and by.frozen or false, invisible = ped.visible == false and by.visible or false,
+    ['in front of a black screen'] = fade and fade.to == 'out' and fade.by or false,
+  }) do held[state] = targets[from] and (held[state] or { step = step, by = from }) or nil end
 end
 
-local SAY = { nui = 'page callback', received = 'client event' }
+local SAY = { nui = 'page callback', received = 'client event', statebag = 'state' }
 -- `with` says in words what was sent; fn does it.
 local function call(way, who, with, guessed, fn, pause)
   step = { of = way, way = way.kind == 'place' and way.name or ('%s %s'):format(SAY[way.kind] or way.kind, way.name), with = with, who = who, guessed = guessed }
@@ -330,9 +338,9 @@ local function release()
   focus = focus and focus.name == name and focus or { name = name, way = step }
   local names = {}
   for key in pairs(me.realm.nuiCallbacks) do local res, cb = key:match('^(.-)/(.*)$') if res == name then names[#names + 1] = cb end end
+  local function early(cb) cb = cb:lower() return cb:find('close') or cb:find('exit') or cb:find('hide') or 99 end
   table.sort(names, function(a, b)
-    local x, y = a:lower():find('close') or a:lower():find('exit') or a:lower():find('hide') or 99, b:lower():find('close') or b:lower():find('exit') or b:lower():find('hide') or 99
-    if x ~= y then return x < y end
+    if early(a) ~= early(b) then return early(a) < early(b) end
     return a < b
   end)
   for _, cb in ipairs(names) do
@@ -343,7 +351,9 @@ local function release()
   if holder() then
     local was = step
     step = focus.way
-    note('focus', me:where(name), 'the page keeps the mouse and the keyboard: none of its callbacks gives them back')
+    -- A callback that wanted a value the forge can only guess is no proof; one that is there for closing is.
+    if not drive.closes[name] or #names > 0 and early(names[1]) < 99 then note('focus', me:where(name), 'the page keeps the mouse and the keyboard: none of its callbacks gives them back') end
+    forced[name] = drive.closes[name]
     step = was
     me:eval(name, 'SetNuiFocus(false, false)')
     focus = nil
@@ -430,7 +440,24 @@ local function http(way)
   end
 end
 
-local DO = { event = server, callback = server, command = typed, nui = page, item = item, http = http, received = received }
+-- Sets the state the handler waits for, and takes it away again.
+local function state(way)
+  local good = values(way.good)[1]
+  local car = way.bag ~= 'global' and way.bag ~= 'player' and sim:spawn('vehicle', 'sultan', me:coords() + vector3(3.0, 0.0, 0.0)) or nil
+  local bags = { global = way.bag == 'global' and 'global', player = (way.bag == 'player' or way.bag == '') and 'player:' .. me.id, entity = car and 'entity:' .. car.net }
+  for _, value in ipairs({ { good, printed(good) }, { nil, 'nil' } }) do
+    for _, kind in ipairs({ 'global', 'player', 'entity' }) do
+      if bags[kind] then
+        call(way, 'the server', ('%s on %s'):format(value[2], kind == 'global' and 'GlobalState' or kind == 'player' and 'a player' or 'a vehicle'), value[1] ~= nil and #way.guessed > 0 and way.guessed or nil,
+          function() w:setBag(w.server, bags[kind], way.name, msgpack.pack(value[1]), true) end)
+      end
+    end
+  end
+  if car then w:removeEntity(car) sim:advance(w.latency) end
+  release()
+end
+
+local DO = { statebag = state, event = server, callback = server, command = typed, nui = page, item = item, http = http, received = received }
 
 -- ---- places, keys and target options ---------------------------------------------------------------------------------------------------
 
@@ -500,9 +527,12 @@ local function tidy()
   sim:advance(5000)
   errors()
   watch()
+  if next(held) then sim:advance(30000) errors() watch() end -- a script may give up by itself
   local now = step
   for _, state in ipairs({ 'frozen', 'invisible', 'in front of a black screen' }) do
-    if held[state] then step = held[state] note('stuck', nil, ('the player is left %s, also after everything was closed'):format(state)) end
+    local x = held[state]
+    local own = x and (x.step.with == 'standing there' or x.step.with == 'nothing was done yet') -- a character selection, say: it waits for a choice
+    if x and not own and not forced[x.by] then step = x.step note('stuck', x.by .. '@client', ('the player is left %s, also after everything was closed'):format(state)) end
   end
   step = now
   local n = 0
@@ -542,7 +572,7 @@ for i, spot in ipairs(drive.spots) do
 end
 if not late() then entities() end
 keys()
-for _, order in ipairs({ 'command', 'item', 'nui', 'received', 'event', 'callback', 'http' }) do
+for _, order in ipairs({ 'command', 'item', 'nui', 'received', 'statebag', 'event', 'callback', 'http' }) do
   for _, way in ipairs(drive.ways) do
     if way.kind == order then
       if late() then out.left[#out.left + 1] = way.kind .. ' ' .. way.name

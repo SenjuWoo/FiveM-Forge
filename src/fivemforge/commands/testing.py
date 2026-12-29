@@ -764,7 +764,7 @@ def driven(a, checked, found: list) -> dict:
     raw = simrun.run({"mode": "boot", **_world(plan, set()), "targets": {r.name: True for r in mine}, "players": 1, "run": 3000, "login": bool(plan["framework"]),
                       "drive": way, "limit": DRIVE_LIMIT}, 300)
     drive.report(raw.get("drive") or {}, checked, found)
-    left = drive.unknown(code, mine)
+    left = drive.unknown(code, mine, raw.get("drive") or {})
     return {**({"framework": plan["framework"]} if plan["framework"] else {}), **drive.summary(raw.get("drive") or {}, False),
             **({"not_called_at_all": ", ".join(left)} if left else {}), **({"dependencies_not_found": plan["missing"]} if plan["missing"] else {})}
 
@@ -785,7 +785,7 @@ def _driven(a, raw: dict, found: list, plan: dict, code: Code, lacking: list[dic
         out["errors"] = lacking
     if plan["missing"]:
         out["dependencies_not_found"] = plan["missing"]
-    not_seen = drive.unknown(code, found)
+    not_seen = drive.unknown(code, found, raw.get("drive") or {})
     out["not_checked"] = [*([", ".join(not_seen)] if not_seen else []), "maps, models, pictures, sounds, collisions, the look of pages: only the game shows them"]
     where = quote(a.path)
     out["next"] = f"fivemforge check {where} --run" if rows else f"fivemforge check {where}"

@@ -40,6 +40,12 @@ local function pages(p, since, pick, refuse)
       if level == 1 then first = #titles end
       local title = titles[level == 1 and pick or 1]
       if title then p:choose(title) else p:closeMenu() break end
+    elseif p:list() then
+      local items = p:list().items
+      if level == 1 then first = #items end
+      local item = items[level == 1 and pick or 1]
+      if item and not (refuse and level > 1) then p:pick(tostring(item.label)) else p:pick(nil) break end
+      if item.close == false and p:list() then p:pick(nil) end
     elseif dialog and dialog.rows then p:answer(not refuse and filled(dialog.rows) or nil)
     elseif dialog then p:confirm(not refuse)
     elseif qbPage(p, 'qb-menu', since) then
@@ -59,6 +65,11 @@ local function pages(p, since, pick, refuse)
       if p:progress() then break end
     elseif p.realm.oxPage and p.realm.oxPage.skill then p:skillCheck(not refuse)
     else break end
+    sim:advance(150)
+  end
+  for _ = 1, 3 do -- Escape on what is still open
+    local dialog = p:dialog()
+    if p:menu() then p:closeMenu() elseif p:list() then p:pick(nil) elseif dialog and dialog.rows then p:answer(nil) elseif dialog then p:confirm(false) else break end
     sim:advance(150)
   end
   return first

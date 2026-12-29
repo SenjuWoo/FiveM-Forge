@@ -22,7 +22,7 @@ def judge(code: Code, e: Entry, t) -> list[dict]:
     known = t.__dict__.get("believed")
     if known is None:
         w = Way(code, e, t)
-        for look in (rights, nan, wrap, price, rows, fractions, carts, spots, keys, saved, plates):
+        for look in (rights, nan, price, wrap, rows, fractions, carts, spots, keys, saved, plates):
             look(w)
         known = t.believed = list({(p["rule"], p["resource"], p["file"], p["line"]): p for p in reversed(w.found)}.values())[::-1]
     return known

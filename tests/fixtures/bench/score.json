@@ -100,7 +100,11 @@
   ],
   "client-price": [
    "CLIENT-AMOUNT",
-   "CLIENT-ITEM"
+   "CLIENT-ITEM",
+   "CLIENT-PRICE"
+  ],
+  "client-price-each": [
+   "CLIENT-PRICE"
   ],
   "clock-millis": [
    "TIME-UNIT"
@@ -215,6 +219,9 @@
    "LOAD-SKIPPED"
   ],
   "mysql-library": [
+   "UNKNOWN-GLOBAL"
+  ],
+  "name-joined": [
    "UNKNOWN-GLOBAL"
   ],
   "named-list": [

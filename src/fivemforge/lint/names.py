@@ -12,8 +12,8 @@ from ..repair import above, before, close, said, swap
 from . import checker, rule
 from .scripts import near, once, scripts_of, visible
 
-rule("UNKNOWN-GLOBAL", "error", "A name that nothing defines on this side is called or indexed",
-     "It is nil, so the call raises `attempt to call a nil value (global 'x')`. Causes: a typo, a file missing from the manifest, a script on the wrong side.")
+rule("UNKNOWN-GLOBAL", "error", "A name that nothing defines on this side is called, indexed, joined to a text or counted with",
+     "It is nil, so the line raises `attempt to call a nil value (global 'x')`. Causes: a typo, a file missing from the manifest, a script on the wrong side.")
 rule("NATIVE-ENHANCED", "error", "A native only FiveM for GTAV Enhanced has", "On Legacy it is nil. Where both editions have to work, ask for the native itself, `if not CreateVoiceChannel then return end`, or on a client for IsGameEnhancedVersion().")
 rule("LOCALS-200", "error", "More than 200 local variables in one function", "The compiler refuses the file: `too many local variables`. Put them in tables or split the file.")
 rule("REQUIRE", "error", "require without a library that provides it", "The built-in require only knows glm and lmprof. ox_lib and cfxlua-require bring a real one.")
@@ -21,6 +21,9 @@ rule("GONE", "error", "A function of an older Lua or FiveM version", "It is nil 
 rule("OLD-WAY", "info", "A call from an older tutorial that still works", "New code has a shorter or safer form; copied scripts with these lines often have other faults of their time.")
 rule("SANDBOX", "error", "A function the sandbox blocks", "os.execute always fails, io.popen is limited to reading, and clients have neither io nor os.")
 rule("XOR", "warning", "^= is bitwise XOR, not power", "`a ^= 2` flips a bit. Power is a = a ^ 2.")
+
+
+WANTS_A_VALUE = {"..", "+", "-", "*", "/", "//", "%", "^", "<", ">", "<=", ">="}    # nil raises here; == and ~= take it
 
 
 def _brought(ctx, name: str, side: str) -> list | None:
@@ -125,7 +128,7 @@ def _look_up_names(ctx, report, lost) -> None:
                        f"call it in a {'client' if letter == 's' else 'server'} script and send what the {side.name} needs with an event")
             elif name in GONE:
                 report("GONE", s, n.line, f"`{name}` does not exist in FiveM's Lua", f"use {GONE[name]}", edit=[swap(s, n, GONE[name])] if name in ("unpack", "loadstring") else None, safe=True)
-            elif called or up.k in ("Index", "Method") and up.obj is n:
+            elif called or up.k in ("Index", "Method") and up.obj is n or up.k == "Bin" and up.op in WANTS_A_VALUE:
                 unknown.setdefault((s, name), []).append((side, n, called))
             elif len(name) > 3 and not side.dynamic and side.name not in gaps and (up.k == "Bin" or up.k == "Call" and n in up.args) and (meant := _meant(name, n)):
                 report("UNKNOWN-GLOBAL", s, n.line, f"`{name}` is defined nowhere, did you mean `{meant}`?", meant, edit=[swap(s, n, meant)], safe=close(name, meant))

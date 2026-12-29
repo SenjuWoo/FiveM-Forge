@@ -5,6 +5,8 @@ import re
 
 from .. import luaparse as lp
 from ..flow import Code, Entry
+from ..flow_scripts import names_called
+from ..repair import said
 from ..taint import Trace
 from ..taint_values import V, leaf_name
 from . import RULES
@@ -26,6 +28,7 @@ class Way:
             self.t = Trace(e.runs or e.home, e, {spot: v for spot, (v, *_) in self.left.items()}).run()
         self.found: list[dict] = []
         said = [p for p in trusted(code, e, t) if p["rule"] == "CLIENT-AMOUNT"]
+        self.priced: frozenset = frozenset()    # client values that are prices: no limit makes them right
         self.limitless = {x for p in said for x in re.findall(r"`([^`]+)`", p["message"].split(" from the client")[0])}  # already told to check
 
     def add(self, id: str, place: tuple, message: str, fix: str, level: str | None = None, cause: str = "", edit: list | None = None) -> None:
@@ -42,6 +45,20 @@ class Way:
     def origin(self, leaves) -> list:
         """[(way in, the client values there)] of what an earlier request left."""
         return [(e, theirs) for v, e, theirs in self.left.values() if v.leaves & leaves] if self.t is not self.first else []
+
+    def sent(self, leaves) -> str:
+        """Where the resource's own client takes this argument from, when that is a table: `Config.Prices.water`, or nothing."""
+        params = [p.name for p in getattr(self.e.fn, "params", [])]
+        leaf = min(leaves, key=len)
+        if self.e.kind != "event" or len(leaf) != 1 or leaf[0] not in params:
+            return ""
+        at = params.index(leaf[0]) - self.e.first + 1
+        for s in self.code.side(self.e.home.res, "client").scripts:
+            for c in s.calls:
+                if names_called(c) == "TriggerServerEvent" and len(c.args) > at and c.args[0].k == "Str" and c.args[0].value == self.e.name:
+                    if c.args[at].k == "Index" and lp.dotted(c.args[at].obj):
+                        return said(s, c.args[at])
+        return ""
 
     def uses(self, kind: str, role: str) -> list:
         return [u for u in self.t.uses if u.kind == kind and role in u.facts]

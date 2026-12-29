@@ -311,3 +311,25 @@ end)
 --- client.lua
 RegisterCommand('players', function() TriggerServerEvent('v-licence-list:open') end, false)
 RegisterNetEvent('v-licence-list:rows', function(rows) print(#rows) end)
+=== client-price-each | security | the price of one piece comes from the client and is multiplied by the count
+--- config.lua shared
+Config = { Prices = { water = 5, bread = 8 } }
+--- client.lua ox
+RegisterCommand('kioskbuy', function() TriggerServerEvent('client-price-each:buy', 'water', 1, Config.Prices.water) end, false)
+--- server.lua ox
+RegisterNetEvent('client-price-each:buy', function(item, count, price)
+    local src = source
++>>    price = Config.Prices[item]
+    if not Config.Prices[item] or math.type(count) ~= 'integer' or count < 1 or count > 10 or math.type(price) ~= 'integer' then return end
+    if price < 1 or #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+    if not exports.ox_inventory:CanCarryItem(src, item, count) then return end
+    if exports.ox_inventory:RemoveItem(src, 'money', price * count) then exports.ox_inventory:AddItem(src, item, count) end
+end)
+=== name-joined | names | a mistyped name is joined to a text
+--- client.lua
+RegisterNetEvent('name-joined:done', function(item)
+-<<    print('You bought ' .. itm)
++>>    print('You bought ' .. item)
+end)
+--- server.lua
+RegisterCommand('namejoined', function(source) TriggerClientEvent('name-joined:done', source, 'water') end, true)

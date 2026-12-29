@@ -320,6 +320,15 @@ end)"""
         self.one("CLIENT-PRICE", text % "", "error", 6, "`price`", "stall:buy", "Player.Functions.AddItem")
         self.clean(text % "price = Prices[item]", text % "if price ~= Prices[item] then return end")
 
+    def test_the_client_says_what_one_piece_costs(self):
+        text = """RegisterNetEvent('kiosk:buy', function(item, n, price)
+    local Player = QBCore.Functions.GetPlayer(source)
+    if math.type(n) ~= 'integer' or n < 1 or n > 10 or math.type(price) ~= 'integer' or price < 1 or not Goods[item] then return end
+    if Player.Functions.RemoveMoney('cash', %s * n) then Player.Functions.AddItem(item, n) end
+end)"""
+        self.one("CLIENT-PRICE", text % "price", "error", 4, "`price`", "kiosk:buy", "the server's own table")
+        self.clean(text % "Goods[item].price")
+
     def test_money_for_money(self):
         self.clean("""RegisterNetEvent('bank:put', function(n)
     local Player = QBCore.Functions.GetPlayer(source)

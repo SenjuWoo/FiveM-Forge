@@ -163,7 +163,7 @@ def wrap(w: Way) -> None:
     paid = [s for s in w.sinks("money-", "item-") if "times" in s.facts.get("amount", ((), (), ()))[2]]
     for u in w.uses("times", "factor"):
         leaves, facts, tags = u.facts["factor"]
-        if "times" not in tags or facts & GOOD or staff(u) or w.limitless & {leaf_name(x) for x in leaves}:
+        if "times" not in tags or facts & GOOD or staff(u) or leaves & w.priced or w.limitless & {leaf_name(x) for x in leaves}:
             continue
         hit = next((s for s in paid if s.facts["amount"][0] & leaves), None)
         if hit:
@@ -171,6 +171,33 @@ def wrap(w: Way) -> None:
             w.add("CLIENT-WRAP", place(u), f"{names_of(leaves)} ({w.by(leaves)}) has no upper limit here: the product wraps around at 2^63, "
                   f"so {hit.what} can take 0 or less for a huge number",
                   f"if {spoken(name)} > 100 then return end, before the multiplication", cause=f"{w.name} {name}")
+
+
+CASH = {"money", "cash", "black_money"}    # money that is an item
+
+
+def _texts(call: lp.Node) -> set:
+    return {a.value for a in call.args if a.k == "Str"}
+
+
+def _per_piece(w: Way, paid) -> tuple:
+    """(leaves, facts) of the price in `price * count`, when both come from the client and only the count decides how much is handed out."""
+    products: dict[int, list] = {}
+    for u in w.uses("times", "factor"):
+        if "factor" in u.raw and u.facts["factor"][0] <= paid:
+            products.setdefault(id(u.node), []).append(u.facts["factor"])
+    count = frozenset().union(*(s.facts.get("amount", ((),))[0] for s in w.sinks("item+", "vehicle")))
+    for factors in products.values():
+        price = [(leaves, facts) for leaves, facts, _ in factors if not leaves & count]
+        if len(price) == 1 and any(leaves & count for leaves, *_ in factors):
+            return price[0]
+    return frozenset(), frozenset()
+
+
+def _own_price(w: Way, leaves) -> str:
+    known = w.sent(leaves)
+    return "take the price from the server's own table and drop what the client says" + \
+        (f". The client reads it from `{known}`: read the same table on the server" if known else "")
 
 
 def price(w: Way) -> None:
@@ -182,17 +209,24 @@ def price(w: Way) -> None:
             continue
         at = u.path[0][:3]
         seen |= leaves
+        w.priced |= leaves
         w.add("CLIENT-PRICE", at, f"{names_of(leaves)} is a price from the client ({w.name}), and `{u.what}` in {_spot(u, at)} counts 0 as paid",
-              "take the price from the server's own table and drop what the client says")
+              _own_price(w, leaves))
     for i, s in enumerate(w.t.sinks):
-        leaves, facts, _ = s.facts.get("amount", ((), GOOD, ()))
-        if s.kind != "money-" or not leaves or leaves & seen or "amount" not in s.raw or facts & GOOD or s.facts.get("target", ((),))[0] \
-                or s.flags.keys() & {"perm", "job"}:
+        leaves, facts, tags = s.facts.get("amount", ((), GOOD, ()))
+        if not (s.kind == "money-" or s.kind == "item-" and CASH & _texts(s.node)) or not leaves or leaves & seen or s.facts.get("target", ((),))[0] or s.flags.keys() & {"perm", "job"}:
+            continue
+        if "amount" not in s.raw and "times" in tags:
+            leaves, facts = _per_piece(w, leaves)
+        elif "amount" not in s.raw:
+            continue
+        if not leaves or facts & GOOD:
             continue
         goods = next((x for x in w.sinks("item+", "vehicle") if i in (x.done or ()) and not x.facts.get("amount", ((),))[0] & leaves), None)
         if goods and not any(x.facts.get("amount", ((),))[0] & leaves for x in w.sinks("money+")):
+            w.priced |= leaves
             w.add("CLIENT-PRICE", place(s), f"{names_of(leaves)} is a price from the client ({w.name}): it pays what it likes for {goods.what} in "
-                  f"line {goods.line}", "take the price from the server's own table and drop what the client says")
+                  f"line {goods.line}", _own_price(w, leaves))
 
 
 def fractions(w: Way) -> None:

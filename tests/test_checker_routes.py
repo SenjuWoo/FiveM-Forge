@@ -1,6 +1,8 @@
 """plan: what people type when a script is broken, slow or not trusted, in three languages and with mistakes."""
 import unittest
 
+from support import run
+
 from fivemforge import planning
 
 WANTED = {
@@ -24,6 +26,13 @@ class Routes(unittest.TestCase):
                 with self.subTest(text):
                     rows = planning.rank(text)[0]
                     self.assertEqual(route, rows[0][1]["id"] if rows else None)
+
+    def test_messages_that_name_no_place_to_look(self):
+        for text, wanted in (("Execution of native 00000000fa29d35d in script host failed.", "DoesEntityExist"),
+                             ("Uncaught TypeError: Cannot read properties of undefined (reading 'price')", "SendNUIMessage"),
+                             ("TypeError: Cannot set property 'innerText' of null", "id")):
+            with self.subTest(text):
+                self.assertIn(wanted, run("explain", text, code=0)["items"][0]["fix"])
 
 
 if __name__ == "__main__":

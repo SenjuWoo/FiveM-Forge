@@ -3,9 +3,11 @@
 import json
 from unittest import mock
 
-from support import Temp, needs, run
+from support import Temp, needs, one_browser, run
 
 from fivemforge import uidiff
+
+setUpModule = one_browser
 
 
 class Compare(Temp):

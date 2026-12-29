@@ -9,13 +9,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import FIXTURES, ROOT, Temp, needs, run
+from support import FIXTURES, ROOT, Temp, needs, one_browser, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import uiplay, uireport, uishot  # noqa: E402
 from fivemforge.resources import Resource  # noqa: E402
 from fivemforge.util import ForgeError  # noqa: E402
 
+setUpModule = one_browser
 COUNTER, BROKEN = FIXTURES / "ui/counter", FIXTURES / "ui/broken"
 SMALL = ("--size", "1280x720")
 

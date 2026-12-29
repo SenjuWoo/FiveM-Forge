@@ -5,8 +5,10 @@ import json
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -31,6 +33,39 @@ def run(*argv, code: int | None = None) -> dict:
     if isinstance(data, dict):
         data["_exit"] = got
     return data
+
+
+def answer(*argv) -> dict:
+    """The same without stdout in between, for calls that run side by side in threads."""
+    return cli.answer([str(a) for a in argv])
+
+
+def one_browser() -> None:
+    """`setUpModule = one_browser`: every `ui` of the module uses one browser per edition and thread. Starting and ending one takes longer than most pages,
+    and each tab has a storage of its own anyway. One that stopped answering is replaced."""
+    from fivemforge import uishot
+    kept, start, lock = {}, uishot.start, threading.Lock()
+
+    def shared(*how, **more):
+        key = (threading.get_ident(), how, tuple(sorted(more.items())))      # Chromium measures the work of one page at a time
+        with lock:
+            if key in kept:
+                try:
+                    kept[key].wire.call("Browser.getVersion")
+                    return kept[key]
+                except Exception:  # noqa: BLE001 - whatever is wrong with it, a new one is the answer
+                    uishot.Browser.close(kept.pop(key))
+            kept[key] = browser = start(*how, **more)
+            browser.close = lambda: None
+            return browser
+
+    def end():
+        for browser in kept.values():
+            uishot.Browser.close(browser)
+    patch = mock.patch.object(uishot, "start", shared)
+    patch.start()
+    unittest.addModuleCleanup(end)
+    unittest.addModuleCleanup(patch.stop)
 
 
 def ready(component: str) -> bool:

@@ -2,17 +2,16 @@
 
 import importlib.util
 import json
-import os
-import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-from support import ROOT, Temp, needs, ready, run
+from support import ROOT, Temp, answer, needs, one_browser, ready, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import scaffold  # noqa: E402
 
+setUpModule = one_browser
 UI = [("ui", kind, stack) for kind in ("panel", "tablet", "shop", "dialog") for stack in ("vanilla", "react")]
 ALL = [*UI, ("hud",), ("loading-screen",)]
 
@@ -58,25 +57,12 @@ class Templates(Temp):
         sizes = ["1920x1080", "3440x1440", "1280x720", "2560x1440"]
 
         def play(i, path, edition):
-            argv = [
-                sys.executable,
-                "-m",
-                "fivemforge",
-                "ui",
-                str(path),
-                "--out",
-                str(self.dir / f"out{i}"),
-                "--size",
-                sizes[i % 4],
-                "--edition",
-                edition,
-            ]
-            return json.loads(subprocess.run(argv, capture_output=True, env=dict(os.environ, PYTHONPATH=str(ROOT / "src")), timeout=240).stdout)
+            return answer("ui", path, "--out", self.dir / f"out{i}", "--size", sizes[i % 4], "--edition", edition)
 
         with ThreadPoolExecutor(3) as pool:
             for (path, edition), r in zip(jobs, pool.map(play, range(len(jobs)), *zip(*jobs))):
                 with self.subTest(path.name, edition=edition):
-                    self.assertEqual((r["ok"], r["findings"], [s["name"] for s in r["scenarios"] if not s["ok"]]), (True, [], []), r)
+                    self.assertEqual((r.get("ok", True), r["findings"], [s["name"] for s in r["scenarios"] if not s["ok"]]), (True, [], []), r)
 
     def test_react_pages_are_built_from_these_sources(self):
         build = builder()

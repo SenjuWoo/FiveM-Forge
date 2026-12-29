@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from .util import NO_WINDOW, ForgeError, config, download, extract, home, on_path, run_proc, tools_dir
+from .util import NO_WINDOW, ForgeError, config, download, extract, home, on_path, tools_dir
 
 # The clients' own: vendor/cef/cef_build_name.txt in citizenfx/fivem says 144.0.7559.264, Enhanced ships products/libcef/v103 (103.0.5060.134).
 CLIENT_CHROMIUM = {"legacy": 144, "enhanced": 103}
@@ -332,7 +332,7 @@ class Browser:
     """The browser process. `tab` may be called from several threads: every tab has a connection of its own."""
 
     def __init__(self, exe: str | None = None, online: bool = False, edition: str = "legacy"):
-        self.exe = find(exe, edition)
+        self.exe = find(exe, edition).resolve()     # started through a linked folder, Chromium 103 loses its pages
         for old in Path(tempfile.gettempdir()).glob("forge-ui-*"):  # on a busy PC a child process may hold its profile until after close()
             with contextlib.suppress(OSError):
                 if time.time() - old.stat().st_mtime > 3600:
@@ -383,16 +383,11 @@ class Browser:
         return Tab(self, width, height, answer)
 
     def close(self) -> None:
-        try:
-            if self.wire:
-                self.wire.post("Browser.close")
-            self.proc.wait(5)
+        try:        # it has nothing to save, and asked politely it takes three times as long; its child processes end with it
+            self.proc.kill()
+            self.proc.wait(20)
         except (OSError, subprocess.TimeoutExpired):
-            with contextlib.suppress(ForgeError, OSError, subprocess.TimeoutExpired):  # a busy PC: the pictures are done, do not fail for this
-                if os.name == "nt":  # the browser's own child processes go with it
-                    run_proc(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], timeout=20)
-                self.proc.kill()
-                self.proc.wait(20)
+            pass    # a busy PC: the pictures are done, do not fail for this
         finally:
             if self.wire:
                 self.wire.sock.close()

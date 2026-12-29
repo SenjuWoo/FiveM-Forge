@@ -462,8 +462,19 @@ def _web(ctx) -> list[PageFile]:
 
 _TAG = re.compile(r"<(script|link|img|audio|video|source|image)\b([^>]*)>", re.I)
 _REF = re.compile(r"""(?<![\w:.@-])(src|href|poster)\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
-_URL = re.compile(r"""url\(\s*["']?([^"')]+?)["']?\s*\)|@import\s+["']([^"']+)["']""")
-_IMPORT = re.compile(r"""(?:^|[;}\n])\s*(?:import|export)\b[^;"'`(]*?["'](\.{1,2}/[^"']+)["']|\bimport\(\s*["'](\.{1,2}/[^"']+)["']\s*\)""")
+_URL = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)|@import\s+["']([^"']+)["']""")
+_IMPORT = re.compile(r"""(?:import|export)\b[^;"'`(]*?["'](\.{1,2}/[^"']+)["']|import\(\s*["'](\.{1,2}/[^"']+)["']\s*\)""")
+
+
+def _imports(text: str):
+    """import and export of a script with the file they name. Searched by the word: a bundle has megabytes without one."""
+    for word in ("import", "export"):
+        at = text.find(word)
+        while at >= 0:
+            m = _IMPORT.match(text, at)
+            if m and (m[2] and not text[at - 1:at].isalnum() or m[1] and (text[max(0, at - 200):at].rstrip(" \t\r")[-1:] or "\n") in ";}\n"):
+                yield m
+            at = text.find(word, at + 6)
 
 
 def _references(f: PageFile):
@@ -476,12 +487,12 @@ def _references(f: PageFile):
                 yield tag.start(2) + ref.start(), ref[2] if ref[2] is not None else ref[3], tag[1].lower() in ("script", "link")
         for style in re.finditer(r"<style[^>]*>(.*?)</style>", f.text, re.S | re.I):
             for m in _URL.finditer(style[1]):
-                yield style.start(1) + m.start(), m[1] or m[2], bool(m[2])
+                yield style.start(1) + m.start(), m[1] or m[2] or m[3] or m[4] or "", bool(m[4])
     elif f.kind == ".css":
         for m in _URL.finditer(f.text):
-            yield m.start(), m[1] or m[2], bool(m[2])
+            yield m.start(), m[1] or m[2] or m[3] or m[4] or "", bool(m[4])
     elif f.kind in (".js", ".mjs"):
-        for m in _IMPORT.finditer(f.text):
+        for m in _imports(f.text):
             yield m.start(1 if m[1] else 2), m[1] or m[2], True
 
 

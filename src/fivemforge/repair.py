@@ -84,12 +84,12 @@ def on_line(rel: str, line: int, old: str, new: str) -> dict:
 
 
 def above(rel: str, line: int, *lines: str) -> dict:
-    return {"file": rel, "line": line, "above": lines}
+    return {"file": rel, "line": line, "above": list(lines)}
 
 
 def below(rel: str, line: int, *lines: str, deeper: bool = False) -> dict:
     """New lines under a line; deeper: one step further in, for the first line of a function or loop."""
-    return {"file": rel, "line": line, "below": lines, "deeper": deeper}
+    return {"file": rel, "line": line, "below": list(lines), "deeper": deeper}
 
 
 def gone(rel: str, line: int) -> dict:
@@ -97,7 +97,7 @@ def gone(rel: str, line: int) -> dict:
 
 
 def at_end(rel: str, *lines: str) -> dict:
-    return {"file": rel, "end": lines}
+    return {"file": rel, "end": list(lines)}
 
 
 # ---- into the text -----------------------------------------------------------------------------------------------------------------------

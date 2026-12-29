@@ -63,14 +63,22 @@ class Schema:
     def foreign(self) -> set[str]:
         """Tables other resources of the project create."""
         if self._foreign is None:
-            self._foreign = set()
-            for r in self.ctx.run.resources:
-                if r is self.ctx.res:
-                    continue
-                for rel in r.files:
-                    if rel.endswith((".sql", ".lua")) and (r.path / rel).stat().st_size < 2_000_000:
-                        self._foreign |= {m.lower() for m in re.findall(r"(?i)\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?`?(\w+)", read_text(r.path / rel))}
+            run = self.ctx.run
+            if not hasattr(run, "_created"):  # read once, not once for each resource
+                run._created = {r.path: _created(r) for r in run.resources}
+            self._foreign = set().union(*(names for path, names in run._created.items() if path != self.ctx.res.path))
         return self._foreign
+
+
+def _created(res) -> set[str]:
+    """The tables a resource creates, in its scripts and in its SQL files."""
+    out = set()
+    for rel in res.files:
+        if rel.endswith((".sql", ".lua")) and (res.path / rel).stat().st_size < 2_000_000:
+            text = read_text(res.path / rel)
+            if "create" in text or "CREATE" in text or "Create" in text:
+                out |= {m.lower() for m in re.findall(r"(?i)\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?`?(\w+)", text)}
+    return out
 
 
 @checker

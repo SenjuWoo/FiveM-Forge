@@ -117,6 +117,17 @@ class Script:
             self.returned = body[-1].values[0]
 
     @cached_property
+    def turns(self) -> dict[tuple, list]:
+        """(name, id(declaration)) -> [(function, kind of the value)] of every assignment to it."""
+        out: dict[tuple, list] = {}
+        for n in self.nodes:
+            if n.k == "Assign":
+                for t, v in zip(n.targets, n.values):
+                    if t.k == "Name":
+                        out.setdefault((t.name, id(t.decl)), []).append((t.owner, v.k))
+        return out
+
+    @cached_property
     def shared(self) -> set[int]:
         """Locals that change and that more than one function uses: what they hold at a given moment is not known from the text."""
         at: dict[int, set] = {}

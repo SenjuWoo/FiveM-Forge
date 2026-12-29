@@ -969,8 +969,7 @@ class Trace:
 
     def latch(self, n: lp.Node, v: V) -> V:
         """`if robbed then return end ... robbed = true`: one name for all, turned round by the function that asks for it."""
-        turned = {x.up.values[i].k for x in self.script.nodes if x.k == "Name" and x.write and x.name == n.name and x.decl is n.decl and x.up.k == "Assign"
-                  and x.owner in self.stack and (i := x.up.targets.index(x)) < len(x.up.values)} if self.inside and (n.decl is None or n.decl.writes) else ()
+        turned = {kind for owner, kind in self.script.turns.get((n.name, id(n.decl)), ()) if owner in self.stack} if self.inside and (n.decl is None or n.decl.writes) else ()
         return v.but(t=passed("lock")) if "False" in turned else v.but(f=passed("lock")) if "True" in turned else v
 
     def reached(self, base: V, n: lp.Node, st: State) -> None:

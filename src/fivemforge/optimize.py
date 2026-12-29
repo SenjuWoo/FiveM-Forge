@@ -4,11 +4,12 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from . import budgets, cost, lint, resources
+from . import budgets, cost, resources
 from .assets import inspect
-from .lint import rank, streams
+from .lint import streams
 from .server import quote
 from .util import ForgeError, clip
+from .verdict import Look
 
 STREAM_LIMIT = 65535
 MODEL_AUTO_LIMIT = 40
@@ -37,9 +38,9 @@ class Bill:
         return [r for _, r in sorted(self.rows, key=lambda x: -x[0])]
 
 
-def _scripts(bill: Bill, res_list: list, root: Path, edition: str) -> None:
-    for f in lint.run(res_list, edition=edition, root=root).findings:
-        if rank.why(f) != "slow" or f["rule"].startswith(FILES):
+def _scripts(bill: Bill, root: Path, edition: str) -> None:
+    for f in Look(str(root), edition).run():
+        if f["why"] != "slow" or f["rule"].startswith(FILES):
             continue
         at = f"{f['file']}:{f['line']}" if f.get("file") and f.get("line") else f.get("file") or ""
         at = "/".join(x for x in (f.get("resource"), at) if x)
@@ -166,7 +167,7 @@ def look(target: str, *, edition: str = "legacy", deep: bool = False, limit: int
     if not res_list:
         raise ForgeError(f"no FiveM resources found in {p}", "pass a resource folder (with fxmanifest.lua) or a server folder")
     bill, not_checked, seen = Bill(), [], None
-    _scripts(bill, res_list, p, edition)
+    _scripts(bill, p, edition)
     if not deep and len(res_list) > cost.MANY:
         not_checked.append(f"what the loops of {len(res_list)} resources do: --deep runs them all")
     else:

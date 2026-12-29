@@ -330,18 +330,19 @@ def _allowed(side, s, fn) -> bool:
     return any(c.owner is fn and RIGHT.search(names_called(c)) for c in s.calls)
 
 
+def _commands(side) -> set:
+    return {side.text(c.args[0], s) for s in side.scripts for c in s.calls if c.args and re.split(r"[.:]", names_called(c))[-1] in ("RegisterCommand", "addCommand")}
+
+
 def _keys(ctx, code, report) -> None:
     client = code.side(ctx.res, "client")
-    known, open_ = set(), False
-    for r in ctx.run.resources:
-        for s in code.side(r, "client").scripts:
-            for c in s.calls:
-                if names_called(c).split(".")[-1].split(":")[-1] in ("RegisterCommand", "addCommand") and c.args:
-                    text = code.side(r, "client").text(c.args[0], s)
-                    known.add(text)
-                    open_ = open_ or r is ctx.res and (text is None or "\0" in text)
-    if open_ or code.opaque(ctx.res, "client"):
+    if not any("RegisterKeyMapping" in s.f.text for s in client.listed):
         return
+    if not hasattr(ctx.run, "_commands"):  # one walk for all resources
+        ctx.run._commands = {r.path: _commands(code.side(r, "client")) for r in ctx.run.resources}
+    if any(text is None or "\0" in text for text in ctx.run._commands[ctx.res.path]) or code.opaque(ctx.res, "client"):
+        return
+    known = set().union(*ctx.run._commands.values())
     for s in client.listed:
         for c in s.calls:
             if lp.callee(c) == "RegisterKeyMapping" and c.args and (text := client.text(c.args[0], s)) and "\0" not in text and text not in known and " " not in text:

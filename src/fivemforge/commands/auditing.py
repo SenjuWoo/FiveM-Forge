@@ -7,10 +7,10 @@ from pathlib import Path
 
 from .. import frameworks, lint, luaformat, simrun
 from ..registry import arg, command, component
-from ..lint import economy, network, trades, values
 from ..resources import find_resources, locate
 from ..surface import KINDS
 from ..util import ForgeError, fitting, load_json, save_json, write_text
+from ..verdict import Look
 
 component("stylua", "format: one style for every Lua file", luaformat.probe, size="3 MB")(luaformat.install)
 
@@ -202,18 +202,15 @@ def audit(a) -> dict:
     return out
 
 
+# in the class "can be exploited", but not a way for a client to be paid, equipped or moved
+NO_DOOR = ("SECRET", "CFG-", "NUI-", "SERVER-FILE", "ADVISORY", "IDENTIFIERS", "HOOK-")
+
+
 def _open_events(root: Path) -> list[dict]:
     """What the check rules about trusting clients say about the scripts in this folder, errors first."""
-    found = find_resources(root) if root.is_dir() else []
-    rep = lint.Report(found, _others(root, found))
-    for r in found:
-        ctx = lint.Ctx(rep, r)
-        network.trust(ctx)
-        trades.half_taken(ctx)
-        economy.stashes(ctx)
-    told = len(rep.findings)
-    values.believed(rep)
-    rows = [f for i, f in enumerate(rep.findings) if f["level"] == "error" or i < told and f["level"] != "info"]
+    if not root.is_dir() or not find_resources(root):
+        return []
+    rows = [f for f in Look(str(root)).run() if f["why"] == "exploit" and not f["rule"].startswith(NO_DOOR)]
     rows = sorted({(f["rule"], f["resource"], f["file"], f["line"]): f for f in rows}.values(), key=lambda f: lint.LEVELS.index(f["level"]))
     return [{"rule": f["rule"], "level": f["level"], "at": f"{f['resource']}/{f['file']}:{f['line']}", "message": f["message"]} for f in rows]
 

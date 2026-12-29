@@ -22,6 +22,8 @@ import importlib
 import json
 import pkgutil
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cached_property
@@ -32,6 +34,7 @@ from .. import luaparse as lp
 from .. import simbuild
 from ..resources import Resource
 from ..util import read_text, run_proc
+from . import kept
 
 LEVELS = ("error", "warning", "info")
 RULES: dict[str, "Rule"] = {}
@@ -270,10 +273,46 @@ def quick():
             gc.enable()
 
 
-@quick()
+FIELDS = ("findings", "suppressed", "third_party", "third_party_errors")
+
+
 def run(resources: list[Resource], others: list[Resource] = (), edition: str = "legacy", root: Path | None = None) -> Report:
+    """The findings of every rule. A run over files that have not changed since the last one is read from the cache."""
     load()
     rep = Report(resources, list(others), edition, Path(root).resolve() if root else None)
+    k = kept.key(resources, list(others), edition, rep.root)
+    if known := kept.recall(k):
+        for name in FIELDS:
+            setattr(rep, name, type(getattr(rep, name))(known[name]))
+        return rep
+    began = time.perf_counter()
+    _run(rep)
+    if time.perf_counter() - began > kept.WORTH:
+        kept.store(k, {name: sorted(v) if isinstance(v := getattr(rep, name), set) else v for name in FIELDS})
+    return rep
+
+
+def _read_ahead(rep: Report) -> ThreadPoolExecutor:
+    """Opens the scripts in the background, eight at a time: on a hard disk or behind a virus scanner the first check mostly waits for files."""
+    pool = ThreadPoolExecutor(8)
+    for res in {r.path: r for r in [*rep.resources, *rep.others.values()]}.values():
+        for rel in res.files if len(res.files) < 3000 else ():
+            if rel.endswith((".lua", ".js", ".html", ".sql")) and "node_modules/" not in rel:
+                pool.submit(_open, res.path / rel)
+    return pool
+
+
+def _open(path: Path) -> None:
+    try:
+        with path.open("rb") as f:
+            f.read(4_000_000)
+    except OSError:
+        pass  # whoever needs it says so
+
+
+@quick()
+def _run(rep: Report) -> None:
+    resources, pool = rep.resources, _read_ahead(rep)
     ctxs = [Ctx(rep, r) for r in resources]
     every = [(c, f) for c in ctxs for f in c.lua]
     bad = exact_syntax([f for _, f in every])
@@ -298,4 +337,4 @@ def run(resources: list[Resource], others: list[Resource] = (), edition: str = "
             seen |= {key, key[:4]}
             out.append(f)
     rep.findings = out
-    return rep
+    pool.shutdown(wait=False, cancel_futures=True)

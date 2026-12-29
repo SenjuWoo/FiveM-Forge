@@ -60,6 +60,13 @@ class Input(Temp):
         page = self.resource("one", {"client.lua": "", "web/index.html": "x", "tests/ui/a.json": "{,"}, "ui_page 'web/index.html'")
         self.fails(page, says="a.json is not valid JSON")
 
+    def test_a_drag_goes_somewhere(self):
+        for step in ({"drag": "#a", "to": "#b"}, {"drag": "#a", "by": [5, 0]}, {"swipe": "#a", "by": [5, 0]}, {"pad": "accept"}, {"play": 500}):
+            self.assertEqual(uisteps.checked({"steps": [step]}, "x")["steps"], [step])
+        for step in ({"swipe": "#a", "to": "#b"}, {"pad": "x"}, {"play": "long"}):
+            with self.subTest(step), self.assertRaises(ForgeError):
+                uisteps.checked({"steps": [step]}, "x")
+
     def test_new_writes_what_the_script_offers(self):
         shutil.copytree(COUNTER, self.dir / "c")
         r = run("ui", self.dir / "c", "--new", code=0)
@@ -217,6 +224,22 @@ class Page(Temp):
         self.assertIn('{"action": "count", "count": 2}', json.dumps(s, sort_keys=True))  # Lua tables have no order
         self.assertIn({"send": {"action": "open", "count": 0}}, s["steps"])
         self.assertTrue(self.ui(self.dir / "c", "recorded", *SMALL)["scenarios"][0]["ok"])
+
+    def test_hands_of_every_kind(self):
+        """Mouse, finger, held keys and the controller arrive as a player's would."""
+        body = """<main tabindex="0" id="m"><p id="a" draggable="false">box</p><p id="b">shelf</p><p id="log">.</p></main><script>
+            const log = (t) => { document.getElementById('log').textContent += ' ' + t; };
+            const on = (id, name, fn) => document.getElementById(id).addEventListener(name, fn);
+            on('a', 'contextmenu', () => log('menu')); on('b', 'pointerup', (e) => log(e.pointerType + '-up'));
+            let from = 0; on('a', 'pointerdown', (e) => { from = e.clientX; }); addEventListener('pointerup', (e) => { if (e.clientX - from > 60) log('right'); });
+            let at = 0; addEventListener('keydown', (e) => { if (e.key === 'd' && !e.repeat) at = performance.now(); });
+            addEventListener('keyup', (e) => { if (e.key === 'd') log(performance.now() - at > 250 ? 'held' : 'short'); });
+            addEventListener('message', (e) => { if (e.data.action === 'pad') log('pad-' + e.data.data); });
+            document.getElementById('m').focus();</script>"""
+        steps = [{"rightclick": "#a"}, {"text": {"#log": "menu"}}, {"drag": "#a", "to": "#b"}, {"text": {"#log": "mouse-up"}}, {"touch": "#b"}, {"text": {"#log": "touch-up"}},
+                 {"swipe": "#a", "by": [120, 0]}, {"text": {"#log": "right"}}, {"hold": "d", "over": 400}, {"text": {"#log": "held"}},
+                 {"down": "d"}, {"up": "d"}, {"text": {"#log": "short"}}, {"pad": "accept"}, {"text": {"#log": "pad-accept"}}]
+        self.assertEqual(self.ui(self.page(body, steps), "--size", "1280x720", code=None)["scenarios"][0].get("failed"), None)
 
     def test_a_failed_step_says_what_is_on_screen(self):
         page = self.page("<main><button>Sell</button></main>", [{"click": "text=Buy", "within": 200}])

@@ -107,6 +107,8 @@ class Looks(Temp):
         self.assertIn("web/kit/hud.css", run("ui", "wear", "noir", "--into", self.dir / "bars", code=0)["wrote"])
         self.resource("old", {"web/index.html": "<p>x</p>"}, "ui_page 'web/index.html'")
         self.assertIn("no kit/look.css", run("ui", "wear", "noir", "--into", self.dir / "old", code=2)["error"])
+        self.resource("plain", {"client.lua": ""})
+        self.assertIn("no folder web", run("ui", "map", "--into", self.dir / "plain", code=2)["error"])
 
 
 class Icons(Temp):

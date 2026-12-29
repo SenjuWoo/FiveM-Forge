@@ -359,6 +359,10 @@ class Place(Game):
 
     def test_input(self):
         self.assertIn("which place", run("vanilla", "at", "door", code=2)["error"])
+        self.assertIn("where to", run("vanilla", "icons", "prop_a", code=2)["error"])
+        self.assertIn("no model", run("vanilla", "icons", "../a=prop_a", "--out", self.dir / "icons", code=2)["error"])
+        self.assertIn("no folder", run("vanilla", "icons", "prop_a", "--out", self.dir / "a.png", code=2)["error"])
+        self.assertIn("64 at a time", run("vanilla", "icons", *(f"prop_{i}" for i in range(65)), "--out", self.dir / "icons", code=2)["fix"])
         self.assertEqual(run("vanilla", "at", "1", "2", code=2)["next"], "fivemforge vanilla index")
         self.indexed()
         self.assertIn("--rebuild", run("vanilla", "at", "1", "2", code=2)["next"], "this game has no box index")

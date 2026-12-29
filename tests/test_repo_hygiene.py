@@ -49,6 +49,16 @@ class PublicText(unittest.TestCase):
                 self.assertFalse(user and user.search(text), "the Windows user name")
                 self.assertFalse(any(w.lower() in low for w in words), "a word from the private list")
 
+    def test_panel_addresses_are_invented(self):
+        """A panel's short id names somebody's real server. Examples use the one below."""
+        short = re.compile(r"(?i)(?:/server/|panel[_-]server\W{1,5}|short id\W[^\n]{0,60}example |\"server\": \")([0-9a-f]{8})\b")
+        for path in tracked():
+            if path.suffix.lower() in BINARY or path.name == GUARD:
+                continue
+            found = set(short.findall(path.read_text(encoding="utf-8", errors="replace")))
+            with self.subTest(file=path.relative_to(ROOT).as_posix()):
+                self.assertLessEqual(found, {"1a2b3c4d", "abc12345"}, "the id of a real server")
+
     def test_no_secret_and_no_third_party_source(self):
         files = tracked()
         self.assertFalse([p for p in files if p.suffix.lower() in (".dll", ".exe", ".rpf", ".pdb")], "built or third-party binaries are fetched, not shipped")

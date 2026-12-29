@@ -8,8 +8,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000 }
 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
 #game { position: absolute; inset: 0; background: center / cover no-repeat }
-#game.day { background-image: url(day.webp) }
-#game.night { background-image: url(night.webp) }
+#game.blurred { inset: -2vh; filter: blur(1vh) }
 /* Where the game draws its radar: frontend.xml minimap L/B -0.0045 0.002, 0.150 x 0.188888, inside the centred 16:9 area. */
 #radar { position: absolute; display: none; box-sizing: border-box; border: 2px solid #0009; background: #6b7f6a }
 #radar.on { display: block }
@@ -19,7 +18,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
 </style>
 </head>
 <body>
-<div id="game" class="day"></div>
+<div id="game" style="background-image: url(street-day.webp)"></div>
 <div id="radar"></div>
 <script>
 const frames = {};
@@ -41,7 +40,24 @@ window.nui = {
   send(name, text) { frames[name]?.contentWindow?.postMessage(JSON.parse(text), '*'); },
   focus(name, on) { on ? frames[name]?.contentWindow?.focus() : (frames[name]?.contentWindow?.blur(), window.focus()); },
   close(name) { frames[name]?.remove(); delete frames[name]; },
-  game(time) { document.getElementById('game').className = time; },
+  // A picture behind the page; resolves when it is there, or the first shot would show black.
+  async game(file) {
+    const url = new URL(file, location.href).href, img = Object.assign(new Image(), { src: url });
+    await img.decode().catch(() => {});
+    document.getElementById('game').style.backgroundImage = `url("${url}")`;
+  },
+  // What TriggerScreenblurFadeIn does to the game; the pages stay sharp.
+  blur(on) { document.getElementById('game').classList.toggle('blurred', on); },
+  // An app of a phone: the page of the phone is the frame here, and hands on what it gets.
+  host(name, url) {
+    const outside = this.open(name + ':phone', url);
+    frames[name] = { contentWindow: {
+      postMessage: m => frames[name + ':phone'].contentWindow.postMessage({ toApp: m }, '*'),
+      focus: () => frames[name + ':phone'].contentWindow.postMessage({ focusApp: true }, '*'),
+      blur: () => {},
+    } };
+    return outside;
+  },
   radar(box) {
     const r = document.getElementById('radar');
     r.className = box ? 'on' : '';
@@ -62,6 +78,22 @@ const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 
 // Contrast as drawn: `shown` has the text, `bare` the same picture with the glyphs left out. The pixels that differ are the
 // letters; what `bare` has there is what the letters stand on, text shadows and the game included.
+// How much two pictures differ, as a share of the picture. Soft edges of letters do not count.
+window.differ = async (one, two) => {
+  const small = async b64 => {
+    const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob()), w = 320, h = Math.round(img.height * w / img.width);
+    const c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, 0, 0, w, h);
+    return c.getImageData(0, 0, w, h).data;
+  };
+  const a = await small(one), b = await small(two);
+  if (a.length !== b.length) return 1;
+  let n = 0;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++;
+  return n * 4 / a.length;
+};
+
 window.contrast = async (runs, shown, bare) => {
   const a = await decode(shown), b = await decode(bare), W = a.width, H = a.height;
   return runs.map(({ x, y, w, h, rgba }) => {

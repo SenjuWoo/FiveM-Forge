@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 import re
@@ -13,6 +14,7 @@ from .resources import Resource
 from .uishot import Reply
 from .util import ForgeError, read_text, short, write_bytes, write_text
 
+RATE = "move by time: position += speed * seconds since the last picture, or fixed steps as kit/arcade.js does: fivemforge guide games#speed"
 LEVEL = {  # audit rules of ui/mock.js; what is not listed is an error
     "tiny": "warning",
     "wide": "warning",
@@ -20,6 +22,10 @@ LEVEL = {  # audit rules of ui/mock.js; what is not listed is an error
     "mouse-only": "warning",
     "unnamed": "warning",
     "blur": "warning",
+    "ring": "warning",
+    "reason": "warning",
+    "empty": "info",
+    "picture": "info",
     "ellipsis": "info",
 }
 FIX = {
@@ -38,7 +44,11 @@ FIX = {
     "scrollbar": "html, body { overflow: hidden } and a scroll area inside the panel",
     "mouse-only": "use <button>, or add tabindex and key handling",
     "unnamed": "give it a text or an aria-label",
-    "blur": "use a solid or translucent colour instead",
+    "blur": "Page.blur(true) blurs the game itself, or use a solid colour: fivemforge guide ui-looks#blur",
+    "ring": "give the scroll area padding: .375rem and margin: -.375rem, or draw the line inside with a negative outline-offset",
+    "reason": "say it next to the button or in its title: 'You have $20', 'Choose a colour first'",
+    "empty": "make the window as big as what it holds, or say what belongs there",
+    "picture": "`fivemforge vanilla icons` renders the props, weapons and vehicles of your game as pictures",
 }
 
 
@@ -120,12 +130,17 @@ def play(
     force: bool = False,
     own: bool = False,
     baseline=None,
+    rates: tuple[int, ...] | None = None,
+    host: str | None = None,
+    look: str | None = None,
+    scene: str | None = None,
 ) -> dict:
     by_name = {r.name: r for r in [*others, res]}
     plans = {
         s["name"]: uiplay.live_plan(res, s["live"] if isinstance(s["live"], dict) else {}, list(libs), framework) for s in scenarios if s.get("live")
     }
     findings, rows, sheets, lone = _Findings(len(sizes)), [], [], 0
+    smallest = min(range(len(sizes)), key=lambda i: sizes[i][1])
     known = registered(res)
     captured = set()
     if out.is_dir():  # only pictures an earlier run wrote; own: the folder is the forge's
@@ -142,21 +157,23 @@ def play(
 
             shown = by_name[s["page"]] if s.get("page", "loadscreen") != "loadscreen" else res
 
+            how = {"edition": edition, "online": online, "plan": plans.get(s["name"]), "reduced": reduced, "host": host, "look": look, "scene": scene}
+
             def one(i: int) -> uiplay.Play:
-                p = uiplay.Play(
-                    browser, shown, by_name, s, sizes[i], first=i == 0, edition=edition, online=online, plan=plans.get(s["name"]), reduced=reduced
-                ).run()
+                p = uiplay.Play(browser, shown, by_name, s, sizes[i], first=i == 0, contrast=i in (0, smallest), **how).run()
                 if shown is not res:  # the page is somebody else's work: only what the script did with it counts
                     p.findings, p.console, p.requests, p.calls, p.lost, p.cost, p.escape = [], [], [], [], [], {}, None
                 return p
 
-            def scene(at_once: int) -> tuple[list[uiplay.Play], list[Path]]:
+            def every(at_once: int) -> tuple[list[uiplay.Play], list[Path]]:
                 with ThreadPoolExecutor(min(at_once, len(sizes))) as pool:
                     done = list(pool.map(one, range(len(sizes))))
+                if silent:  # the PC is short of time: a step that waited too long gets a second chance before it counts
+                    done = [one(i) if p.failure else p for i, p in enumerate(done)]
                 return done, _sheets(browser, res, s, done, out)
 
             try:
-                plays, made = scene(1 if silent else 4)
+                plays, made = every(1 if silent else 4)
             except uishot.Silent as e:
                 if silent:
                     raise _gave_up(res, s, e) from e
@@ -164,7 +181,7 @@ def play(
                 browser.close()
                 browser = uishot.start(exe, online, edition)
                 try:
-                    plays, made = scene(1)
+                    plays, made = every(1)
                 except uishot.Silent as again:
                     raise _gave_up(res, s, again) from again
             for p in plays:
@@ -175,6 +192,9 @@ def play(
                     captured.add(path.name)
             rows.append(_summary(s, plays))
             _collect(findings, s, plays, known)
+            drawn = plays[0].cost.get("open") or {}
+            if not plays[0].failure and shown is res and (rates or rates is None and drawn.get("frames", 0) > 20):
+                rows[-1]["speed"] = _speed(browser, findings, s, rates or uiplay.RATES, lambda hz: uiplay.Play(browser, shown, by_name, s, (1280, 720), first=False, hz=hz, **how).run())
             sheets += made
             if record and not plays[0].failure and s.get("live"):
                 write_text(record, written(recorded(s, plays[0])) + "\n")
@@ -205,6 +225,36 @@ def play(
             f"`{uishot.BUILDS[edition].setup}` installs the same version"
         )
     return report
+
+
+def _speed(browser: uishot.Browser, findings: "_Findings", s: dict, rates: tuple[int, ...], run) -> dict:
+    """The same moments at other picture rates. What moves by the picture and not by the clock is somewhere else then."""
+    plays = {hz: run(hz) for hz in dict.fromkeys((60, *rates))}
+    base, out = plays.pop(60), {}
+    if base.failure:
+        return {"not_compared": f"with a clock of its own the page did not get to step {base.failure['step']}: {short(base.failure['message'], 160)}"}
+    tab = browser.tab(400, 300, base.answer)
+    try:
+        tab.goto("https://nui-game-internal/ui/root.html")
+
+        def apart(a: bytes, b: bytes) -> float:
+            return tab.eval(f"differ('{base64.b64encode(a).decode()}', '{base64.b64encode(b).decode()}')", timeout=60)
+
+        for hz, p in plays.items():
+            if p.failure:
+                out[f"{hz} Hz"] = "stops at step " + str(p.failure["step"])
+                findings.add("error", "speed", f"at {hz} pictures a second the scenario fails at step {p.failure['step']}, at 60 it passes: {short(p.failure['message'], 160)}", fix=RATE)
+                continue
+            worst = 0.0
+            for a, b in zip(base.shots, p.shots):
+                moved, off = apart(a["png"], base.after[a["name"]]), apart(a["png"], b["png"])
+                worst = max(worst, off)
+                if off > max(0.004, moved * 2.5):
+                    findings.add("error", "speed", f"after the same time the page looks different at {hz} pictures a second than at 60: it moves by the picture, not by the clock", shot=a["name"], fix=RATE)
+            out[f"{hz} Hz"] = "same" if worst <= 0.004 else f"{worst:.1%} of the picture differs"
+    finally:
+        tab.close()
+    return out
 
 
 def _gave_up(res: Resource, s: dict, e: ForgeError) -> ForgeError:
@@ -373,7 +423,9 @@ def _collect(out: _Findings, s: dict, plays: list, known: set[str] | None) -> No
             if not c:
                 continue
             moving = [m for m in c["moving"] if m["endless"]]
-            if state == "closed" and (c["paints"] > 2 or c["layouts"] > 2 or c["script_ms"] > 5 or moving):
+            if state == "closed" and c["frames"] > 10:
+                out.add("warning", "loop", f"while closed the page still asks for {c['frames']} pictures a second", fix="end the loop when the page closes: cancelAnimationFrame, or do not ask again")
+            elif state == "closed" and (c["paints"] > 2 or c["layouts"] > 2 or c["script_ms"] > 5 or moving):
                 out.add(
                     "warning",
                     "idle",
@@ -381,6 +433,10 @@ def _collect(out: _Findings, s: dict, plays: list, known: set[str] | None) -> No
                     + _names(moving),
                     fix="display: none on the root while closed; stop timers, requestAnimationFrame loops and endless animations",
                 )
+            elif state == "open" and c["frames"] > 20 and c["drawing"]:  # a game or an animation: how long one picture takes counts
+                if c["drawing"]["p95"] > 6:
+                    out.add("warning", "fps", f"one picture takes {c['drawing']['p95']} ms of script; at 144 pictures a second the game and the page share 7 ms",
+                            fix="draw less, keep what does not move in a second canvas, make no objects while drawing")
             elif state == "open" and (c["paints"] > 6 or c["layouts"] > 6 or c["script_ms"] > 30):
                 out.add(
                     "warning",
@@ -391,14 +447,14 @@ def _collect(out: _Findings, s: dict, plays: list, known: set[str] | None) -> No
                 )
     small, big = (
         {el: px for p in plays if p.size == size for x in p.shots for el, px in (x.get("texts") or {}).items()}
-        for size in ((1920, 1080), (2560, 1440))
+        for size in ((1920, 1080), (3840, 2160))
     )
-    fixed = [el for el in small if el in big and big[el] < small[el] * 1.15]
+    fixed = [el for el in small if el in big and big[el] < small[el] * 1.3]
     if fixed and len(fixed) * 2 > len(small):
         out.add(
             "warning",
             "scale",
-            f"{fixed[0]} is {small[fixed[0]]} px at 1080p and still {big[fixed[0]]} px at 1440p: the page looks smaller on every larger screen",
+            f"{fixed[0]} is {small[fixed[0]]} px at 1080p and still {big[fixed[0]]} px at 2160p: the page looks smaller on every larger screen",
             fix="size in rem and set the root size from the screen height: html { font-size: calc(100vh / 67.5) }",
         )
 
@@ -429,7 +485,8 @@ def _summary(s: dict, plays: list) -> dict:
         row["callbacks"] = {n: names.count(n) for n in dict.fromkeys(names)}
     if first.escape:
         row["escape"] = "closes" + (", focus released" if first.escape.get("focus_released") else "") if first.escape["closed"] else "does not close"
-    cost = {k: {x: v[x] for x in ("paints", "layouts", "script_ms")} for k, v in first.cost.items() if v}
+    cost = {k: {x: v[x] for x in ("paints", "layouts", "script_ms")} | ({"pictures": v["frames"], "ms_per_picture": v["drawing"]} if v["frames"] > 20 and v["drawing"] else {})
+            for k, v in first.cost.items() if v}
     if cost:
         row["per_second"] = cost
     return row
@@ -487,6 +544,74 @@ def _sheets(browser: uishot.Browser, res: Resource, s: dict, plays: list, out: P
         finally:
             tab.close()
     return made
+
+
+def side_by_side(reports: dict[str, dict], what: str, out: Path, limit: int) -> dict:
+    """The same page in several looks, or in the browsers of both editions: one answer, one sheet with a column for each."""
+    names = list(reports)
+    shots: dict[str, dict[str, Path]] = {}
+    for name in names:
+        for f in sorted((out / name).glob("*.png")):
+            if not f.name.startswith("sheet-"):
+                shots.setdefault(f.stem, {})[name] = f
+    findings = []
+    for name, r in reports.items():
+        findings += [{**f, what: name} for f in r["findings"]]
+    order = ["error", "warning", "info"]
+    findings.sort(key=lambda f: order.index(f["level"]))
+    browser = uishot.start(None, False, "legacy")
+    try:
+        if what == "edition":
+            tab = browser.tab(400, 300, lambda r: Reply(200, (uiplay.UI / "root.html").read_bytes(), "text/html"))
+            tab.goto("https://nui-game-internal/ui/root.html")
+            for stem, by in shots.items():
+                if len(by) == 2 and "-failed-" not in stem:
+                    a, b = (base64.b64encode(by[n].read_bytes()).decode() for n in names)
+                    off = tab.eval(f"differ('{a}', '{b}')", timeout=60)
+                    if off > 0.01:
+                        findings.append({"level": "warning", "rule": "edition", "message": f"{off:.1%} of the picture looks different on Enhanced", "shot": stem,
+                                         "fix": "Enhanced runs Chromium 103: no nesting, :has(), color-mix(), container queries: fivemforge guide enhanced"})
+            tab.close()
+        sheet = _grid(browser, shots, names, out / f"sheet-{what}s.png")
+    finally:
+        browser.close()
+    rep = {"ok": all(r["ok"] for r in reports.values()), "resource": reports[names[0]]["resource"], "look_at": [str(sheet)],
+           what + "s": {n: "ok" if r["ok"] else "failed" for n, r in reports.items()}, "findings": findings[:limit], "pictures": sum(r["pictures"] for r in reports.values()), "folder": str(out)}
+    failed = {n: [s["failed"] for s in r["scenarios"] if not s["ok"]] for n, r in reports.items() if not r["ok"]}
+    if any(failed.values()):
+        rep["failed"] = {n: f[:2] for n, f in failed.items() if f}
+    if len(findings) > limit:
+        rep["not_shown"] = f"{len(findings) - limit} more findings: --limit {len(findings)}"
+    return rep
+
+
+def _grid(browser: uishot.Browser, shots: dict[str, dict[str, Path]], names: list[str], path: Path, width: int = 760) -> Path:
+    pics, body = {}, []
+    columns = min(len(names), 3)
+    for stem, by in shots.items():
+        cells = []
+        for n in names:
+            if n in by:
+                key = f"/{len(pics)}.png"
+                pics[key] = by[n].read_bytes()
+                cells.append(f'<figure><img src="{key}" width="{width}"><figcaption>{html.escape(n)}</figcaption></figure>')
+        body.append(f"<h2>{html.escape(stem)}</h2><section>{''.join(cells)}</section>")
+    page = (f"<!doctype html><meta charset=utf-8><style>html{{overflow:hidden}}body{{margin:0;padding:16px;background:#15171a;color:#e8e6e1;font:16px/1.3 'Segoe UI',sans-serif;width:max-content}}"
+            f"h2{{font-size:16px;margin:14px 0 6px}}section{{display:grid;grid-template-columns:repeat({columns},{width}px);gap:12px}}figure{{margin:0}}img{{display:block}}</style>{''.join(body)}")
+
+    def answer(r):
+        at = "/" + r["url"].split("/", 3)[-1]
+        return Reply(200, pics[at], "image/png") if at in pics else Reply(200, page.encode("utf-8"), "text/html; charset=utf-8")
+
+    tab = browser.tab(1600, 900, answer)
+    try:
+        tab.goto("https://nui-game-internal/sheet")
+        w, h = tab.eval("[document.body.scrollWidth, document.body.scrollHeight]")
+        tab.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": min(h, 16000), "deviceScaleFactor": 1, "mobile": False})
+        write_bytes(path, pictures.signed(tab.shot()))
+    finally:
+        tab.close()
+    return path
 
 
 # ---- a live run as a file -------------------------------------------------------------------------------------------------

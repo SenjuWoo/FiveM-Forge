@@ -1,7 +1,7 @@
 --[[
   Live mode for `fivemforge ui`: the simulated server and clients stay up while a real page is open. One JSON request per
   line on stdin, one JSON answer per line on stdout. Every answer carries what the page has to know since the last one:
-    { t, messages = { json text .. }, loading = { json text .. }, loadingDone, focus = { keyboard, cursor }, holder, keep,
+    { t, messages = { json text .. }, loading = { json text .. }, loadingDone, focus = { keyboard, cursor }, holder, keep, blur,
       answers = { { id, value | empty = true } }, errors = { .. }, result?, fail? }
   Requests: { op = 'start', players, lua, world = options of Sim.new }  { op = 'advance', ms }  { op = 'command', line }  { op = 'lua', code }
             { op = 'callback', id, resource, name, data }  { op = 'quit' }
@@ -27,6 +27,7 @@ local function state(extra)
     out.focus = { mine[1] or false, mine[2] or false }
     out.keep = mine.keep or false
     out.loadingDone = realm.loadingDone or false
+    out.blur = #sim:watch('TriggerScreenblurFadeIn') > #sim:watch('TriggerScreenblurFadeOut')
   end
   if sim then
     for i = errorsSeen + 1, #sim.world.errors do
@@ -61,6 +62,7 @@ function ops.start(q)
     player = player or p
     if p.refused then error('the player was refused: ' .. tostring(p.refused), 0) end
   end
+  sim:watch('TriggerScreenblurFadeIn') sim:watch('TriggerScreenblurFadeOut')
   if q.lua then chunk(q.lua) end
 end
 function ops.advance(q) sim:advance(q.ms) end

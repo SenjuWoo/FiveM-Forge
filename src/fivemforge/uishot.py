@@ -78,6 +78,7 @@ BUILDS = {
     ),
 }
 SETUP = BUILDS["legacy"].setup
+START = 90  # seconds a browser may take to open its port; a PC that renders or copies needs more than half a minute
 
 FLAGS = [
     "--remote-debugging-port=0",
@@ -366,7 +367,7 @@ class Browser:
         return int(m[1]) if m else 0
 
     def _port(self) -> tuple[int, str]:
-        f, end = self.profile / "DevToolsActivePort", time.monotonic() + 30
+        f, end = self.profile / "DevToolsActivePort", time.monotonic() + START
         while time.monotonic() < end:
             if self.proc.poll() is not None:
                 break
@@ -377,6 +378,8 @@ class Browser:
             except (OSError, ValueError):
                 pass
             time.sleep(0.05)
+        if self.proc.poll() is None:  # alive, only slow: another browser would not start faster
+            raise Silent(f"{self.exe.name} did not start in {START} seconds", "the PC is busy: close what else runs, then run it again")
         raise Silent(f"{self.exe.name} did not start headless", f"{SETUP} installs a browser made for this", next=SETUP)
 
     def tab(self, width: int, height: int, answer: Callable) -> "Tab":
@@ -592,17 +595,21 @@ class Tab:
         self.mouse = (x, y)
         self.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y, **({"button": "left", "buttons": 1} if down else {})})
 
-    def button(self, kind: str, count: int = 1) -> None:
+    def button(self, kind: str, count: int = 1, which: str = "left") -> None:
         x, y = self.mouse
-        self.call(
-            "Input.dispatchMouseEvent",
-            {"type": kind, "x": x, "y": y, "button": "left", "buttons": 1 if kind == "mousePressed" else 0, "clickCount": count},
-        )
+        held = {"left": 1, "right": 2}[which] if kind == "mousePressed" else 0
+        self.call("Input.dispatchMouseEvent", {"type": kind, "x": x, "y": y, "button": which, "buttons": held, "clickCount": count})
 
-    def click(self, x: float, y: float) -> None:
+    def click(self, x: float, y: float, which: str = "left") -> None:
         self.move(x, y)
-        self.button("mousePressed")
-        self.button("mouseReleased")
+        self.button("mousePressed", which=which)
+        self.button("mouseReleased", which=which)
+
+    def touch(self, x: float, y: float) -> None:
+        self.call("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.call("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        self.call("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        self.call("Emulation.setTouchEmulationEnabled", {"enabled": False})
 
     def drag(self, x: float, y: float, dx: float, dy: float, steps: int = 8) -> None:
         self.move(x, y)
@@ -614,8 +621,9 @@ class Tab:
     def wheel(self, x: float, y: float, dy: float) -> None:
         self.call("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": x, "y": y, "deltaX": 0, "deltaY": dy})
 
-    def key(self, name: str) -> None:
-        """A key by its KeyboardEvent.key name (Escape, ArrowDown, a, 1), with Shift+ or Control+ in front when needed."""
+    def key(self, name: str, only: str | None = None) -> None:
+        """A key by its KeyboardEvent.key name (Escape, ArrowDown, a, 1), with Shift+ or Control+ in front when needed.
+        `only` "down" or "up": half of the stroke."""
         *mods, key = name.split("+") if len(name) > 1 else [name]
         bits = sum({"Alt": 1, "Control": 2, "Ctrl": 2, "Shift": 8}.get(m, 0) for m in mods)
         if key not in KEYS and len(key) != 1:
@@ -628,11 +636,13 @@ class Tab:
             "windowsVirtualKeyCode": code,
             "modifiers": bits,
         }
-        self.call(
-            "Input.dispatchKeyEvent",
-            {"type": "keyDown" if text and not bits & 3 else "rawKeyDown", **p, **({"text": text} if text and not bits & 3 else {})},
-        )
-        self.call("Input.dispatchKeyEvent", {"type": "keyUp", **p})
+        if only != "up":
+            self.call(
+                "Input.dispatchKeyEvent",
+                {"type": "keyDown" if text and not bits & 3 else "rawKeyDown", **p, **({"text": text} if text and not bits & 3 else {})},
+            )
+        if only != "down":
+            self.call("Input.dispatchKeyEvent", {"type": "keyUp", **p})
 
     def type(self, text: str) -> None:
         for ch in text:

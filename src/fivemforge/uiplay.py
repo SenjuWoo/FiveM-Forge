@@ -23,13 +23,14 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from . import frameworks, simbuild, simrun, uishot
+from . import frameworks, simbuild, simrun, uihost, uishot
 from .resources import Resource
 from .uishot import Reply
 from .util import NO_WINDOW, PKG, ForgeError, dumps, load_json, short
 
 UI = PKG / "ui"
-SIZES = [(1920, 1080), (2560, 1440), (3440, 1440), (1280, 720)]
+SIZES = [(1920, 1080), (1280, 720), (3440, 1440), (3840, 2160)]
+RATES = (60, 144, 240)
 
 VERBS = {
     "send": "a message for the page, as SendNUIMessage sends it",
@@ -39,10 +40,19 @@ VERBS = {
     "wait": "milliseconds",
     "click": "left click on a target",
     "hover": "mouse over a target",
-    "drag": "drag a target `by` [x, y] pixels",
+    "drag": "drag a target `by` [x, y] pixels, or `to` another target",
     "scroll": "mouse wheel over a target, `by` pixels",
     "type": "text, `into` a target",
     "press": "a key: Escape, ArrowDown, Tab, Shift+Tab, a; `times`",
+    "hold": "a key, held for `over` milliseconds (500)",
+    "down": "a key goes down and stays down",
+    "up": "a key goes up again",
+    "rightclick": "right click on a target",
+    "touch": "a tap with a finger on a target",
+    "swipe": "a quick stroke over a target, `by` [x, y] pixels",
+    "pad": "a button of the controller, as Page sends it: up, down, left, right, accept, back, previous, next",
+    "play": "games of the kit: let the demo player play for so many milliseconds, at once",
+    "sound": "a sound was played since the last step that asked: click, open, close, error, success, or a file name",
     "see": "a target, or a list, is visible",
     "gone": "a target, or a list, is not visible",
     "text": "{target: text it must contain}",
@@ -52,12 +62,14 @@ VERBS = {
     "js": "an expression in the page that must be truthy",
     "shot": "take a picture and check the layout",
 }
+FOCUSED = ("click", "type", "press", "drag", "hover", "scroll", "hold", "down", "up", "rightclick", "touch", "swipe", "play")
 WAIT = 6000  # milliseconds a step waits for what it needs; long, because a busy PC is no reason to call a page broken
-EXTRA = {"over", "by", "into", "times", "with", "within", "note"}
+EXTRA = {"over", "by", "to", "into", "times", "with", "within", "note"}
+PAD = ("up", "down", "left", "right", "accept", "back", "previous", "next")
 NUMBER = (int, float)
 # What a value must be: (test, words for the message). A verb that is not here takes a string; `send` and `with` take anything.
 VALUES = {
-    **dict.fromkeys(("load", "wait", "over", "times", "within"), (lambda v: isinstance(v, NUMBER) and not isinstance(v, bool) and v >= 0, "a number")),
+    **dict.fromkeys(("load", "wait", "over", "times", "within", "play"), (lambda v: isinstance(v, NUMBER) and not isinstance(v, bool) and v >= 0, "a number")),
     **dict.fromkeys(("see", "gone"), (lambda v: all(isinstance(x, str) for x in (v if isinstance(v, list) else [v])), "a target or a list of targets")),
     **dict.fromkeys(("type", "shot"), (lambda v: isinstance(v, (str, *NUMBER)), "a text")),
     "text": (lambda v: isinstance(v, dict) and not any(isinstance(x, (dict, list)) for x in v.values()), 'an object: {"#title": "words it must contain"}'),
@@ -68,10 +80,12 @@ BY = {
     "drag": (lambda v: isinstance(v, list) and len(v) == 2 and all(isinstance(x, NUMBER) for x in v), "two numbers, [x, y] in pixels"),
     "scroll": (lambda v: isinstance(v, NUMBER), "a number of pixels"),
 }
+BY["swipe"] = BY["drag"]
+VALUES["pad"] = (lambda v: v in PAD, f"one of {', '.join(PAD)}")
 WORLD = {"items", "jobs", "files", "convars", "sql"}  # what Sim.new takes and JSON can hold
 LIVE = {"players", "lua", "framework", *WORLD}
 REPLY = {"reply", "after", "status", "send", "never"}
-TOP = {"title", "page", "live", "focus", "handover", "callbacks", "steps", "radar", "languages", "closes"}
+TOP = {"title", "page", "live", "focus", "handover", "callbacks", "steps", "radar", "languages", "closes", "blur"}
 
 # FiveM's table (NUISchemeHandler.cpp). Whatever is missing there is served as text/html.
 MIME = {
@@ -160,8 +174,8 @@ def checked(s: dict, name: str) -> dict:
                 f"verbs: {', '.join(VERBS)}",
                 next=hint,
             )
-        if verbs[0] == "drag" and "by" not in step:
-            raise ForgeError(f"{where}, step {i}: 'drag' needs `by`", '{"drag": "#window", "by": [120, 0]}', next=hint)
+        if verbs[0] in ("drag", "swipe") and "by" not in step and not (verbs[0] == "drag" and "to" in step):
+            raise ForgeError(f"{where}, step {i}: {verbs[0]!r} needs `by`", f'{{"{verbs[0]}": "#window", "by": [120, 0]}}', next=hint)
         for key, value in step.items():
             fits, words = BY.get(verbs[0], STRING) if key == "by" else VALUES.get(key, STRING)
             if not fits(value):
@@ -197,7 +211,7 @@ class Live:
         self.lines: queue.Queue = queue.Queue()
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.reader.start()
-        self.focus, self.keep, self.closed, self.errors, self.at = [False, False], False, False, [], time.monotonic()
+        self.focus, self.keep, self.blur, self.closed, self.errors, self.at = [False, False], False, False, False, [], time.monotonic()
         w, h = size
         box = radar_box(w, h)
         # What the client script measures must match the screen the page is on.
@@ -228,6 +242,7 @@ class Live:
                 break
         r = json.loads(line)
         self.focus, self.keep, self.closed = r.get("focus") or [False, False], bool(r.get("keep")), bool(r.get("loadingDone"))
+        self.blur = bool(r.get("blur"))
         self.errors += r.get("errors") or []
         if r.get("fail"):
             raise ForgeError(f"live {request['op']}: {r['fail']}", "check the step, or the script it runs")
@@ -280,7 +295,17 @@ class Play:
         online: bool = False,
         plan: dict | None = None,
         reduced: bool = False,
+        contrast: bool | None = None,
+        hz: int = 0,
+        host: str | None = None,
+        look: str | None = None,
+        scene: str | None = None,
     ):
+        self.hz, self.host, self.look = hz, host, look
+        self.scene, self.own_scene = uihost.scene(scene)
+        self.checks_contrast = first if contrast is None else contrast
+        self.heard = 0
+        self.after: dict[str, bytes] = {}  # hz: each picture a moment later
         self.res, self.others, self.s, self.size, self.first, self.edition, self.online = res, others, s, size, first, edition, online
         self.loading = s.get("page") == "loadscreen"
         self.page = res.manifest.first("loadscreen" if self.loading else "ui_page")
@@ -302,7 +327,8 @@ class Play:
         self.answered: dict[str, list] = {}  # callback: [url, answers given at once]
         self.live, self.step, self.lost, self.escape = None, 0, [], None
         steps = [next(k for k in x if k in VERBS) for x in s["steps"]]
-        self.focus = s.get("focus", any(v in ("click", "type", "press", "drag", "hover", "scroll") for v in steps))
+        self.focus = s.get("focus", any(v in FOCUSED for v in steps))
+        self.blurred = bool(s.get("blur"))  # the game behind the page: said by the scenario, or done by the live scripts
         self.radar = radar_box(*size) if s.get("radar", not self.focus and not self.loading) else None
         self.browser, self.plan, self.reduced = browser, plan, reduced
 
@@ -311,6 +337,8 @@ class Play:
         u = urlsplit(r["url"])
         host, path = u.hostname or "", unquote(u.path)
         if host == "nui-game-internal":
+            if self.own_scene and path.rsplit("/", 1)[-1] == self.scene:
+                return Reply(200, self.own_scene, MIME[self.scene.rsplit(".", 1)[-1]])
             f = UI / path.rsplit("/", 1)[-1]
             return Reply(200, f.read_bytes(), MIME[f.suffix[1:]]) if f.suffix in (".html", ".webp") and f.is_file() else Reply(404, b"", "text/html")
         if r["method"] == "OPTIONS":
@@ -329,6 +357,8 @@ class Play:
 
     def file(self, host: str, path: str, r: dict) -> Reply:
         rel, res = path.lstrip("/"), self.resource(host)
+        if rel == "forge-host.html" and self.host:
+            return Reply(200, uihost.host_page(self.host, self.frame, self.url()).encode("utf-8"), "text/html; charset=utf-8")
         ext = rel.rsplit(".", 1)[-1].lower()
         if res is None:
             self.requests.append({"url": r["url"], "why": f"resource {host} is not here", "type": r["type"]})
@@ -345,9 +375,13 @@ class Play:
             why = "a client script; FiveM does not hand those to pages unless files{} lists them too"
         if rel == "favicon.ico":
             return Reply(404, b"", "text/html")
+        if why and self.look and res is self.res and uihost.look_file(self.look, rel):
+            why, disk = None, uihost.look_file(self.look, rel)  # a font only the other look has
         if why:
             self.requests.append({"url": r["url"], "why": why, "type": r["type"], "file": rel, "resource": res.name})
             return Reply(404, b"", "text/html")
+        if self.look and res is self.res:
+            disk = uihost.look_file(self.look, rel) or disk
         body = disk.read_bytes()
         if ext in TEXT:  # a normal Chromium has no nui:// scheme
             body = body.replace(b"nui://", b"https://cfx-nui-")
@@ -431,10 +465,29 @@ class Play:
             "Runtime.evaluate", {"expression": f"nui.focus({json.dumps(self.frame)}, {str(any(self.live.focus)).lower()})"}, self.tab.session
         ) if any(self.live.focus) != self._had_focus else None
         self._had_focus = any(self.live.focus)
+        if self.live.blur != self.blurred:
+            self.blurred = self.live.blur
+            self.tab.wire.post("Runtime.evaluate", {"expression": f"nui.blur({str(self.blurred).lower()})"}, self.tab.session)
         return {a["id"]: a for a in r.get("answers") or []}
 
-    def tick(self) -> None:
-        """Virtual time follows real time while the page is being watched."""
+    def pause(self, seconds: float) -> None:
+        """Wait: real time, or with `hz` exactly that much of the page's own time."""
+        if self.hz:
+            left = round(seconds * 1000)
+            while left > 0:
+                self.tick(min(left, 50))
+                left -= 50
+        else:
+            self.tab.sleep(seconds, self.tick)
+
+    def tick(self, virtual: int = 50) -> None:
+        """Virtual time follows real time while the page is being watched; with `hz` it goes in steps of the same length."""
+        if self.hz:
+            if self.tab.frame(self.frame):
+                self.tab.eval(f"__forge.run({virtual})", self.frame, timeout=60)
+            if self.live:
+                self.live_advance(virtual)
+            return
         if not self.live:
             return
         now = time.monotonic()
@@ -442,7 +495,10 @@ class Play:
         if ms < 16:
             return
         self.live.at = now
-        for n, a in self.absorb(self.live.ask({"op": "advance", "ms": min(ms, 1000)})).items():
+        self.live_advance(min(ms, 1000))
+
+    def live_advance(self, ms: int) -> None:
+        for n, a in self.absorb(self.live.ask({"op": "advance", "ms": ms})).items():
             if n in self.waiting:
                 call, held = self.waiting.pop(n)
                 self.tab.release(held, self.script_reply(call, a))
@@ -474,6 +530,10 @@ class Play:
     def expect(self, test, message, within: float = WAIT):
         if not self.tab.until(test, within / 1000, self.tick):
             raise Failure(message() if callable(message) else message)
+
+    @staticmethod
+    def way(a: dict, b: dict) -> list[float]:
+        return [b["x"] - a["x"], b["y"] - a["y"]]
 
     def aim(self, want: str, step: dict) -> dict:
         if self.live:
@@ -509,18 +569,39 @@ class Play:
         elif verb == "load":
             self.load(float(v), step.get("over", 1500))
         elif verb == "wait":
-            tab.sleep(v / 1000, self.tick)
-        elif verb in ("click", "hover", "drag", "scroll"):
+            self.pause(v / 1000)
+        elif verb == "hold":
+            self.keyboard()
+            tab.key(v, "down")
+            self.pause(step.get("over", 500) / 1000)
+            tab.key(v, "up")
+        elif verb in ("down", "up"):
+            self.keyboard()
+            tab.key(v, verb)
+        elif verb == "pad":
+            self.send({"action": "pad", "data": v})
+        elif verb == "play":
+            if not self.ask("play", v):
+                raise Failure("the page has no game of the kit with a demo player: `play` needs kit/arcade.js and `demo` in the game")
+        elif verb == "sound":
+            self.expect(lambda: v in self.ask("sounds")[self.heard :], lambda: f"no sound {v!r}; heard: {', '.join(dict.fromkeys(self.ask('sounds')[self.heard :])) or 'nothing'}", within)
+            self.heard = len(self.ask("sounds"))
+        elif verb in ("click", "hover", "drag", "scroll", "rightclick", "touch", "swipe"):
             at = self.aim(v, step)
             if verb == "click":
                 tab.click(at["x"], at["y"])
+            elif verb == "rightclick":
+                tab.click(at["x"], at["y"], "right")
+            elif verb == "touch":
+                tab.touch(at["x"], at["y"])
             elif verb == "hover":
                 tab.move(at["x"], at["y"])
             elif verb == "scroll":
                 tab.wheel(at["x"], at["y"], step.get("by", 300))
             else:
                 k = self.size[1] / 1080
-                tab.drag(at["x"], at["y"], step["by"][0] * k, step["by"][1] * k)
+                by = [x * k for x in step["by"]] if "by" in step else self.way(at, self.aim(step["to"], step))
+                tab.drag(at["x"], at["y"], *by, 3 if verb == "swipe" else 8)
         elif verb == "type":
             if step.get("into"):
                 at = self.aim(step["into"], step)
@@ -531,7 +612,7 @@ class Play:
             self.keyboard()
             for _ in range(step.get("times", 1)):
                 tab.key(v)
-                tab.sleep(0.02, self.tick)
+                self.pause(0.02)
         elif verb == "see":
             for want in v if isinstance(v, list) else [v]:
                 self.expect(lambda want=want: self.ask("sees", want), f"{want} did not become visible", within)
@@ -615,7 +696,7 @@ class Play:
 
     # pictures and measurements
     def settle(self) -> None:
-        self.tab.eval("document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))", self.frame)
+        self.tab.eval("document.fonts.ready.then(() => __forge.frame())", self.frame)
         self.tab.until(
             lambda: (
                 not self.tab.eval(
@@ -630,17 +711,24 @@ class Play:
         self.settle()
         w, h = self.size
         minimum = 9 if h < 1000 else 11
+        if self.hz:  # only to compare the same moment at other rates
+            self.tab.eval("document.getAnimations().forEach(a => { try { a.finish() } catch { a.cancel() } })", self.frame)
+            self.shots.append({"name": name, "size": f"{self.hz} Hz", "png": self.tab.shot(), "texts": {}, "frames": self.ask("frames")})
+            self.pause(0.05)
+            self.after[name] = self.tab.shot()
+            return
         a = self.ask("audit", {"radar": self.radar, "minimum": minimum})
         self.shots.append({"name": name, "size": f"{w}x{h}", "png": self.tab.shot(), "texts": a["sizes"]})
         for f in a["found"]:
             self.findings.append({**f, "shot": name})
-        if self.first:
+        if self.checks_contrast:
             self.contrast(name)
+        if self.first:
             self.cost.setdefault("open", self.measure())
 
     def contrast(self, shot: str) -> None:
-        for time_of_day in ("day", "night"):
-            self.tab.eval(f"nui.game('{time_of_day}')")
+        for scene in dict.fromkeys((self.scene, "street-day.webp", "street-night.webp")):
+            self.tab.eval(f"nui.game('{scene}')")
             self.tab.sleep(0.1, self.tick)
             # a text that is just fading in is not what players read
             self.tab.eval(
@@ -665,10 +753,10 @@ class Play:
                             "shot": shot,
                             "at": [round(r[k]) for k in "xywh"],
                             "message": f"contrast {c['ratio']}:1, needs {need}:1"
-                            + (" over a bright scene" if time_of_day == "day" else " over a dark scene"),
+                            + (" over a dark scene" if "night" in scene else " over a bright scene" if "day" in scene else " over this scene"),
                         }
                     )
-        self.tab.eval("nui.game('day')")
+        self.tab.eval(f"nui.game('{self.scene}')")
 
     def idle(self) -> dict:
         """A closed page costs nothing. On a busy PC its start still runs on, so a page that seems to work is measured a second time."""
@@ -681,7 +769,7 @@ class Play:
         def metrics():
             return {m["name"]: m["value"] for m in self.tab.call("Performance.getMetrics")["metrics"]}
 
-        a = metrics()
+        a, frames = metrics(), self.ask("frames")
         fid = next((f for f, n in self.tab.frames.items() if n == self.frame), "")
         rows = self.tab.trace(seconds, self.tick)
         b = metrics()
@@ -691,6 +779,8 @@ class Play:
             "layouts": int(b["LayoutCount"] - a["LayoutCount"]),
             "script_ms": round((b["ScriptDuration"] - a["ScriptDuration"]) * 1000, 1),
             "moving": self.ask("animations"),
+            "frames": self.ask("frames") - frames,
+            "drawing": self.ask("took"),
         }
 
     def run(self) -> "Play":
@@ -704,16 +794,24 @@ class Play:
                 "handover": self.s.get("handover") or {},
                 "languages": self.s.get("languages") or ["en-US"],
                 "loading": self.loading,
+                "hosted": bool(self.host),
+                "game": self.scene if self.edition == "legacy" else None,
             }
-            self.tab.before((UI / "mock.js").read_text(encoding="utf-8").replace("})(OPTIONS);", f"}})({json.dumps(options)});"))
+            for name, word, value in (("clock.js", "HZ", self.hz or None), ("mock.js", "OPTIONS", options)):
+                self.tab.before((UI / name).read_text(encoding="utf-8").replace(f"}})({word});", f"}})({json.dumps(value)});"))
+            if uihost.app_script(self.host):
+                self.tab.before(f"if (window.name === {json.dumps(self.frame)}) {{ {uihost.app_script(self.host)} }}")
             self.tab.goto("https://nui-game-internal/ui/root.html")
+            self.tab.eval(f"nui.game('{self.scene}'), nui.blur({str(self.blurred).lower()})")
             if self.radar:
                 self.tab.eval(f"nui.radar({json.dumps(self.radar)})")
             if self.plan:
                 self.live = Live(self.plan, self.res.name, self.size, self.s["live"] if isinstance(self.s["live"], dict) else {})
                 self.lost = [] if self.loading else self.live.out["messages"]  # nothing listens yet, in the game neither
-            url = self.page if "://" in self.page else f"https://cfx-nui-{self.res.name}/{self.page.lstrip('/')}"
-            self.tab.eval(f"nui.open({json.dumps(self.frame)}, {json.dumps(url.replace('nui://', 'https://cfx-nui-'))})", timeout=30)
+            if self.host:
+                self.tab.eval(f"nui.host({json.dumps(self.frame)}, 'https://cfx-nui-{uihost.HOSTS[self.host][0]}/forge-host.html')", timeout=30)
+            else:
+                self.tab.eval(f"nui.open({json.dumps(self.frame)}, {json.dumps(self.url())})", timeout=30)
             if not self.tab.until(
                 lambda: (
                     self.tab.frame(self.frame)
@@ -751,9 +849,13 @@ class Play:
             self.tab.close()
         return self
 
+    def url(self) -> str:
+        page = self.page if "://" in self.page else f"https://cfx-nui-{self.res.name}/{self.page.lstrip('/')}"
+        return page.replace("nui://", "https://cfx-nui-")
+
     def leave(self) -> None:
         """Escape must close a page that took the focus, and give the focus back."""
-        if self.loading or not self.focus or self.s.get("closes") is False:
+        if self.loading or not self.focus or self.s.get("closes") is False or self.hz or self.host:
             return
         self.step += 1
         before = len(self.calls)

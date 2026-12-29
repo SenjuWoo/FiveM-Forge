@@ -1,21 +1,36 @@
-// Runs in every frame before the page's own scripts. OPTIONS is replaced by { name, handover, languages, loading }.
-// Only a direct child of the root page gets FiveM's functions, as in NUIApp::OnContextCreated.
+// Runs in every frame before the page's own scripts. OPTIONS is replaced by { name, handover, languages, loading, hosted, game }.
+// Only a direct child of the root page gets FiveM's functions, as in NUIApp::OnContextCreated. `hosted`: the page that is looked at is
+// an app inside the page of a phone, one level deeper, and has to live without them.
 (options => {
-  if (window === window.top || window.parent !== window.top) return;
-  const fixed = (name, value) => Object.defineProperty(window, name, { value, writable: false, configurable: true });
+  const direct = window !== window.top && window.parent === window.top;
+  if (window === window.top || (!direct && window.parent.parent !== window.top)) return;
+  if (direct) fivem();
+  if (direct === !!options.hosted) return;
 
-  window.GetParentResourceName = () => options.name;
-  if (options.loading) window.nuiHandoverData = { ...options.handover, serverAddress: '127.0.0.1:30120' };
-  fixed('invokeNative', () => {});
-  fixed('nuiTargetGame', 'gta5');
-  fixed('nuiTargetGameBuild', 3889);
-  fixed('nuiTargetGamePureLevel', 0);
-  fixed('nuiSystemLanguages', options.languages);
-  window.CfxGameViewRenderer = class {
-    constructor(canvas) { this.canvas = canvas; }
-    resize(width, height) { Object.assign(this.canvas, { width, height }); }
-    destroy() {}
-  };
+  function fivem() {
+    const fixed = (name, value) => Object.defineProperty(window, name, { value, writable: false, configurable: true });
+
+    window.GetParentResourceName = () => options.name;
+    if (options.loading) window.nuiHandoverData = { ...options.handover, serverAddress: '127.0.0.1:30120' };
+    fixed('invokeNative', () => {});
+    fixed('nuiTargetGame', 'gta5');
+    fixed('nuiTargetGameBuild', 3889);
+    fixed('nuiTargetGamePureLevel', 0);
+    fixed('nuiSystemLanguages', options.languages);
+    // The live picture of the game in a canvas. Here it is the picture behind the page, so a page that uses it shows something.
+    if (options.game) window.CfxGameViewRenderer = class {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.picture = Object.assign(new Image(), { src: 'https://nui-game-internal/ui/' + options.game, onload: () => this.draw() });
+      }
+      draw() {
+        const { canvas: c, picture: p } = this, k = Math.max(c.width / p.naturalWidth, c.height / p.naturalHeight);
+        if (p.naturalWidth) c.getContext('2d')?.drawImage(p, (c.width - p.naturalWidth * k) / 2, (c.height - p.naturalHeight * k) / 2, p.naturalWidth * k, p.naturalHeight * k);
+      }
+      resize(width, height) { Object.assign(this.canvas, { width, height }); this.draw(); }
+      destroy() { this.picture.onload = null; }
+    };
+  }
 
   // ---- what the forge asks the page --------------------------------------------------------------------------------
 
@@ -114,14 +129,74 @@
   };
   const visibleTarget = want => target(want).find(e => shown(e) && (r => r.width > 0 && r.height > 0)(e.getBoundingClientRect()));
 
+  // How far the line around a focused control reaches, read from the rules of the page instead of moving the focus.
+  const rings = () => {
+    const out = [], visit = list => { for (const r of list) {
+      if (r.cssRules && !r.selectorText) visit(r.cssRules);
+      else if (/:focus(-visible)?/.test(r.selectorText || '')) {
+        const s = r.style, probe = document.createElement('i');
+        probe.style.cssText = `position:absolute;visibility:hidden;outline:${s.outline || `${s.outlineWidth} ${s.outlineStyle} red`};outline-offset:${s.outlineOffset || 0}`;
+        document.body.append(probe);
+        const c = css(probe), reach = c.outlineStyle === 'none' ? 0 : parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset);
+        probe.remove();
+        if (reach > 0) out.push({ reach, match: r.selectorText.split(',').filter(x => /:focus/.test(x)).map(x => x.replace(/:focus(-visible|-within)?/g, '').trim() || '*').join(',') });
+      }
+    } };
+    for (const sheet of document.styleSheets) try { visit(sheet.cssRules); } catch { /* a sheet of another site */ }
+    return out;
+  };
+  const ringCut = (el, all) => {
+    let reach = 0;
+    for (const r of all) try { if (el.matches(r.match)) reach = Math.max(reach, r.reach); } catch { /* a selector newer than this browser */ }
+    if (reach < 1) return null;
+    const r = el.getBoundingClientRect();
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = css(p);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') { if (css(el).position === 'fixed') return null; continue; }
+      const b = p.getBoundingClientRect(), left = b.left + p.clientLeft, top = b.top + p.clientTop, right = left + p.clientWidth, bottom = top + p.clientHeight;
+      const over = [
+        ...(s.overflowX !== 'visible' && r.left >= left - 1 && r.right <= right + 1 ? [left - (r.left - reach), r.right + reach - right] : []),
+        // up and down only where the end of the list is reached: in the middle it scrolls into view
+        ...(s.overflowY !== 'visible' && r.top >= top - 1 && r.bottom <= bottom + 1 ? [p.scrollTop < 1 ? top - (r.top - reach) : 0, p.scrollTop + p.clientHeight >= p.scrollHeight - 1 ? r.bottom + reach - bottom : 0] : []),
+      ];
+      if (Math.max(0, ...over) > reach * 0.5) return p;
+    }
+    return null;
+  };
+
+  // The largest empty rectangle of a window, as a share of it.
+  const hollow = win => {
+    const b = win.getBoundingClientRect(), N = 24, M = 16, cw = b.width / N, ch = b.height / M, full = Array.from({ length: M }, () => new Uint8Array(N));
+    const fill = q => { for (let y = Math.max(0, Math.floor((q.top - b.top) / ch)); y < Math.min(M, Math.ceil((q.bottom - b.top) / ch)); y++) for (let x = Math.max(0, Math.floor((q.left - b.left) / cw)); x < Math.min(N, Math.ceil((q.right - b.left) / cw)); x++) full[y][x] = 1; };
+    for (const el of win.querySelectorAll('*')) {
+      const q = el.getBoundingClientRect();
+      if (q.width * q.height < 4 || !shown(el)) continue;
+      if (el.matches('img, svg, canvas, video, iframe, input, textarea, button, [role=img]') || [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || (ink(el) && q.width * q.height < b.width * b.height * 0.2)) fill(q);
+    }
+    let best = 0;
+    const high = new Uint8Array(N);
+    for (let y = 0; y < M; y++) {
+      for (let x = 0; x < N; x++) high[x] = full[y][x] ? 0 : high[x] + 1;
+      for (let x = 0; x < N; x++) for (let k = x, low = M; k < N && high[k]; k++) best = Math.max(best, (low = Math.min(low, high[k])) * (k - x + 1));
+    }
+    return best / (N * M);
+  };
+
   const api = {
+    frame: () => window.__clock.frame(),
+    run: ms => window.__clock.run(ms),
+    play: ms => { const game = window.Arcade?.current; if (!game?.demo) return false; game.advance(ms / 1000, game.demo); return true; },
+    frames: () => window.__clock.seen.frames,
+    sounds: () => window.__clock.seen.sounds,
+    // Milliseconds one picture of a drawing loop takes: the middle and what 95 of 100 stay below.
+    took() { const t = [...window.__clock.seen.took].sort((a, b) => a - b); return t.length < 20 ? null : { middle: round(t[t.length >> 1]), p95: round(t[Math.floor(t.length * 0.95)]) }; },
     // Where to click. Scrolls the element into view; says what lies on top of it.
     locate(want) {
       const el = visibleTarget(want);
       if (!el) return { found: target(want).length, near: [...document.querySelectorAll(CONTROL)].filter(shown).slice(0, 12).map(e => (e.innerText || e.value || e.ariaLabel || describe(e)).trim().slice(0, 30)) };
       el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
       const b = clipped(el, el.getBoundingClientRect()), x = b.x + b.w / 2, y = b.y + b.h / 2, e = document.elementFromPoint(x, y);
-      const ok = !e || e === el || el.contains(e) || e.contains(el);
+      const ok = !e || e === el || el.contains(e) || e.contains(el) || getComputedStyle(el).pointerEvents === 'none'; // a label that lets the click through
       return { x, y, w: b.w, h: b.h, el: describe(el), covered: ok ? null : describe(e), disabled: el.matches(':disabled, [aria-disabled=true]') };
     },
     sees: want => !!visibleTarget(want),
@@ -140,7 +215,7 @@
       }
       return list;
     },
-    runs: () => probe(hit => runs().filter(r => onTop(hit, r.el, r.box)).map(r => ({ ...r.box, cut: undefined, text: r.text, el: describe(r.el), size: r.size, bold: r.bold, rgba: r.rgba, disabled: r.disabled }))),
+    runs: () => probe(hit => runs().filter(r => onTop(hit, r.el, r.box) && !r.el.closest('svg[aria-hidden=true]')).map(r => ({ ...r.box, cut: undefined, text: r.text, el: describe(r.el), size: r.size, bold: r.bold, rgba: r.rgba, disabled: r.disabled }))),
     bare(on) {
       document.getElementById('forge-bare')?.remove();
       if (!on) return;
@@ -209,6 +284,30 @@
           if (inView(b)) add('mouse-only', el, 'looks clickable but cannot be reached with the keyboard: use a <button>', b);
         }
         for (const el of document.images) if (el.src && el.complete && !el.naturalWidth && shown(el)) add('image', el, 'picture did not load: ' + el.getAttribute('src').slice(0, 90), clipped(el, el.getBoundingClientRect()));
+        const lines = rings(), cutBy = new Map();
+        for (const { el, b } of controls) {
+          if (b.scrolls || !inView(b) || el.matches(':disabled') || asleep(el)) continue;
+          const box = ringCut(el, lines);
+          if (box && !cutBy.has(box)) { cutBy.set(box, el); add('ring', el, `the line around the focused control is cut off by ${describe(box)}`, b); }
+        }
+        for (const { el, b } of controls) {
+          if (!el.matches('button:disabled, [role=button][aria-disabled=true]') || !inView(b) || el.getAttribute('aria-busy') === 'true') continue;
+          if (!el.title && !el.getAttribute('aria-describedby') && !el.getAttribute('aria-label')) add('reason', el, 'cannot be pressed, and nothing says why', b, (el.innerText || '').trim().slice(0, 60));
+        }
+        for (const win of document.querySelectorAll('[role=dialog], dialog[open], .k-win, body > main')) {
+          const b = win.getBoundingClientRect();
+          if (!shown(win) || !ink(win) || b.width * b.height < W * H * 0.12 || win.querySelector('canvas, video, iframe, [role=dialog]')) continue;
+          const share = hollow(win);
+          if (share > 0.45) add('empty', win, `${Math.round(share * 100)} % of the window is one empty field`, clipped(win, b));
+        }
+        const rows = new Map();
+        for (const r of all) if (/[$€£]\s?\d|\d\s?[$€£]/.test(r.text)) {
+          let row = r.el;
+          while (row.parentElement && row.parentElement !== document.body && [...row.parentElement.children].filter(c => c.className === row.className && c.tagName === row.tagName).length < 5) row = row.parentElement;
+          if (row.parentElement && row.parentElement !== document.body) rows.set(row.parentElement, [...row.parentElement.children].filter(c => c.className === row.className));
+        }
+        for (const [list, items] of rows) if (items.length > 4 && !list.closest('table') && !items.some(i => i.querySelector('img, svg, canvas, picture') || [i, ...i.querySelectorAll('*')].some(e => css(e).backgroundImage.includes('url('))))
+          add('picture', list, `${items.length} things for sale and no picture of any of them`, clipped(list, list.getBoundingClientRect()));
         const solid = [...all.map(r => ({ el: r.el, b: r.box, text: r.text })), ...controls];
         if (W / H > 1.8) {
           const side = (W - H * 16 / 9) / 2, out = solid.filter(c => inView(c.b) && (c.b.x + c.b.w < side - 2 || c.b.x > W - side + 2));

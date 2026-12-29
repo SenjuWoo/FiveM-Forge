@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import unittest
 
-from support import Temp, needs, run
+from support import Temp, needs, repository, run
 
 SPEC = "it('doubles', function() local s = Sim.new({ resources = { '%s' } }) expect(s:export('%s', 'double', 3)):is(6) end)\n"
 CODE = "exports('double', function(n) return n * %d end)\n"
@@ -17,9 +17,7 @@ class Against(Temp):
 
     def commit(self, at):
         if not (at / ".git").exists():
-            self.git(at, "init")
-            for k, v in (("user.email", "t@example.invalid"), ("user.name", "Test"), ("core.autocrlf", "false")):
-                self.git(at, "config", k, v)
+            repository(at)
         self.git(at, "add", "-A")
         self.git(at, "commit", "-m", "x")
 

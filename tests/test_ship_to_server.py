@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import ROOT, Temp, run
+from support import ROOT, Temp, repository, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge.server import changes, devcopy, logs, push  # noqa: E402
@@ -35,9 +35,7 @@ class Repo(Temp):
         self.top = self.dir / "repo"
         self.repo = self.top / inside if inside else self.top
         self.repo.mkdir(parents=True)
-        self.git("init", at=self.top)
-        for k, v in (("user.email", "t@example.invalid"), ("user.name", "Test"), ("core.autocrlf", "false")):
-            self.git("config", k, v, at=self.top)
+        repository(self.top)
         self.shop = self.repo / "resources" / "[local]" / "shop"
         _text(self.shop / "fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nserver_script 'server.lua'\n")
         _text(self.shop / "server.lua", "return 1\n")

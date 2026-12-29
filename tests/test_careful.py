@@ -8,7 +8,7 @@ import unittest
 import zlib
 from unittest import mock
 
-from support import ROOT, Temp, needs, run
+from support import ROOT, Temp, needs, repository, run
 from test_world_vision import _entity, _make_mlo_ytyp
 
 sys.path.insert(0, str(ROOT / "src"))
@@ -179,9 +179,7 @@ class OldCode(Temp):
             self.resource("srv/resources/calc", {"server.lua": "exports('double', function(n) return n * 2 end)\n"})
             if early:
                 self.resource("srv/resources/util", util)
-            self.git("init")
-            for k, v in (("user.email", "t@example.invalid"), ("user.name", "Test"), ("core.autocrlf", "false"), ("commit.gpgsign", "false")):
-                self.git("config", k, v)
+            repository(self.dir / "srv")
             self.git("add", "-A")
             self.git("commit", "-m", "x")
             if not early:

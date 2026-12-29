@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from support import ROOT, Temp, needs, run
+from support import ROOT, Temp, needs, repository, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import realrun  # noqa: E402
@@ -386,9 +386,7 @@ class MailboxSftpRehearsal(Temp):
         shop.mkdir(parents=True)
         (shop / "fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\nserver_script 'server.lua'\n", encoding="utf-8")
         (shop / "server.lua").write_text("return 1\n", encoding="utf-8")
-        self._git(repo, "init")
-        for k, v in (("user.email", "t@example.invalid"), ("user.name", "Test"), ("core.autocrlf", "false")):
-            self._git(repo, "config", k, v)
+        repository(repo)
         self._git(repo, "add", "-A")
         self._git(repo, "commit", "-m", "v1")
         self._git(repo, "tag", "live")

@@ -11,7 +11,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from support import ROOT, Temp, run
+from support import ROOT, Temp, repository, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge.clothing import numbers  # noqa: E402
@@ -315,9 +315,7 @@ class DevCopyAndDeployPlan(Temp):
         }))
         self.resource("repo/resources/core", {"server.lua": "return 1\n"})
         self.resource("repo/resources/wh", {"data/edits.json": "{}\n", "client.lua": "return 1\n"})
-        subprocess.run(["git", "-C", str(repo), "init"], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@t.local"], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(repo), "config", "user.name", "t"], check=True, capture_output=True)
+        repository(repo)
         subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, capture_output=True)
         subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
         # Modify both safe file and server-owned file + core

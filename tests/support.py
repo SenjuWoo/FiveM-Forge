@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -38,6 +39,18 @@ def run(*argv, code: int | None = None) -> dict:
 def answer(*argv) -> dict:
     """The same without stdout in between, for calls that run side by side in threads."""
     return cli.answer([str(a) for a in argv])
+
+
+def repository(folder: Path) -> Path:
+    """An empty git repository with somebody to commit in it. Written by hand: `git init` and three `git config` are four programs to start,
+    in hundreds of tests, and starting one is what takes long on Windows."""
+    made = Path(folder) / ".git"
+    for sub in ("objects/info", "objects/pack", "refs/heads", "refs/tags"):
+        (made / sub).mkdir(parents=True)
+    (made / "HEAD").write_bytes(b"ref: refs/heads/main\n")
+    (made / "config").write_text(f"[core]\nrepositoryformatversion = 0\nbare = false\nautocrlf = false\nfilemode = {str(os.name != 'nt').lower()}\n"
+                                 f"ignorecase = {str(os.name == 'nt').lower()}\n[user]\nname = Test\nemail = t@example.invalid\n[commit]\ngpgsign = false\n")
+    return Path(folder)
 
 
 def one_browser() -> None:

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import Temp, run
+from support import Temp, repository, run
 
 from fivemforge.server import connections
 from fivemforge.server import panel
@@ -516,10 +516,7 @@ class PanelSync(Temp):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
 
-        g("init")
-        g("config", "user.email", "t@example.invalid")
-        g("config", "user.name", "Test")
-        g("config", "core.autocrlf", "false")
+        repository(repo)
         w(repo / ".fivemforge.json", json.dumps({
             "sftp": {"host": "127.0.0.1", "base": "resources", "panel": "https://control.example",
                      "panel_server": "1a2b3c4d", "panel_key_env": "FIVEMFORGE_PANEL_KEY"},

@@ -278,7 +278,8 @@ def sim_table() -> dict:
         if asks_owner(r):
             e["q"] = asks_owner(r)
         e["h"] += [h[2:].upper() for h in r["h"]]
-    alias = index()["alias"]
+    # Also those that are the name of another native on the other side: GetVehicleDashboardColour is the server's own and the client's alias.
+    alias = {a: r["l"] for r in load() for a in r.get("a", ())} | index()["alias"]
     return {"natives": out, "alias": alias}
 
 
@@ -286,7 +287,7 @@ def sim_file() -> Path:
     """The table as a JSON file for the engine, rebuilt when the native data changes."""
     src = source_file()
     out = data_dir() / "sim-natives.json"
-    stamp = f"{src.stat().st_size}-{int(src.stat().st_mtime)}-{int(EXTRA.stat().st_mtime)}-7"
+    stamp = f"{src.stat().st_size}-{int(src.stat().st_mtime)}-{int(EXTRA.stat().st_mtime)}-8"
     mark = data_dir() / "sim-natives.stamp"
     if not out.is_file() or not mark.is_file() or mark.read_text(encoding="utf-8") != stamp:
         save_json(out, sim_table())

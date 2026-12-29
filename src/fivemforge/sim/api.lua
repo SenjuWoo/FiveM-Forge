@@ -167,6 +167,29 @@ function Player:last(name)
 end
 
 function Player:command(...) self.sim.world:command(self.realm, self.id, table.concat({ ... }, ' ')) self.sim:advance(self.sim.world.latency * 2) return self end
+-- Types into the chat: a line with / is a command, anything else reaches the scripts that listen to chatMessage.
+function Player:say(text)
+  if text:sub(1, 1) == '/' then return self:command(text) end
+  local w = self.sim.world
+  local chat = w.server.byName.chat
+  if chat and chat.handlers['_chat:messageEntered'] then return self:emit('_chat:messageEntered', self.name, { 255, 255, 255 }, text) end
+  w:emit(w.server, 'chatMessage', '', self.id, self.name, text)
+  self.sim:advance(w.latency)
+  return self
+end
+-- What the ped is doing: player:doing('swimming'), and player:doing('swimming', false) when it is over.
+function Player:doing(state, on)
+  if not World.DOING[state] then
+    local known = {}
+    for name in pairs(World.DOING) do known[#known + 1] = name end
+    table.sort(known)
+    error(('player:doing knows no %q, only %s'):format(tostring(state), table.concat(known, ', ')), 2)
+  end
+  local ped = self.realm.ped
+  ped.doing = ped.doing or {}
+  ped.doing[state] = on ~= false and math.huge or nil
+  return self
+end
 function Player:key(key)
   local hit = false
   for _, m in ipairs(self.realm.keymaps) do
@@ -475,13 +498,20 @@ function Sim:export(name, export, ...) return self:exportIn(self.world.server, n
 
 -- Replace a native: a fixed value or a function(...) that gets the native's arguments. side: 'server', 'client' or both.
 function Sim:mock(native, reply, side)
-  native = self.world.alias[native] or native
-  if not self.world.natives[native] then error(('unknown native %q'):format(native), 2) end
+  local w = self.world
+  local letter = side == 'server' and 's' or side == 'client' and 'c' or nil
+  local known = w.natives[native]
+  if w.alias[native] and not (known and (not letter or known[letter])) then native, known = w.alias[native], true end
+  if not known then -- newer than the table, or a typing mistake: the spec decides, the report says it
+    w:note('warnings', { where = 'spec', message = ('%s is no native the forge knows: only sim:mock answers it here'):format(native) })
+  end
   local fn = type(reply) == 'function' and reply or function() return reply end
   if side ~= 'client' then self.world.mocks.server[native] = fn end
   if side ~= 'server' then self.world.mocks.client[native] = fn end
   return self
 end
+-- What a ray hits: sim:ray(function(from, to, flags, player) return { pos = to, entity = e } end). nil leaves it to the entities on the way.
+function Sim:ray(fn) self.world.rayAnswer = fn return self end
 function Sim:watch(native)
   local list = self.world.watching[native] or {}
   self.world.watching[native] = list

@@ -47,6 +47,7 @@ Examples: `fivemforge guide testing`. `sim` is a world from `Sim.new`, `p` a pla
 | `sim:advance(ms)`, `sim:waitFor(fn, ms)`, `sim:after(ms, fn)`, `sim:time()` | time |
 | `sim:start(name)`, `sim:stop(name)`, `sim:restart(name)` | `stop` returns ok and what was left behind |
 | `sim:console('refresh')`, `sim:trigger(event, ...)`, `sim:broadcast(event, ...)` | server console; server event; to all clients |
+| `sim:scheduledRestart(60)` | what txAdmin announces before a planned restart; 0 says the server goes down now |
 | `sim:allow('group.admin', 'command.kick')` | grants an ACE |
 | `sim:export(resource, name, ...)`, `sim:eval(resource, 'return Config.Price')` | calls an export; runs code inside the resource, also its globals |
 | `sim:errors(text)`, `sim:warnings(text)`, `sim:unhandled(text)` | lists them and marks them as expected |
@@ -58,6 +59,7 @@ Examples: `fivemforge guide testing`. `sim` is a world from `Sim.new`, `p` a pla
 | Call | Does |
 |---|---|
 | `sim:mock(native, value or function, side)` | what a native returns. A function gets the arguments; side is `server` or `client`, default both. A table returned for a native with an object result (`GetGamePool`) is packed for you |
+| `sim:ray(function(from, to) return { pos = to, entity = e } end)` | what a shape test hits. Without it: the peds, vehicles and objects on the way, no map |
 | `sim:watch(native)` | a list that fills with the calls |
 | `sim:clip(dict, clip, seconds)` | how long an animation lasts for `GetEntityAnimCurrentTime` and `GetAnimDuration`; 2 s otherwise |
 | `sim:spawn('vehicle', 'sultan', vec3(...), fields)` | an entity that no script made; `population = 5` makes a pedestrian of the game |
@@ -89,6 +91,9 @@ On a client `GetGamePool` lists only entities within 424 m of the player ped; an
 | `p:trigger(event, ...)` | an event on this client only |
 | `p:received(event)`, `p:last(event)`, `p:sent(event)` | what arrived from the server; the values of the newest; what the client sent |
 | `p:command('buy 5')`, `p:key('E')` | chat command; a key of RegisterKeyMapping or a control |
+| `p:say('hello')` | types into the chat; with `/` in front it is a command |
+| `p:damage(other, 'WEAPON_PISTOL', 30)`, `p:explode(coords, kind)` | hits a player or an entity, reports an explosion; false when the server cancelled it |
+| `p:doing('swimming')`, `p:doing('swimming', false)` | what the ped does: swimming, falling, climbing, ragdoll, cuffed, reloading and more; a wrong word lists them |
 | `p:press(control)`, `p:hold(control)`, `p:release(control)` | controls by number |
 | `p:coords()`, `p:setCoords(x, y, z)`, `p:entity()` | place; the ped with `health`, `armour`, `vehicle`, `bucket` |
 | `p:enter(vehicle, seat)`, `p:leave()` | seats |

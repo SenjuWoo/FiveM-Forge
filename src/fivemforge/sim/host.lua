@@ -211,6 +211,7 @@ function World:stopResource(realm, name)
   if realm.nuiVotes then realm.nuiVotes[name] = nil World.countFocus(realm) end
   if self.plan.coverage then self:collectCoverage(res) end
   res.leftovers = {}
+  World.clearScreen(realm, name)
   for _, e in pairs(self.entities) do
     if e.createdBy == res.name and e.realmId == realm.id and not e.deleted then
       res.leftovers[#res.leftovers + 1] = { type = e.type, model = e.modelName or e.model }
@@ -419,7 +420,9 @@ function World:setBag(realm, bag, key, payload, replicated, origin)
   if not replicated then return end
   if realm.kind == 'server' then
     for _, c in pairs(self.clients) do
-      if c ~= origin and not c.gone then self:send({ run = function() if not c.gone then self:setBag(c, bag, key, payload, false) end end }) end
+      if c ~= origin and not c.gone and self:knows(c, bag) then
+        self:send({ run = function() if not c.gone and self:knows(c, bag) then self:setBag(c, bag, key, payload, false) end end })
+      end
     end
   else
     local owns = bag == 'player:' .. realm.id
@@ -433,6 +436,27 @@ function World:setBag(realm, bag, key, payload, replicated, origin)
       return
     end
     self:send({ run = function() self:setBag(self.server, bag, key, payload, true, realm) end })
+  end
+end
+
+-- The state of a player and of an entity reaches only clients that have it in scope (ServerGameState.cpp, AddRoutingTarget).
+function World:knows(client, bag)
+  local kind, id = bag:match('^(%a+):(%d+)$')
+  if not client.ped or kind ~= 'player' and kind ~= 'entity' then return true end
+  if kind == 'player' then return tonumber(id) == client.id or (client.inScope or {})[tonumber(id)] == true end
+  local e = self:entityByNet(tonumber(id))
+  return not e or e == client.ped or e.owner == client.id or (e.bucket or 0) == (client.ped.bucket or 0) and #(e.pos.xy - client.ped.pos.xy) <= self.SCOPE
+end
+-- Bags that came into the reach of a client arrive as a whole, those that left it are gone there.
+function World:syncBags(client)
+  for bag, keys in pairs(self.server.bags) do
+    local knows, has = self:knows(client, bag), client.bags[bag]
+    if knows and not has then
+      client.bags[bag] = {}
+      for key, payload in pairs(keys) do
+        self:send({ run = function() if not client.gone and self:knows(client, bag) then self:setBag(client, bag, key, payload, false) end end })
+      end
+    elseif not knows and has then client.bags[bag] = nil end
   end
 end
 
@@ -691,6 +715,10 @@ function World:command(realm, source, line)
     return true
   end
   if source == 0 and console[name:lower()] then console[name:lower()](self, args) return true end
+  -- What nobody registered: rconCommand for the console, the fallback for a player. Who takes it calls CancelEvent().
+  if source == 0 then self:emit(self.server, 'rconCommand', '', name, { table.unpack(args, 2) })
+  else self:emit(self.server, '__cfx_internal:commandFallback', 'internal-net:' .. source, (line:gsub('^/', ''))) end
+  if self.lastCancelled then return true end
   self:note('unhandled', { name = '/' .. name, side = realm.kind })
   return false, 'unknown command ' .. name
 end
@@ -788,8 +816,10 @@ function World:enterGame(client, opts)
   })
   -- A new client receives what is already replicated.
   for bag, keys in pairs(self.server.bags) do
-    client.bags[bag] = {}
-    for k, v in pairs(keys) do client.bags[bag][k] = v end
+    if self:knows(client, bag) then
+      client.bags[bag] = {}
+      for k, v in pairs(keys) do client.bags[bag][k] = v end
+    end
   end
   self:emit(self.server, 'playerJoining', 'internal-net:' .. id, tostring(65535 + id))
   self:toOthers(client, 'onPlayerJoining')
@@ -809,6 +839,7 @@ end
 -- The client that controls an entity, 0 for none. Out of its owner's reach an entity goes to the nearest player who sees it. When
 -- nobody does, the server keeps its own without an owner, and what a client made stays with that client.
 local SCOPE = 424.0
+World.SCOPE = SCOPE
 function World:syncScopes()
   local active = {}
   for _, c in pairs(self.clients) do
@@ -832,6 +863,7 @@ function World:syncScopes()
       end
     end
   end
+  for _, viewer in ipairs(active) do self:syncBags(viewer) end
 end
 
 function World:ownerOf(e)
@@ -1034,9 +1066,10 @@ end
 function ops.invokeref(w, res, ref, args) return w:invokeRef(res, ref, args) end
 
 function ops.nativespec(w, res, name)
-  name = w.natives[name] and name or w.alias[name]
-  local n = w.natives[name]
   local letter = res.realm.kind == 'server' and 's' or 'c'
+  if w.mocks[res.realm.kind][name] and not w.natives[name] and not w.alias[name] then return '', 'x', name, 0, '' end -- known only to the spec
+  local n = w.natives[name]
+  if not (n and n[letter]) and w.alias[name] then name, n = w.alias[name], w.natives[w.alias[name]] end
   local side = n and n[letter]
   if not side or n.e:find(letter, 1, true) and w.convars.gamename ~= 'gta5enhanced' then return nil end -- the name is nil on Legacy
   return side[1], side[2], name, n.h[1], World.notNull[name] or ''

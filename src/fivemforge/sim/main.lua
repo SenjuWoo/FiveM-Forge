@@ -17,12 +17,15 @@ function joaat(s) -- the runtime's own literal hash, so the results cannot diffe
 end
 
 local World = part('host.lua')
-part('natives.lua', World)
+local natives = part('natives.lua', World)
+part('memory.lua', World, natives)
+part('view.lua', World, natives)
 part('entities.lua', World)
 local api = part('api.lua', World)
 plan.natives = json.decode((assert(readFile(plan.nativesFile), 'cannot read the native table')))
 api.Sim.plan = plan
 api.part = part
+part('incidents.lua', World, api)
 api.Sim.prelude = assert(readFile(dir .. '/prelude.lua'))
 api.Sim.shims = {}
 for _, name in ipairs(plan.shims or {}) do

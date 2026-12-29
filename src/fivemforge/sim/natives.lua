@@ -42,6 +42,9 @@ local function outsOnly(first, ...)
   return nil, first, ...
 end
 
+-- An answer the simulator does not know, for the report.
+function World:unknown(res, name) if self:reported(res.name .. '@') then self.stubbed[name] = (self.stubbed[name] or 0) + 1 end end
+
 function World:native(res, name, ...)
   local side = res.realm.kind
   res.nativeCalls = res.nativeCalls + 1
@@ -66,7 +69,7 @@ function World:native(res, name, ...)
   local fn = (side == 'server' and S or C)[name] or N[name]
   if fn then return fn(self, res, ...) end
   local r = spec and spec.r or {}
-  if (r[1] ~= 'void' or #r > 1) and self:reported(res.name .. '@') then self.stubbed[name] = (self.stubbed[name] or 0) + 1 end
+  if r[1] ~= 'void' or #r > 1 then self:unknown(res, name) end
   local out = {}
   for i = 2, #r do out[i - 1] = neutralOf(r[i]) end
   return neutralOf(r[1]), table.unpack(out, 1, math.max(#r - 1, 0))
@@ -162,7 +165,7 @@ function N.GetInstanceId(_, res) return res.instance end
 function N.GetGameTimer(w) return floor(w.clock) + 1000 end
 function N.GetGameName(_, res) return isServer(res) and 'fxserver' or 'fivem' end
 function C.GetGameBuildNumber(w) return num(w.convars.sv_enforceGameBuild or 3889) end
-function S.GetGameBuildNumber() return 0 end
+function S.GetGameBuildNumber(w) return num(w.convars.sv_enforceGameBuild) end -- what the server enforces, 0 where server.cfg does not say
 function N.GetHashKey(_, _, s) return s and signed(joaat(tostring(s))) or 0 end
 -- The end is not part of the range: the platform's own spawnmanager asks for (1, #spawnPoints + 1).
 function C.GetRandomIntInRange(_, _, from, to) from, to = num(from), num(to) return to > from and math.random(from, to - 1) or from end
@@ -530,7 +533,18 @@ function C.IsPlayerDead(w, res, idx) local p = byIndex(w, res.realm, idx) return
 C.IsPlayerPlaying = function(w, res, idx) return not C.IsPlayerDead(w, res, idx) end
 function C.SetPlayerModel(w, res, idx, model)
   local p = byIndex(w, res.realm, idx)
-  if p and p.ped then p.ped.model = signed(model) end
+  if p and p.ped then w:newPed(p, signed(model)) end
+end
+-- The game gives the player a new ped: every handle and network id of the old one is dead; weapons, clothes and flags are gone.
+function World:newPed(player, model)
+  local old = player.ped
+  local new = self:addEntity({ type = 'ped', model = model, pos = old.pos, heading = old.heading, bucket = old.bucket, owner = old.owner, player = old.player })
+  for state in pairs({ frozen = 1, invincible = 1, visible = 1 }) do new[state] = old[state] end
+  local car, at = old.vehicle, nil
+  for seat, ped in pairs(car and car.seats or {}) do if ped == old then at = seat end end
+  player.ped = new
+  self:removeEntity(old)
+  if car then World.seat(new, car, at) end
 end
 function C.SetPlayerControl() end
 function C.SetPlayerInvincible(w, res, idx, on) local p = byIndex(w, res.realm, idx) if p and p.ped then p.ped.invincible = truthy(on) end end
@@ -562,6 +576,8 @@ N.GetEntityVelocity = getter('velocity', ZERO)
 function N.SetEntityVelocity(w, res, h, x, y, z) local e = ent(w, res, h) if e then e.velocity = vec(x, y, z) end end
 function N.GetEntitySpeed(w, res, h) local e = ent(w, res, h) return e and #e.velocity or 0.0 end
 N.GetEntityHealth, N.GetEntityMaxHealth = getter('health', 0), getter('maxHealth', 0)
+-- The server knows it for peds only.
+function S.GetEntityMaxHealth(w, res, h) local e = ent(w, res, h) return e and e.type == 'ped' and e.maxHealth or 0 end
 function C.SetEntityHealth(w, res, h, v)
   local e = ent(w, res, h)
   if not e then return end
@@ -872,7 +888,16 @@ function N.SetCurrentPedWeapon(w, res, h, weapon) local e = ent(w, res, h) if e 
 function N.GetSelectedPedWeapon(w, res, h) local e = ent(w, res, h) return e and e.weapon or UNARMED end
 S.GetCurrentPedWeapon = N.GetSelectedPedWeapon
 function C.GetCurrentPedWeapon(w, res, h) local g = N.GetSelectedPedWeapon(w, res, h) return g ~= UNARMED, g end
-function C.IsPedArmed(w, res, h) return N.GetSelectedPedWeapon(w, res, h) ~= UNARMED end
+-- What IsPedArmed asks for: 1 melee, 2 explosives, 4 all others. Without a bit the answer is always false.
+local KIND = {}
+for kind, names in pairs({
+  [1] = 'unarmed dagger bat bottle crowbar flashlight golfclub hammer hatchet knuckle knife machete switchblade nightstick wrench battleaxe poolcue stone_hatchet candycane',
+  [2] = 'grenade bzgas molotov stickybomb proxmine snowball pipebomb ball smokegrenade flare',
+}) do for name in names:gmatch('%S+') do KIND[signed(joaat('WEAPON_' .. name:upper()))] = kind end end
+function C.IsPedArmed(w, res, h, kinds)
+  local gun = N.GetSelectedPedWeapon(w, res, h)
+  return gun ~= UNARMED and floor(num(kinds)) & (KIND[gun] or 4) ~= 0
+end
 
 -- ---- HTTP -----------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -1065,8 +1090,19 @@ function C.GetDistanceBetweenCoords(_, _, x1, y1, z1, x2, y2, z2, useZ)
 end
 function C.Vdist(_, _, x1, y1, z1, x2, y2, z2) return #(vec(x1, y1, z1) - vec(x2, y2, z2)) end
 function C.Vdist2(w, res, ...) local d = C.Vdist(w, res, ...) return d * d end
-function C.GetGroundZFor_3dCoord(_, _, _, _, z) return true, float(z) - 1.0 end
-C.RequestCollisionAtCoord, C.HasCollisionLoadedAroundEntity = function() return true end, function() return true end
+-- The ground is known only where the map is loaded: around the player, or where a script asked for the collision a moment ago.
+function C.GetGroundZFor_3dCoord(w, res, x, y, z)
+  local ped, asked = res.realm.ped, res.realm.ground
+  local at = vec(x, y, 0.0)
+  local there = ped and #(at.xy - ped.pos.xy) <= SCOPE or asked and asked.at < w.clock and #(at.xy - asked.pos.xy) <= SCOPE
+  return there or false, there and float(z) - 1.0 or 0.0
+end
+function C.RequestCollisionAtCoord(w, res, x, y, z)
+  local ground = res.realm.ground
+  if not ground or #(ground.pos - vec(x, y, z)) > 50.0 then res.realm.ground = { pos = vec(x, y, z), at = w.clock + 200 } end
+  return true
+end
+C.HasCollisionLoadedAroundEntity = function() return true end
 -- How long clips last: two seconds, or what the spec said with sim:clip().
 local function clipSeconds(w, dict, name) return (w.clips or {})[tostring(dict) .. ' ' .. tostring(name)] or 2.0 end
 function C.TaskPlayAnim(w, res, h, dict, name, _, _, duration, flag, from)
@@ -1107,9 +1143,6 @@ function C.ShutdownLoadingScreen(w, res) -- ends the page too, unless a loadscre
 end
 function C.ShutdownLoadingScreenNui(_, res) res.realm.loadingDone = true end
 C.GetSoundId = function(_, res) res.realm.sounds = (res.realm.sounds or 0) + 1 return res.realm.sounds end
-C.CreateCam = function(_, res) res.realm.cams = (res.realm.cams or 0) + 1 return res.realm.cams end
-C.CreateCamWithParams = C.CreateCam
-C.DoesCamExist = function(_, _, h) return num(h) > 0 end
-C.IsPedMale = function(w, res, h) local e = ent(w, res, h) return e == nil or e.modelName ~= 'mp_f_freemode_01' end
+C.IsPedMale = function(w, res, h) local e = ent(w, res, h) return e == nil or signed(e.model) ~= signed(joaat('mp_f_freemode_01')) end
 
 return { shared = N, server = S, client = C }

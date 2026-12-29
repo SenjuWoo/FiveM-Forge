@@ -1,0 +1,11 @@
+{
+  "title": "A bench with its recipes",
+  "live": true,
+  "steps": [
+    {"lua": "local at = sim:eval('{{name}}', 'return Config.Crafting.benches[1].coords') player:setCoords(at.x, at.y, at.z) player:emit('{{name}}:bench', 1)"},
+    {"see": ".menu"},
+    {"shot": "bench"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

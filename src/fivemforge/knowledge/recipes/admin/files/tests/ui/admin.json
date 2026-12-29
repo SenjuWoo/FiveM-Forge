@@ -1,0 +1,15 @@
+{
+  "title": "The panel for staff, one player",
+  "live": true,
+  "steps": [
+    {"lua": "player:allow('{{name}}.admin')"},
+    {"command": "staff"},
+    {"see": ".menu"},
+    {"shot": "players"},
+    {"click": "[data-key^='p:']"},
+    {"wait": 300},
+    {"shot": "player"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

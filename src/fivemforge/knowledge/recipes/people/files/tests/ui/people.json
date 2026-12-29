@@ -1,0 +1,11 @@
+{
+  "title": "A conversation",
+  "live": true,
+  "steps": [
+    {"lua": "local at = sim:eval('{{name}}', 'return Config.People[1].coords') player:setCoords(at.x, at.y, at.z) player:emit('{{name}}:talk', sim:eval('{{name}}', 'return Config.People[1].id'))"},
+    {"see": ".menu"},
+    {"shot": "talk"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

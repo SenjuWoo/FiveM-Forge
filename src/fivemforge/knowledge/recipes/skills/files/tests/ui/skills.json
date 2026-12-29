@@ -1,0 +1,12 @@
+{
+  "title": "What a player has learned",
+  "live": true,
+  "steps": [
+    {"lua": "sim:eval('{{name}}', \"Skills.add(..., next(Config.Skills.list), 260)\", player.id)"},
+    {"command": "skills"},
+    {"see": ".menu"},
+    {"shot": "skills"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

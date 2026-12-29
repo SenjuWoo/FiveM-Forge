@@ -1,0 +1,11 @@
+{
+  "title": "Choosing a pet",
+  "live": true,
+  "steps": [
+    {"command": "pet"},
+    {"see": ".menu"},
+    {"shot": "choose"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

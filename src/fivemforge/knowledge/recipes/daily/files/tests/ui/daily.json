@@ -1,0 +1,15 @@
+{
+  "title": "The tasks of today and of the week",
+  "live": true,
+  "steps": [
+    {"lua": "sim:eval('{{name}}', \"Activity.done(..., 'playing', 30)\", player.id)"},
+    {"command": "daily"},
+    {"see": ".menu"},
+    {"shot": "today"},
+    {"click": "[data-key=week]"},
+    {"wait": 300},
+    {"shot": "week"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

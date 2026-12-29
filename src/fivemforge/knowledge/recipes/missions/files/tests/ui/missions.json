@@ -1,0 +1,11 @@
+{
+  "title": "Somebody who has work",
+  "live": true,
+  "steps": [
+    {"lua": "local at = sim:eval('{{name}}', 'return Config.Missions.givers[1].coords') player:setCoords(at.x, at.y, at.z) player:emit('{{name}}:missionAsk', sim:eval('{{name}}', 'return Config.Missions.givers[1].id'))"},
+    {"see": ".menu"},
+    {"shot": "offers"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "A home for sale",
+  "live": true,
+  "steps": [
+    {"lua": "local at = sim:eval('{{name}}', 'return Config.Housing.homes[1].door') player:setCoords(at.x, at.y, at.z) player:emit('{{name}}:homeDoor', sim:eval('{{name}}', 'return Config.Housing.homes[1].id'))"},
+    {"see": ".menu"},
+    {"shot": "sale"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

@@ -21,6 +21,8 @@
 --   { ride = 'a_m_m_farmer_01', from = vector4(...), to = vector3(...) }   somebody who gets into the vehicle of the mission and out again
 --   { waves = { vector4(...), vector4(...) }, sets = { 3, 5, 8 }, model = { 'g_m_y_lost_01', 'g_m_y_lost_02' }, weapon = 'WEAPON_BAT' }
 --                                                                          groups of 3, 5 and 8 that attack; they come from these places
+--     with boss = { model = 'g_m_m_chicold_01', weapon = 'WEAPON_PUMPSHOTGUN', health = 1500, calls = 3 } in it, one strong enemy
+--                                                                          comes last and calls 3 more when half of his health is gone
 -- To take a photograph is work with scenario = 'WORLD_HUMAN_PAPARAZZI'.
 Config.MissionList = {
     scrap_run = {

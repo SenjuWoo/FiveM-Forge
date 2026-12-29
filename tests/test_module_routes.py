@@ -64,7 +64,7 @@ ASKED = {
     "survive against waves of zombies": "module-survival",
     "roulette where players bet their money": "wish-casino",
     "collecting evidence like bullet casings for detectives": "wish-police-tools",
-    "blitzer an der straße der strafzettel schreibt": "wish-police-tools",
+    "blitzer an der straße der strafzettel schreibt": "module-speed-camera",
     "medics can revive knocked out players": "wish-medical",
     "gangs fight for zones on the map": "wish-territory",
     "a snake game with highscores on my phone": "module-arcade wish-phone-game",

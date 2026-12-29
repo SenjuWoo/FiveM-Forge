@@ -1,0 +1,13 @@
+{
+  "title": "Speed cameras",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Cameras at the road that flash whoever drives too fast and take a fine from the bank; the server measures, police and medics on duty pay nothing, and staff put cameras up in the game with one command",
+  "wish": "speed cameras that write a fine",
+  "words": ["speed camera", "radar", "speeding", "fine", "ticket", "police", "traffic", "speed limit"],
+  "needs": ["reward"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "in the game: stand at the road and type /speedcam 80 to put one up, /speedcam 0 to take the nearest away",
+  "watch": ["the driver pays, not the owner of the vehicle: write it to the owner yourself when your server has a system for fines"]
+}

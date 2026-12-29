@@ -18,13 +18,14 @@
  },
  {
   "id": "wish-police-tools",
-  "title": "Evidence, speed cameras, handcuffs, fines: no finished module, built from parts",
-  "match": ["evidence and forensics script", "speed camera", "police radar", "handcuff a player", "search a suspect", "fingerprints and blood drops", "police fines", "plate reader", "police computer", "beweise sammeln für die polizei", "blitzer script", "handschellen", "radar de velocidad", "esposar a un jugador"],
+  "title": "Evidence, handcuffs, fines: no finished module, built from parts",
+  "match": ["evidence and forensics script", "handcuff a player", "search a suspect", "fingerprints and blood drops", "police fines", "plate reader", "police computer", "beweise sammeln für die polizei", "handschellen", "esposar a un jugador"],
   "steps": [
    {"run": "fivemforge survey <server>", "why": "a resource that does this may already run: then change that one, two of them fight"},
+   {"run": "fivemforge new script <name> --with speed-camera --set framework=<framework>", "why": "cameras at the road with fines are ready"},
    {"run": "fivemforge api \"send an alert to the police\"", "why": "how the alert script of the server is called"},
    {"run": "fivemforge new script <name> --with work,menu,conditions,reward,dispatch-alert --set framework=<framework>", "why": "work at a place, windows, only officers on duty, fines, alerts"},
-   {"do": "speed camera: the server looks at GetEntitySpeed of the vehicles near its places and takes the fine with Reward.take. Evidence: the server keeps kind, place and time, and an officer picks it up with Work.run"},
+   {"do": "fines: Reward.take from the bank. Evidence: the server keeps kind, place and time, and an officer picks it up with Work.run"},
    {"run": "fivemforge check <resource>"},
    {"run": "fivemforge test <resource>"}
   ],

@@ -6,6 +6,7 @@
 --         { kind = 'follow', who = src, run = true }                 walks behind a player
 --         { kind = 'stay', anim = { dict, clip } }                   stands there
 --         { kind = 'hunt', weapon = 'WEAPON_BAT', accuracy = 20 }    attacks the nearest player, wherever he is
+--           guard and hunt also take health = 800, for somebody who is hard to beat
 --         { kind = 'enter', vehicle = netId, seat = 2 }              gets into a vehicle; { kind = 'leave' } gets out and walks away
 -- Another kind: Orders.add('dance', function(ped, order) ... return true end) in a client script.
 Peds = {}

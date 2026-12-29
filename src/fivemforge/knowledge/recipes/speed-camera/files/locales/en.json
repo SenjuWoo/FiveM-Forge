@@ -1,0 +1,9 @@
+{
+  "camera_fine": "Speed camera: %d %s where %d is allowed. Fine: $%d",
+  "camera_warning": "Speed camera: %d %s where %d is allowed. You cannot pay the fine of $%d",
+  "camera_how": "/%s 80 puts a camera up here, 0 takes the nearest away",
+  "camera_up": "The camera stands: %d",
+  "camera_gone": "The camera is gone",
+  "camera_none": "No camera near you",
+  "camera_blip": "Speed camera %d"
+}

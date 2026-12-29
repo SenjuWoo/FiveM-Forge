@@ -419,7 +419,7 @@
   ],
   "guides": ["modules", "testing"],
   "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
-  "watch": ["write the step `{ waves = ..., sets = { 3, 5, 8 } }` into modules/missions/config_server.lua: `fivemforge guide modules` shows a mission", "`fivemforge ped find zombie` shows the models of the game; a walk and sounds of their own are work of yours", "walk through every mission once in the game: whether a place can be reached and a truck fits is only seen there"],
+  "watch": ["write the step `{ waves = ..., sets = { 3, 5, 8 }, boss = ... }` into modules/missions/config_server.lua: `fivemforge guide modules` shows a mission", "`fivemforge ped find zombie` shows the models of the game; a walk and sounds of their own are work of yours", "walk through every mission once in the game: whether a place can be reached and a truck fits is only seen there"],
   "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
  },
  {
@@ -468,6 +468,22 @@
   "guides": ["modules", "testing"],
   "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
   "watch": ["the score of snake, blocks and lanes is counted on the player's PC. The server refuses what nobody can reach in that time, but a cheater can stay below it: give no money for it", "four in a row is played on the server: nobody can cheat there"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-speed-camera",
+  "title": "Speed cameras with fines",
+  "match": ["speed camera", "speed camera script", "police radar", "fine for driving too fast", "speeding tickets", "blitzer script", "blitzer an der straße", "radar de velocidad", "multas por exceso de velocidad"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with speed-camera --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add speed-camera <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/speed-camera/config.lua, prices and rules: modules/speed-camera/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["the driver pays, not the owner of the vehicle: write it to the owner yourself when your server has a system for fines"],
   "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
  },
  {

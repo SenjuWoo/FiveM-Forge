@@ -1,0 +1,9 @@
+{
+  "camera_fine": "Geblitzt: %d %s, erlaubt sind %d. Strafe: $%d",
+  "camera_warning": "Geblitzt: %d %s, erlaubt sind %d. Du kannst die Strafe von $%d nicht zahlen",
+  "camera_how": "/%s 80 stellt hier einen Blitzer auf, 0 nimmt den nächsten weg",
+  "camera_up": "Der Blitzer steht: %d",
+  "camera_gone": "Der Blitzer ist weg",
+  "camera_none": "Kein Blitzer in deiner Nähe",
+  "camera_blip": "Blitzer %d"
+}

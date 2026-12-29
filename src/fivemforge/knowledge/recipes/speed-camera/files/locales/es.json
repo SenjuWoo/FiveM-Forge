@@ -1,0 +1,9 @@
+{
+  "camera_fine": "Radar: %d %s, el límite es %d. Multa: $%d",
+  "camera_warning": "Radar: %d %s, el límite es %d. No puedes pagar la multa de $%d",
+  "camera_how": "/%s 80 pone un radar aquí, 0 quita el más cercano",
+  "camera_up": "El radar está puesto: %d",
+  "camera_gone": "El radar ya no está",
+  "camera_none": "No hay ningún radar cerca",
+  "camera_blip": "Radar %d"
+}

@@ -27,6 +27,11 @@ local function arm(ped, order)
     SetPedCombatAttributes(ped, 0, true) -- may use cover
     SetPedCombatAttributes(ped, 5, true) -- fights, whatever happens
     SetPedAccuracy(ped, order.accuracy or 30)
+    if order.health and GetEntityMaxHealth(ped) ~= order.health then -- only once: the next player who controls him must not heal him
+        SetEntityMaxHealth(ped, order.health)
+        SetEntityHealth(ped, order.health)
+        SetPedSuffersCriticalHits(ped, false)
+    end
     local weapon = order.weapon and joaat(order.weapon)
     if weapon and not HasPedGotWeapon(ped, weapon, false) then GiveWeaponToPed(ped, weapon, 250, false, true) end
 end

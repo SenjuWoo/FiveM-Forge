@@ -154,6 +154,22 @@ describe('missions', function()
         expect(mine()):is(false)
     end)
 
+    it('end with a boss who calls for help', function()
+        start("{ title = 'Test', steps = { { waves = { vector4(910.0, 900.0, 30.0, 0.0) }, sets = { 1 }, pause = 1, boss = { model = 'g_m_m_chicold_01', health = 900, calls = 2 } } } }")
+        begin()
+        sim:advance(1500)
+        sim:eval(RESOURCE, 'Alive = Peds.alive function Peds.alive() return false end')
+        sim:advance(700)
+        sim:eval(RESOURCE, 'Peds.alive = Alive')
+        sim:advance(4000) -- he comes and gets his order
+        local function data(what) return sim:eval(RESOURCE, 'local run = Missions.of(...) return ' .. what, p.id) end
+        expect(data('#run.data.guards')):is(1)
+        expect(data('GetEntityHealth(run.data.boss)')):is(900)
+        p:eval(RESOURCE, 'SetEntityHealth(NetworkGetEntityFromNetworkId(...), 400)', data('NetworkGetNetworkIdFromEntity(run.data.boss)'))
+        sim:advance(1500)
+        expect(data('#run.data.guards')):is(3)
+    end)
+
     it('wait a while for somebody who is gone', function()
         start(TRIP, { cash = 100 })
         begin()

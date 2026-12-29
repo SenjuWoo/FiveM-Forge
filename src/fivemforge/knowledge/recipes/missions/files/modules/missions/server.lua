@@ -448,35 +448,51 @@ Missions.kind('ride', {
     end,
 })
 
--- One group of enemies after the other: the next one comes a moment after the last one is beaten.
+---One more enemy for the wave that runs; `who` has model, weapon, accuracy and health.
+---@param run Run
+---@param step table
+---@param who table
+---@return integer? ped
+local function enemy(run, step, who)
+    local ped = Peds.make(one(who.model or step.model or 'g_m_y_lost_01'), one(step.waves), {
+        kind = 'hunt', weapon = who.weapon or step.weapon, accuracy = who.accuracy or step.accuracy or 20, health = who.health,
+    })
+    if not runs[run.id] then return Peds.remove(ped) end
+    if ped then
+        run.peds[#run.peds + 1] = ped
+        run.data.guards[#run.data.guards + 1] = ped
+    end
+    return ped
+end
+
+-- One group of enemies after the other: the next one comes a moment after the last one is beaten. A boss is the last of them.
 Missions.kind('waves', {
     start = function(run, step)
-        run.data.wave, run.data.guards, run.data.next = 0, {}, 0
+        run.data.wave, run.data.guards, run.data.next, run.data.waves = 0, {}, 0, #step.sets + (step.boss and 1 or 0)
         return { coords = step.waves[1].xyz, route = true }
     end,
     tick = function(run, step)
         local data = run.data
+        if data.boss and not data.called and step.boss.calls and Peds.alive(data.boss) and GetEntityHealth(data.boss) < step.boss.health / 2 then
+            data.called = true
+            for _ = 1, step.boss.calls do enemy(run, step, {}) end
+        end
         for _, ped in ipairs(data.guards) do
             if Peds.alive(ped) then return nil end
         end
-        if data.wave == #step.sets then return true end
+        if data.wave == data.waves then return true end
         if data.wave > 0 and not data.beaten then
             data.beaten, data.next = true, GetGameTimer() + (step.pause or 8) * 1000
-            for _, src in ipairs(here(run)) do tell(src, locale('mission_wave', data.wave, #step.sets), 'inform') end
+            for _, src in ipairs(here(run)) do tell(src, locale('mission_wave', data.wave, data.waves), 'inform') end
         end
         if GetGameTimer() < data.next or not near(run, step.waves[1].xyz, step.radius or 80.0) then return nil end
 
         for _, ped in ipairs(data.guards) do Peds.remove(ped) end
-        data.bar = data.wave / #step.sets
+        data.bar = data.wave / data.waves
         data.wave, data.beaten, data.guards = data.wave + 1, nil, {}
-        for _ = 1, step.sets[data.wave] do
-            local ped = Peds.make(one(step.model or 'g_m_y_lost_01'), one(step.waves), { kind = 'hunt', weapon = step.weapon, accuracy = step.accuracy or 20 })
-            if not runs[run.id] then return Peds.remove(ped) end
-            if ped then
-                run.peds[#run.peds + 1] = ped
-                data.guards[#data.guards + 1] = ped
-            end
-        end
+        if data.wave > #step.sets then data.boss = enemy(run, step, step.boss) end
+        for _ = 1, step.sets[data.wave] or 0 do enemy(run, step, {}) end
+        if not runs[run.id] then return nil end
         for _, src in ipairs(here(run)) do show(run, src) end
     end,
 })

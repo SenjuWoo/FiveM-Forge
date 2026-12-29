@@ -9,7 +9,7 @@ from support import ROOT, Temp, run
 sys.path.insert(0, str(ROOT / "src"))
 from test_world_vision import _entity, _make_mlo_ymap, _make_mlo_ytyp  # noqa: E402
 
-from fivemforge import pictures, place, vanilla  # noqa: E402
+from fivemforge import pictures, place, place_view, vanilla  # noqa: E402
 from fivemforge.maps import edit, geo, meta, refs, view  # noqa: E402
 from fivemforge.util import ForgeError  # noqa: E402
 
@@ -170,11 +170,11 @@ class Buildings(unittest.TestCase):
 
     def test_a_hash_that_is_none(self):
         with self.assertRaises(ForgeError):
-            place._named("0xzz")
+            place_view._named("0xzz")
 
     @unittest.skipUnless(vanilla.ready(), "needs the game index")
     def test_a_weapon_by_its_script_name(self):
-        self.assertEqual("w_pi_pistol", place._resolve_weapon_model("WEAPON_PISTOL").lower())
+        self.assertEqual("w_pi_pistol", place_view._resolve_weapon_model("WEAPON_PISTOL").lower())
 
 
 class Textures(Temp):
@@ -183,7 +183,7 @@ class Textures(Temp):
         self.write("t/x/have.dds", "")
         holds = {"a": ["small", "big"], "b": ["big"], "c": ["other"]}
         with mock.patch.object(vanilla, "dictionaries_with", side_effect=lambda n: holds[n]), \
-                mock.patch.object(place, "_open", side_effect=lambda kind, names: {n: n for n in names}):
+                mock.patch.object(place, "extract", side_effect=lambda kind, names: {n: n for n in names}):
             self.assertEqual(["big", "other"], place.more_books(self.dir / "m", self.dir / "t"))
 
 

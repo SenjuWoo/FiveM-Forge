@@ -381,7 +381,7 @@ class Inside(Temp):
             mock.patch.object(vanilla, "ready", lambda: True),
             mock.patch.object(vanilla, "_ask", lambda *a: []),
             mock.patch.object(place, "_boxes", lambda _: found),
-            mock.patch.object(place, "_open", lambda kind, names: {n: files[f"{n}.{kind}"] for n in names}),
+            mock.patch.object(place, "extract", lambda kind, names: {n: files[f"{n}.{kind}"] for n in names}),
             mock.patch.object(vanilla, "archetype", lambda h: {"name": "zz_shop", "kind": "mlo", "lo": [0] * 3, "hi": [0] * 3, "lod": 1, "flags": 0}),
         ):
             inside = run("vanilla", "at", "498", "604", "31", "--limit", "5", code=0)

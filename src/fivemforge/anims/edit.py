@@ -52,7 +52,7 @@ def _file(where: str) -> tuple[str, list[ycd.Clip]]:
             raise ForgeError(f"no such file: {path}", "a .ycd, or dictionary:clip of the game", next="fivemforge anim list")
         return path.name[:-4], ycd.read(path)
     from .. import place
-    path = place._open("ycd", [where]).get(where)
+    path = place.extract("ycd", [where]).get(where)
     if not path:
         raise ForgeError(f"the game has no dictionary {where}", "find one by words", next=f"fivemforge data anims {where.split('@')[0]}")
     return where, ycd.read(path)

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .. import budgets, rage
 from ..util import ForgeError, joaat, read_text
-from . import bounds, geo, meta, models
+from . import bounds, geo, meta, models, twins
 
 RULES = {
     "MAP-READ": ("error", "A map file cannot be read", "The game skips it or crashes on it."),
@@ -42,8 +42,8 @@ RULES = {
                      "or an entry in _manifest.ymf the models of a ytyp do not exist."),
     "MAP-PROXY": ("warning", "INTERIOR_PROXY_ORDER_FILE is obsolete",
                   "OneSync names interiors by location. Wrong lists cause odd crashes; Cfx advises to ship none."),
-    "MAP-HEI": ("warning", "A game map is replaced that has a newer copy with the prefix hei_",
-                "The game uses the hei_ file since the heists update. FiveM adds a streamed file without the prefix to it, it does not take its place."),
+    "MAP-TWIN": ("warning", "A game map is changed that has a newer copy with a prefix (hei_, lr_, apa_ ...)",
+                 "The game uses the newest copy. FiveM adds a streamed older one to it, it does not take its place."),
     "MAP-SIZE": ("warning", "A streamed file is too large", "The server warns above 16 MiB of memory: it stutters on every load. Near 48 models go missing and clients crash."),
     "MLO-LIMBO": ("error", "Room 0 of an interior is not limbo", "Room 0 stands for the outside. A real room there is never drawn right."),
     "MLO-ROOM": ("error", "Entities of an interior belong to no room, or to several", "They are invisible or flicker."),
@@ -528,12 +528,13 @@ def manifest(files: Loaded, says_map: bool, item_types: list[str], proxies: bool
     if proxies:
         out.append(Finding("MAP-PROXY", "fxmanifest.lua", "data_file 'INTERIOR_PROXY_ORDER_FILE' is set", "remove the line and the file"))
     for ext, store in (("ymap", files.maps), ("ybn", files.bounds)):
-        old = [stem for stem in store if not stem.startswith("hei_") and "hei_" + stem not in store and models.vanilla(ext, stem)
-               and models.vanilla(ext, "hei_" + stem)]
+        old = twins.missing(ext, store)
         if old:
-            what = f"{old[0]}.{ext}" if len(old) == 1 else f"{len(old)} maps ({_some((f'{s}.{ext}' for s in old), 3)})"
-            out.append(Finding("MAP-HEI", files.rel(store[old[0]][0]),
-                               f"the game has a newer copy of {what} with the prefix hei_ and keeps it: what was removed here still stands there, "
-                               f"what was moved is there twice",
-                               f"make the same change in hei_{old[0]}.{ext}{'' if len(old) == 1 else ' and the others'} and stream that instead"))
+            first, newer = next(iter(old.items()))
+            what = f"{first}.{ext}" if len(old) == 1 else f"{len(old)} maps ({_some((f'{s}.{ext}' for s in old), 3)})"
+            out.append(Finding("MAP-TWIN", files.rel(store[first][0]),
+                               f"the game has a newer copy of {what}, {newer[-1]}.{ext}, and keeps it: what was removed here still stands there, what was moved is "
+                               f"there twice",
+                               f"make the same change in {' and '.join(f'{n}.{ext}' for n in newer)}{'' if len(old) == 1 else ', and so for the others,'} and stream "
+                               "that as well: fivemforge data map-twins"))
     return out

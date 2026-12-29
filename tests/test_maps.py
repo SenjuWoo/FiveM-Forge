@@ -501,7 +501,7 @@ class Interior(unittest.TestCase):
         self.assertEqual(rules(asked=(), files=bare), ["MAP-MANIFEST"])
         old = copy.copy(self.files)
         old.maps = {"vb_38": self.files.maps["abc_house_milo_"]}
-        self.assertEqual(rules(files=old), ["MAP-HEI"])
+        self.assertEqual(rules(files=old), ["MAP-TWIN"])
         self.assertEqual([f.rule for f in check.enhanced(self.files)], ["MLO-ENHANCED"])
 
     def test_every_rule_has_a_trigger(self):

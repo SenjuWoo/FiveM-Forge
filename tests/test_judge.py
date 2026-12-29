@@ -75,12 +75,12 @@ class Maps(Server):
     def test_a_game_map_with_a_newer_copy(self):
         """vb_38 and hei_vb_38 are both in the game. FiveM shows a streamed vb_38 beside hei_vb_38, unless that is streamed too."""
         self.resource("pier", {f"stream/{n}.ymap": ymap(n, [(BENCH, 0, 0, 0)]) for n in ("vb_38", "vb_30")}, MAP)
-        rows = self.rows("MAP-HEI")
+        rows = self.rows("MAP-TWIN")
         self.assertEqual(1, len(rows), rows)
         self.assertIn("2 maps (vb_30.ymap, vb_38.ymap)", rows[0]["message"])
         for n in ("hei_vb_38", "hei_vb_30"):
             self.write(f"pier/stream/{n}.ymap", ymap(n, [(BENCH, 0, 0, 0)]))
-        self.assertEqual([], self.rules("MAP-HEI"))
+        self.assertEqual([], self.rules("MAP-TWIN"))
 
     def test_parts_of_one_building_share_an_origin(self):
         def part(name, x=0):

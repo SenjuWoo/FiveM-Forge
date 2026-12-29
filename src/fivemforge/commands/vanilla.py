@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .. import place, vanilla
+from .. import place, place_view, vanilla
 from ..assets import quoted
 from ..registry import arg, command
 from ..util import ForgeError, joaat
@@ -109,7 +109,7 @@ def _view(a) -> dict:
     if not a.out:
         raise ForgeError("vanilla view needs --out <folder>", "where to save site_plan.png and the street-level renders",
                          next=f"fivemforge vanilla view {' '.join(f'{c:g}' for c in spot)} --out views")
-    return place.view_place(*spot[:2], spot[2] if len(spot) > 2 else None, out=a.out, radius=a.radius, server=a.server, size=a.size, force=a.force)
+    return place_view.view_place(*spot[:2], spot[2] if len(spot) > 2 else None, out=a.out, radius=a.radius, server=a.server, size=a.size, force=a.force)
 
 
 def _preview(a) -> dict:
@@ -119,7 +119,7 @@ def _preview(a) -> dict:
     if not a.out:
         raise ForgeError("vanilla preview needs --out <file.png>", "where to save the contact sheet",
                          next="fivemforge vanilla preview " + " ".join(a.words[:3]) + " --out sheet.png")
-    return place.preview_models(a.words, a.out, size=a.size, server=a.server, force=a.force)
+    return place_view.preview_models(a.words, a.out, size=a.size, server=a.server, force=a.force)
 
 
 def _status() -> dict:

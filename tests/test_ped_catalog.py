@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from fivemforge import place
+from fivemforge import place_view
 from fivemforge.clothing import ped_catalog
 from fivemforge.server import live
 from support import Temp, needs, ready, run
@@ -166,7 +166,7 @@ class PreviewAndLiveHelpersTests(unittest.TestCase):
 
     @needs("gamedata")
     def test_weapon_model_resolution(self):
-        self.assertEqual(place._resolve_weapon_model("WEAPON_PISTOL").lower(), "w_pi_pistol")
+        self.assertEqual(place_view._resolve_weapon_model("WEAPON_PISTOL").lower(), "w_pi_pistol")
 
 
 if __name__ == "__main__":

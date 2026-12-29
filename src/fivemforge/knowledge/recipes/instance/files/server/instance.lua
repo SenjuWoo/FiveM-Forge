@@ -4,21 +4,10 @@
 --   Instance.of(src) -> string?         the key, nil outside
 Instance = {}
 
-local FIRST <const> = 5000 -- this resource uses the buckets from here on; change it when another one does too
-
 ---@type table<string, { bucket: integer, players: integer }>
 local open = {}
 ---@type table<integer, { key: string, coords: vector3, heading: number, bucket: integer }> the way back of every player inside
 local inside = {}
-
----@return integer
-local function freeBucket()
-    local used = {}
-    for _, instance in pairs(open) do used[instance.bucket] = true end
-    local bucket = FIRST
-    while used[bucket] do bucket = bucket + 1 end
-    return bucket
-end
 
 ---@param src integer
 local function forget(src)
@@ -28,7 +17,10 @@ local function forget(src)
     inside[src] = nil
     local instance = open[place.key]
     instance.players = instance.players - 1
-    if instance.players == 0 then open[place.key] = nil end
+    if instance.players == 0 then
+        open[place.key] = nil
+        Buckets.free(place.key)
+    end
 end
 
 ---@param src integer
@@ -57,9 +49,8 @@ function Instance.enter(src, key, coords)
 
     local instance = open[key]
     if not instance then
-        instance = { bucket = freeBucket(), players = 0 }
+        instance = { bucket = Buckets.take(key), players = 0 }
         open[key] = instance
-        SetRoutingBucketPopulationEnabled(instance.bucket, false)
     end
     instance.players = instance.players + 1
     inside[src] = {

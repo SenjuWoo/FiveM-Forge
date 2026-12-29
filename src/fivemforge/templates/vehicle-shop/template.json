@@ -9,8 +9,8 @@
     "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
   },
   "set": {
-    "server_files": "'server/vehicles.lua',\n    'server/stock.lua',\n    'server/testdrive.lua',\n    'server/main.lua',",
+    "server_files": "'server/vehicles.lua',\n    'server/stock.lua',\n    'server/buckets.lua',\n    'server/testdrive.lua',\n    'server/main.lua',",
     "ui": "ox", "uses_sql": "yes", "uses_pay": "yes", "uses_money": "yes", "uses_balance": "yes"
   },
-  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"}
+  "parts": {"guard": "", "buckets": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"}
 }

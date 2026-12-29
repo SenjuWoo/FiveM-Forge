@@ -1,7 +1,6 @@
 -- A test drive happens in a routing bucket of its own: nobody can steal the vehicle, and it cannot be used against others.
 TestDrive = {}
 
-local FIRST_BUCKET <const> = 7000 -- plus the player id
 local drives = {} ---@type table<integer, { vehicle: integer, bucket: integer, back: vector3 }>
 local nextAt = {} ---@type table<integer, integer> by player, in game time
 
@@ -12,6 +11,7 @@ local function finish(src)
 
     drives[src] = nil
     if DoesEntityExist(drive.vehicle) then DeleteEntity(drive.vehicle) end
+    Buckets.free('drive:' .. src)
     local ped = GetPlayerPed(src)
     if ped == 0 then return end
 
@@ -35,11 +35,13 @@ end
 function TestDrive.start(src, model, colour, place, back)
     if GetGameTimer() < (nextAt[src] or 0) then return 'test_pause' end
 
-    local bucket, before = FIRST_BUCKET + src, GetPlayerRoutingBucket(src)
-    SetRoutingBucketPopulationEnabled(bucket, false)
+    local bucket, before = Buckets.take('drive:' .. src), GetPlayerRoutingBucket(src)
     local props = { color1 = colour, color2 = colour, plate = 'TEST' .. src }
     local vehicle = Vehicles.spawn(src, model, Vehicles.typeOf(src, model), place, props, bucket)
-    if not vehicle then return 'refused' end
+    if not vehicle then
+        Buckets.free('drive:' .. src)
+        return 'refused'
+    end
 
     drives[src] = { vehicle = vehicle, bucket = before, back = back }
     local endAt = GetGameTimer() + Config.TestDrive.seconds * 1000

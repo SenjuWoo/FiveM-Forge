@@ -1,0 +1,394 @@
+[
+ {
+  "id": "module-fishing",
+  "title": "Fishing",
+  "match": ["fishing script", "fishing job", "players can fish with a rod", "go fishing at the pier", "catch rare fish and sell them", "fish minigame", "angeln script", "angler job", "leute sollen angeln können", "script de pesca", "pescar con caña", "bait and rod"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with fishing,minigames,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add fishing <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/fishing/config.lua, prices and rules: modules/fishing/config_server.lua, words in locales/"},
+   {"run": "fivemforge add items <resource> --server <server>", "why": "puts the items it uses into the inventory of the server"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["another inventory script may take over the item fishing_rod: then only /fish starts it"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-hunting",
+  "title": "Hunting",
+  "match": ["hunting script", "hunting job", "hunt deer and skin them", "animals to hunt", "sell meat and hides", "wildlife hunting", "jagd script", "jäger job", "tiere jagen und häuten", "script de caza", "cazar ciervos", "hunting ground with animals"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with hunting,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add hunting <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/hunting/config.lua, prices and rules: modules/hunting/config_server.lua, words in locales/"},
+   {"run": "fivemforge add items <resource> --server <server>", "why": "puts the items it uses into the inventory of the server"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["some servers remove or freeze animals (population settings): then nothing comes to an area"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-mining",
+  "title": "Mining",
+  "match": ["mining script", "mining job", "mine ore with a pickaxe", "dig for gold and gems", "miner job", "stone quarry job", "bergbau script", "erz abbauen", "minenarbeiter", "script de minería", "picar piedra", "get iron from rocks"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with mining,crafting,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add mining <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/mining/config.lua, prices and rules: modules/mining/config_server.lua, words in locales/"},
+   {"run": "fivemforge add items <resource> --server <server>", "why": "puts the items it uses into the inventory of the server"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": [],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-forestry",
+  "title": "Forestry",
+  "match": ["lumberjack job", "lumberjack script", "cut trees for wood", "woodcutter job", "chop trees with an axe", "logging job", "holzfäller job", "bäume fällen", "leñador", "talar árboles", "sell wood logs", "timber job"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with forestry,crafting,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add forestry <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/forestry/config.lua, prices and rules: modules/forestry/config_server.lua, words in locales/"},
+   {"run": "fivemforge add items <resource> --server <server>", "why": "puts the items it uses into the inventory of the server"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": [],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-farming",
+  "title": "Farming",
+  "match": ["farming script", "farming job", "plant seeds and harvest later", "grow vegetables", "water plants", "farmer job", "field with crops", "farm script with plants that grow", "landwirtschaft script", "samen pflanzen und ernten", "bauer job", "script de granja", "plantar y cosechar"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with farming,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add farming <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/farming/config.lua, prices and rules: modules/farming/config_server.lua, words in locales/"},
+   {"run": "fivemforge add items <resource> --server <server>", "why": "puts the items it uses into the inventory of the server"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["everybody may harvest every bed unless owner = true in config_server.lua"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-gathering",
+  "title": "Gather things at places",
+  "match": ["gathering script", "players collect herbs", "pick fruit from trees", "collect scrap at places", "gather materials", "pick mushrooms", "sammeln von ressourcen", "pilze sammeln", "kräuter sammeln", "recolectar materiales", "recoger fruta", "resource collecting spots"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with gather,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add gather <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/gather/config.lua, prices and rules: modules/gather/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["the places are seen in the game only: stand at each one once"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-npc",
+  "title": "A person to talk to",
+  "match": ["npc you can talk to", "npc with dialog", "dialogue with answers", "quest giver", "ped that gives a reward", "talk to a ped and choose an answer", "conversation with an npc", "npc der mit einem redet", "dialog mit npc", "npc con diálogo", "hablar con un npc", "npc that trades items", "story character"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with people --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add people <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/people/config.lua, prices and rules: modules/people/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["try every person in the game: whether somebody stands on the ground or in a wall is only seen there"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-missions",
+  "title": "Missions with several steps",
+  "match": ["mission chain with several steps", "mission chain for a crew", "quest system", "story missions", "mission with steps and rewards", "escort mission", "protect a person until he is home", "hold a place against time", "mission for a group of players", "heist with several stages", "quest script", "missionen mit mehreren schritten", "auftrag in mehreren schritten", "quests für spieler", "misiones con varios pasos", "sistema de misiones"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with missions,crew,people,minigames --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add missions <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/missions/config.lua, prices and rules: modules/missions/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["walk through every mission once in the game: whether a place can be reached and a truck fits is only seen there"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-crew",
+  "title": "Players team up",
+  "match": ["party system", "group system", "players form a crew", "invite friends to a squad", "team up with others", "do missions together", "gruppe bilden", "crew einladen", "gruppensystem", "sistema de grupos", "formar un equipo", "squad invite"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with crew,missions --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add crew <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/crew/config.lua, prices and rules: modules/crew/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": [],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-skills",
+  "title": "Skills and levels",
+  "match": ["skill system", "skill tree", "xp and levels", "level system with skills", "level up by doing things", "experience points for jobs", "fertigkeiten system", "level system", "erfahrungspunkte", "sistema de habilidades", "subir de nivel", "skills that grow"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with skills,daily --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add skills <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/skills/config.lua, prices and rules: modules/skills/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["a skill grows with an activity: a script of your own calls Activity.done(src, 'baking', 1), and the config has a skill with activity = 'baking'"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-dailies",
+  "title": "Daily tasks and rewards",
+  "match": ["daily tasks", "daily quests", "daily rewards", "login reward", "tasks that change every day", "weekly challenges", "tägliche aufgaben", "tägliche belohnung", "daily login belohnung", "misiones diarias", "recompensa diaria", "daily reward script"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with daily,skills --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add daily <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/daily/config.lua, prices and rules: modules/daily/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["only tasks whose activity exists in this resource are handed out; playing time and \"anything\" always do"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-race",
+  "title": "Street races",
+  "match": ["street race script", "race script with checkpoints and a leaderboard", "race with checkpoints", "racing with entry fee", "best lap times", "illegal street racing", "draw a race track", "rennen script", "straßenrennen mit einsatz", "rennen mit checkpoints", "carreras callejeras", "script de carreras", "betting on races"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with race --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add race <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/race/config.lua, prices and rules: modules/race/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["drive every track once: whether checkpoints lie on the road is only seen there"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-housing",
+  "title": "Homes to buy",
+  "match": ["housing script", "housing system", "buy apartments", "buy a house", "property system", "house keys and stash", "sell a house to another player", "apartments with own inside", "häuser kaufen", "wohnung kaufen script", "immobilien script", "comprar casas", "script de casas", "sistema de viviendas"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with housing --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add housing <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/housing/config.lua, prices and rules: modules/housing/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["a server that has a housing script already: change that one, `fivemforge survey <server>` shows it", "homes are kept by this server itself, not in the tables of another housing script: use one of them", "the inside belongs to the game; another one needs its coordinates in modules/housing/config.lua"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-pets",
+  "title": "Pets",
+  "match": ["pet script", "pets that follow me", "dog that follows its owner", "buy a dog", "pet cat", "a companion animal", "haustier script", "hund der mir folgt", "haustiere kaufen", "script de mascotas", "perro que me sigue", "tame an animal"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with pets --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add pets <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/pets/config.lua, prices and rules: modules/pets/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": [],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-drone",
+  "title": "A camera drone",
+  "match": ["drone script", "camera drone", "fly a drone", "police drone with thermal camera", "spy drone", "quadcopter", "drohne fliegen", "drohnen script", "kameradrohne", "dron con cámara", "volar un dron", "surveillance drone"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with drone --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add drone <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/drone/config.lua, prices and rules: modules/drone/config_server.lua, words in locales/"},
+   {"run": "fivemforge add items <resource> --server <server>", "why": "puts the items it uses into the inventory of the server"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["the feeling of flying, the sound and the camera are only judged in the game"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-weather",
+  "title": "Weather events",
+  "match": ["weather events", "storm event", "weather script", "weather sync", "snow event", "blackout during a storm", "dynamic weather", "unwetter event", "wetter script", "wetter synchronisieren", "eventos de clima", "script del tiempo atmosférico", "weather that changes slowly"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with weather --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add weather <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/weather/config.lua, prices and rules: modules/weather/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server"],
+  "watch": ["only one script may set the weather: this one stays off while it finds another", "another script that sets the weather, such as qb-weathersync or a weather menu, fights with this one: it stays off while it finds one of them and says so"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-admin-panel",
+  "title": "A panel for staff",
+  "match": ["admin menu", "admin panel", "staff menu", "moderator menu", "ban players from a menu", "report system", "players can report somebody", "kick and ban with a reason", "admin menü", "team menü für supporter", "meldesystem", "menú de admin", "panel de administración", "menu to manage players"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with admin --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add admin <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/admin/config.lua, prices and rules: modules/admin/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["txAdmin has bans, warnings and logs already: look there first", "txAdmin has players, bans, warnings and logs already and also works while the server is stuck: use this for what your team needs in the game"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-dealer",
+  "title": "Somebody who buys and sells",
+  "match": ["npc that buys items", "sell fish to a buyer", "black market dealer", "dealer that moves around", "pawn shop", "sell stolen goods", "prices that fall when many sell", "fence for stolen items", "hehler script", "schwarzmarkt händler", "ankäufer für waren", "mercado negro", "vender objetos robados", "merchant with changing prices"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add dealer <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/dealer/config.lua, prices and rules: modules/dealer/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["what he sells must cost more than what he pays for the same thing"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-economy",
+  "title": "See and steer the money",
+  "match": ["economy script", "taxes on income", "money sink", "inflation on my server", "where does the money come from", "limit money farming", "statistics of money", "steuern einführen", "wirtschaft im griff", "zu viel geld auf dem server", "impuestos", "economía del servidor", "treasury"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with economy --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add economy <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/economy/config.lua, prices and rules: modules/economy/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["it sees what goes through Reward.give and Reward.take, so the modules of this resource and your code that uses them; not the wages of the framework"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-minigames",
+  "title": "Small games on a page",
+  "match": ["minigame pack", "lockpick and wires minigame", "memory game", "safe cracking game", "rhythm game", "code breaker game", "slide puzzle", "timing bar minigame", "minispiele", "tresor knacken minispiel", "schlösser knacken und kabel verbinden", "minijuegos", "juego de memoria", "connect wires game"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with minigames --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add minigames <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/minigames/config.lua, prices and rules: modules/minigames/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["a program can solve a puzzle faster than a person, never without it: let every try cost something (the lockpick) and limit how often it can be tried", "Minigame.play waits: check distance and items again after it, a minute may have passed"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-crafting",
+  "title": "A workbench",
+  "match": ["crafting table in my script", "add crafting to my resource", "workbench with recipes and levels", "craft items from materials", "make a lockpick at a bench", "werkbank script", "dinge herstellen an einer werkbank", "mesa de trabajo", "fabricar objetos", "blueprint crafting", "craft tools", "smelt ore"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with crafting,skills --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add crafting <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/crafting/config.lua, prices and rules: modules/crafting/config_server.lua, words in locales/"},
+   {"run": "fivemforge add items <resource> --server <server>", "why": "puts the items it uses into the inventory of the server"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["something that is worth more than its parts is a machine for money: compare the prices of your dealers"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-robbery",
+  "title": "Rob a place with others",
+  "match": ["robbery with a crew", "several spots to loot", "rob a store together", "safe and registers to empty", "robbery with a hacking game and police alarm", "überfall mit mehreren leuten", "laden ausrauben zusammen", "atraco en grupo", "robar una tienda juntos", "robbery with loot spots", "group robbery"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with robbery,minigames,dispatch-alert,crew --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add robbery <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/robbery/config.lua, prices and rules: modules/robbery/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["another script that robs the same shops pays a second time: use one of them"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-delivery",
+  "title": "A round of deliveries",
+  "match": ["parcel round with a van", "add deliveries to my script", "courier with random addresses", "different route every time", "pakete ausliefern", "paketbote", "kurierfahrer mit lieferwagen", "repartidor de paquetes", "ruta de entregas", "bring packages to doors", "parcel job with skills"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with delivery,skills --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add delivery <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/delivery/config.lua, prices and rules: modules/delivery/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": [],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "modules",
+  "title": "Put several features together in one script",
+  "match": ["combine two recipes", "several features in one script", "one script with fishing and skills", "add a module to my script", "put templates together", "which modules are in my resource", "update the recipes in my resource", "take a module out of my script", "build a script from parts", "mehrere funktionen in einem script", "module zusammenfügen", "bausteine für ein script", "juntar varios módulos en un script", "añadir un módulo", "modular script", "extend my script with a finished part"],
+  "steps": [
+   {"run": "fivemforge recipe", "why": "every module with one line about it"},
+   {"run": "fivemforge new script <name> --with <module>,<module> --set framework=<framework>", "why": "a new script out of them; what they need comes along"},
+   {"run": "fivemforge add <module> <resource>", "why": "into a script you have"},
+   {"run": "fivemforge recipe --in <resource>", "why": "what is inside, what you changed, what is newer; --upgrade takes the new version"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "recipes"],
+  "ask": ["which framework runs on the server"],
+  "watch": ["a resource has one page: modules that show one share it, a page of your own needs its own resource"],
+  "done": ["check and test pass"]
+ }
+]

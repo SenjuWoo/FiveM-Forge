@@ -4,11 +4,12 @@ summary: Which template or recipe fits a request, how to put one into a resource
 group: code
 keywords: recipe, template, snippet, example, job script, shop, robbery, drugs, garage, delivery, mission, crafting, door lock, admin commands, whitelist, discord log, spawn vehicle, blips, new script
 ---
-Three ways to start, best first:
+Four ways to start, best first:
 
 1. **`add`** when the server already has a resource for it. A job, item, shop, stash or dealer car is an entry in existing files, not a script: `fivemforge add job tuner --server <server> ...`.
-2. **`new <template> <name>`** makes a complete resource with config, locales, README and tests.
-3. **`recipe <name> --into <resource>`** puts one tested building block into a resource you have.
+2. **`new script <name> --with fishing,skills,dealer`** puts finished features together in one script, wired to each other and tested: `fivemforge guide modules`. `add <module> <resource>` puts one more in.
+3. **`new <template> <name>`** makes a complete resource with config, locales, README and tests.
+4. **`recipe <name> --into <resource>`** puts one tested building block into a resource you have.
 
 `fivemforge new` and `fivemforge recipe` list everything, with options.
 
@@ -86,4 +87,4 @@ fivemforge test resources/[local]/police                    its test runs inside
 
 ## Two in one resource
 
-A delivery job with a boss menu is `new job` with the loop of `new delivery`. Make both, copy the server file and its config table into the first one under a name of its own (`Config.Delivery`), add the file to the manifest, bring its test along. Keep one `server/guard.lua` and one `server/framework/`: they are the same file in every template, apart from functions a template does not need. When a function is missing after that, `check` names it.
+Modules (`fivemforge guide modules`) are made for it: `fivemforge add delivery <resource>` puts the round of parcels into a job made with `new job`. Two templates are not: each is a whole resource. Make the one that is closest and add modules to it, or keep them as two resources.

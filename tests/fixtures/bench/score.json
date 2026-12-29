@@ -1,40 +1,12 @@
 {
- "false": {
-  "blip-ends-itself": [
-   "CLEANUP"
-  ],
-  "finite-and-or": [
-   "CLIENT-NAN"
-  ],
-  "finite-both-ways": [
-   "CLIENT-NAN"
-  ],
-  "key-of-online-player": [
-   "CLIENT-KEY"
-  ],
-  "late-latch": [
-   "REWARD-UNLIMITED"
-  ],
-  "no-number": [
-   "REWARD-OPEN"
-  ],
-  "number-in-file-name": [
-   "CLIENT-EXEC"
-  ],
-  "one-latch": [
-   "REWARD-UNLIMITED"
-  ],
-  "parser-many-actions": [
-   "CLIENT-AMOUNT"
-  ],
-  "state-right": [
-   "REWARD-UNLIMITED"
-  ],
-  "waits-unasked": [
-   "CLEANUP"
-  ]
- },
+ "false": {},
  "found": {
+  "admin-by-name": [
+   "NAME-RIGHT"
+  ],
+  "answer-too-late": [
+   "LATE-ANSWER"
+  ],
   "any-item": [
    "CLIENT-ITEM",
    "REWARD-OPEN"
@@ -44,6 +16,24 @@
   ],
   "any-target": [
    "CLIENT-TARGET"
+  ],
+  "branch-without-wait": [
+   "LOOP-NO-WAIT"
+  ],
+  "callback-delay": [
+   "OX-DELAY"
+  ],
+  "callback-silent": [
+   "CALLBACK-SILENT"
+  ],
+  "called-not-given": [
+   "CALLED-NOT-GIVEN"
+  ],
+  "cancel-late": [
+   "CANCEL-LATE"
+  ],
+  "chat-on-server": [
+   "EVENT-SIDE"
   ],
   "client-ace": [
    "CLIENT-TARGET"
@@ -64,12 +54,45 @@
    "CLIENT-AMOUNT",
    "CLIENT-ITEM"
   ],
+  "clock-millis": [
+   "TIME-UNIT"
+  ],
+  "closest-nobody": [
+   "CLOSEST-NOBODY"
+  ],
+  "config-is-shared": [
+   "CONFIG-WRITTEN"
+  ],
+  "config-name": [
+   "CONFIG-NAME"
+  ],
+  "config-not-here": [
+   "CONFIG-SIDE"
+  ],
+  "convar-type": [
+   "KIND-COMPARE"
+  ],
+  "door-never-opens": [
+   "DEFER-OPEN"
+  ],
   "event-every-frame": [
    "CLIENT-IDLE-LOOP",
    "NET-EVENT-IN-LOOP"
   ],
+  "event-no-target": [
+   "EVENT-TARGET"
+  ],
   "event-not-net": [
    "EVENT-UNREGISTERED"
+  ],
+  "event-other-side": [
+   "EVENT-NEVER"
+  ],
+  "every-row": [
+   "SQL-ALL"
+  ],
+  "export-side": [
+   "EXPORT-SIDE"
   ],
   "file-name": [
    "CLIENT-EXEC"
@@ -80,8 +103,17 @@
   "file-wrong-side": [
    "NATIVE-SIDE"
   ],
+  "first-result": [
+   "FIRST-RESULT"
+  ],
+  "first-start": [
+   "FILE-FIRST"
+  ],
   "focus-kept": [
    "NUI-FOCUS"
+  ],
+  "gives-nothing-back": [
+   "NO-RESULT"
   ],
   "grade-table": [
    "FW-FOREIGN"
@@ -89,8 +121,17 @@
   "guard-goes-on": [
    "CLIENT-TARGET"
   ],
+  "handle-sent": [
+   "HANDLE-SENT"
+  ],
+  "handler-pile": [
+   "HANDLER-PILE"
+  ],
   "hash-of-hash": [
    "LOAD-TIMEOUT"
+  ],
+  "health-percent": [
+   "HEALTH-RANGE"
   ],
   "idle-marker": [
    "CLIENT-IDLE-LOOP"
@@ -101,14 +142,38 @@
   "js-source-late": [
    "SOURCE-LATE"
   ],
+  "key-twice": [
+   "KEY-TWICE"
+  ],
+  "key-without-command": [
+   "KEY-COMMAND"
+  ],
+  "late-latch": [
+   "WAIT-TWICE"
+  ],
   "late-source": [
    "SOURCE-LATE"
   ],
   "lib-library": [
    "UNKNOWN-GLOBAL"
   ],
+  "loaded-after": [
+   "LOAD-ORDER"
+  ],
+  "model-as-text": [
+   "KIND-COMPARE"
+  ],
+  "model-not-loaded": [
+   "LOAD-SKIPPED"
+  ],
   "mysql-library": [
    "UNKNOWN-GLOBAL"
+  ],
+  "named-list": [
+   "NAMED-LIST"
+  ],
+  "named-value": [
+   "SQL-PARAMS"
   ],
   "negative-pay": [
    "CLIENT-AMOUNT"
@@ -116,14 +181,35 @@
   "no-number": [
    "CLIENT-NAN"
   ],
+  "no-such-text-function": [
+   "TEXT-FUNCTION"
+  ],
   "not-compare": [
    "PAY-UNCHECKED"
+  ],
+  "old-ped": [
+   "OLD-PED"
+  ],
+  "one-frame": [
+   "ONE-FRAME"
   ],
   "open-command": [
    "REWARD-OPEN"
   ],
   "open-reward": [
    "REWARD-OPEN"
+  ],
+  "or-value": [
+   "OR-VALUE"
+  ],
+  "page-action-name": [
+   "NUI-ACTION"
+  ],
+  "page-broken": [
+   "NUI-BROKEN"
+  ],
+  "page-callback-name": [
+   "NUI-NAME"
   ],
   "page-every-frame": [
    "NUI-SPAM"
@@ -134,17 +220,47 @@
   "page-html": [
    "NUI-HTML"
   ],
+  "page-no-escape": [
+   "NUI-ESCAPE"
+  ],
   "page-other-host": [
    "NUI-CROSS"
   ],
   "page-unanswered": [
    "NUI-ANSWER"
   ],
+  "paid-for-nothing": [
+   "PAID-NOTHING"
+  ],
+  "plate-blanks": [
+   "PLATE-BLANKS"
+  ],
+  "plate-too-long": [
+   "PLATE-LONG"
+  ],
+  "player-gone": [
+   "PLAYER-NIL"
+  ],
   "player-table": [
    "PLAYER-TABLE"
   ],
+  "players-are-text": [
+   "KIND-COMPARE"
+  ],
   "public-webhook": [
    "SECRET"
+  ],
+  "query-per-row": [
+   "QUERY-LOOP"
+  ],
+  "random-zero": [
+   "INDEX-ZERO"
+  ],
+  "remove-counting-up": [
+   "REMOVE-UP"
+  ],
+  "remove-in-list": [
+   "REMOVE-UP"
   ],
   "sell-amount": [
    "CLIENT-AMOUNT",
@@ -153,17 +269,53 @@
   "sender-argument": [
    "CLIENT-TARGET"
   ],
+  "server-id-as-player": [
+   "PLAYER-NUMBER"
+  ],
   "server-native": [
    "NATIVE-SIDE"
   ],
   "server-trigger": [
    "NATIVE-SIDE"
   ],
+  "slow-draw": [
+   "SLOW-FRAME"
+  ],
+  "slow-key": [
+   "SLOW-FRAME"
+  ],
+  "source-at-top": [
+   "SOURCE-TOP"
+  ],
+  "sql-column": [
+   "SQL-NAME"
+  ],
+  "sql-params": [
+   "SQL-PARAMS"
+  ],
+  "sql-race": [
+   "RACE"
+  ],
+  "sql-rows": [
+   "SQL-ROWS"
+  ],
+  "sql-table": [
+   "SQL-NAME"
+  ],
   "sql-text": [
    "CLIENT-SQL"
   ],
+  "state-filter": [
+   "STATE-FILTER"
+  ],
+  "state-list": [
+   "STATE-NESTED"
+  ],
   "state-local": [
    "STATE-LOCAL"
+  ],
+  "state-nested": [
+   "STATE-NESTED"
   ],
   "state-right": [
    "STATE-TRUST"
@@ -171,8 +323,32 @@
   "take-unchecked": [
    "PAY-UNCHECKED"
   ],
+  "text-against-number": [
+   "KIND-ORDER"
+  ],
+  "text-missing": [
+   "TEXT-MISSING"
+  ],
+  "thirty-two-players": [
+   "PLAYERS-32"
+  ],
+  "thread-per-tick": [
+   "THREAD-PILE"
+  ],
+  "thread-pile": [
+   "THREAD-PILE"
+  ],
+  "timer-seconds": [
+   "TIME-UNIT"
+  ],
+  "told-identifiers": [
+   "IDENTIFIERS-SENT"
+  ],
   "typo-callback": [
    "EVENT-UNHANDLED"
+  ],
+  "typo-esx-method": [
+   "FW-MISSING"
   ],
   "typo-event": [
    "EVENT-UNHANDLED"
@@ -180,11 +356,128 @@
   "typo-export": [
    "FW-MISSING"
   ],
+  "typo-local": [
+   "UNKNOWN-GLOBAL"
+  ],
   "typo-native": [
    "UNKNOWN-GLOBAL"
   ],
+  "typo-qb-method": [
+   "FW-MISSING"
+  ],
   "used-before-made": [
    "UNKNOWN-GLOBAL"
+  ],
+  "v-anim-unloaded": [
+   "LOAD-SKIPPED"
+  ],
+  "v-cb-forgotten": [
+   "CALLBACK-SILENT"
+  ],
+  "v-closest-esx": [
+   "CLOSEST-NOBODY"
+  ],
+  "v-column-insert": [
+   "SQL-NAME"
+  ],
+  "v-config-nested": [
+   "CONFIG-NAME"
+  ],
+  "v-coords-distance": [
+   "VECTOR-MIX"
+  ],
+  "v-defer-return": [
+   "DEFER-OPEN"
+  ],
+  "v-elseif-wait": [
+   "LOOP-NO-WAIT"
+  ],
+  "v-esx-gone": [
+   "PLAYER-NIL"
+  ],
+  "v-goto-wait": [
+   "LOOP-NO-WAIT"
+  ],
+  "v-help-once": [
+   "ONE-FRAME"
+  ],
+  "v-index-zero": [
+   "INDEX-ZERO"
+  ],
+  "v-late-esx": [
+   "LATE-ANSWER"
+  ],
+  "v-late-http": [
+   "LATE-ANSWER"
+  ],
+  "v-licence-list": [
+   "IDENTIFIERS-SENT"
+  ],
+  "v-locale-esx": [
+   "TEXT-MISSING"
+  ],
+  "v-loop-event-thread": [
+   "THREAD-PILE"
+  ],
+  "v-model-ped": [
+   "LOAD-SKIPPED"
+  ],
+  "v-old-balance": [
+   "RACE"
+  ],
+  "v-page-post": [
+   "NUI-NAME"
+  ],
+  "v-page-quote": [
+   "NUI-BROKEN"
+  ],
+  "v-params-local": [
+   "SQL-PARAMS"
+  ],
+  "v-params-number": [
+   "SQL-PARAMS"
+  ],
+  "v-ped-handle": [
+   "HANDLE-SENT"
+  ],
+  "v-rows-callback": [
+   "SQL-ROWS"
+  ],
+  "v-scalar-row": [
+   "SQL-ROWS"
+  ],
+  "v-seconds-cooldown": [
+   "TIME-UNIT"
+  ],
+  "v-state-local-table": [
+   "STATE-NESTED"
+  ],
+  "v-target-swapped": [
+   "EVENT-TARGET"
+  ],
+  "v-typed-number": [
+   "KIND-ORDER"
+  ],
+  "vector-heading": [
+   "VECTOR-PART"
+  ],
+  "vector-mix": [
+   "VECTOR-MIX"
+  ],
+  "vector-write": [
+   "VECTOR-WRITE"
+  ],
+  "waits-for-other": [
+   "LOAD-OTHER"
+  ],
+  "waits-unasked": [
+   "LOAD-OTHER"
+  ],
+  "whole-number-format": [
+   "FORMAT-WHOLE"
+  ],
+  "yes-no-text": [
+   "KIND-JOIN"
   ]
  }
 }

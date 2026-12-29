@@ -157,8 +157,9 @@ class Script:
         return f
 
 
-def _scan(text: str, i: int, end: int, close: str = "") -> tuple[list, int]:
-    """(nodes, position behind the closing bracket)."""
+def _scan(text: str, i: int, end: int, close: str = "", wrong: list | None = None) -> tuple[list, int]:
+    """(nodes, position behind the closing bracket). `wrong` gets (position, bracket or quote, what was expected) for what does not pair up."""
+    begin = i - 1
     out, nl = [], False
     while i < end:
         m = _TOKEN.match(text, i, end)
@@ -173,18 +174,20 @@ def _scan(text: str, i: int, end: int, close: str = "") -> tuple[list, int]:
                 if text[i] == "\\":
                     i += 2
                 elif text.startswith("${", i):
-                    inner, i = _scan(text, i + 2, end, "}")
+                    inner, i = _scan(text, i + 2, end, "}", wrong)
                     kids.append(inner)
                 else:
                     i += 1
             i = min(i + 1, end)
             out.append(Node("tpl", "`", a, i, nl, kids))
         elif kind == "op" and v in _OPEN:
-            kids, i = _scan(text, i, end, _OPEN[v])
+            kids, i = _scan(text, i, end, _OPEN[v], wrong)
             out.append(Node(v, v, a, i, nl, kids))
         elif kind == "op" and v in ")]}":
             if v == close:
                 return out, i
+            if wrong is not None:
+                wrong.append((a, v, close))
             continue
         elif (
             kind == "op"
@@ -195,9 +198,21 @@ def _scan(text: str, i: int, end: int, close: str = "") -> tuple[list, int]:
             i = r.end()
             out.append(Node("re", r[0], a, i, nl))
         else:
+            if v in ("'", '"') and wrong is not None:
+                wrong.append((a, v, v))
             out.append(Node(kind, v, a, i, nl))
         nl = False
+    if close and wrong is not None:
+        wrong.append((begin, "", close))
     return out, i
+
+
+def broken(text: str, a: int, b: int) -> tuple[int, str, str] | None:
+    """The first bracket or quote of a script that has no partner: (position, what stands there, what was expected).
+    An empty second part means the end of the script, and the position is then the bracket that stays open."""
+    wrong: list[tuple[int, str, str]] = []
+    _scan(text, a, b, wrong=wrong)
+    return min(wrong, key=lambda w: (not w[1], w[0])) if wrong else None
 
 
 _GOES_ON = {

@@ -1,9 +1,12 @@
 """The benchmark of `check` may only get better: what it found once it has to find again, and correct code stays quiet. See bench.py."""
 import json
+import re
 import unittest
 
 import bench
-from support import Temp, needs
+from support import ROOT, Temp, needs
+
+HERE = ("mistakes", "slips", "moments", "talk", "database", "pages", "settings", "people")  # the other modules have their cases in fixtures/lint
 
 
 class Bench(Temp):
@@ -16,6 +19,12 @@ class Bench(Temp):
                 wrong, right = (case.build(self.dir / v, v == "wrong") for v in ("wrong", "right"))
                 same = all((wrong / f).read_text("utf-8") == (right / f).read_text("utf-8") for f, _, _ in case.files)
                 self.assertEqual(case.planted, not same)
+
+    def test_every_rule_has_a_bug_it_finds(self):
+        found = {rule for rules in json.loads(bench.SCORE.read_text("utf-8"))["found"].values() for rule in rules}
+        for name in HERE:
+            text = (ROOT / "src/fivemforge/lint" / f"{name}.py").read_text("utf-8")
+            self.assertEqual(set(), set(re.findall(r'^rule\("([A-Z0-9-]+)"', text, re.M)) - found, name)
 
     @needs("esx", "qbcore", "qbox", "libs", "ox")
     def test_the_score_only_rises(self):

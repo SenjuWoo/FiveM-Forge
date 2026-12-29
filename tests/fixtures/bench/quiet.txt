@@ -97,14 +97,14 @@ RegisterNetEvent('parser_many_actions:do', function(data)
     local Player = QBCore.Functions.GetPlayer(src)
     if action == 'pay' then Player.Functions.RemoveMoney('cash', amount) end
 end)
-=== key-of-online-player | quiet | the key is the number of a player proven online
+=== key-of-online-player | quiet | the key is the number of a player the framework knows
 --- server.lua qb
 local cards = {}
 RegisterNetEvent('key_of_online_player:do', function(target)
     local src = source
     if not IsPlayerAceAllowed(src, 'staff') then print('no') end
     local id = tonumber(target)
-    if not id or not GetPlayerName(id) then return end
+    if not id or not QBCore.Functions.GetPlayer(id) then return end
     if cards[id] and os.time() - cards[id] < 60 then return end
     cards[id] = os.time()
     local Player = QBCore.Functions.GetPlayer(src)
@@ -176,3 +176,60 @@ CreateThread(function()
     local c = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
     SetCamActive(c, true)
 end)
+=== one-line-for-all | quiet | a shared file whose client part is behind a question for the side
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+shared_script 'shared.lua'
+--- shared.lua
+if not IsDuplicityVersion() then
+    RegisterCommand('sit', function() LocalPlayer.state:set('sits', not LocalPlayer.state.sits, false) end, false)
+    return
+end
+RegisterCommand('who', function(source) print(source) end, true)
+=== side-in-a-name | quiet | the side is asked once and kept
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+shared_script 'shared.lua'
+--- shared.lua
+local SERVER = IsDuplicityVersion()
+if SERVER then
+    RegisterCommand('who', function(source) print(source) end, true)
+else
+    RegisterCommand('sit', function() LocalPlayer.state:set('sits', not LocalPlayer.state.sits, false) end, false)
+end
+=== car-is-there | quiet | the car of CreateVehicleServerSetter needs no wait
+--- server.lua qb
+local out = {}
+RegisterNetEvent('car-is-there:rent', function()
+    local src = source
+    if out[src] then return end
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+    out[src] = true
+    local car = CreateVehicleServerSetter(`sultan`, 'automobile', 1.0, 2.0, 3.0, 0.0)
+    while not DoesEntityExist(car) do Wait(0) end
+    out[src] = car
+end)
+AddEventHandler('playerDropped', function() out[source] = nil end)
+=== free-card | quiet | a new bank card costs nothing
+--- server.lua qb
+RegisterNetEvent('free-card:order', function()
+    local Player = QBCore.Functions.GetPlayer(source)
+    if Player then Player.Functions.AddItem('bank_card', 1) end
+end)
+=== template-of-the-page | quiet | the page of the build tool is not the page of the resource
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+ui_page 'web/build/index.html'
+files { 'web/build/index.html', 'web/build/app.js' }
+--- web/build/index.html
+<!DOCTYPE html><html><head><script src="app.js"></script><script src="https://cdn.example.com/x.min.js" integrity="sha384-abc" crossorigin="anonymous"></script></head><body></body></html>
+--- web/build/app.js
+console.log('up');
+--- web/public/index.html
+<!DOCTYPE html><html><head><link rel="stylesheet" href="%PUBLIC_URL%/x.css"><script src="/bundle.js"></script></head><body></body></html>

@@ -314,6 +314,9 @@ def calls_of(ctx, f, fw: str, view, own: set, up: dict, seen: set, choice: Choic
                 report("FW-COLON", n, f"{n.name} gets the table as its first argument", f"{f.text[n.obj.a : n.obj.b]}.{n.name}(...)")
             elif kind == "player" and family == "esx" and n.name in methods("qb"):
                 report("FW-FOREIGN", n, f"{n.name} is not a method of xPlayer", instead(f"Player.Functions.{n.name}", fw))
+        elif n.k == "Call" and n.fn.k == "Index" and n.fn.key.k == "Str" and (lost := _no_method(n.fn, fw, family, view)):
+            if not choice.elsewhere(fw, n.fn):
+                report("FW-MISSING", n, f"a player of {version(res)} has no {n.fn.key.value}, did you mean {lost}?", f"{f.text[n.fn.obj.a : n.fn.obj.b]}.{lost}(...)")
         elif n.k == "Call" and core:
             chain = members_of(n.fn, view)
             if not chain:
@@ -370,6 +373,20 @@ def calls_of(ctx, f, fw: str, view, own: set, up: dict, seen: set, choice: Choic
             for x, y in ((n.l, n.r), (n.r, n.l)):
                 if x.k == "Index" and x.key.k == "Str" and x.key.value == "grade" and view.type(x.obj) == "job" and y.k in ("Num", "Name"):
                     report("FW-FOREIGN", n, f"job.grade is a table on {res}", f"{f.text[x.a : x.b]}.level")
+
+
+def _no_method(fn: lp.Node, fw: str, family: str, view) -> str:
+    """The method a misspelled one stands for: Player.Functions.RemoveMony, xPlayer.removeAcountMoney. Only near misses: other resources add methods."""
+    holder = fn.obj
+    if family == "qb":
+        if not (holder.k == "Index" and holder.key.k == "Str" and holder.key.value == "Functions" and view.type(holder.obj) == "player"):
+            return ""
+    elif view.type(holder) != "player":
+        return ""
+    name, have = fn.key.value, methods(fw)
+    if name in have or name in methods("qb" if family == "esx" else "esx") or name in PLAYER[family]:
+        return ""
+    return next(iter(difflib.get_close_matches(name, have, 1, 0.85)), "")
 
 
 def members_of(fn: lp.Node, view) -> str:

@@ -36,6 +36,7 @@ ENTRY = {
     "server.lua": "server_script 'server.lua'",
     "server.js": "server_script 'server.js'",
     "web/index.html": "ui_page 'web/index.html'\nfiles { 'web/index.html' }",
+    "web/app.js": "file 'web/app.js'",
 }
 
 

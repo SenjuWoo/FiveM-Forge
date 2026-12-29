@@ -1,0 +1,313 @@
+=== v-params-local | database | values in a local, one too few
+--- server.lua ox
+RegisterCommand('note', function(source, args)
+    local values = { source, args[1] }
+-<<    MySQL.insert.await('INSERT INTO v_notes (who, text, colour) VALUES (?, ?, ?)', values)
++>>    MySQL.insert.await('INSERT INTO v_notes (who, text) VALUES (?, ?)', values)
+end, true)
+=== v-params-number | database | a bare value instead of a table of values
+--- server.lua ox
+RegisterCommand('drop', function(source, args)
+    local id = tonumber(args[1])
+    if not id then return end
+-<<    MySQL.update('DELETE FROM v_items WHERE id = ?', id)
++>>    MySQL.update('DELETE FROM v_items WHERE id = ?', { id })
+end, true)
+=== v-rows-callback | database | rows in a function, used like one row
+--- server.lua ox
+RegisterCommand('level', function(source, args)
+-<<    MySQL.query('SELECT level, xp FROM v_levels WHERE id = ?', { args[1] }, function(result)
+-<<        if result then print(result.level, result.xp) end
++>>    MySQL.single('SELECT level, xp FROM v_levels WHERE id = ?', { args[1] }, function(result)
++>>        if result then print(result.level, result.xp) end
+    end)
+end, true)
+=== v-scalar-row | database | one value used like a row
+--- server.lua ox
+RegisterCommand('owner', function(_, args)
+    local row = MySQL.scalar.await('SELECT owner FROM v_cars WHERE plate = ?', { args[1] })
+-<<    print(row.owner)
++>>    print(row)
+end, true)
+=== v-column-insert | database | a wrong column in an INSERT
+--- server.lua ox
+MySQL.ready(function()
+    MySQL.query([[CREATE TABLE IF NOT EXISTS v_scores (id INT AUTO_INCREMENT PRIMARY KEY, player VARCHAR(60), points INT)]])
+end)
+RegisterCommand('score', function(source, args)
+-<<    MySQL.insert('INSERT INTO v_scores (player, point) VALUES (?, ?)', { GetPlayerName(source), tonumber(args[1]) })
++>>    MySQL.insert('INSERT INTO v_scores (player, points) VALUES (?, ?)', { GetPlayerName(source), tonumber(args[1]) })
+end, true)
+=== v-late-http | network | the answer of a web request read too early
+--- server.lua
+RegisterCommand('version', function()
+-<<    local version = nil
+-<<    PerformHttpRequest('https://example.com/version', function(code, body) version = body end)
+-<<    print('newest: ' .. tostring(version))
++>>    PerformHttpRequest('https://example.com/version', function(code, body) print('newest: ' .. tostring(body)) end)
+end, true)
+=== v-late-esx | framework | the answer of a server callback read too early
+--- client.lua esx
+RegisterCommand('jobinfo', function()
+-<<    local info
+-<<    ESX.TriggerServerCallback('v-late-esx:info', function(data) info = data end)
+-<<    if info then print(info.name) end
++>>    ESX.TriggerServerCallback('v-late-esx:info', function(data) if data then print(data.name) end end)
+end, false)
+--- server.lua esx
+ESX.RegisterServerCallback('v-late-esx:info', function(source, cb) cb({ name = GetPlayerName(source) }) end)
+=== v-loop-event-thread | threads | an event starts a loop every time
+--- client.lua
+local drunk = false
+RegisterNetEvent('v-loop-event-thread:drink', function()
+    drunk = true
+-<<    CreateThread(function()
+-<<        while true do
+-<<            Wait(1000)
+-<<            if drunk then ShakeGameplayCam('DRUNK_SHAKE', 0.5) end
+-<<        end
+-<<    end)
++>>    CreateThread(function()
++>>        while drunk do
++>>            Wait(1000)
++>>            ShakeGameplayCam('DRUNK_SHAKE', 0.5)
++>>        end
++>>    end)
+end)
+RegisterCommand('sober', function() drunk = false end, false)
+--- server.lua
+RegisterCommand('beer', function(source) TriggerClientEvent('v-loop-event-thread:drink', source) end, false)
+=== v-elseif-wait | performance | no wait in the else
+--- client.lua
+local mode = 'idle'
+RegisterCommand('mode', function(_, args) mode = args[1] end, false)
+CreateThread(function()
+    while true do
+        if mode == 'fast' then
+            Wait(0)
+        elseif mode == 'slow' then
+            Wait(500)
+        else
+            mode = 'idle'
++>>            Wait(500)
+        end
+    end
+end)
+=== v-goto-wait | performance | a goto jumps over the wait
+--- client.lua
+CreateThread(function()
+    while true do
+        local ped = PlayerPedId()
+-<<        if IsPedInAnyVehicle(ped, false) then goto continue end
++>>        if IsPedInAnyVehicle(ped, false) then Wait(500) goto continue end
+        SetPedMoveRateOverride(ped, 1.1)
+        Wait(0)
+        ::continue::
+    end
+end)
+=== v-model-ped | assets | a ped made before its model is there
+--- client.lua
+RegisterCommand('guard', function()
+    RequestModel(`s_m_m_security_01`)
+-<<    local guard = CreatePed(4, `s_m_m_security_01`, 1.0, 2.0, 3.0, 0.0, true, false)
++>>    while not HasModelLoaded(`s_m_m_security_01`) do Wait(0) end
++>>    local guard = CreatePed(4, `s_m_m_security_01`, 1.0, 2.0, 3.0, 0.0, true, false)
+    SetPedAsNoLongerNeeded(guard)
+end, false)
+=== v-anim-unloaded | assets | an animation played before it is loaded
+--- client.lua
+RegisterCommand('wave', function()
+    local dict = 'friends@frj@ig_1'
+    RequestAnimDict(dict)
++>>    while not HasAnimDictLoaded(dict) do Wait(0) end
+    TaskPlayAnim(PlayerPedId(), dict, 'wave_a', 8.0, -8.0, 3000, 49, 0.0, false, false, false)
+end, false)
+=== v-seconds-cooldown | time | a pause of 30 meant as seconds, kept per player
+--- server.lua
+local last = {}
+RegisterNetEvent('v-seconds-cooldown:horn', function()
+    local src = source
+-<<    if last[src] and GetGameTimer() - last[src] < 30 then return end
++>>    if last[src] and GetGameTimer() - last[src] < 30 * 1000 then return end
+    last[src] = GetGameTimer()
+    TriggerClientEvent('v-seconds-cooldown:horn', -1, src)
+end)
+AddEventHandler('playerDropped', function() last[source] = nil end)
+--- client.lua
+RegisterCommand('horn', function() TriggerServerEvent('v-seconds-cooldown:horn') end, false)
+RegisterNetEvent('v-seconds-cooldown:horn', function(who) print(who) end)
+=== v-help-once | natives | a drawing in an event
+--- client.lua
+RegisterNetEvent('v-help-once:mark', function(at)
+-<<    DrawMarker(1, at.x, at.y, at.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 255, 0, 0, 150, false, false, 2, false, nil, nil, false)
++>>    local stop = GetGameTimer() + 5000
++>>    while GetGameTimer() < stop do
++>>        DrawMarker(1, at.x, at.y, at.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 255, 0, 0, 150, false, false, 2, false, nil, nil, false)
++>>        Wait(0)
++>>    end
+end)
+--- server.lua
+RegisterCommand('mark', function(source) TriggerClientEvent('v-help-once:mark', source, GetEntityCoords(GetPlayerPed(source))) end, true)
+=== v-cb-forgotten | network | a server callback with a branch without an answer
+--- server.lua qb
+QBCore.Functions.CreateCallback('v-cb-forgotten:duty', function(source, cb)
+    local Player = QBCore.Functions.GetPlayer(source)
+    if Player then
+        cb(Player.PlayerData.job.onduty)
++>>    else
++>>        cb(false)
+    end
+end)
+--- client.lua qb
+RegisterCommand('duty', function() QBCore.Functions.TriggerCallback('v-cb-forgotten:duty', function(on) print(on) end) end, false)
+=== v-defer-return | network | a player who is refused stays on the loading screen
+--- server.lua
+AddEventHandler('playerConnecting', function(name, _, deferrals)
+    deferrals.defer()
+    Wait(0)
+    if #name < 3 then
+-<<        deferrals.update('Your name is too short')
++>>        deferrals.done('Your name is too short')
+        return
+    end
+    deferrals.done()
+end)
+=== v-target-swapped | network | player and first value swapped
+--- server.lua
+RegisterCommand('pay', function(source)
+    local amount = 50
+-<<    TriggerClientEvent('v-target-swapped:paid', { amount = amount }, source)
++>>    TriggerClientEvent('v-target-swapped:paid', source, { amount = amount })
+end, true)
+--- client.lua
+RegisterNetEvent('v-target-swapped:paid', function(data) print(data.amount) end)
+=== v-ped-handle | network | a ped handle sent to the server
+--- client.lua
+RegisterCommand('arrest', function()
+    local _, ped = GetEntityPlayerIsFreeAimingAt(PlayerId())
+-<<    TriggerServerEvent('v-ped-handle:arrest', GetVehiclePedIsIn(ped, false))
++>>    TriggerServerEvent('v-ped-handle:arrest', NetworkGetNetworkIdFromEntity(GetVehiclePedIsIn(ped, false)))
+end, false)
+--- server.lua
+RegisterNetEvent('v-ped-handle:arrest', function(id) print(source, id) end)
+=== v-config-nested | config | the config is a local of the wrong name
+--- config.lua shared
+Config = {}
+Config.Blips = { shop = 52 }
+Config.Cooldown = 10
+--- server.lua
+RegisterCommand('wait', function()
+-<<    print(Config.CoolDown * 1000)
++>>    print(Config.Cooldown * 1000)
+end, true)
+=== v-locale-esx | language | a text of ESX that is not in the locale
+--- locales/en.lua shared
+Locales = Locales or {}
+Locales['en'] = { ['door_open'] = 'The door is open', ['door_shut'] = 'The door is shut' }
+--- client.lua
+local function _U(name) return Locales['en'][name] or name end
+RegisterCommand('door', function()
+-<<    print(_U('door_opened'))
++>>    print(_U('door_open'))
+end, false)
+=== v-esx-gone | framework | ESX player that is not online
+--- server.lua esx
+RegisterCommand('givecash', function(source, args)
+    local target = tonumber(args[1])
+    local xTarget = ESX.GetPlayerFromId(target)
++>>    if not xTarget then return end
+    xTarget.addMoney(100, 'gift')
+end, true)
+=== v-closest-esx | framework | the nearest player of ESX when nobody is there
+--- client.lua esx
+RegisterCommand('search', function()
+    local closest, distance = ESX.Game.GetClosestPlayer()
+-<<    if distance <= 2.0 then
++>>    if closest ~= -1 and distance <= 2.0 then
+        TriggerServerEvent('v-closest-esx:search', GetPlayerServerId(closest))
+    end
+end, false)
+--- server.lua
+RegisterNetEvent('v-closest-esx:search', function(target) print(source, target) end)
+=== v-page-post | nui | a helper of the page posts a wrong name
+--- client.lua
+RegisterCommand('shop', function() SetNuiFocus(true, true) SendNUIMessage({ action = 'open' }) end, false)
+RegisterNUICallback('buyItem', function(data, cb) print(data.name) cb({}) end)
+RegisterNUICallback('close', function(_, cb) SetNuiFocus(false, false) cb({}) end)
+--- web/index.html page
+<!doctype html><html><body><button id="b">Buy</button><script>
+const post = (name, data) => fetch(`https://${GetParentResourceName()}/${name}`, { method: 'POST', body: JSON.stringify(data || {}) });
+window.addEventListener('message', (e) => { if (e.data.action === 'open') document.body.hidden = false; });
+-<<document.getElementById('b').onclick = () => post('buyitem', { name: 'bread' });
++>>document.getElementById('b').onclick = () => post('buyItem', { name: 'bread' });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') post('close'); });
+</script></body></html>
+=== v-page-quote | javascript | a quote is missing in a script file
+--- client.lua
+RegisterCommand('clock', function() SendNUIMessage({ time = '12:00' }) end, false)
+--- web/index.html page
+<!doctype html><html><body><p id="t"></p><script src="app.js"></script></body></html>
+--- web/app.js data
+window.addEventListener('message', (e) => {
+-<<  document.getElementById('t).textContent = e.data.time;
++>>  document.getElementById('t').textContent = e.data.time;
+});
+=== v-typed-number | types | a typed number compared without tonumber
+--- server.lua
+RegisterCommand('bet', function(source, args)
+-<<    local stake = args[1] or 0
++>>    local stake = tonumber(args[1]) or 0
+    if stake > 100 then print('too high') end
+end, false)
+=== v-coords-distance | types | distance between a place and a place with heading
+--- client.lua
+local Spots = { vector4(1.0, 2.0, 3.0, 90.0), vector4(4.0, 5.0, 6.0, 180.0) }
+RegisterCommand('spot', function()
+    local me = GetEntityCoords(PlayerPedId())
+    for _, spot in ipairs(Spots) do
+-<<        if #(me - spot) < 3.0 then print('here') end
++>>        if #(me - spot.xyz) < 3.0 then print('here') end
+    end
+end, false)
+=== v-index-zero | lua | the first entry is not number 0
+--- server.lua
+RegisterCommand('first', function(source)
+    local ids = GetPlayerIdentifiers(source)
+-<<    print(ids[0])
++>>    print(ids[1])
+end, true)
+=== v-state-local-table | statebag | a table out of a state changed in place
+--- server.lua
+RegisterCommand('fuel', function(source)
+    local car = GetVehiclePedIsIn(GetPlayerPed(source), false)
+    if car == 0 then return end
+    local tank = Entity(car).state.tank or { litres = 0 }
+-<<    Entity(car).state.tank.litres = 50
++>>    Entity(car).state.tank = { litres = 50, old = tank.litres }
+end, true)
+=== v-old-balance | race | read, then taken, two statements
+--- server.lua ox
+RegisterNetEvent('v-old-balance:buy', function()
+    local src = source
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+    local id = GetPlayerIdentifierByType(src, 'license')
+-<<    local row = MySQL.single.await('SELECT coins FROM v_wallets WHERE owner = ?', { id })
+-<<    if not row or row.coins < 20 then return end
+-<<    MySQL.update.await('UPDATE v_wallets SET coins = coins - ? WHERE owner = ?', { 20, id })
++>>    if MySQL.update.await('UPDATE v_wallets SET coins = coins - ? WHERE owner = ? AND coins >= ?', { 20, id, 20 }) ~= 1 then return end
+    exports.ox_inventory:AddItem(src, 'coffee', 1)
+end)
+=== v-licence-list | privacy | addresses in a list for everybody
+--- server.lua
+RegisterNetEvent('v-licence-list:open', function()
+    local src = source
+    local rows = {}
+    for _, id in ipairs(GetPlayers()) do
+-<<        table.insert(rows, { id = id, name = GetPlayerName(id), ip = GetPlayerEndpoint(id) })
++>>        table.insert(rows, { id = id, name = GetPlayerName(id) })
+    end
+    TriggerClientEvent('v-licence-list:rows', src, rows)
+end)
+--- client.lua
+RegisterCommand('players', function() TriggerServerEvent('v-licence-list:open') end, false)
+RegisterNetEvent('v-licence-list:rows', function(rows) print(#rows) end)

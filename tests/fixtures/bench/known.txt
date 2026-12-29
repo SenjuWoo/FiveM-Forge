@@ -120,13 +120,17 @@ window.addEventListener('message', (e) => {
 --- client.lua
 RegisterCommand('duty', function() LocalPlayer.state:set('onduty', true, true) end, false)
 --- server.lua ox
+local taken = {}
 RegisterNetEvent('state-right:armory', function()
     local src = source
 -<<    if not Player(src).state.onduty then return end
 +>>    if exports.qbx_core:GetPlayer(src).PlayerData.job.name ~= 'police' then return end
     if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 3.0 then return end
+    if taken[src] then return end
+    taken[src] = true
     exports.ox_inventory:AddItem(src, 'weapon_pistol', 1)
 end)
+AddEventHandler('playerDropped', function() taken[source] = nil end)
 === client-price | security | price comes from the client
 --- server.lua ox
 local Prices = { water = 5, bread = 8 }
@@ -135,6 +139,7 @@ local Prices = { water = 5, bread = 8 }
 +>>    local price = Prices[item]
 +>>    if not price then return false end
     if #(GetEntityCoords(GetPlayerPed(source)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return false end
+    if not exports.ox_inventory:CanCarryItem(source, 'water', 1) then return false end
     if not exports.ox_inventory:RemoveItem(source, 'money', price) then return false end
     exports.ox_inventory:AddItem(source, Prices[item] and item or 'water', 1)
     return true
@@ -153,14 +158,16 @@ RegisterNetEvent('negative-pay:pay', function(target, amount)
     other.Functions.AddMoney('bank', amount, 'transfer')
 end)
 === no-number | nan | NaN passes the bounds
---- server.lua ox
+--- server.lua qb
 local balance = {}
-lib.callback.register('no-number:deposit', function(source, amount)
-    if type(amount) ~= 'number' then return false end
-    if amount < 1 or amount > 100000 then return false end
-+>>    if amount ~= amount or amount % 1 ~= 0 then return false end
+QBCore.Functions.CreateCallback('no-number:deposit', function(source, cb, amount)
+    local Player = QBCore.Functions.GetPlayer(source)
+    if type(amount) ~= 'number' then return cb(false) end
+    if amount < 1 or amount > 100000 then return cb(false) end
++>>    if amount ~= amount or amount % 1 ~= 0 then return cb(false) end
+    if not Player.Functions.RemoveMoney('cash', amount) then return cb(false) end
     balance[source] = (balance[source] or 0) + amount
-    return balance[source]
+    cb(balance[source])
 end)
 AddEventHandler('playerDropped', function() balance[source] = nil end)
 === any-stash | security | any stash opened by name

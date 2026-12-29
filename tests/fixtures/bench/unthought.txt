@@ -449,8 +449,8 @@ version '1.0.0'
 --- config.lua
 Config = { key = 'F3' }
 --- client.lua
-RegisterCommand('radio', function() print('radio') end, false)
-RegisterKeyMapping('radio', 'Radio', 'keyboard', Config.key)
+RegisterCommand('beacon', function() print('beacon') end, false)
+RegisterKeyMapping('beacon', 'Beacon', 'keyboard', Config.key)
 === no-such-text-function | lua | a function that texts do not have
 --- server.lua
 RegisterCommand('tags', function(_, args)

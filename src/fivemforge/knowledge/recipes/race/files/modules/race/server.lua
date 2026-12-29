@@ -145,23 +145,30 @@ local function open(track)
 end
 
 ---@param src integer
+---@return boolean
+local function drives(src)
+    for _, race in pairs(races) do
+        for _, driver in ipairs(race.drivers) do
+            if driver.src == src then return true end
+        end
+    end
+    return false
+end
+
+---@param src integer
 ---@param track table
 ---@return string? why
 local function join(src, track)
     if not atWheel(src) then return locale('race_wheel') end
     local ok, why = Can.check(src, config.needs)
     if not ok then return why end
-    for _, race in pairs(races) do
-        for _, driver in ipairs(race.drivers) do
-            if driver.src == src then return locale('race_wait') end
-        end
-    end
+    if drives(src) then return locale('race_wait') end
     local race = races[track.id]
     if race and (not race.starts or #race.drivers >= config.most) then return locale('race_running') end
     ok, why = Reward.take(src, { cash = config.fee }, 'race')
     if not ok then return why end
     race = races[track.id]
-    if race and not race.starts then -- it began while the money was taken
+    if race and not race.starts or drives(src) then -- it began, or he joined another one, while the money was taken
         Reward.refund(src, { cash = config.fee }, 'race')
         return locale('race_running')
     end

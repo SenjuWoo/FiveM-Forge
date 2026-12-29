@@ -34,7 +34,7 @@ end
 ---@param src integer
 local function bring(area, src)
     local ok, spot = pcall(lib.callback.await, '{{name}}:huntSpot', src, area.coords, area.radius)
-    if not ok or type(spot) ~= 'vector3' or #(spot.xy - area.coords.xy) > area.radius or math.abs(spot.z - area.coords.z) > 150.0 then return end
+    if not ok or type(spot) ~= 'vector3' or not (#(spot.xy - area.coords.xy) <= area.radius and math.abs(spot.z - area.coords.z) <= 150.0) then return end -- this way round NaN fails too
     local kind = anyAnimal()
     local ped = Peds.make(kind.model, vector4(spot.x, spot.y, spot.z, math.random(0, 359) + 0.0), { kind = 'wander' })
     if not ped then return end

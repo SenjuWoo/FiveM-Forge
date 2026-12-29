@@ -280,6 +280,7 @@ Framework.onLeave(function(src)
     inside[src] = nil
     if me then SetResourceKvp('homeIn:' .. me, id) end
     if GetPlayerName(src) then SetPlayerRoutingBucket(src, 0) end
+    clear(id)
 end)
 
 AddEventHandler('onResourceStop', function(resource)

@@ -95,7 +95,7 @@ def card(look: Look, f: dict, lines: bool = False) -> dict:
     if edit and any(leaks.hidden(op["old"]) != op["old"] for op in edit["ops"]):
         out = {"edit": "exact, but the line holds a key and is not shown", "safe": bool(f.get("safe"))}
     if f.get("choose"):
-        out["choose"] = f["choose"]
+        out["choose"] = {f"{f['id']}:{i}": c["is"] for i, c in enumerate(f["choose"], 1)}
     if (lines or not edit) and (code := _code(look, f, 2 if lines else 0)):
         out["code"] = code
     return out

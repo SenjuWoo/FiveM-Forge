@@ -1,4 +1,5 @@
 """Repairs: every edit a rule hands over fits, removes its finding and brings no new error; files keep their line ends; nothing is lost."""
+import re
 import shutil
 import tempfile
 import unittest
@@ -108,8 +109,8 @@ class Files(Temp):
     def test_wrong_calls_say_what_to_do(self):
         res = self.shop()
         self.assertIn("--next", run("check", res, "--apply", "ffffff", code=2)["next"])
-        (res / "server.lua").write_text("RegisterNetEvent('shop:sell', function(amount)\n    exports.ox_inventory:AddItem(source, 'money', amount)\nend)\n")
-        row = next(f for f in run("check", res, code=1)["findings"] if f["rule"].startswith("CLIENT-"))
+        (res / "server.lua").write_text("RegisterNetEvent('shop:tow', function(net)\n    DeleteEntity(NetworkGetEntityFromNetworkId(net))\nend)\n")
+        row = next(f for f in run("check", res, code=1)["findings"] if f["rule"] == "CLIENT-TARGET")
         self.assertNotIn("edit", row)
         self.assertIn("no exact edit", run("check", res, "--apply", row["id"], code=2)["error"])
 
@@ -134,6 +135,75 @@ class Files(Temp):
         done.run(rows, lambda f: True)
         self.assertEqual(([f["id"] for f in done.applied], [f["id"] for f in done.taken_back]), (["good", "fine"], ["bad"]))
         self.assertEqual((res / "server.lua").read_text(), "local a = 10\nlocal b = 2\nprint(b, a)\n")
+
+
+CRATE = """local ESX = exports.es_extended:getSharedObject()
+
+-- the crate at the harbour
+RegisterNetEvent('till:crate', function()
+    local src = source
+    if #(GetEntityCoords(GetPlayerPed(src)) - vec3(1.0, 2.0, 3.0)) < 5.0 then
+        ESX.GetPlayerFromId(src).addInventoryItem('water', 1)
+    end
+end)
+
+RegisterNetEvent('till:wage', function()
+    ESX.GetPlayerFromId(source).addMoney(500)
+end)
+
+RegisterNetEvent('till:crates', function()
+    for i = 1, 3 do
+        ESX.GetPlayerFromId(source).addInventoryItem('water', i)
+    end
+end)
+
+ESX.RegisterServerCallback('till:pears', function(source, cb, data)
+    cb(ESX.GetPlayerFromId(source).addInventoryItem('pear', data.count))
+end)
+"""
+
+
+class Decisions(Temp):
+    """What nobody can know, like how many or how often, is offered as edits to pick from."""
+
+    def setUp(self):
+        super().setUp()
+        self.till = self.resource("till", {"server.lua": CRATE}, "dependency 'es_extended'")
+
+    def text(self) -> str:
+        return (self.till / "server.lua").read_text(encoding="utf-8")
+
+    def test_the_first_way_repairs_everything(self):
+        for _ in range(4):  # a payout with a limit on how many still needs one on how often
+            open_ = [f["id"] + ":1" for f in run("check", self.till, code=None)["findings"] if f.get("choose")]
+            if not open_:
+                break
+            done = run("check", self.till, "--apply", *open_, code=None)
+            self.assertEqual((len(open_), None), (done["applied"], done.get("taken_back")))
+        left = run("check", self.till, code=0)["findings"]
+        self.assertEqual([], [f["message"] for f in left if f["why"] == "exploit"])
+        text = re.sub(r"last(Time|Payout)\d*", "last", self.text())
+        self.assertIn("""    if #(GetEntityCoords(GetPlayerPed(src)) - vec3(1.0, 2.0, 3.0)) < 5.0 then
+        if os.time() - (last[src] or 0) < 10 then return end
+        last[src] = os.time()
+        ESX""", text)
+        self.assertIn("local last = {}\n-- the crate at the harbour\n", text)
+        self.assertIn("then return end\n    last[source] = os.time()\n    for i = 1, 3 do", text, "a pause inside the loop would eat the second round")
+        self.assertIn("if type(data) ~= 'table' or math.type(data.count) ~= 'integer' or data.count < 1 or data.count > 10 then return cb(false) end", text)
+
+    def test_another_way_and_wrong_ways(self):
+        f = next(f for f in run("check", self.till, code=1)["findings"] if f["at"] == "server.lua:12")
+        self.assertIn("once every minute", f["choose"][f["id"] + ":2"])
+        for wrong in (f["id"], f["id"] + ":9", f["id"] + ":x"):
+            r = run("check", self.till, "--apply", wrong, code=2)
+            self.assertIn(":2 = once every minute", r["fix"])
+            self.assertTrue(r["next"].endswith(f["id"] + ":1"))
+        self.assertEqual(CRATE, self.text())
+        self.assertIn("< 60 then", str(run("check", self.till, "--apply", f["id"] + ":2", "--dry", code=0)["edits"]))
+        run("check", self.till, "--apply", f["id"] + ":4", code=None)
+        self.assertIn("if lastTime[source] then return end\n    lastTime[source] = true", self.text())
+        run("check", self.till, "--undo", code=0)
+        self.assertEqual(CRATE, self.text())
 
 
 class Order(unittest.TestCase):

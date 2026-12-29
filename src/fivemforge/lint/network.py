@@ -11,7 +11,7 @@ from ..repair import after, at_end, close, indent, said, step, swap, under, resp
 from ..stakes import at_stake
 from ..taint import classify, leaf_name
 from ..util import read_text
-from . import LEVELS, RULES, Ctx, checker, rule, server_checker
+from . import LEVELS, RULES, Ctx, checker, choices, rule, server_checker
 from .scripts import branch, minified, once, scripts_of, traced, wait_time
 
 rule("EVENT-UNREGISTERED", "error", "An event is sent over the network but its handler is not open to the network",
@@ -203,7 +203,7 @@ def trust(ctx):
     side = code.side(ctx.res, "server")
     ways = [(e, traced(ctx, side, e)) for e in code.entries(ctx.res) if e.side == "server"]
     for p in gather([(e, p) for e, t in [*ways, *((h, h) for h in code.js_handlers(ctx.res))] for p in judge(code, e, t)]):
-        ctx.report(p["rule"], p["file"], p["line"], p["message"], p["fix"], p["level"])
+        ctx.report(p["rule"], p["file"], p["line"], p["message"], p["fix"], p["level"], edit=p.get("edit"), choose=p.get("choose"))
 
 
 def gather(pairs) -> list[dict]:
@@ -237,19 +237,19 @@ def judge(code, e, t) -> list[dict]:
         return []
     found: dict[tuple, dict] = {}
 
-    def report(id, s, message, fix="", level=None):
+    def report(id, s, message, fix="", level=None, **more):
         value = re.match(r"`[^`]+`", message)
         about = (id, value[0] if value else "")
         level = level or RULES[id].level
         if about not in found or LEVELS.index(level) < LEVELS.index(found[about]["level"]):
             found[about] = {"rule": id, "level": level, "file": s.rel, "line": s.line, "message": message, "fix": fix if s.rel.endswith(".lua")
-                            else in_js(fix)}
+                            else in_js(fix), **{k: v for k, v in more.items() if v}}
 
     way, unpaid = named(e), []
     for i, s in enumerate(t.sinks):
         if s.what == "error" or strangers(report, s, way):
             continue
-        values(report, s, way)
+        values(report, e, s, way)
         if s.kind in ("money-", "item-"):
             sure = s.flags.keys() & {"funds", "check", "paid"} or staff(s) or "money" in s.facts.get("amount", (0, 0, ()))[2] \
                 or e.kind == "item" and s.kind == "item-" and s.constant.get("item") == e.name  # being used, it is there
@@ -261,7 +261,7 @@ def judge(code, e, t) -> list[dict]:
                 spot = f"line {s.line}" if s.rel == paid.rel else f"{s.rel}:{s.line}"
                 took, gave = _written(paid), _written(s)
                 report("PAY-UNCHECKED", paid, f"{took} may fail, {gave} in {spot} runs anyway ({way})", _pay_first(took, gave))
-            reward(report, s, way, any(x.kind in ("money-", "item-") for x in t.sinks))
+            reward(report, e, s, way, any(x.kind in ("money-", "item-") for x in t.sinks))
         if s.race:
             report("RACE", s, f"checked in line {s.race[0]}, then the script waits, then {s.what}: two quick requests both pass ({way})",
                    "take the money first, or lock the player until it is done")
@@ -371,7 +371,7 @@ def strangers(report, s, way) -> bool:
     return True
 
 
-def values(report, s, way):
+def values(report, e, s, way):
     free = "perm" not in s.flags
     amount = _loose(s, "amount")
     if amount and "clientdist" in s.facts["amount"][2]:
@@ -379,11 +379,12 @@ def values(report, s, way):
     if amount and s.kind in ("money+", "item+") and "max" not in amount[1] and free:
         names = [leaf_name(x) for x in sorted(s.facts["amount"][0], key=lambda x: (len(x), x))][:3]
         report("CLIENT-AMOUNT", s, f"{', '.join(f'`{x}`' for x in names)} from the client ({way}) without an upper limit before {s.what}",
-               "use the server's own price or amount" if s.kind == "money+" else _whole(amount[0], way, "10"))
+               "use the server's own price or amount" if s.kind == "money+" else _whole(amount[0], way, "10"),
+               choose=choices.at_most(e, s, amount[0]))
     elif amount and "min" not in amount[1] and s.kind in ("money+", "money-", "item+", "item-") and free:
         own = "." not in s.what or s.what.startswith("UPDATE")
         report("CLIENT-AMOUNT", s, f"`{amount[0]}` ({way}) may be negative when it reaches {s.what}", _whole(amount[0], way),
-               "error" if own else "warning")
+               "error" if own else "warning", edit=choices.limit(e, s, amount[0], None))
     item = _loose(s, "item") or _loose(s, "job")
     if item and s.kind in ("item+", "job") and free:
         report("CLIENT-ITEM", s, f"`{item[0]}` comes from the client ({way}) and goes into {s.what} unchecked",
@@ -439,7 +440,7 @@ def _restarts(s) -> bool:
     return s.what in ("StartResource", "StopResource") or n is not None and bool(RESTARTS.search(s.script.f.text[n.a:n.b]))
 
 
-def reward(report, s, way, trade):
+def reward(report, e, s, way, trade):
     if s.kind == "vehicle" or s.flags.keys() & LIMITS or trade:
         return
     if way.startswith("item "):
@@ -450,10 +451,10 @@ def reward(report, s, way, trade):
         if s.kind == "item+" and PAPER.search(str(s.constant.get("item") or "")):
             return  # a free card or document is a wish, not a hole
         report("REWARD-OPEN", s, f"any player can {verb} {way} at any time, from anywhere, and gets {s.what}",
-               "check distance and a cooldown on the server, and what the player did to earn it")
+               "check distance and a cooldown on the server, and what the player did to earn it", choose=choices.how_often(e, s))
     else:
         checks = " and ".join(sorted(s.flags)).replace("clientdistance", "the distance to a place the client names")
-        report("REWARD-UNLIMITED", s, f"{way} checks {checks} but not how often before {s.what}", "at the top of the file: local last = {}   and here, before anything else: if os.time() - (last[source] or 0) < 10 then return end last[source] = os.time()")
+        report("REWARD-UNLIMITED", s, f"{way} checks {checks} but not how often before {s.what}", "at the top of the file: local last = {}   and here, before anything else: if os.time() - (last[source] or 0) < 10 then return end last[source] = os.time()", choose=choices.how_often(e, s))
 
 
 # ---- SQL, secrets, broadcasts ---------------------------------------------------------------------------------------------------------------------

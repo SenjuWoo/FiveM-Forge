@@ -69,7 +69,7 @@ FIRST = 5  # findings of the default answer: enough to start, few enough to be r
          args=[arg("path", nargs="?", default=".", help="resource, resources folder or server folder; a file shows only its own findings"),
                arg("--next", action="store_true", help="only the one finding to repair now, complete with the lines to change"),
                arg("--run", action="store_true", help="also run it without the game: every event, callback, command, key, menu and place is used, by a player and by a cheater"),
-               arg("--apply", nargs="*", metavar="ID", help="put repairs into the files: without an id all safe ones, with ids exactly those; checked again afterwards, and taken back when they break something"),
+               arg("--apply", nargs="*", metavar="ID", help="put repairs into the files: without an id all safe ones, with ids exactly those, ID:2 takes the second of the ways in `choose`; checked again afterwards, and taken back when they break something"),
                arg("--dry", action="store_true", help="with --apply: show what would change and write nothing"),
                arg("--undo", action="store_true", help="bring back the files as they were before the last --apply"),
                arg("--edition", choices=["legacy", "enhanced", "both"], default="legacy", help="which FiveM the resource must run on (default legacy)"),
@@ -200,6 +200,9 @@ def _one(a, look: Look, rows: list[dict]) -> dict:
     if look.edit(f):
         out["do"] = "the edit is exact: `next` puts it into the file and checks again" if f.get("safe") else "read the edit: when it is what you want, `next` puts it into the file"
         out["next"] = f"fivemforge check {where} --apply {f['id']}"
+    elif f.get("choose"):
+        out["do"] = "somebody has to decide: `choose` lists the ways, `next` takes the first one; or change the file as `fix` says"
+        out["next"] = f"fivemforge check {where} --apply {f['id']}:1"
     else:
         out["do"] = "change the file as `fix` says, then run `next`"
         out["next"] = f"fivemforge check {where} --next"
@@ -208,8 +211,21 @@ def _one(a, look: Look, rows: list[dict]) -> dict:
 
 
 def _apply(a, look: Look, rows) -> dict:
-    where, found = quoted(a.path), rows()
-    ids = {x.lower() for x in a.apply}
+    where = quoted(a.path)
+    picked = dict(x.lower().partition(":")[::2] for x in a.apply)
+    ids = set(picked)
+
+    def as_picked() -> list[dict]:
+        """The findings as they are now, each with the edit of the way that was picked for it."""
+        now = rows()
+        for f in now:
+            n = picked.get(f["id"])
+            if n and f.get("choose"):
+                if not (n.isdigit() and 0 < int(n) <= len(f["choose"])):
+                    raise ForgeError(f"{f['id']} has {len(f['choose'])} ways, and {n!r} is none of them", _ways(f), next=f"fivemforge check {where} --apply {f['id']}:1")
+                f["edit"] = f["choose"][int(n) - 1]["edit"]
+        return now
+    found = as_picked()
     unknown = sorted(ids - {f["id"] for f in found})
     if unknown:
         raise ForgeError(f"no finding {', '.join(unknown)} here now", "the ids are in the answer of `check` and `check --next`; a repaired finding is gone",
@@ -224,6 +240,8 @@ def _apply(a, look: Look, rows) -> dict:
         if f["resource"] in others:
             raise ForgeError(f"{f['resource']} is code of others: its next update removes the repair", "tell its authors, or repair it here with --third-party",
                              next=f"fivemforge check {where} --apply {f['id']} --third-party")
+        if f.get("choose"):
+            raise ForgeError(f"{f['id']} ({f['rule']}) can be repaired in {len(f['choose'])} ways: pick one", _ways(f), next=f"fivemforge check {where} --apply {f['id']}:1")
         raise ForgeError(f"{f['id']} ({f['rule']}) has no exact edit: somebody has to decide something", f"change the file yourself: {f.get('fix') or f['message']}",
                          next=f"fivemforge check {where} --next")
     many = len(look.found) > 1
@@ -231,8 +249,8 @@ def _apply(a, look: Look, rows) -> dict:
         shown = [{**_said(f, many), "edit": look.edit(f)} for f in chosen]
         count = min(len(shown), len(shown) if a.full else fitting(shown, a.limit, 20))
         return {"ok": True, "written": False, "would_repair": len(chosen), "edits": shown[:count], **({"more": f"{len(shown) - count} more: --full"} if len(shown) > count else {}),
-                "next": f"fivemforge check {where} --apply{''.join(' ' + x for x in sorted(ids))}" if chosen else f"fivemforge check {where} --next"}
-    done = Session(look.folders, rows, look.known)
+                "next": f"fivemforge check {where} --apply{''.join(' ' + x.lower() for x in a.apply)}" if chosen else f"fivemforge check {where} --next"}
+    done = Session(look.folders, as_picked, look.known)
     left = done.run(found, wanted)
     if done.applied:
         Undo(look.root).keep(done.old)
@@ -250,6 +268,10 @@ def _apply(a, look: Look, rows) -> dict:
         out["undo"] = f"fivemforge check {where} --undo"
     out["next"] = f"fivemforge check {where} --next" if any(f["level"] != "info" for f in left) else _next(a, look, [])
     return out
+
+
+def _ways(f: dict) -> str:
+    return "; ".join(f"{f['id']}:{i} = {c['is']}" for i, c in enumerate(f["choose"], 1))
 
 
 def _said(f: dict, many: bool) -> dict:

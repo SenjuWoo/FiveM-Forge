@@ -92,7 +92,7 @@ On a client `GetGamePool` lists only entities within 424 m of the player ped; an
 | `p:received(event)`, `p:last(event)`, `p:sent(event)` | what arrived from the server; the values of the newest; what the client sent |
 | `p:command('buy 5')`, `p:key('E')` | chat command; a key of RegisterKeyMapping or a control |
 | `p:say('hello')` | types into the chat; with `/` in front it is a command |
-| `p:damage(other, 'WEAPON_PISTOL', 30)`, `p:explode(coords, kind)` | hits a player or an entity, reports an explosion; false when the server cancelled it |
+| `p:damage(other, 'WEAPON_PISTOL', 30)`, `p:explode(coords, kind)` | hits a player or an entity, reports an explosion; false when the server cancelled it. With `dependency 'baseevents'` a death also fires `baseevents:onPlayerKilled` there |
 | `p:doing('swimming')`, `p:doing('swimming', false)` | what the ped does: swimming, falling, climbing, ragdoll, cuffed, reloading and more; a wrong word lists them |
 | `p:press(control)`, `p:hold(control)`, `p:release(control)` | controls by number |
 | `p:coords()`, `p:setCoords(x, y, z)`, `p:entity()` | place; the ped with `health`, `armour`, `vehicle`, `bucket` |

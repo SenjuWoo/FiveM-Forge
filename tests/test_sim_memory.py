@@ -182,6 +182,19 @@ AddEventHandler('txAdmin:events:scheduledRestart', function(data) print('restart
 AddEventHandler('txAdmin:events:serverShuttingDown', function() print('down') end)
 """, code=0)
 
+    def test_the_dead_know_who_it_was(self):
+        self.spec("""
+it('until they stand up again', function()
+  local killer = sim:join('Kim')
+  killer:damage(p, 'WEAPON_KNIFE', 150)
+  expect(on("local killer, weapon = NetworkGetEntityKillerOfPlayer(PlayerId()) return NetworkGetPlayerIndexFromPed(killer) == GetPlayerFromServerId(2) and weapon == joaat('WEAPON_KNIFE')")):is(true)
+  expect(on("return GetPedCauseOfDeath(PlayerPedId()) == joaat('WEAPON_KNIFE')")):is(true)
+  on("NetworkResurrectLocalPlayer(1.0, 2.0, 70.0, 0.0, true, false)")
+  expect(on("return GetPedSourceOfDeath(PlayerPedId())")):is(0)
+  expect(on("return (NetworkGetEntityKillerOfPlayer(PlayerId()))")):is(-1)
+end)
+""", code=0)
+
     def test_a_native_the_forge_does_not_know(self):
         out = self.spec("""
 it('the spec answers for it', function()

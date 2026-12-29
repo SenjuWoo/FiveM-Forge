@@ -18,6 +18,7 @@ function Player:damage(target, weapon, amount)
   })
   if w.lastCancelled or e.invincible then return false end
   e.health = kills and 0 or e.health - amount
+  if kills then e.killer, e.killedWith = self.realm.ped, hash(weapon or 'WEAPON_PISTOL') end
   for _, c in pairs(w.clients) do
     if not c.gone and c.ped and (c.ped == e or c == self.realm or w:knows(c, 'entity:' .. e.net)) then
       w:emit(c, 'gameEventTriggered', '', 'CEventNetworkEntityDamage',

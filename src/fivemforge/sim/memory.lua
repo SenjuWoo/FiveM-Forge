@@ -239,3 +239,20 @@ function C.DoorSystemFindExistingDoor(_, res, x, y, z, model)
   end
   return false, 0
 end
+
+-- ---- who killed whom -------------------------------------------------------------------------------------------------
+
+-- p:damage remembers it; whoever stands up again was killed by nobody.
+local function death(w, res, h)
+  local e = w:entity(res.realm, h)
+  if not e or e.health > 100 or not e.killer or e.killer.gone then return 0, 0 end
+  return w:handle(res.realm, e.killer), e.killedWith
+end
+for _, side in ipairs({ S, C }) do
+  side.GetPedSourceOfDeath = function(w, res, h) return (death(w, res, h)) end
+  side.GetPedCauseOfDeath = function(w, res, h) return (select(2, death(w, res, h))) end
+end
+C.NetworkGetEntityKillerOfPlayer = function(w, res, player)
+  local killer, weapon = death(w, res, C.GetPlayerPed(w, res, player))
+  return killer ~= 0 and killer or -1, weapon
+end

@@ -28,6 +28,9 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/survey.py`, `unknown.py`, `sqltables.py`, `constants.py`, `projectmap.py` | an existing server: its config and clashes; the core, tables, settings and buckets of a framework nobody documented; SQL by grammar; what an expression can be; the map file |
 | `src/fivemforge/sim/`, `simrun.py`, `simbuild.py`, `native/` | the offline engine: Lua side, plan builder, C++ host |
 | `src/fivemforge/flow.py`, `reach.py`, `taint.py`, `surface.py` | who can call what, also through a project's own register functions; where client values go and what is proven about them (interface in the header of `taint.py`); `check` and `surface` share it |
+| `src/fivemforge/staging.py`, `script_scope.py` | what a run needs around a resource (framework, libraries, server, settings); which scripts it executed |
+| `src/fivemforge/drive.py`, `observed.py` | `check --run`, `boot --drive`: every way in with good and hostile values (`sim/drive.lua`, `drive_pages.lua`), and what was seen as findings |
+| `src/fivemforge/verdict.py`, `repair.py`, `lint/rank.py` | how `check` answers: the order, `--next`, `--apply`, `--undo` |
 | `src/fivemforge/jshtml.py`, `ownreads.py`, `stakes.py` | helpers of the rules: page values that become HTML, files a script reads itself, who gains from a state a client writes |
 | `src/fivemforge/realrun.py`, `server/hidden.py` | server scripts in the genuine FXServer in monitor mode, no key, on a desktop of its own |
 | `src/fivemforge/probe.py`, `golden.py`, `live/` | resources that measure assets in a running game; control of a development server |
@@ -41,7 +44,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/rage.py`, `dotnet/rage/` | asset converter (CodeWalker.Core, built on this PC) and texture encoder |
 | `src/fivemforge/vanilla.py`, `place.py`, `place_view.py`, `clothing/body.py` | the installed game, only read: index of its archives; what stands at a place, single files into the cache; pictures of it; the freemode body |
 | `src/fivemforge/pictures.py` | contact sheets, and the one place that decides whether a picture may be written over (`place`, `folder`, `sign`) |
-| `src/fivemforge/graphics.py`, `optimize.py` | timecycle and visual settings; the scorecard for code, pages and assets |
+| `src/fivemforge/graphics.py` | timecycle and visual settings |
+| `src/fivemforge/optimize.py`, `cost.py` | what a resource costs: loops counted by running them (`sim/measure.lua`), slow code, textures, models |
 | `src/fivemforge/audio/` | sounds: `audio/local.py` asks the models on this computer through AssetForge, `audio/synth.py` is the fallback without any, `audio/effects.py` changes, `audio/look.py` measures and draws, `audio/wave.py` and `audio/packs.py` write what the game plays; `audio/radio.py` makes stations for the radio wheel, `audio/stations.py` follows them from the list to the wave, `audio/show.py` speaks a text, `audio/icon.py` adds a picture to the wheel; `audio/places.py`, `audio/rooms.py` with `audio/occlusion.py`, and `audio/sirens.py` write zones, interiors and siren sets, `audio/rel.py` reads settings quickly, `audio/extract.py` takes sounds out of banks and out of the game; `audio/world_action.py` and `audio/radio_action.py` hold their answers |
 | `src/fivemforge/anims/` | animations: `anims/compose.py` turns poses in words into bones, `anims/edit.py` changes and joins clips, `anims/timing.py` finds the moments for sounds, `anims/picture.py` draws |
 | `src/fivemforge/nanguard.py` | does a guard in a dispatcher cover a value of the client |

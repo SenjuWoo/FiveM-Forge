@@ -7,8 +7,8 @@ from .. import audit, realrun
 from ..registry import arg, command
 from ..resources import locate
 from ..server import is_server, quote
+from ..staging import pairs
 from ..util import ForgeError, fitting
-from .testing import pairs
 
 
 def _alone(path: str):

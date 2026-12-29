@@ -1,339 +1,215 @@
-"""Unified optimization scorecard: code, NUI, textures, 3D models and streaming vs FiveM quality bars."""
+"""What a resource costs a player and the server: loops counted by running them, faults of the slow kind, textures, models, streaming."""
 from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
 
-from . import budgets, lint, resources
+from . import budgets, cost, lint, resources
 from .assets import inspect
-from .lint import streams
+from .lint import rank, streams
+from .server import quote
 from .util import ForgeError, clip
 
-CODE_RULES = {
-    "CLIENT-IDLE-LOOP",
-    "SERVER-FRAME-LOOP",
-    "NET-EVENT-IN-LOOP",
-    "PERF-LOOP-NATIVE",
-    "PERF-LOOP-EXPORT",
-    "PERF-BROADCAST-LOOP",
-    "VISUAL-SETTING-LOOP",
-    "TIMECYCLE-LEAK",
-}
-NUI_RULES = {"NUI-SPAM", "PERF-NUI-BACKDROP"}
 STREAM_LIMIT = 65535
 MODEL_AUTO_LIMIT = 40
+LEVELS = {"error": 100, "warning": 60, "info": 20}
+FILES = ("STREAM", "TEX", "MODEL", "ASSET", "YMAP", "MAP")  # rules about files: they are measured here
+MIB = 1048576
 
 
-def _grade(bars: dict[str, dict]) -> str:
-    statuses = [b["status"] for b in bars.values() if b["status"] != "skipped"]
-    fails = statuses.count("fail")
-    watches = statuses.count("watch")
-    if fails >= 2:
-        return "F" if fails >= 3 else "D"
-    if fails == 1:
-        return "C"
-    if watches >= 2:
-        return "B"
-    if watches == 1:
-        return "B"
-    return "A"
+class Bill:
+    """The rows of one answer: what is wrong or dear, each with what it costs in words."""
+
+    def __init__(self):
+        self.rows: list[tuple[float, dict]] = []
+
+    def add(self, category: str, level: str, rule: str, at: str, message: str, fix: str, weight: float = 0, costs: str = "") -> None:
+        row = {"category": category, "level": level, "rule": rule, "at": at, "message": message, **({"cost": costs} if costs else {}), "fix": fix}
+        self.rows.append((LEVELS[level] + min(weight, 35), row))
+
+    def count(self, category: str, level: str) -> int:
+        return sum(r["category"] == category and r["level"] == level for _, r in self.rows)
+
+    def status(self, category: str) -> str:
+        return "bad" if self.count(category, "error") else "look" if self.count(category, "warning") else "good"
+
+    def sorted(self) -> list[dict]:
+        return [r for _, r in sorted(self.rows, key=lambda x: -x[0])]
 
 
-def _status(errs: int, warns: int) -> str:
-    return "fail" if errs > 0 else "watch" if warns > 0 else "pass"
+def _scripts(bill: Bill, res_list: list, root: Path, edition: str) -> None:
+    for f in lint.run(res_list, edition=edition, root=root).findings:
+        if rank.why(f) != "slow" or f["rule"].startswith(FILES):
+            continue
+        at = f"{f['file']}:{f['line']}" if f.get("file") and f.get("line") else f.get("file") or ""
+        at = "/".join(x for x in (f.get("resource"), at) if x)
+        bill.add("page" if f["rule"].startswith(("NUI", "PERF-NUI")) else "scripts", f["level"], f["rule"], at, f["message"], f.get("fix", ""))
 
 
-def _quote(p: Path) -> str:
-    s = str(p)
-    return f'"{s}"' if " " in s else s
+def _run(bill: Bill, seen: dict, res_list: list) -> None:
+    """Loops that really ran in every frame: the finding that names one learns its cost, the others get a row."""
+    own = {r.name for r in res_list}
+    for loop in cost.loops(seen):
+        spot, calls = cost.place(loop["name"]), max(loop["idle"][1], loop["most"][1])
+        if not spot or spot[0] not in own or max(loop["idle"][0], loop["most"][0]) < cost.BUSY:
+            continue
+        res, file, first, last = spot
+        inside = [i for i, (_, r) in enumerate(bill.rows) if r["category"] == "scripts" and r["at"].rpartition(":")[0] == f"{res}/{file}"
+                  and first <= int(r["at"].rpartition(":")[2]) <= last]
+        if inside:
+            weight, row = bill.rows[inside[0]]
+            bill.rows[inside[0]] = (weight + min(calls / 100, 20), {**{k: v for k, v in row.items() if k != "fix"}, "cost": cost.said(loop), "fix": row["fix"]})
+        elif loop["idle"][0] >= cost.BUSY:
+            bill.add("scripts", "warning" if calls > 5 * cost.FRAMES else "info", "COST-IDLE", f"{res}/{file}:{first}", "this loop never rests, also when nobody uses the resource",
+                     "ask every half second (Wait(500)) for what it waits for; Wait(0) only while a player is near or a menu is open", calls / 100, cost.said(loop))
+        elif calls > 40 * cost.FRAMES:
+            bill.add("scripts", "info", "COST-PLACE", f"{res}/{file}:{first}", "this loop does much in every frame while a player is there",
+                     "ask once, in front of the loop, for what does not change: PlayerPedId(), the coordinates of a shop", calls / 200, cost.said(loop))
 
 
-def score(target: str, *, edition: str = "legacy", deep: bool = False, limit: int = 20) -> dict:
-    p = Path(target).resolve()
-    if not p.exists():
-        raise ForgeError(f"no such resource or server folder: {p}", "check the path")
-    is_single = resources.is_resource(p)
-    res_list = [resources.Resource(p)] if is_single else resources.find_resources(p)
-    if not res_list:
-        raise ForgeError(f"no FiveM resources found in {p}", "pass a resource folder (with fxmanifest.lua) or a server folder")
-
-    # 1. Code & NUI lint
-    rep = lint.run(res_list, edition=edition, root=p)
-    def _at(f: dict) -> str:
-        loc = f.get("file") or ""
-        if f.get("line"):
-            loc = f"{loc}:{f['line']}" if loc else str(f["line"])
-        return f"{f['resource']}/{loc}" if f.get("resource") and loc else (f.get("resource") or loc)
-    code_hits = [f for f in rep.findings if f["rule"] in CODE_RULES]
-    nui_hits = [f for f in rep.findings if f["rule"] in NUI_RULES]
-    code_err = sum(1 for f in code_hits if f["level"] == "error")
-    code_warn = sum(1 for f in code_hits if f["level"] == "warning")
-    code_note = len(code_hits) - code_err - code_warn
-    nui_warn = sum(1 for f in nui_hits if f["level"] == "warning")
-    nui_note = len(nui_hits) - nui_warn
-
-    # 2. Streaming & texture header scan (fast cached read)
-    stream_files: list[Path] = []
-    home: dict[Path, Path] = {}  # file -> its resource
-    ytd_count = 0
-    other_count = 0
-    for r in res_list:
-        for rel in streams.folder(r, "enhanced" if edition == "enhanced" else "legacy"):
-            ext = Path(rel).suffix.lower()
-            fp = r.path / rel
-            if ext in streams.STREAMED:
-                stream_files.append(fp)
-                home[fp] = r.path
-                if ext == ".ytd":
-                    ytd_count += 1
-                else:
-                    other_count += 1
-
-    known = streams.read(stream_files)
-    tex_over_12 = 0
-    tex_over_16 = 0
-    tex_over_48 = 0
-    uncomp_big = 0
-    huge_tex = 0
-    top_issues: list[tuple[int, dict]] = []
-
-    for f in code_hits:
-        sev = 100 if f["level"] == "error" else 70 if f["level"] == "warning" else 30
-        top_issues.append((sev, {
-            "category": "code",
-            "level": f["level"],
-            "rule": f["rule"],
-            "at": _at(f),
-            "message": f["message"],
-            "fix": f.get("fix", ""),
-        }))
-    for f in nui_hits:
-        sev = 60 if f["level"] == "warning" else 25
-        top_issues.append((sev, {
-            "category": "nui",
-            "level": f["level"],
-            "rule": f["rule"],
-            "at": _at(f),
-            "message": f["message"],
-            "fix": f.get("fix", ""),
-        }))
-
-    model_paths: list[Path] = []
-    for fp in stream_files:
-        ext = fp.suffix.lower()
-        if ext in (".ydr", ".ydd", ".yft"):
-            model_paths.append(fp)
+def _textures(bill: Bill, known: dict, home: dict[Path, Path]) -> dict:
+    """Memory of each streamed file and its pictures. Returns the sums."""
+    total, huge, raw, over = 0.0, 0, 0, 0
+    for fp, res in home.items():
         row = known.get(fp)
         if not row:
             continue
-        phys_mib = (row[5] or 0) / 1048576
-        virt_mib = (row[4] or 0) / 1048576
-        peak = max(phys_mib, virt_mib)
+        physical, virtual = (row[5] or 0) / MIB, (row[4] or 0) / MIB
+        peak, shrink = max(physical, virtual), f"fivemforge asset optimize {quote(res)}"
+        total += physical + virtual
+        thin = shrink if physical >= virtual else f"fivemforge asset lod {quote(fp)} --out <dir>"
+        takes = f"{peak:.0f} MiB in the memory of every player who comes near"
         if peak > 48:
-            tex_over_48 += 1
-            top_issues.append((110, {
-                "category": "streaming",
-                "level": "error",
-                "rule": "STREAM-OVER-48MIB",
-                "at": fp.name,
-                "message": f"{peak:.1f} MiB unpacked ({'physical' if phys_mib >= virt_mib else 'virtual'}) causes texture loss",
-                "fix": f"fivemforge asset optimize {_quote(home[fp])}" if phys_mib >= virt_mib else f"fivemforge asset lod {_quote(fp)} --out <dir>",
-            }))
+            over += 1
+            bill.add("streaming", "error", "STREAM-OVER-48MIB", fp.name, "so large that textures around it stay blurry or vanish", thin, peak / 5, takes)
         elif peak > 16:
-            tex_over_16 += 1
-            top_issues.append((90, {
-                "category": "streaming",
-                "level": "error",
-                "rule": "STREAM-OVER-16MIB",
-                "at": fp.name,
-                "message": f"{peak:.1f} MiB unpacked exceeds FiveM 16 MiB warning limit",
-                "fix": f"fivemforge asset optimize {_quote(home[fp])}" if phys_mib >= virt_mib else f"fivemforge asset lod {_quote(fp)} --out <dir>",
-            }))
+            over += 1
+            bill.add("streaming", "error", "STREAM-OVER-16MIB", fp.name, "larger than the 16 MiB from which the server warns", thin, peak / 5, takes)
         elif peak > 12:
-            tex_over_12 += 1
-            top_issues.append((45, {
-                "category": "streaming",
-                "level": "warning",
-                "rule": "STREAM-12-16MIB",
-                "at": fp.name,
-                "message": f"{peak:.1f} MiB unpacked is close to the 16 MiB warning limit",
-                "fix": f"fivemforge asset optimize {_quote(home[fp])}",
-            }))
-        for tname, w, h, mips, fmt, size in row[6] or ():
+            bill.add("streaming", "warning", "STREAM-12-16MIB", fp.name, "close to the 16 MiB from which the server warns", shrink, 0, takes)
+        for name, w, h, _, fmt, size in row[6] or ():
             if max(w, h) > 2048:
-                huge_tex += 1
-                top_issues.append((65, {
-                    "category": "textures",
-                    "level": "warning",
-                    "rule": "TEX-HUGE",
-                    "at": f"{fp.name}:{tname}",
-                    "message": f"{w}x{h} {fmt} exceeds 2048 px max bar",
-                    "fix": f"fivemforge asset optimize {_quote(home[fp])} --max 1024",
-                }))
-            elif fmt in ("A8R8G8B8", "A8B8G8R8", "RGBA") and w * h >= 256 * 256 and not tname.lower().startswith("script_rt"):
-                uncomp_big += 1
-                top_issues.append((55, {
-                    "category": "textures",
-                    "level": "warning",
-                    "rule": "TEX-UNCOMPRESSED",
-                    "at": f"{fp.name}:{tname}",
-                    "message": f"{w}x{h} uncompressed {fmt} ({size / 1048576:.1f} MiB)",
-                    "fix": f"fivemforge asset optimize {_quote(home[fp])}",
-                }))
+                huge += 1
+                bill.add("textures", "warning", "TEX-HUGE", f"{fp.name}:{name}", f"{w}x{h} is more than anybody sees; 2048 is the most that is of use", f"{shrink} --max 1024",
+                         size / MIB / 2, f"{size / MIB:.1f} MiB")
+            elif fmt in ("A8R8G8B8", "A8B8G8R8", "RGBA") and w * h >= 256 * 256 and not name.lower().startswith("script_rt"):
+                raw += 1
+                bill.add("textures", "warning", "TEX-UNCOMPRESSED", f"{fp.name}:{name}", f"{w}x{h} without compression ({fmt})", shrink, size / MIB / 2,
+                         f"{size / MIB:.1f} MiB, about {size / MIB / 4:.1f} when compressed")
+    return {"mib": total, "huge": huge, "raw": raw, "over": over}
 
-    # 3. Deep 3D model inspection (triangles, LODs, draw calls, Colour0)
-    run_models = deep or (is_single and 0 < len(model_paths) <= MODEL_AUTO_LIMIT)
-    model_err = 0
-    model_warn = 0
-    models_checked = 0
-    unread = 0
-    if run_models and model_paths:
+
+def _model(bill: Bill, fp: Path, m: dict) -> None:
+    ext, kind = fp.suffix.lower(), "weapon" if "weapon" in fp.stem.lower() else "clothing" if "^" in fp.name else "prop"
+    lods, calls = m.get("lods") or {}, len(m.get("materials") or ())
+    first = lods.get("high") or (next(iter(lods.values())) if lods else None)
+    tris = first["triangles"] if first else 0
+
+    def row(level: str, rule: str, message: str, fix: str) -> None:
+        bill.add("models", level, rule, fp.name, message, fix, tris / 20000, f"{tris:,} triangles in {calls} draw call{'s' if calls != 1 else ''}, in every frame it is seen")
+
+    if ext == ".yft":
+        if tris > 120000:
+            row("error" if tris > 150000 else "warning", "MODEL-VEH-TRIS", "more triangles than a car needs: 60,000 to 120,000 look good from near by",
+                "thin out the heaviest parts in Blender and keep L1 to L4")
+    elif verdict := budgets.judge(kind, "triangles", tris):
+        row(verdict[0], "MODEL-TRIS", verdict[1], f"fivemforge asset lod {quote(fp)} --out <dir> --max-tris 7000" if ext == ".ydr" else "fewer triangles in Blender")
+    if ext == ".ydr" and len(lods) == 1 and tris > 1500:
+        row("warning", "MODEL-ONE-LOD", "it has one level and is drawn whole at every distance", f"fivemforge asset lod {quote(fp)} --out <dir> --med 0.5 --low 0.2")
+    if ext == ".ydr" and calls > 6:
+        row("warning", "MODEL-DRAW-CALLS", f"{calls} materials are {calls} draw calls; up to 6 are good for a prop", "put materials together on shared textures")
+    if any("Colour0" not in layout for layout in m.get("vertex_layouts") or ()):
+        row("warning", "MODEL-NO-COLOUR0", "the vertex colour Colour0 is missing", "in Sollumz: Add Missing Color Attributes, then export again")
+
+
+def _models(bill: Bill, paths: list[Path]) -> tuple[int, int] | None:
+    """(models looked at, files that cannot be read), or None when nothing could be looked at."""
+    try:
+        infos = inspect(paths)
+    except ForgeError:
+        return None
+    seen = unread = 0
+    for fp, info in zip(paths, infos, strict=False):
+        if info.get("kind"):
+            continue
+        if not info.get("ok"):
+            unread += 1
+            bill.add("models", "error", "MODEL-UNREADABLE", fp.name, f"cannot be read: {info.get('error') or 'no model in it'}", f"fivemforge asset check {quote(fp)}")
+            continue
+        for m in info.get("models") or ():
+            seen += 1
+            _model(bill, fp, m)
+    return seen, unread
+
+
+def _in_words(seen: dict | None, worst: list[dict], mib: float) -> str:
+    parts = []
+    if seen:
+        idle = sum(r["natives"] for r in seen["idle"] if r["side"] == "client")
+        busy = any(loop["idle"][0] >= cost.BUSY for loop in cost.loops(seen))
+        parts.append(f"while nobody uses it, it calls the game {idle:.0f} times a second on each player's PC" if idle >= 1 else "while nobody uses it, it does nothing on a player's PC")
+        parts += ["a loop runs in every frame all the time"] if busy else []
+        parts += [f"{', '.join(seen['failed'])} reported errors while starting (fivemforge boot shows them), so these numbers may be too low"] if seen["failed"] else []
+    if mib >= 1:
+        parts.append(f"its models and textures take {mib:.0f} MiB of memory")
+    parts.append(f"the most expensive place is {worst[0]['at']}" if worst else "nothing expensive was found")
+    text = "; ".join(parts)
+    return text[0].upper() + text[1:]
+
+
+def look(target: str, *, edition: str = "legacy", deep: bool = False, limit: int = 20, libs=(), framework=None) -> dict:
+    p = Path(target).resolve()
+    if not p.exists():
+        raise ForgeError(f"no such resource or server folder: {p}", "check the path")
+    single = resources.is_resource(p)
+    res_list = [resources.Resource(p)] if single else resources.find_resources(p)
+    if not res_list:
+        raise ForgeError(f"no FiveM resources found in {p}", "pass a resource folder (with fxmanifest.lua) or a server folder")
+    bill, not_checked, seen = Bill(), [], None
+    _scripts(bill, res_list, p, edition)
+    if not deep and len(res_list) > cost.MANY:
+        not_checked.append(f"what the loops of {len(res_list)} resources do: --deep runs them all")
+    else:
         try:
-            infos = inspect(model_paths)
-        except ForgeError:
-            infos = []
-            run_models = False
-        for fp, info in zip(model_paths, infos):
-            if info.get("kind"):
-                continue
-            if not info.get("ok"):
-                unread += 1
-                model_err += 1
-                top_issues.append((95, {
-                    "category": "models",
-                    "level": "error",
-                    "rule": "MODEL-UNREADABLE",
-                    "at": fp.name,
-                    "message": f"cannot be read: {info.get('error') or 'no model in it'}",
-                    "fix": f"fivemforge asset check {_quote(fp)}",
-                }))
-                continue
-            ext = fp.suffix.lower()
-            kind = "weapon" if "weapon" in fp.stem.lower() else "clothing" if "^" in fp.name else "prop"
-            for m in info.get("models") or ():
-                models_checked += 1
-                lods = m.get("lods") or {}
-                first = lods.get("high") or (next(iter(lods.values())) if lods else None)
-                tris = first["triangles"] if first else 0
-                dcalls = len(m.get("materials") or ())
-                if ext == ".yft":
-                    if tris > 150000:
-                        model_err += 1
-                        top_issues.append((88, {
-                            "category": "models",
-                            "level": "error",
-                            "rule": "MODEL-VEH-TRIS",
-                            "at": fp.name,
-                            "message": f"{tris:,} triangles exceeds 150k vehicle L0 ceiling (good bar: 60k-120k)",
-                            "fix": "decimate high-poly parts in Blender while keeping L1-L4 LODs",
-                        }))
-                    elif tris > 120000:
-                        model_warn += 1
-                        top_issues.append((50, {
-                            "category": "models",
-                            "level": "warning",
-                            "rule": "MODEL-VEH-TRIS",
-                            "at": fp.name,
-                            "message": f"{tris:,} triangles above 120k vehicle L0 good bar",
-                            "fix": "keep vehicle L0 within 60k-120k triangles",
-                        }))
-                else:
-                    verdict = budgets.judge(kind, "triangles", tris)
-                    if verdict:
-                        lvl, msg = verdict
-                        if lvl == "error":
-                            model_err += 1
-                        else:
-                            model_warn += 1
-                        top_issues.append((82 if lvl == "error" else 48, {
-                            "category": "models",
-                            "level": lvl,
-                            "rule": "MODEL-TRIS",
-                            "at": fp.name,
-                            "message": msg,
-                            "fix": f"fivemforge asset lod {_quote(fp)} --out <dir> --max-tris 7000" if ext == ".ydr" else "reduce mesh triangles in Blender",
-                        }))
-                if ext == ".ydr" and len(lods) == 1 and tris > 1500:
-                    model_warn += 1
-                    top_issues.append((52, {
-                        "category": "models",
-                        "level": "warning",
-                        "rule": "MODEL-ONE-LOD",
-                        "at": fp.name,
-                        "message": f"{tris:,} triangles with only 1 LOD (draws full mesh at every distance)",
-                        "fix": f"fivemforge asset lod {_quote(fp)} --out <dir> --med 0.5 --low 0.2",
-                    }))
-                if ext == ".ydr" and dcalls > 6:
-                    model_warn += 1
-                    top_issues.append((44, {
-                        "category": "models",
-                        "level": "warning",
-                        "rule": "MODEL-DRAW-CALLS",
-                        "at": fp.name,
-                        "message": f"{dcalls} material draw calls (good bar: <= 6 for props)",
-                        "fix": "merge materials onto shared textures/atlases",
-                    }))
-                if any("Colour0" not in vl for vl in m.get("vertex_layouts") or ()):
-                    model_warn += 1
-                    top_issues.append((38, {
-                        "category": "models",
-                        "level": "warning",
-                        "rule": "MODEL-NO-COLOUR0",
-                        "at": fp.name,
-                        "message": "missing Colour0 vertex colour attribute",
-                        "fix": "in Sollumz: Add Missing Color Attributes, then re-export",
-                    }))
+            seen = cost.running(str(p), libs, framework)
+            if not seen:
+                not_checked.append("what the loops do: the test engine is not built yet (fivemforge setup sim)")
+        except ForgeError as e:
+            not_checked.append(f"what the loops do: {e}")
+    if seen:
+        _run(bill, seen, res_list)
 
-    stream_err = tex_over_48 + tex_over_16 + (1 if max(ytd_count, other_count) > STREAM_LIMIT else 0)
-    stream_warn = tex_over_12 + (1 if max(ytd_count, other_count) > int(STREAM_LIMIT * 0.85) else 0)
-    bars = {
-        "code": {
-            "status": _status(code_err, code_warn),
-            "bar": "idle <= 0.02 ms, active <= 0.10 ms, 0 frame-loop wastes",
-            "measured": f"{code_err} error(s), {code_warn} warning(s), {code_note} note(s)",
-        },
-        "nui": {
-            "status": _status(0, nui_warn),
-            "bar": "no Wait(0) NUI spam, avoid heavy backdrop-filter blur",
-            "measured": f"{nui_warn} warning(s), {nui_note} note(s)",
-        },
-        "textures": {
-            "status": _status(0, huge_tex + uncomp_big),
-            "bar": "<= 2048 px (1024 veh, 512 cloth), BC1/BC3/BC5/BC7 + mips",
-            "measured": f"{huge_tex} >2048px, {uncomp_big} uncompressed >=256px",
-        },
-        "streaming": {
-            "status": _status(stream_err, stream_warn),
-            "bar": "<= 12 MiB good, 12-16 watch, >16 warn, <55k of 65,535 files",
-            "measured": f"{ytd_count} ytd, {other_count} other; {tex_over_48} >48MiB, {tex_over_16} >16MiB, {tex_over_12} 12-16MiB",
-        },
-        "models": (
-            {
-                "status": _status(model_err, model_warn),
-                "bar": "prop <= 7k tris & <= 6 draw calls, veh L0 60k-120k, multi-LOD, Colour0",
-                "measured": f"{models_checked} model(s) inspected{f', {unread} file(s) unreadable' if unread else ''}; {model_err} error(s), {model_warn} warning(s)",
-            }
-            if run_models
-            else {
-                "status": "skipped",
-                "bar": "pass --deep to inspect triangles, LODs and draw calls inside models",
-                "measured": f"{len(model_paths)} model file(s) not deeply inspected",
-            }
-        ),
-    }
-    top_issues.sort(key=lambda x: -x[0])
-    issues = [row for _, row in top_issues]
-    grade = _grade(bars)
-    counts = Counter(row["category"] for row in issues)
-    return {
-        "ok": grade not in ("D", "F") and code_err == 0 and stream_err == 0,
-        "path": str(p),
-        "edition": edition,
-        "resources": len(res_list),
-        "grade": grade,
-        "bars": bars,
-        "issue_counts": dict(counts),
-        "top_issues": clip(issues, limit, f"--limit {len(issues)} shows all"),
-        "not_checked": "live client FPS, GPU frametime and real player-count resmon; measure with `resmon true` and `fivemforge live perf`",
-        "next": "fivemforge guide optimization",
-    }
+    home = {r.path / rel: r.path for r in res_list for rel in streams.folder(r, "enhanced" if edition == "enhanced" else "legacy") if Path(rel).suffix.lower() in streams.STREAMED}
+    ytds = sum(fp.suffix.lower() == ".ytd" for fp in home)
+    sums = _textures(bill, streams.read(list(home)), home)
+    if (most := max(ytds, len(home) - ytds)) > STREAM_LIMIT * 0.85:
+        bill.add("streaming", "error" if most > STREAM_LIMIT else "warning", "STREAM-COUNT", p.name, f"{most:,} files of one kind; the game takes {STREAM_LIMIT:,}",
+                 "leave out packs nobody uses", 30)
+    paths = [fp for fp in home if fp.suffix.lower() in (".ydr", ".ydd", ".yft")]
+    looked = _models(bill, paths) if paths and (deep or single and len(paths) <= MODEL_AUTO_LIMIT) else None
+    if paths and looked is None:
+        not_checked.append(f"triangles and levels of {len(paths)} models: --deep looks into them")
+
+    rows = bill.sorted()
+    worst = [r for r in rows if r["level"] != "info" or "cost" in r][:3]
+    others = [r for r in rows if not any(r is w for w in worst)]
+    bars = {"scripts": {"status": bill.status("scripts"), "good": "no loop in every frame while nobody uses it"},
+            "page": {"status": bill.status("page"), "good": "no message to the page in every frame, no blur behind it"}}
+    if home:
+        bars |= {
+            "textures": {"status": bill.status("textures"), "good": "at most 2048 px, compressed", "measured": f"{sums['huge']} too large, {sums['raw']} without compression"},
+            "streaming": {"status": bill.status("streaming"), "good": "every file below 12 MiB in memory",
+                          "measured": f"{ytds} texture files, {len(home) - ytds} others, {sums['over']} above 16 MiB"},
+            "models": {"status": bill.status("models") if looked else "not looked at", "good": "a prop up to 7,000 triangles and 6 draw calls, with several levels",
+                       "measured": f"{looked[0]} looked at, {looked[1]} not readable" if looked else f"{len(paths)} models"},
+        }
+    out = {"ok": not any(r["level"] == "error" for r in rows), "path": str(p), "edition": edition, "resources": len(res_list), "says": _in_words(seen, worst, sums["mib"])}
+    if seen and (totals := cost.totals(seen)):
+        out["each_second"] = clip(totals, 10, "one resource at a time shows its own")
+    out |= {"most_expensive": worst, "bars": bars, "counts": dict(Counter(r["category"] for r in rows))}
+    if others:
+        out["others"] = clip(others, limit, f"--limit {len(others)} shows all")
+    fix = next((r["fix"] for r in worst if r["fix"].startswith("fivemforge ") and "<" not in r["fix"]), None)
+    scripts = bill.count("scripts", "warning") + bill.count("scripts", "error")
+    return out | {"not_checked": [*not_checked, "milliseconds and frames on a real PC: `resmon true` in F8, or fivemforge live perf"],
+                  "next": fix or (f"fivemforge check {quote(p)} --next" if scripts else "fivemforge guide optimization")}

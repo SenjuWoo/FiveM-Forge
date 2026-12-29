@@ -8,12 +8,11 @@ from pathlib import Path
 from .. import lint, reload, simbuild, survey
 from ..assets import quoted
 from ..lint import rank
+from ..observed import driven
 from ..registry import arg, command
 from ..repair import Session, Undo
 from ..util import ForgeError, fitting
 from ..verdict import Look, card, foreign, place, row
-from .testing import driven
-
 
 SCRIPT = re.compile(r"\.(?:lua|[cm]?[jt]sx?|html?|css|vue|svelte|cs|py|sql)(?::\d+)?$", re.I)
 MANIFEST = re.compile(r"(?:^|/)(?:fxmanifest|__resource)\.lua(?::\d+)?$")

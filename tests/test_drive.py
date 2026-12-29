@@ -3,7 +3,7 @@ import unittest
 
 from support import FIXTURES, Temp, needs, run
 
-from fivemforge import drive, lint
+from fivemforge import drive, lint, observed
 from fivemforge.flow import Code
 from fivemforge.resources import locate
 
@@ -36,7 +36,7 @@ class Words(Temp):
 
     def test_every_observation_has_a_rule(self):
         lint.load()
-        for rule in {*drive.RULE.values(), *drive.PROVES, *drive.FIX, *(x for names in drive.PROVES.values() for x in names.split())}:
+        for rule in {*observed.RULE.values(), *observed.PROVES, *observed.FIX, *(x for names in observed.PROVES.values() for x in names.split())}:
             self.assertIn(rule, lint.RULES)
 
 

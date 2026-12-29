@@ -154,7 +154,7 @@ class PerfLint(Temp):
 
 
 class OptimizeScorecard(Temp):
-    def test_clean_resource_grades_a(self):
+    def test_a_clean_resource_costs_nothing(self):
         clean = self.resource(
             "clean_res",
             {"client.lua": "RegisterCommand('hi', function() print('ok') end, false)\n"},
@@ -162,8 +162,8 @@ class OptimizeScorecard(Temp):
         )
         r = run("optimize", clean)
         self.assertEqual(r["_exit"], 0, r)
-        self.assertEqual(r["grade"], "A")
-        self.assertEqual(r["bars"]["code"]["status"], "pass")
+        self.assertEqual(r["bars"]["scripts"]["status"], "good")
+        self.assertEqual((r["most_expensive"], r["says"]), ([], "While nobody uses it, it does nothing on a player's PC; nothing expensive was found"))
 
     def test_dirty_resource_flags_issues(self):
         dirty = self.resource(
@@ -178,17 +178,44 @@ class OptimizeScorecard(Temp):
         )
         r = run("optimize", dirty, code=None)
         self.assertEqual(r["_exit"], 1, r)
-        self.assertIn(r["grade"], ("C", "D", "F"))
-        rules = {i["rule"] for i in r["top_issues"]["items"]}
+        self.assertEqual("VISUAL-SETTING-LOOP", r["most_expensive"][0]["rule"])
+        self.assertIn("runs in every frame", r["most_expensive"][0]["cost"])
+        self.assertIn("also while nobody uses it", r["most_expensive"][0]["cost"])
+        rules = {i["rule"] for i in r["most_expensive"] + r.get("others", {"items": []})["items"]}
         self.assertIn("VISUAL-SETTING-LOOP", rules)
         self.assertIn("PERF-BROADCAST-LOOP", rules)
         self.assertIn("PERF-NUI-BACKDROP", rules)
+
+    def test_what_a_place_costs(self):
+        shop = self.resource("stand", {"client.lua": """
+local SPOT = vector3(120.0, -220.0, 54.0)
+CreateThread(function()
+    while true do
+        local near = #(GetEntityCoords(PlayerPedId()) - SPOT) < 10.0
+        if near then DrawMarker(1, SPOT.x, SPOT.y, SPOT.z, 0, 0, 0, 0, 0, 0, 1.0, 1.0, 1.0, 255, 0, 0, 100, false, false, 2, false, nil, nil, false) end
+        Wait(near and 0 or 1000)
+    end
+end)
+"""})
+        r = run("optimize", shop, code=0)
+        row = r["each_second"]["items"][0]
+        self.assertAlmostEqual(row["calls_idle"], 2, delta=0.3, msg="two calls once a second far away")
+        self.assertGreater(row["calls_at_a_place"], 150)
+        self.assertIn("120.0, -220.0, 54.0", row["place"])
+        self.assertEqual(r["most_expensive"], [], "a marker near by has to be drawn in every frame")
+
+    def test_a_folder_of_many_is_run_on_request(self):
+        for i in range(13):
+            self.resource(f"r{i}", {"client.lua": "print('hi')\n"}, "fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n")
+        r = run("optimize", self.dir, code=0)
+        self.assertIn("--deep runs them all", r["not_checked"][0])
+        self.assertNotIn("each_second", r)
 
     def test_folder_of_resources(self):
         for name in ("one", "two"):
             self.resource(name, {"client.lua": "print('hi')\n"}, "fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n")
         r = run("optimize", self.dir)
-        self.assertEqual((r["_exit"], r["resources"], r["grade"]), (0, 2, "A"), r)
+        self.assertEqual((r["_exit"], r["resources"], r["most_expensive"]), (0, 2, []), r)
 
     def test_plan_routes_to_optimize_and_lod(self):
         r = run("plan", "optimize my 3d model lods and lua code")

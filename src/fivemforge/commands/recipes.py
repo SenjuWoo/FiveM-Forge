@@ -21,9 +21,9 @@ from .. import contracts, scaffold
 from ..registry import arg, command
 from ..resources import Resource, glob_regex, is_glob
 from ..server import quote
+from ..staging import framework_of
 from ..util import KNOWLEDGE, ForgeError, read_text, write_bytes, write_text
 from .making import for_server
-from .testing import framework_of
 
 SHOWN = 6500  # characters of code in one answer without --full
 CORES = {"esx": "es_extended", "qbcore": "qb-core", "qbox": "qbx_core", "ox": "ox_core"}

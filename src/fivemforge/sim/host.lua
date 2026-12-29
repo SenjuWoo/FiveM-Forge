@@ -984,7 +984,13 @@ end
 function ops.boot(_, res) return res.realm.kind, res.name, res.instance, res.def.shimmed == true end
 function ops.now(w) return floor(w.clock) end
 function ops.epoch(w) return w.epoch + floor(w.clock / 1000) end
-function ops.enter(_, res, name) res.thread = name end
+function ops.enter(_, res, name)
+  res.thread = name
+  if res.work then -- measure.lua counts what each loop does
+    res.work[name] = res.work[name] or { runs = 0, natives = 0 }
+    res.work[name].runs = res.work[name].runs + 1
+  end
+end
 function ops.leave(_, res) res.thread = nil end
 
 local function notifyConsole(w, res, text)

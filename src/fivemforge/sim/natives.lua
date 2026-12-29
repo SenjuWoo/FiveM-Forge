@@ -49,6 +49,8 @@ function World:native(res, name, ...)
   local side = res.realm.kind
   res.nativeCalls = res.nativeCalls + 1
   res.nativeCount[name] = (res.nativeCount[name] or 0) + 1
+  local loop = res.work and res.work[res.thread or '']
+  if loop then loop.natives = loop.natives + 1 end
   local watch = self.watching[name]
   if watch then watch[#watch + 1] = { side = side, id = res.realm.id, resource = res.name, t = floor(self.clock), args = { ... } } end
   local mock = self.mocks[side][name]

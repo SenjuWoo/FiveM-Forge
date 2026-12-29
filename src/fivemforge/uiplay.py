@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import base64
 import json
+import queue
 import re
 import subprocess
 import tempfile
 import threading
 import time
-import queue
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -247,15 +247,16 @@ class Live:
 
 
 def live_plan(res: Resource, options: dict, libs: list[str], framework: str | None) -> dict:
-    from .commands.testing import _plan, _world
+    from .staging import plan as planned
+    from .staging import world
 
-    _, found, plan = _plan(str(res.path), libs, framework or options.get("framework"))
+    _, found, plan = planned(str(res.path), libs, framework or options.get("framework"))
     if plan["missing"]:
         raise ForgeError(
             f"{res.name} depends on {', '.join(plan['missing'])}, not found",
             frameworks.missing_hint(plan["missing"]) or "pass --lib <folder that holds them>",
         )
-    return {**_world(plan, set()), "targets": {r.name: True for r in found}}  # with the convars of the server it stands in
+    return {**world(plan, set()), "targets": {r.name: True for r in found}}  # with the convars of the server it stands in
 
 
 # ---- one scenario at one size ------------------------------------------------------------------------------------------

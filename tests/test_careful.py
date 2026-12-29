@@ -153,8 +153,8 @@ class Scans(Temp):
         (res / "stream/crate.ydr").write_bytes(b"RSC7 broken")
         with mock.patch.object(optimize, "inspect", return_value=[{"ok": False, "error": "broken header"}]):
             r = run("optimize", res, code=None)
-        self.assertEqual("fail", r["bars"]["models"]["status"])
-        self.assertIn("MODEL-UNREADABLE", [x["rule"] for x in r["top_issues"]["items"]])
+        self.assertEqual("bad", r["bars"]["models"]["status"])
+        self.assertIn("MODEL-UNREADABLE", [x["rule"] for x in r["most_expensive"]])
 
     def test_an_answer_about_a_long_log_stays_short(self):
         rows = []

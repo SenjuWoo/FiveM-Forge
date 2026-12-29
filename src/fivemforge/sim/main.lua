@@ -149,6 +149,7 @@ else
   for _, line in ipairs(plan.commands or {}) do sim:console(line) end
   for _, line in ipairs(plan.typed or {}) do if players[1] then players[1]:command(line) end end
   sim:advance(plan.run or 5000)
+  if plan.measure then out.measured = part('measure.lua', World, api, sim, players, plan) end
   if plan.drive then out.drive = part('drive.lua', World, api, sim, players, plan) end
   if hasCharacter then
     out.characters = 0

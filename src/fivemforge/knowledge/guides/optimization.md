@@ -2,9 +2,16 @@
 title: Optimization quality bars (code, NUI, textures, models, streaming)
 summary: Concrete FiveM budgets and the step-by-step optimize workflow using optimize, asset optimize, asset lod and profile
 group: code
-keywords: optimization, optimise, quality bars, polycount, lod, draw calls, texture budget, 16 mib, 48 mib, resmon bars, scorecard, asset lod, decimate
+keywords: optimization, optimise, quality bars, polycount, lod, draw calls, texture budget, 16 mib, 48 mib, resmon bars, cost, asset lod, decimate
 ---
-Run `fivemforge optimize <resource or server> --deep` first to grade every category against these bars and get a ranked fix list.
+Run `fivemforge optimize <resource or server>` first. It runs the resource with one player in the test engine and answers in numbers:
+
+- `says`: one sentence for a person.
+- `each_second`: how often each resource calls the game while nobody uses it (`calls_idle`) and with a player at its busiest place (`calls_at_a_place`), and what it sends over the network and to its page. To compare: a loop that asks every second whether a player is near makes 2, one with `Wait(0)` that does the same 124 and more.
+- `most_expensive`: the three places to look at first, each with what it costs and how to repair it. `others`: the rest.
+- `bars`: `good`, `look` or `bad` for scripts, page, textures, streaming and models.
+
+A loop in every frame is right while something is drawn or a key is awaited, and wrong when it goes on after that. `--deep` also runs a folder of more than 12 resources and looks into every model.
 
 ## Code & network bars
 
@@ -41,7 +48,7 @@ Every drawable must carry `Colour0` vertex colours, valid normals facing outward
 
 ## Optimization loop
 
-1. **Scorecard**: `fivemforge optimize <target> --deep` (single resource or full server).
+1. **Numbers**: `fivemforge optimize <target> --deep` (single resource or full server).
 2. **Textures**: `fivemforge asset optimize <resource> --max 1024` (`--max 512` for clothing). Always inspect the copy with `asset view`.
 3. **Model LODs**: `fivemforge asset lod <model.ydr> --out <dir> --med 0.5 --low 0.2` (add `--max-tris 7000` for oversized props; `--force` also rebuilds LODs the model has). Levels and distances the model has stay, and so does the rest of the file; a model with one level gets distances for its size, and so does one whose distances do not rise (`distances_were`). A folder keeps its folders. In the answer:
    - `not_needed`: a level that would not be lighter than the one before is not made. Game props often have a medium level of a few dozen triangles already.

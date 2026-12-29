@@ -503,14 +503,14 @@ def _links(row, dest, aliases):
 
 
 def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=None, full=False, offset=0):
-    from .commands.testing import _profile
+    from .staging import profile_of
 
     if limit is not None and (limit <= 0 or full):
         raise ForgeError("choose a positive --limit or --full", "use --limit 10 for a short answer")
     if offset < 0:
         raise ForgeError("negative --offset", "use --offset 0 for the first page")
     root, found = locate(path)
-    profile, base = _profile(root)
+    profile, base = profile_of(root)
     scanned = {"resources": 0, "files": 0}
     skipped = Counter()
     needle = (query or "").casefold()

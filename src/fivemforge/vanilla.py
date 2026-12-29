@@ -440,6 +440,7 @@ def dictionaries_with(texture: str) -> list[str]:
 def search(text: str, kind: str | None = None, limit: int = 20) -> tuple[list[dict], int]:
     """Names that hold every word of the text, the shortest first."""
     parts = [w.replace("%", "").replace("_", r"\_") for w in text.lower().split()] or [""]
+    like = " AND ".join(["name LIKE ? ESCAPE '\\'"] * len(parts))
     rows = []
     for table, label, more, at in (
         ("words", "kind", "", "at"),
@@ -447,12 +448,10 @@ def search(text: str, kind: str | None = None, limit: int = 20) -> tuple[list[di
         ("files", "kind", "", "at"),
         ("textures", "'texture'", "", "'in ' || dictionary"),
     ):
-        rows += _ask(
-            f"SELECT name, {label}, {at} FROM {table} WHERE {more}" + " AND ".join(["name LIKE ? ESCAPE '\\'"] * len(parts)) + " ORDER BY 2 DESC",
-            *(f"%{p}%" for p in parts),
-        )
-    if kind:
-        rows = [r for r in rows if r[1] == kind]
+        if kind and label != "kind" and label != f"'{kind}'":
+            continue  # millions of rows that cannot be of this kind
+        only = "kind = ? AND " if kind and label == "kind" else ""
+        rows += _ask(f"SELECT name, {label}, {at} FROM {table} WHERE {only}{more}{like} ORDER BY 2 DESC", *([kind] if only else []), *(f"%{p}%" for p in parts))
     found: dict[str, dict] = {}
     for name, k, where in rows:
         one = found.setdefault(name.lower(), {"name": name, "kinds": [], "at": where})

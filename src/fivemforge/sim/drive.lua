@@ -440,17 +440,17 @@ local function http(way)
   end
 end
 
--- Sets the state the handler waits for, and takes it away again.
+-- Sets the state the handler waits for, and takes it away again; one that is set already the other way round, because the same value twice is no change.
 local function state(way)
   local good = values(way.good)[1]
   local car = way.bag ~= 'global' and way.bag ~= 'player' and sim:spawn('vehicle', 'sultan', me:coords() + vector3(3.0, 0.0, 0.0)) or nil
   local bags = { global = way.bag == 'global' and 'global', player = (way.bag == 'player' or way.bag == '') and 'player:' .. me.id, entity = car and 'entity:' .. car.net }
-  for _, value in ipairs({ { good, printed(good) }, { nil, 'nil' } }) do
-    for _, kind in ipairs({ 'global', 'player', 'entity' }) do
-      if bags[kind] then
-        call(way, 'the server', ('%s on %s'):format(value[2], kind == 'global' and 'GlobalState' or kind == 'player' and 'a player' or 'a vehicle'), value[1] ~= nil and #way.guessed > 0 and way.guessed or nil,
-          function() w:setBag(w.server, bags[kind], way.name, msgpack.pack(value[1]), true) end)
-      end
+  local set, gone = { good, printed(good) }, { nil, 'nil' }
+  for _, kind in ipairs({ 'global', 'player', 'entity' }) do
+    local bag = bags[kind] and (w.server.bags[bags[kind]] or {})
+    for _, value in ipairs(not bag and {} or bag[way.name] ~= nil and { gone, set } or { set, gone }) do
+      call(way, 'the server', ('%s on %s'):format(value[2], kind == 'global' and 'GlobalState' or kind == 'player' and 'a player' or 'a vehicle'), value[1] ~= nil and #way.guessed > 0 and way.guessed or nil,
+        function() w:setBag(w.server, bags[kind], way.name, msgpack.pack(value[1]), true) end)
     end
   end
   if car then w:removeEntity(car) sim:advance(w.latency) end

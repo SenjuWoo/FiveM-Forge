@@ -34,6 +34,20 @@ class Words(Temp):
         self.assertTrue(rows["command pay"]["closed"])
         self.assertEqual(rows["command pay"]["good"], "other.id, 1, 'test'")
 
+    def test_a_guess_has_the_form_the_script_reads(self):
+        rows = self.ways({
+            "client.lua": "local function each(list) for k in pairs(list) do print(k) end end\nRegisterNetEvent('some:cast', function(cast, title) each(cast) print(title) end)\n"
+                          "AddStateBagChangeHandler('open', 'global', function(_, _, doors) print(doors[1]) end)\n"
+                          "RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function() print('in') end)\n",
+            "server.lua": "RegisterNetEvent('some:span', function(data) SetResourceKvpInt('a', data['end']) print(data['to-day']) end)\n"
+                          "RegisterNetEvent('some:spot', function(at) print(at.x + at.y + at.z) end)\n"
+                          "TriggerClientEvent('QBCore:Client:OnPlayerLoaded', -1)\n"})
+        self.assertEqual("{}, 'test'", rows["received some:cast"]["good"])
+        self.assertEqual("{}", rows["statebag open"]["good"])
+        self.assertIn("['end'] = ", rows["event some:span"]["good"])
+        self.assertEqual("HERE", rows["event some:spot"]["good"])
+        self.assertNotIn("received QBCore:Client:OnPlayerLoaded", rows)
+
     def test_every_observation_has_a_rule(self):
         lint.load()
         for rule in {*observed.RULE.values(), *observed.PROVES, *observed.FIX, *(x for names in observed.PROVES.values() for x in names.split())}:

@@ -15,6 +15,7 @@ from .flow import Code, Entry
 from .flow_scripts import function_of, key_of, names_called
 from .lint.network import judge
 from .lint.values import judge as believed
+from .luatokens import KEYWORDS
 from .taint_calls import Sink
 from .taint_values import CONSOLE, leaf_name
 
@@ -505,10 +506,16 @@ def shape(code: Code, r: dict) -> dict:
     return tree
 
 
+def _key(k) -> str:
+    if k == "*" or isinstance(k, int):
+        return ""
+    return f"{k} = " if re.fullmatch(r"[A-Za-z_]\w*", str(k), re.A) and k not in KEYWORDS else f"[{quote(str(k))}] = "
+
+
 def written(node: dict, name: str, goods: list[str]) -> str:
-    fields = {k: v for k, v in node.items() if k != "" and (k == "*" or isinstance(k, int) or str(k).isidentifier())}
+    fields = {k: v for k, v in node.items() if k != ""}
     if fields:
-        return "{ " + ", ".join(("" if k == "*" or isinstance(k, int) else f"{k} = ") + written(v, str(k), goods) for k, v in fields.items()) + " }"
+        return "{ " + ", ".join(_key(k) + written(v, str(k), goods) for k, v in fields.items()) + " }"
     return node.get("") or (quote(goods[0]) if goods and re.search("item", name, re.I) else "'x'")
 
 

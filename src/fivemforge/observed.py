@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from . import lint, repair, simrun, staging, verdict
+from . import lint, natives, repair, simrun, staging, verdict
 from .drive import guess
 from .drive import plan as calls_of
 from .flow import Code
@@ -33,7 +33,7 @@ def report(seen: dict, checked, found) -> list[dict]:
         if not res:
             continue
         message = AT.sub(lambda m: f"{m[2]}:{m[3]}" if m[1] == res else f"{m[1]}/{m[2]}:{m[3]}", x["message"])
-        message = re.sub(rf"^{re.escape(file)}:{line}: ", "", message) if file else message
+        message = _with_name(re.sub(rf"^{re.escape(file)}:{line}: ", "", message) if file else message)
         rule, hostile = RULE[x["what"]], x["who"] in HOSTILE
         part = ("hostile" if hostile else re.sub(r"\d+", "#", message)) if rule in ("RUN-ERROR", "RUN-SQL") else message if rule == "RUN-WARNING" else x["way"]
         rows.setdefault((rule, res, file, line, part), {"rule": rule, "resource": res, "file": file, "line": line, "message": message, "calls": []})["calls"].append(x)
@@ -55,6 +55,14 @@ def report(seen: dict, checked, found) -> list[dict]:
     return out
 
 
+def _with_name(message: str) -> str:
+    """`native 000000002f7a49e6: ...`, as the server prints it, with the name a person knows."""
+    def name(m):
+        known = next((v for k, v in natives.index()["by_hash"].items() if int(k, 16) == int(m[1], 16)), None)
+        return f"{known}:" if known else m[0]
+    return re.sub(r"\bnative ([0-9a-f]{16}):", name, message)
+
+
 HOSTILE = ("a cheater", "the internet")
 MISTAKES = ("a player who mistypes", "the console")
 CRASH = ("RUN-ERROR", "RUN-SQL", "RUN-SILENT")
@@ -74,7 +82,7 @@ def _said(f: dict) -> tuple[str, str, bool]:
     level = {"RUN-LEFT": "info", "RUN-WARNING": "info", "RUN-FOCUS": "warning", "RUN-STUCK": "warning", "RUN-LOOPS": "warning", "RUN-BROKE": "warning", "RUN-SILENT": "warning"}.get(rule, "error")
     if rule in CRASH and not sure or rule == "RUN-FREE" and " money" not in message:
         level = "warning"
-    said = f"{message}. Seen with {first['way']} ({first['with']}) by {first['who']}"
+    said = f"{message.rstrip('.')}. Seen with {first['way']} ({first['with']}) by {first['who']}"
     if others := len({c["way"] for c in calls}) - 1:
         said += f", and with {others} more"
     if rule in ("RUN-ERROR", "RUN-SQL") and meant and all(c["who"] == "the page" and c["with"] == "{}" for c in meant):

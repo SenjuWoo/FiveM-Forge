@@ -26,11 +26,12 @@ GUESS = ((r"^(?:target|player|playerid|serverid|targetid|other|victim|id|src|to)
          (r"coords?$|^pos(?:ition)?$|location$", "HERE"),
          (r"model|hash$", "'adder'"),
          (r"^job", "'police'"),
-         (r"amount|count|price|quantity|qty|number|index|slot|grade|level|value|money|duration|seconds|^(?:n|i|x|y|z|num|time)$", "1"),
+         (r"amount|count|price|quantity|qty|number|index|slot|grade|level|value|money|duration|seconds|^(?:n|i|x|y|z|w|num|time)$", "1"),
          (r"^(?:is|has|can|should)[A-Z_]|state$|status$|toggle|enabled?$|^bool", "true"),
          (r"^(?:hunger|thirst|stress|health|armou?r|fuel|percent)", "50"),
          (r"^(?:data|info|payload|options|settings|args)$", "{}"))
 FRAMEWORK = re.compile(r"(?:esx|QBCore|qbx_core|ox|ND)(?::|$)")  # its own events: it sends them itself, with what belongs in them
+LOGIN = re.compile(r"(?:^|:)(?:on)?player(?:un)?(?:loaded|load|logout)$", re.I)  # the login of the drive has sent it, together with the data of the player
 
 
 def guess(name: str) -> str:
@@ -44,7 +45,7 @@ def ways(code: Code, found) -> list[dict]:
             kind = "received" if e.kind == "event" and e.side == "client" else e.kind
             if kind not in ("event", "callback", "command", "nui", "item", "http", "received", "statebag") or "*" in e.name or e.name == "?" or e.carries:
                 continue
-            if kind == "received" and FRAMEWORK.match(e.name) and not code.names(res, "server", "send").exact.get(e.name):
+            if kind == "received" and FRAMEWORK.match(e.name) and (LOGIN.search(e.name) or not code.names(res, "server", "send").exact.get(e.name)):
                 continue
             key = kind, e.side, e.name
             if key in seen:
@@ -91,9 +92,27 @@ def _state(code: Code, res, e) -> dict:
     bag = e.call.args[1].value if e.call and len(e.call.args) > 1 and e.call.args[1].k == "Str" else ""
     whose = "global" if bag == "global" else "player" if bag.startswith("player") else "entity" if bag.startswith("entity") else ""
     key = re.escape(e.name)
-    sets = re.compile(rf"""(?:\bstate:set\(\s*["']{key}["']\s*,\s*|\b(?:state|GlobalState)\.{key}\s*=\s*)(true|false|-?\d+(?:\.\d+)?|'[^'\n]*'|"[^"\n]*")\s*[,)\n;]""")
+    sets = re.compile(rf"""(?:\b(?:state|GlobalState):set\(\s*["']{key}["']\s*,\s*|\b(?:state|GlobalState)\.{key}\s*=\s*)(true|false|-?\d+(?:\.\d+)?|'[^'\n]*'|"[^"\n]*")\s*[,)\n;]""")
     said = next((m[1] for f in code.lua(res) if (m := sets.search(f.text))), None)
-    return {"bag": whose, "good": said or "true", "guessed": [] if said else ["value"]}
+    listed = len(e.fn.params) > 2 and _is_table(code.side(e.home.res, e.side), e.fn, e.script, 2)
+    return {"bag": whose, "good": said or ("{}" if listed else "true"), "guessed": [] if said else ["value"]}
+
+
+def _is_table(side, fn: lp.Node, script, n: int, deep: int = 2) -> bool:
+    """The function looks into its nth argument, itself or in a function it hands it to: a text there would be an error of the guess."""
+    if n >= len(fn.params):
+        return False
+    for x in lp.walk(fn):
+        if x.k != "Name" or x.decl is not fn.params[n]:
+            continue
+        up = x.up
+        if up.k == "Index" and up.obj is x or up.k == "Call" and x in up.args and lp.callee(up) in ("pairs", "ipairs", "next"):
+            return True
+        if up.k == "Call" and x in up.args and deep:
+            at = next(i for i, a in enumerate(up.args) if a is x)
+            if any(_is_table(side, body, home, at, deep - 1) for body, home in side.resolve(up.fn, script)):
+                return True
+    return False
 
 
 def _body(e) -> str:
@@ -117,9 +136,10 @@ def arguments(code: Code, res, e, kind: str) -> tuple[list[str], list[str]]:
 
 
 def _better(text: str) -> str:
-    """`{ amount = 'x', plate = 'x' }` with a guess per field, and x, y and z of a place as numbers with a point."""
+    """`{ amount = 'x', plate = 'x' }` with a guess per field, and the place of the player for a table of x, y and z."""
+    text = re.sub(r"\{ ((?:[xyzw] = [^{},]+(?:, )?){3,4}) \}", lambda m: "HERE" if {"x", "y", "z"} <= set(re.findall(r"([xyzw]) = ", m[1])) else m[0], text)
     text = re.sub(r"\b(\w+) = 'x'", lambda m: f"{m[1]} = {guess(m[1])}", text)
-    return re.sub(r"\b([xyzw]) = 1\b(?!\.)", r"\1 = 1.0", text) if all(f"{k} = 1" in text for k in "xyz") else text
+    return text
 
 
 def _from_server(code: Code, res, row: dict) -> tuple[list[str], list[str]]:
@@ -136,7 +156,8 @@ def _from_server(code: Code, res, row: dict) -> tuple[list[str], list[str]]:
         if known is None:
             guessed.append(name)
             text = written(tree.get(name, {}), name, [])
-            known = guess(name) if text == "'x'" else _better(text)
+            at = next((i for i, p in enumerate(row["entry"].fn.params) if p.name == name), 99)
+            known = _better(text) if text != "'x'" else "{}" if _is_table(code.side(row["entry"].home.res, "client"), row["entry"].fn, row["entry"].script, at) else guess(name)
         out.append(known)
     if row["entry"].fn.vararg:  # function(...): what the server is seen to send
         if None in sent or not sent:

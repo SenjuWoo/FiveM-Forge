@@ -1,4 +1,5 @@
 """Repairs: every edit a rule hands over fits, removes its finding and brings no new error; files keep their line ends; nothing is lost."""
+import os
 import re
 import shutil
 import tempfile
@@ -147,6 +148,36 @@ class Files(Temp):
         done.run(rows, lambda f: True)
         self.assertEqual(([f["id"] for f in done.applied], [f["id"] for f in done.taken_back]), (["good", "fine"], ["bad"]))
         self.assertEqual((res / "server.lua").read_text(), "local a = 10\nlocal b = 2\nprint(b, a)\n")
+
+    def test_a_repair_that_is_cut_off_can_be_taken_back(self):
+        res = self.resource("cut", {"server.lua": "local a = 1\nprint(a)\n"})
+        look, old = Look(str(res)), (res / "server.lua").read_bytes()
+        row = {"id": "x", "rule": "X", "level": "warning", "resource": "cut", "file": "server.lua", "line": 1, "message": "m", "edit": [repair.on_line("server.lua", 1, "1", "2")]}
+
+        def stop():
+            self.assertNotEqual(old, (res / "server.lua").read_bytes())
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            Session(look.folders, stop, lambda *_: lambda name: True, repair.Undo(look.root)).run([row], lambda f: True)
+        self.assertEqual(old, (res / "server.lua").read_bytes())
+        self.assertEqual([], repair.Undo(look.root).times())
+        repair.Undo(look.root).before(res / "server.lua", old)  # the PC went off before the end
+        (res / "server.lua").write_text("half")
+        self.assertEqual(["server.lua"], run("check", res, "--undo", code=0)["brought_back"])
+        self.assertEqual(old, (res / "server.lua").read_bytes())
+
+    @unittest.skipUnless(os.name == "nt", "a junction is the link everybody may make on Windows")
+    def test_a_resource_that_is_a_link(self):
+        import _winapi
+        real = self.resource("linked", {"server.lua": "RegisterNetEvent('linked:a', function()\n    Wait(100)\n    print(source)\nend)\n"})
+        (self.dir / "srv" / "resources").mkdir(parents=True)
+        _winapi.CreateJunction(str(real), str(self.dir / "srv" / "resources" / "linked"))
+        self.addCleanup(os.rmdir, self.dir / "srv" / "resources" / "linked")
+        old = (real / "server.lua").read_bytes()
+        self.assertGreater(run("check", self.dir / "srv" / "resources", "--apply", code=None)["applied"], 0)
+        self.assertIn(b"local src = source", (real / "server.lua").read_bytes())
+        run("check", self.dir / "srv" / "resources", "--undo", code=0)
+        self.assertEqual(old, (real / "server.lua").read_bytes())
 
 
 CRATE = """local ESX = exports.es_extended:getSharedObject()

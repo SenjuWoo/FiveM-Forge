@@ -268,10 +268,8 @@ def _apply(a, look: Look, rows) -> dict:
         count = min(len(shown), len(shown) if a.full else fitting(shown, a.limit, 20))
         return {"ok": True, "written": False, "would_repair": len(chosen), "edits": shown[:count], **({"more": f"{len(shown) - count} more: --full"} if len(shown) > count else {}),
                 "next": f"fivemforge check {where} --apply{''.join(' ' + x.lower() for x in a.apply)}" if chosen else f"fivemforge check {where} --next"}
-    done = Session(look.folders, as_picked, look.known)
+    done = Session(look.folders, as_picked, look.known, Undo(look.root))
     left = done.run(found, wanted)
-    if done.applied:
-        Undo(look.root).keep(done.old)
     out = {"ok": not any(f["level"] == "error" for f in left), "applied": len(done.applied), "repairs": [_said(f, many) for f in done.applied[:12]]}
     if len(done.applied) > 12:
         out["more_repairs"] = dict(Counter(f["rule"] for f in done.applied[12:]).most_common())

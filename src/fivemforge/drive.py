@@ -2,7 +2,7 @@
 
     rows = ways(code, found)          # every event, callback, command, page callback, item and HTTP handler, with arguments a player would send
     drive = plan(code, found)         # the part of the engine's plan
-    report(raw["drive"], look_report) # the observations as findings of `fivemforge check`: rules RUN-...
+    observed.report(raw["drive"], ...) # what was seen as findings of `fivemforge check`: rules RUN-...
 
 Arguments come from the resource itself: what its own client sends, the key of the table a value is looked up in, a place out of its config. The
 rest is guessed from the name; a guess is told to the reader, because an error it causes may be the guess's.

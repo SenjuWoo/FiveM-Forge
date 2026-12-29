@@ -261,28 +261,49 @@ def write(path: Path, new: str) -> None:
 
 
 class Undo:
-    """The files as they were before a repair, kept in the forge's own folder: nothing of it is loaded or packed with the resource."""
+    """The files as they were before a repair, kept in the forge's own folder: nothing of it is loaded or packed with the resource. A file is
+    put aside before the first change to it, so `back` also helps after a repair that was cut off."""
 
     def __init__(self, root: Path):
         self.root = Path(root).resolve()
         self.folder = util.home() / "undo" / hashlib.sha256(str(self.root).lower().encode()).hexdigest()[:12]
+        self.place: Path | None = None
+        self.rows: list[dict] = []
 
     def times(self) -> list[Path]:
         return sorted(p for p in self.folder.glob("*") if (p / "files.json").is_file()) if self.folder.is_dir() else []
 
-    def keep(self, files: dict[Path, bytes]) -> Path:
-        """Puts the old bytes aside; the files on disk already hold the new ones."""
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        place = next(p for n in range(100) if not (p := self.folder / f"{stamp}-{n:02}").exists())
-        place.mkdir(parents=True)
-        rows = []
-        for n, (path, old) in enumerate(sorted(files.items())):
-            util.write_bytes(place / f"{n}{path.suffix}", old)
-            rows.append({"path": path.resolve().relative_to(self.root).as_posix(), "kept": f"{n}{path.suffix}", "now": util.sha256(path)})
-        util.save_json(place / "files.json", {"root": str(self.root), "files": rows})
+    def _name(self, path: Path) -> str:
+        """The path below the root, or the whole one: a resource can be a link to a folder somewhere else."""
+        path = path.resolve()
+        return (path.relative_to(self.root) if path.is_relative_to(self.root) else path).as_posix()
+
+    def before(self, path: Path, old: bytes) -> None:
+        if not self.place:
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            self.place = next(p for n in range(100) if not (p := self.folder / f"{stamp}-{n:02}").exists())
+            self.place.mkdir(parents=True)
+        kept = f"{len(self.rows)}{path.suffix}"
+        util.write_bytes(self.place / kept, old)
+        self.rows.append({"path": self._name(path), "kept": kept, "now": ""})
+        self._save()
+
+    def _save(self) -> None:
+        util.save_json(self.place / "files.json", {"root": str(self.root), "files": self.rows})
+
+    def finish(self) -> None:
+        """The repair is through: what the files hold now is what `back` expects. Nothing changed: nothing to keep."""
+        if not self.place:
+            return
+        for r in self.rows:
+            r["now"] = util.sha256(self.root / r["path"])
+        self.rows = [r for r in self.rows if r["now"] != util.sha256(self.place / r["kept"])]
+        if not self.rows:
+            shutil.rmtree(self.place, ignore_errors=True)
+            return
+        self._save()
         for old_one in self.times()[:-20]:
             shutil.rmtree(old_one, ignore_errors=True)
-        return place
 
     def back(self, force: bool = False) -> dict:
         """The last repair undone. A file somebody changed since then stays as it is, unless force."""
@@ -290,7 +311,7 @@ class Undo:
         if not times:
             raise util.ForgeError(f"no repair of {self.root.name} is kept", "give the same folder as for `check --apply`; only what it changed can be undone")
         rows = util.load_json(times[-1] / "files.json")["files"]
-        changed = [r["path"] for r in rows if not (self.root / r["path"]).is_file() or util.sha256(self.root / r["path"]) != r["now"]]
+        changed = [r["path"] for r in rows if r["now"] and (not (self.root / r["path"]).is_file() or util.sha256(self.root / r["path"]) != r["now"])]
         done = []
         for r in rows:
             if r["path"] not in changed or force:
@@ -305,9 +326,10 @@ class Undo:
 class Session:
     """One `check --apply`: edits go in together, the check runs again, and whatever brings a new error goes out."""
 
-    def __init__(self, folders: dict[str, Path], examine, known):
+    def __init__(self, folders: dict[str, Path], examine, known, undo: Undo | None = None):
         self.folders, self.examine = folders, examine   # examine() -> the findings of the files as they are now
         self.known = known                              # known(resource, file)(name): something defines that name there
+        self.undo = undo
         self.old: dict[Path, bytes] = {}
         self.applied: list[dict] = []
         self.taken_back: list[dict] = []
@@ -315,11 +337,19 @@ class Session:
     def run(self, findings: list[dict], wanted) -> list[dict]:
         """Applies what wanted(finding) allows, round after round until nothing is left; returns the findings of the last look."""
         refused: set[str] = set()
-        for _ in range(8):
-            chosen = [f for f in findings if f.get("edit") and f["id"] not in refused and wanted(f)]
-            findings, went = self._try(chosen, findings, refused) if chosen else (findings, False)
-            if not went:
-                break
+        try:
+            for _ in range(8):
+                chosen = [f for f in findings if f.get("edit") and f["id"] not in refused and wanted(f)]
+                findings, went = self._try(chosen, findings, refused) if chosen else (findings, False)
+                if not went:
+                    break
+        except BaseException:  # Ctrl+C as well: half a repair is worse than none
+            for path, raw in self.old.items():
+                util.write_bytes(path, raw)
+            raise
+        finally:
+            if self.undo:
+                self.undo.finish()
         return findings
 
     def _try(self, chosen: list[dict], now: list[dict], refused: set[str]) -> tuple[list[dict], bool]:
@@ -363,7 +393,10 @@ class Session:
             went.append(f)
         for (res, rel), v in rows.items():
             path = self.folders[res] / rel
-            self.old.setdefault(path, path.read_bytes())
+            if path not in self.old:
+                self.old[path] = path.read_bytes()
+                if self.undo:
+                    self.undo.before(path, self.old[path])
             write(path, put(texts[res, rel], v))
         return went
 

@@ -183,7 +183,8 @@ def answer(a, raw: dict, found: list, plan: dict, code: Code, lacking: list[dict
     repair.identify(rows, {r.name: r.path for r in found})
     rows = rank.judge(rows)
     errors = sum(f["level"] == "error" for f in rows)
-    out = {"ok": not errors and not lacking, "says": rank.in_words(rows) if rows else "everything was called and nothing went wrong",
+    calm = "nothing went wrong" if (raw.get("drive") or {}).get("left") else "everything was called and nothing went wrong"
+    out = {"ok": not errors and not lacking, "says": rank.in_words(rows) if rows else calm,
            **({"framework": plan["framework"]} if plan["framework"] else {}), "called": summary(raw.get("drive") or {}, full),
            "findings": [verdict.row(f, len(found) > 1) for f in (rows if full else rows[:10])]}
     if len(rows) > len(out["findings"]):

@@ -2,6 +2,7 @@
 ---@field finishAt integer
 ---@field coords vector3
 ---@field finish fun(): boolean, string, integer?
+---@field undo fun()? when the player gives up
 
 local working = {} ---@type table<integer, Work>
 local emptyUntil = {} ---@type table<string, integer> 'spot:place' -> game timer
@@ -11,10 +12,18 @@ local emptyUntil = {} ---@type table<string, integer> 'spot:place' -> game timer
 ---@param seconds integer
 ---@param coords vector3
 ---@param finish fun(): boolean, string, integer?
+---@param undo fun()?
 ---@return integer milliseconds
-local function begin(src, seconds, coords, finish)
-    working[src] = { finishAt = GetGameTimer() + seconds * 1000, coords = coords, finish = finish }
+local function begin(src, seconds, coords, finish, undo)
+    working[src] = { finishAt = GetGameTimer() + seconds * 1000, coords = coords, finish = finish, undo = undo }
     return seconds * 1000
+end
+
+---@param src integer
+local function giveUp(src)
+    local work = working[src]
+    working[src] = nil
+    if work and work.undo then work.undo() end
 end
 
 ---@return integer|false milliseconds how long the client shows its progress bar
@@ -40,7 +49,7 @@ lib.callback.register('{{name}}:gather', function(src, spotId, placeId)
             return false, 'no_room'
         end
         return true, 'gathered', amount
-    end)
+    end, function() emptyUntil[key] = nil end)
 end)
 
 ---@param src integer
@@ -98,15 +107,18 @@ lib.callback.register('{{name}}:finish', function(src)
     local work = working[src]
     if not work then return false end
 
+    if GetGameTimer() < work.finishAt or not Guard.near(src, work.coords, Config.Distance + 2.0) then
+        giveUp(src)
+        return false, 'refused'
+    end
     working[src] = nil
-    if GetGameTimer() < work.finishAt or not Guard.near(src, work.coords, Config.Distance + 2.0) then return false, 'refused' end
     return work.finish()
 end)
 
 RegisterNetEvent('{{name}}:cancel', function()
-    working[source] = nil
+    giveUp(source)
 end)
 
 AddEventHandler('playerDropped', function()
-    working[source] = nil
+    giveUp(source)
 end)

@@ -62,6 +62,47 @@ it('gives nothing to somebody who does not wait, walks away or asks twice', func
     expect(player:items('test_ore')):is(2)
 end)
 
+it('frees the place of somebody who gives up', function()
+    expect(player:callback('{{name}}:gather', 'ore', 1)):is(5000)
+    player:emit('{{name}}:cancel')
+    sim:advance(1000)
+    expect(player:callback('{{name}}:gather', 'ore', 1)):is(5000)
+    player:drop('Quit')
+
+    local second = sim:join('Ben'):login():give('test_pick'):setCoords(100.0, 100.0, 30.0)
+    expect(second:callback('{{name}}:gather', 'ore', 1)):is(5000)
+end)
+
+it('does not count a player who stands there in a private copy of the world', function()
+    sim:eval('{{name}}', 'SetPlayerRoutingBucket(...)', player.id, 77)
+    expect(select(2, player:callback('{{name}}:gather', 'ore', 1))):is('refused')
+end)
+
+it('offers the nearest of two benches that overlap, and the other one again after it', function()
+    if sim.world.server.byName.ox_target then return end -- there the player looks at one of them
+    player:unload('{{name}}')
+    sim = Sim.new({ files = { ['{{name}}/config/shared.lua'] = function(text)
+        return text .. CONFIG .. [[
+Config.Spots = {}
+Config.Benches = {
+    a = { label = 'Bench A', coords = vector3(300.0, 100.0, 30.0), recipes = { 'bar' } },
+    b = { label = 'Bench B', coords = vector3(303.0, 100.0, 30.0), recipes = { 'bar' } },
+}
+]]
+    end } })
+    local p = sim:join('Ann'):login():setCoords(299.0, 100.0, 30.0)
+    local function at(x)
+        p:setCoords(x, 100.0, 30.0)
+        sim:advance(1000)
+        return p:textUI()
+    end
+    expect(at(299.0)):has('Bench A')
+    expect(at(301.6)):has('Bench B') -- inside both
+    expect(at(301.4)):has('Bench A') -- still inside both
+    expect(at(299.0)):has('Bench A') -- has left B
+    expect(at(200.0)):falsy()
+end)
+
 it('refuses what it does not know', function()
     for _, call in ipairs({ { 'gold', 1 }, { 'ore', 2 }, { 'ore', 0 }, { 'ore', 'x' }, { 'ore', 0 / 0 }, { {}, 1 }, { 'ore' }, {} }) do
         expect(select(2, player:callback('{{name}}:gather', table.unpack(call, 1, 2)))):is('refused')

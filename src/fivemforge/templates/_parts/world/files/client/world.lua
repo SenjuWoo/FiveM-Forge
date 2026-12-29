@@ -5,8 +5,23 @@
 --@end
 World = {}
 
+---@class Action
+---@field coords vector3
+---@field radius number
+---@field label string
+---@field icon string
+---@field onSelect fun()
+---@field can? fun(): boolean asked again and again while the player is near: false hides the action
+--@if uses_driving=yes
+---@field driving? boolean for people at the wheel, who cannot use ox_target: always a text and a key, and only in a vehicle
+--@end
+
+local LOOK_MS <const> = 200 -- how often the nearest action is looked for while the player is near one
+
 local useTarget = GetResourceState('ox_target') == 'started'
-local current ---@type { label: string, onSelect: fun() }? the action the player stands at, without ox_target
+local near = {} ---@type table<Action, true> what the player is in reach of, without ox_target
+local current ---@type Action? the nearest of them that is possible now
+local watching = false
 local blips = {}
 --@if uses_npc=yes
 local peds = {} ---@type table<integer, integer>
@@ -25,13 +40,47 @@ local key = not useTarget and lib.addKeybind({
     end,
 })
 
----Offers an action at a place: an ox_target option when ox_target runs, else a text and a key.
+---@param action Action
+---@return boolean
+local function possible(action)
 --@if uses_driving=yes
----With `driving` it is for people at the wheel, who cannot use ox_target: always a text and a key, and only in a vehicle.
----@param action { coords: vector3, radius: number, label: string, icon: string, driving: boolean?, onSelect: fun() }
---@else
----@param action { coords: vector3, radius: number, label: string, icon: string, onSelect: fun() }
+    if (cache.seat == -1) ~= (action.driving == true) then return false end
 --@end
+    return not action.can or action.can() == true
+end
+
+---Places can overlap: the nearest one counts, and when the player leaves it the next one is offered.
+local function pick()
+    local here = GetEntityCoords(cache.ped)
+    local best, distance ---@type Action?, number?
+    for action in pairs(near) do
+        local away = #(here - action.coords)
+        if (not distance or away < distance) and possible(action) then best, distance = action, away end
+    end
+    if best == current then return end
+
+    current = best
+    if best then
+        lib.showTextUI(('[%s] %s'):format(key:getCurrentKey(), best.label))
+    else
+        lib.hideTextUI()
+    end
+end
+
+local function watch()
+    if watching then return end
+    watching = true
+    CreateThread(function()
+        while next(near) do
+            pick()
+            Wait(LOOK_MS)
+        end
+        watching = false
+    end)
+end
+
+---Offers an action at a place: an ox_target option when ox_target runs, else a text and a key.
+---@param action Action
 ---@return fun() remove
 function World.action(action)
 --@if uses_driving=yes
@@ -42,36 +91,29 @@ function World.action(action)
         local zone = exports.ox_target:addSphereZone({
             coords = action.coords,
             radius = action.radius,
-            options = { { label = action.label, icon = action.icon, distance = action.radius + 1.0, onSelect = action.onSelect } },
+            options = { {
+                label = action.label,
+                icon = action.icon,
+                distance = action.radius + 1.0,
+                canInteract = action.can,
+                onSelect = action.onSelect,
+            } },
         })
         return function() exports.ox_target:removeZone(zone) end
     end
 
     local function leave()
-        if current ~= action then return end
-        current = nil
-        lib.hideTextUI()
+        near[action] = nil
+        pick()
     end
     local point = lib.points.new({
         coords = action.coords,
         distance = action.radius,
---@if uses_driving=yes
-        nearby = function()
-            local possible = (cache.seat == -1) == (action.driving == true)
-            if possible and not current then
-                current = action
-                lib.showTextUI(('[%s] %s'):format(key:getCurrentKey(), action.label))
-            elseif not possible then
-                leave()
-            end
-            Wait(200)
-        end,
---@else
         onEnter = function()
-            current = action
-            lib.showTextUI(('[%s] %s'):format(key:getCurrentKey(), action.label))
+            near[action] = true
+            pick()
+            watch()
         end,
---@end
         onExit = leave,
     })
     return function()
@@ -104,12 +146,20 @@ end
 
 ---Lets a ped stand at a place while the player is near.
 ---@param npc { model: string, coords: vector4, scenario: string? }
+---@return fun() remove
 function World.npc(npc)
-    lib.points.new({
+    local gone = false
+    local function clear(id)
+        if peds[id] then DeleteEntity(peds[id]) end
+        peds[id] = nil
+    end
+    local point = lib.points.new({
         coords = npc.coords.xyz,
         distance = 60.0,
         onEnter = function(self)
             local model = lib.requestModel(npc.model)
+            if gone or peds[self.id] then return SetModelAsNoLongerNeeded(model) end
+
             local ped = CreatePed(4, model, npc.coords.x, npc.coords.y, npc.coords.z - 1.0, npc.coords.w, false, false)
             SetModelAsNoLongerNeeded(model)
             FreezeEntityPosition(ped, true)
@@ -118,11 +168,13 @@ function World.npc(npc)
             if npc.scenario then TaskStartScenarioInPlace(ped, npc.scenario, 0, true) end
             peds[self.id] = ped
         end,
-        onExit = function(self)
-            if peds[self.id] then DeleteEntity(peds[self.id]) end
-            peds[self.id] = nil
-        end,
+        onExit = function(self) clear(self.id) end,
     })
+    return function()
+        gone = true
+        clear(point.id)
+        point:remove()
+    end
 end
 --@end
 

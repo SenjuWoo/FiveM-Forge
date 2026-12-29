@@ -185,7 +185,7 @@
   const api = {
     frame: () => window.__clock.frame(),
     run: ms => window.__clock.run(ms),
-    play: ms => { const game = window.Arcade?.current; if (!game?.demo) return false; game.advance(ms / 1000, game.demo); return true; },
+    play: ms => { const game = window.Arcade?.current; if (!game?.demo || !['play', 'pause'].includes(game.state)) return false; game.advance(ms / 1000, game.demo); return true; },
     frames: () => window.__clock.seen.frames,
     sounds: () => window.__clock.seen.sounds,
     // Milliseconds one picture of a drawing loop takes: the middle and what 95 of 100 stay below.

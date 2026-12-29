@@ -36,6 +36,8 @@ It writes one file per job and nothing for jobs you did not name. The functions 
 | `clothing` | client `Bridge.openClothing()`, `reloadSkin()` | false |
 | `notify` | server `Bridge.notify(src, message, kind)` | the message above the map |
 
+The bridge talks to a phone; an app of your own inside one is `fivemforge new phone-app <name>`, guide `phone-apps`.
+
 Two scripts of a kind: the first one in the list is used and the console says so once. `setr <resource>:<job> "<script>"` in `server.cfg` decides, and `"none"` always takes the fallback. `setr`, because the client side reads it too.
 
 One more job later: run it again with all jobs and `--force`. That writes the files anew, so put lines you added yourself back in.

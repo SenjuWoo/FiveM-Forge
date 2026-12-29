@@ -34,7 +34,7 @@ A scenario is a JSON file in `tests/ui/`. All of them run at every size; a findi
 | `type` with `into`, `press` with `times` | the keyboard: `Escape`, `Tab`, `Shift+Tab`, `ArrowDown`, `a` |
 | `hold` with `over`, `down`, `up` | a key for some milliseconds; a key that stays down |
 | `pad` | a button of the controller, as the pages of the forge get it: `up`, `accept`, `back`, `next` |
-| `play` | a game of the kit plays itself for so many milliseconds |
+| `play` | a game of the kit plays itself for so many milliseconds, then stands still until the next key: the picture is always the same |
 | `see`, `gone`, `text`, `focused`, `js` | must be true within 6 seconds, or `within` milliseconds |
 | `called` with `with` and `times`, `not_called` | what the page has sent |
 | `sound` | this sound was played: `success`, or a file |

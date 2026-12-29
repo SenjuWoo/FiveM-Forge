@@ -25,7 +25,10 @@
       "quiz window",
       "ein menü für meinen shop",
       "mach mir ein schönes menü",
-      "menu bonito para mi servidor"
+      "menu bonito para mi servidor",
+      "menu that looks like glass",
+      "modern looking menu",
+      "menu with glass look"
     ],
     "steps": [
       {
@@ -180,7 +183,13 @@
       "patientenakte",
       "polizeicomputer mit akten",
       "base de datos policial",
-      "expedientes de ciudadanos"
+      "expedientes de ciudadanos",
+      "mdt for police",
+      "tablet for cops",
+      "police computer",
+      "polizei tablet",
+      "akten für die polizei",
+      "mdt"
     ],
     "steps": [
       {
@@ -274,7 +283,10 @@
       "schlossknacken minispiel",
       "hacking minispiel für den tresor",
       "minijuego de ganzua",
-      "minijuego para hackear"
+      "minijuego para hackear",
+      "lockpicking minigame",
+      "hacking minigame",
+      "schloss knacken minispiel"
     ],
     "steps": [
       {
@@ -321,7 +333,12 @@
       "schöne benachrichtigungen",
       "eigene notify",
       "notificaciones bonitas",
-      "avisos en pantalla"
+      "avisos en pantalla",
+      "make a notification system",
+      "kill feed",
+      "custom notify script",
+      "benachrichtigungen im eigenen stil",
+      "sistema de notificaciones"
     ],
     "steps": [
       {
@@ -450,12 +467,12 @@
       "tablet ui",
       "tablet with apps",
       "ipad in the game",
-      "job tablet",
+      "tablet at work",
       "tablet for my gang",
-      "tablet for mechanics",
+      "tablet for the garage",
       "home screen with apps and icons",
       "tablet mit apps",
-      "tablet para mi trabajo"
+      "una tablet con aplicaciones"
     ],
     "steps": [
       {
@@ -670,7 +687,11 @@
       "loading page with discord link",
       "loading screen volume slider",
       "multi language loading screen",
-      "connecting screen"
+      "connecting screen",
+      "ladebildschirm schöner machen",
+      "make my loading screen nicer",
+      "neuer ladebildschirm",
+      "pantalla de carga bonita"
     ],
     "steps": [
       {
@@ -969,7 +990,9 @@
       "chat app fürs telefon",
       "app para el telefono",
       "una app de citas",
-      "tienda en el movil"
+      "tienda en el movil",
+      "tinder app for lb phone",
+      "handy app dating"
     ],
     "steps": [
       {
@@ -1088,7 +1111,11 @@
       "spielhalle",
       "maquina arcade",
       "sala de juegos",
-      "una maquina recreativa que funcione"
+      "una maquina recreativa que funcione",
+      "un juego de arcade en la calle",
+      "maquina recreativa",
+      "arcade game players can use",
+      "spielautomat mit snake"
     ],
     "steps": [
       {
@@ -1240,6 +1267,42 @@
     ],
     "done": [
       "not proven: how it sounds"
+    ]
+  },
+  {
+    "id": "item-pictures",
+    "done": "every item shows its picture in the inventory",
+    "title": "Pictures of items for an inventory",
+    "match": [
+      "pictures of all my items",
+      "item images for my inventory",
+      "inventory icons for items",
+      "my items have no picture",
+      "make item icons",
+      "item bilder für das inventar",
+      "imagenes para items",
+      "ox_inventory item images",
+      "icon of a weapon for the inventory",
+      "png for my item"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge vanilla find <what it is>",
+        "why": "the name of the game's model, for example prop_burger_01"
+      },
+      {
+        "run": "fivemforge vanilla icons <item>=<model> --out <folder>",
+        "why": "one picture for each item, clear background, named after the item; up to 64 at once. For ox_inventory the folder is web/images, qb-inventory html/images"
+      },
+      {
+        "do": "look at every picture, then restart the inventory"
+      }
+    ],
+    "guides": [
+      "textures"
+    ],
+    "watch": [
+      "An item that has no model in the game needs a picture of your own; `fivemforge catalog <server> items` lists the items."
     ]
   }
 ]

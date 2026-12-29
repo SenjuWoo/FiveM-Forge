@@ -77,6 +77,7 @@ export function create(canvas, game, options = {}) {
   let score = 0;
   let shake = 0;
   let playsItself = false;
+  let still = false; // after `advance`: the round waits for a key, so a picture shows the same moment every time
   let random = dice(1);
   /** @type {Point | null} */
   let from = null;
@@ -95,6 +96,7 @@ export function create(canvas, game, options = {}) {
     if (!held.has(key)) input.pressed.add(key);
     held.add(key);
     axes();
+    if (still) run();
   }
   function release(/** @type {string} */ key) {
     held.delete(key);
@@ -210,6 +212,7 @@ export function create(canvas, game, options = {}) {
     draw();
   }
   function run() {
+    still = false;
     last = performance.now();
     rest = 0;
     cancelAnimationFrame(frame);
@@ -362,6 +365,8 @@ export function create(canvas, game, options = {}) {
     advance(seconds, act) {
       if (state === "pause") state = "play";
       for (let i = 0; i < seconds * 60 && state === "play"; i++) tick(act);
+      cancelAnimationFrame(frame);
+      still = state === "play";
       draw();
     },
     destroy() {

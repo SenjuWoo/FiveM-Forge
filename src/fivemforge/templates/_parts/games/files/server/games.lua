@@ -183,7 +183,7 @@ function ACTIONS.finish(src, data)
     local limit, seconds = Config.Games[round.game], (GetGameTimer() - round.at) / 1000
     local score = Guard.int(data.score, 0, 1000000000)
     if not score or score > limit.head + limit.perSecond * seconds then
-        print(('^3%s (%d) sent %s points in %s after %d s: not counted^7'):format(GetPlayerName(src), src, tostring(data.score), round.game, seconds))
+        print(('^3%s (%d) sent %s points in %s after %d s: not counted^7'):format(GetPlayerName(src), src, tostring(data.score), round.game, math.floor(seconds)))
         if round.duel then settle(round.duel, 0) end
         rounds[src] = nil
         return { problem = 'not_counted' }

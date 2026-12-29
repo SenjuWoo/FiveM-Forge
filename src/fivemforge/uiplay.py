@@ -581,8 +581,7 @@ class Play:
         elif verb == "pad":
             self.send({"action": "pad", "data": v})
         elif verb == "play":
-            if not self.ask("play", v):
-                raise Failure("the page has no game of the kit with a demo player: `play` needs kit/arcade.js and `demo` in the game")
+            self.expect(lambda: self.ask("play", v), "no game of the kit with a demo player is running: `play` needs kit/arcade.js, `demo` in the game and a round that has begun", within)
         elif verb == "sound":
             self.expect(lambda: v in self.ask("sounds")[self.heard :], lambda: f"no sound {v!r}; heard: {', '.join(dict.fromkeys(self.ask('sounds')[self.heard :])) or 'nothing'}", within)
             self.heard = len(self.ask("sounds"))

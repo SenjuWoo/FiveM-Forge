@@ -122,6 +122,10 @@ def read(path: Path, lufs: float = LOUDNESS, channels: int = 2) -> Track:
     return track
 
 
+def silence(seconds: float = 20.0) -> Track:
+    return Track([Sound(RATE, array.array("h", bytes(2 * int(seconds * RATE))))], [-120.0, -120.0], -120.0, "nothing")
+
+
 def tags(path: Path) -> tuple[str, str]:
     """(title, artist). A name such as `03 Artist - Title.mp3` says both when the file has no tags."""
     exe, found = which("ffmpeg"), {}

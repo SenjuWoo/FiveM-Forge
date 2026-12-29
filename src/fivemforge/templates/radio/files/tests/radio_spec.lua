@@ -21,6 +21,10 @@ before_each(function()
     player:setCoords(PLACE)
     vehicle = sim:spawn('vehicle', 'sultan', PLACE)
     player:enter(vehicle, -1)
+--@if wheel!=
+    local set = sim:watch('SetVehRadioStation') -- the wheel stands where a script put it last
+    player:mock('GetPlayerRadioStationName', function() return set[#set] and set[#set].args[2] end)
+--@end
     sim:advance(1500)
 end)
 
@@ -115,6 +119,21 @@ describe('a speaker', function()
     end)
 end)
 
+--@if wheel!=
+it('follows the wheel of the game', function()
+    local wheel = 'RADIO_02_POP'
+    player:mock('GetPlayerRadioStationName', function() return wheel end)
+    sim:advance(3000)
+    expect(vehicleSound()):is(nil)
+    wheel = '{{wheel}}'
+    sim:advance(3000)
+    expect(vehicleSound().url):has('tape.ogg')
+    wheel = 'RADIO_01_CLASS_ROCK'
+    sim:advance(5000)
+    expect(vehicleSound()):is(nil)
+end)
+
+--@end
 it('leaves no radio on when it stops', function()
     player:command('{{ident}}_next')
     sim:advance(600)

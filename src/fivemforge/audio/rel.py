@@ -8,6 +8,8 @@ import struct
 from pathlib import Path
 
 STATION_LIST, STATION, TRACK_LIST = 24, 25, 26        # type numbers inside a .dat151.rel
+CAR, ZONE, RULE, ZONE_LIST, INTERIOR, ROOM = 3, 37, 38, 39, 44, 46
+SOUND_SET = 32                                        # and inside a .dat54.rel
 MOST = 200_000
 
 
@@ -30,6 +32,18 @@ def items(path: Path) -> list[tuple[int, int, bytes]]:
         return []
 
 
+def texts(path: Path) -> list[str]:
+    """The bank names a .dat54.rel carries."""
+    raw = Path(path).read_bytes()
+    try:
+        at = 8 + struct.unpack_from("<I", raw, 4)[0]
+        count = struct.unpack_from("<I", raw, at + 4)[0]
+        first = at + 8 + 4 * count
+        return [raw[first + o:raw.index(b"\0", first + o)].decode("latin-1") for o in struct.unpack_from(f"<{count}I", raw, at + 8)]
+    except (struct.error, ValueError):
+        return []
+
+
 def hashes(body: bytes, at: int) -> list[int]:
     """A list as it stands in the file: how many, then the hashes."""
     count = struct.unpack_from("<I", body, at)[0]
@@ -46,3 +60,22 @@ def track_list(body: bytes) -> dict:
     count = struct.unpack_from("<I", body, 64)[0]
     pairs = struct.unpack_from(f"<{count * 2}I", body, 68) if count * 8 <= len(body) - 68 else ()
     return {"category": body[4], "sounds": list(pairs[1::2])}
+
+
+def _word(body: bytes, at: int) -> int:
+    return struct.unpack_from("<I", body, at)[0] if len(body) >= at + 4 else 0
+
+
+def room_name(body: bytes) -> int:
+    """The room of the .ytyp an InteriorRoom is for."""
+    return _word(body, 4)
+
+
+def siren_set(body: bytes) -> int:
+    """SirenSounds of a CarAudioSettings."""
+    return _word(body, 164)
+
+
+def rule_sound(body: bytes) -> int:
+    """ChildSound of an AmbientRule."""
+    return _word(body, 28)

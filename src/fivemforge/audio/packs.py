@@ -91,7 +91,7 @@ def note(folder: Path) -> dict:
         return {}
 
 
-def sounds(files: list[Path], dest: Path, every: dict, each: dict[str, dict], lufs: float = LOUDNESS, force: bool = False) -> dict:
+def sounds(files: list[Path], dest: Path, every: dict, each: dict[str, dict], lufs: float = LOUDNESS, force: bool = False, plain: bool = False) -> dict:
     """Make the resource, or renew the sounds of one made before; scripts that were edited stay as they are."""
     name = _check_name(dest.name)
     made = note(dest).get("sounds") if dest.is_dir() else None
@@ -114,7 +114,7 @@ def sounds(files: list[Path], dest: Path, every: dict, each: dict[str, dict], lu
                    "loop": row["loop"], "distance": entries[n].distance}
     for old in (made or {}).get("files", []):
         (dest / old).unlink(missing_ok=True)
-    built = bank.build(name, entries, dest)
+    built = bank.build(name, entries, dest, plain)
     write_text(dest / "data/sounds.lua", sounds_lua(name, entries))
     title = name.replace("_", " ").capitalize()
     values = {"name": name, "title": title}
@@ -177,7 +177,7 @@ def _parts(files: list[Path], allowed: dict[str, str]) -> dict[str, list[Path]]:
     return {n: r["files"] for n, r in rows.items()}
 
 
-def gun(folder: Path, weapon: str | None, files: list[Path], like: str | None = None, lufs: float = -12.0) -> dict:
+def gun(folder: Path, weapon: str | None, files: list[Path], like: str | None = None, lufs: float = -12.0, plain: bool = False) -> dict:
     """Give a weapon of a resource its own shot. Everything else (echo, reload, impacts) stays that of its base weapon."""
     pack = Pack.open(folder)
     name = pack.pick(weapon)
@@ -227,7 +227,7 @@ def gun(folder: Path, weapon: str | None, files: list[Path], like: str | None = 
     if "shot" in parts and "InteriorShotSound" in settings:
         settings["InteriorShotSound"] = "null_sound"
 
-    quality = bank.make_awc(streams, folder / bank.FOLDER / f"{stem}.awc")
+    quality = bank.make_awc(streams, folder / bank.FOLDER / f"{stem}.awc", plain)
     bank.write_rel("Dat54", items, [f"{bank.FOLDER}\\{stem}"], folder / "data" / f"{stem}_sounds.dat54.rel")
     entry = (f'<Item type="ItemAudioSettings"><Name>audio_item_{short}</Name><FallBackWeapon>{stem}</FallBackWeapon><Weapons><Item><Category>player</Category><Weapon>{stem}</Weapon></Item></Weapons></Item>\n')
     out = folder / "data" / f"{stem}_game.dat151.rel"
@@ -259,12 +259,12 @@ def _same(a: str, b: str) -> bool:
         return a.lower() == b.lower() or base.key(a) == base.key(b) or a[:2] == b[:2] == "0x" and int(a, 16) == int(b, 16)
 
 
-def keep(folder: Path, container: str) -> None:
-    """The script that keeps gun banks loaded: the game loads the banks of its own guns only."""
-    p = folder / KEEPER
+def keep(folder: Path, container: str, script: str = KEEPER, why: str = "The game loads the sound banks of its own guns only. These stay loaded, so other players' shots are heard too.") -> None:
+    """The script that keeps banks loaded which no script asks for."""
+    p = folder / script
     have = re.findall(r"^    '([^']+)',", read_text(p), re.M) if p.is_file() else []
     rows = "\n".join(f"    '{b}'," for b in dict.fromkeys([*have, container]))
-    write_text(p, f"""-- The game loads the sound banks of its own guns only. These stay loaded, so other players' shots are heard too.
+    write_text(p, f"""-- {why}
 local banks = {{
 {rows}
 }}
@@ -281,6 +281,22 @@ AddEventHandler('onResourceStop', function(name)
     for _, bank in ipairs(banks) do ReleaseNamedScriptAudioBank(bank) end
 end)
 """)
+
+
+def remember(folder: Path, mark: str, values: dict) -> None:
+    """What the forge has to know about its own output the next time."""
+    own = note(folder)
+    own[mark] = {**own.get(mark, {}), **values}
+    save_json(folder / ".fivemforge.json", own, indent=2)
+
+
+def undeclare(folder: Path, paths: list[str]) -> None:
+    """Take the manifest lines `declare` wrote for these files away again."""
+    p = folder / "fxmanifest.lua"
+    lines = read_text(p).split("\n")
+    quoted = tuple(f"'{x}'" for x in paths)
+    text = "\n".join(x for x in lines if not (x.strip().rstrip(",").endswith(quoted) and re.match(r"\s*(?:'|data_file |client_script ')", x)))
+    write_text(p, re.sub(r"\n{3,}", "\n\n", re.sub(r"\nfiles \{\n\}\n", "\n", text)))
 
 
 def declare(folder: Path, files: list[str], data: list[tuple[str, str]], client: str = "") -> None:
@@ -334,7 +350,7 @@ def _canonical(rows: dict[str, dict]) -> dict[str, Path]:
     return parts
 
 
-def engine(files: list[Path], dest: Path, like: str, lufs: float = -14.0, force: bool = False) -> dict:
+def engine(files: list[Path], dest: Path, like: str, lufs: float = -14.0, force: bool = False, plain: bool = False) -> dict:
     """A sound resource in the form the game's own trucks and utility cars use: a loop per engine state, pitched with the revs."""
     name = _check_name(dest.name)
     if dest.exists() and any(dest.iterdir()) and not force:
@@ -371,7 +387,7 @@ def engine(files: list[Path], dest: Path, like: str, lufs: float = -14.0, force:
         motor["MasterTransmissionVolume"] = "0"
     car.update(Engine=f"{name}_engine", GranularEngine="", AlternativeGranularEngineProbability="0")
     folder = f"audio/sfx/dlc_{name}"
-    quality = bank.make_awc(streams, dest / folder / f"{name}.awc")
+    quality = bank.make_awc(streams, dest / folder / f"{name}.awc", plain)
     bank.write_rel("Dat54", items, [f"dlc_{name}\\{name}"], dest / "audio" / f"{name}_sounds.dat54.rel")
     out = dest / "audio" / f"{name}_game.dat151.rel"
     bank.write_rel("Dat151", base.xml("car", name, car) + base.xml("engine", f"{name}_engine", motor), [], out)

@@ -9,8 +9,10 @@ from ..util import ForgeError, clip, shell_word
 from . import radio, stations
 
 VERBS = {
-    "new": "a station on the wheel of every car: radio new resources/night_fm ./music --label \"Night FM\"; folders called talk, ads and jingles inside it are used as such",
+    "new": "a station on the wheel of every car: radio new resources/night_fm ./music --label \"Night FM\"; folders called talk, ads and jingles inside it are used as such; --silent instead of music for a place on the wheel that a page fills",
     "add": "more tracks: radio add resources/night_fm new_song.mp3, or --as talk spot.wav",
+    "talk": "a talk show, a DJ or an advert from a text: radio talk resources/night_fm show.txt; lines like Anna (calm young woman): Good evening.",
+    "icon": "a picture for the station on the wheel: radio icon resources/night_fm logo.png; with --remove without it again",
     "remove": "take tracks out by title or file: radio remove resources/night_fm \"North Star\"; or a whole station with --station",
     "update": "after a change in radio.json (titles, names, order): radio update resources/night_fm",
     "list": "the stations of a resource or server, their size and the places left on the wheel",
@@ -30,19 +32,67 @@ def run(a) -> dict:
     if not rest:
         raise ForgeError(f"audio radio {verb} needs the radio resource", VERBS[verb], next=f"fivemforge audio radio {verb} resources/my_radio" + (" ./music" if verb in ("new", "add") else ""))
     dest, more = Path(rest[0]), rest[1:]
-    if verb in ("new", "add") and not more:
+    if verb == "talk":
+        return _talk(a, dest, more)
+    if verb == "icon":
+        return _icon(a, dest, more)
+    silent = verb == "new" and a.silent
+    if silent and more:
+        raise ForgeError("--silent is a station without music", "leave the files or the option away")
+    if verb in ("new", "add") and not more and not silent:
         if verb == "new" and dest.exists() and not (dest / radio.FILE).is_file():
             raise ForgeError("which resource shall be made?", "first the resource, then the music", next=f"fivemforge audio radio new resources/my_radio {shell_word(dest)}")
         raise ForgeError("which songs?", "a folder or files: mp3, ogg, flac, wav and others", next=f"fivemforge audio radio {verb} {shell_word(dest)} ./music")
     if verb == "new":
-        made = radio.new(dest, [Path(p) for p in more], a.label, a.genre, a.order, a.kind, a.loudness, a.only, a.force)
+        made = radio.new(dest, [Path(p) for p in more], a.label, a.genre, a.order, a.kind, a.loudness, a.only, a.force, silent)
     elif verb == "add":
         made = radio.add(dest, [Path(p) for p in more], a.station, a.kind)
     elif verb == "remove":
         made = radio.remove(dest, more, a.station)
     else:
         made = radio.update(dest)
-    return _answer(dest, verb, made, a.full)
+    out = _answer(dest, verb, made, a.full)
+    if silent:
+        name = made["station"]["name"]
+        return {**{k: v for k, v in out.items() if k not in ("look_at", "picture_shows", "programme", "programme_is")}, "sound": "none yet: a page plays while a driver has this station on",
+                "try_in_game": ["sit in a car and choose the station on the wheel: after about a second the page plays", "choose another station: it stops"],
+                "next": [f"fivemforge new radio my_radio --set wheel={name}", "then in its config: the web stream or file, and wheel = '" + name + "' at each station that has a place"]}
+    return out
+
+
+def _talk(a, dest: Path, more: list[str]) -> dict:
+    from . import show, wave
+    if len(more) != 1:
+        raise ForgeError("which text?", VERBS["talk"], next=f"fivemforge audio radio talk {shell_word(dest)} show.txt")
+    path = Path(more[0])
+    script, station = show.read(path), radio.pick(radio.load(dest), a.station)
+    s, said = show.speak(script, path, a.language, a.seed - 1, a.engine)
+    wav = path.with_name(show.file_name(script.title) + ".wav")
+    if wav.exists() and not a.force and not wave.ours(wav):
+        raise ForgeError(f"{wav} is there and was not made by the forge", "another title: in the text, or --force to write over it")
+    wave.write(wav, s)
+    old = [t["id"] for t in station["tracks"] if t.get("from") == wav.name]
+    made = radio.add(dest, [wav], station["id"], a.kind or "talk", tuple(old))
+    speakers = {p.who.lower(): p.who for p in script.lines if p.who}
+    plain = [n for k, n in speakers.items() if not script.voices.get(k)]
+    out = _answer(dest, "add", made, a.full)
+    return {**out, "piece": str(wav), "spoken": clip(said, 10**6 if a.full else 20, "--full"),
+            **({"replaced": old} if old else {}), **({"tip": f"describe the voice of {', '.join(plain)} once in brackets behind the name: {plain[0]} (warm low voice, tired): ..."} if plain and any(not p.file for p in script.lines) else {}),
+            "listen": f"nobody has heard it: play {wav.name} once from beginning to end; to say one line another way change it and run this again, or add --seed 2"}
+
+
+def _icon(a, dest: Path, more: list[str]) -> dict:
+    from . import icon
+    station = radio.pick(radio.load(dest), a.station)
+    if a.remove:
+        return {"resource": str(dest), **icon.drop(dest, station["name"]), "next": f"fivemforge check {shell_word(dest)}", **reload.note("audio")}
+    if len(more) != 1:
+        raise ForgeError("which picture?", "a square .png", next=f"fivemforge audio radio icon {shell_word(dest)} logo.png")
+    made = icon.put(dest, station["name"], Path(more[0]))
+    return {"resource": str(dest), "label": station["label"], **made, "checked": "both files were read again: the new picture is there and everything else is as it was",
+            "try_in_game": ["reconnect, open the radio wheel: the picture stands at the station, those of the game are still there", "without it: fivemforge audio radio icon " + shell_word(dest) + " --remove"],
+            "watch": ["one resource of a server can stream hud.gfx and hud.ytd", "after an update of the game make it again: these are copies of the files of your build", "GTA V Legacy only"],
+            "next": f"fivemforge check {shell_word(dest)}", **reload.note("audio"), "not_tested": "that the wheel shows it: only the game can"}
 
 
 def _minutes(seconds: float) -> str:
@@ -72,9 +122,11 @@ def _answer(dest: Path, verb: str, made: dict, full: bool) -> dict:
         out["programme_is"] = "two songs, then a break with talk or adverts and a jingle; it repeats, and everybody hears the same second. --order shuffle leaves the choice to the game"
     if warnings:
         out["warnings"] = warnings[:12]
+    from . import icon
+    bare = [s["label"] for s in made["stations"] if s["name"] not in icon.have(dest)]
     return {**out, "change_names": f"{radio.FILE} in the resource: titles, artists, label, genre, order; then fivemforge audio radio update {shell_word(dest)}",
             "server_cfg": f"ensure {dest.name}", "checked": "every file read back and followed from the wheel to the samples",
-            "try_in_game": TRY, "no_picture": "the wheel shows the name without a picture",
+            "try_in_game": TRY, **({"no_picture_on_the_wheel": f"{', '.join(bare)}: the name stands alone; fivemforge audio radio icon {shell_word(dest)} logo.png adds one"} if bare else {}),
             "next": [f"fivemforge check {shell_word(dest)}", f"fivemforge test {shell_word(dest)}"], **reload.note("audio")}
 
 

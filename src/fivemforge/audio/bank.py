@@ -50,6 +50,9 @@ class Entry:
         return max(t.seconds for t in self.takes)
 
 
+HISS = 15.0  # dB of signal over coding noise below which a warning is due
+
+
 def ident(text: str) -> str:
     name = re.sub(r"[^a-z0-9_]+", "_", text.strip().lower()).strip("_")
     if not name or len(name) > 48:
@@ -67,17 +70,17 @@ def _header(values: dict) -> str:
     return f'<Header><Flags value="0x{flags:08X}"/>{body}</Header>'
 
 
-def _stream(name: str, s: Sound, loop: bool) -> str:
+def _stream(name: str, s: Sound, loop: bool, coding: str) -> str:
     peaks = "<Item><Type>peak</Type></Item>" if len(s.data) >= 8192 else ""  # one value per 4096 samples after the first
-    return (f"<Item><Name>{name}</Name><FileName>{name}.wav</FileName><Chunks>{peaks}<Item><Type>data</Type></Item><Item><Type>format</Type><Codec>ADPCM</Codec>"
+    return (f"<Item><Name>{name}</Name><FileName>{name}.wav</FileName><Chunks>{peaks}<Item><Type>data</Type></Item><Item><Type>format</Type><Codec>{coding}</Codec>"
             f'<Samples value="{len(s.data)}"/><SampleRate value="{s.rate}"/><Headroom value="-100"/><PlayBegin value="0"/><PlayEnd value="0"/><LoopBegin value="0"/>'
             f'<LoopEnd value="0"/><LoopPoint value="{0 if loop else -1}"/><Peak unk="0"/></Item></Chunks></Item>\n')
 
 
-def awc_xml(streams: dict[str, tuple[Sound, bool]]) -> str:
+def awc_xml(streams: dict[str, tuple[Sound, bool]], coding: str = "ADPCM") -> str:
     """Streams in the order the converter lists them, so that its comparison after the import finds each one again."""
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<AudioWaveContainer><Version value="1"/><ChunkIndices value="True"/><Streams>\n'
-            + "".join(_stream(n, s, loop) for n, (s, loop) in sorted(streams.items(), key=lambda x: x[0].replace("_", " "))) + "</Streams></AudioWaveContainer>\n")
+            + "".join(_stream(n, s, loop, coding) for n, (s, loop) in sorted(streams.items(), key=lambda x: x[0].replace("_", " "))) + "</Streams></AudioWaveContainer>\n")
 
 
 def simple(name: str, container: str, file: str, header: dict) -> str:
@@ -134,13 +137,13 @@ def convert(xml: Path, out: Path) -> None:
         raise ForgeError(f"{out.name}: fields were lost: {', '.join(map(str, r['not_imported'][:6]))}", "report it: a forge bug", code=3)
 
 
-def make_awc(streams: dict[str, tuple[Sound, bool]], out: Path) -> dict:
-    """Write the bank, decode it again and compare. {name: signal to noise ratio in dB}"""
+def make_awc(streams: dict[str, tuple[Sound, bool]], out: Path, plain: bool = False) -> dict:
+    """Write the bank, decode it again and compare. {name: signal to noise ratio in dB}. `plain`: samples as they are, four times the size."""
     with tempfile.TemporaryDirectory(prefix="forge-audio-") as t:
         td = Path(t)
         for n, (s, _) in streams.items():
             wave.write(td / out.stem / f"{n}.wav", s)
-        write_text(td / f"{out.stem}.awc.xml", awc_xml(streams))
+        write_text(td / f"{out.stem}.awc.xml", awc_xml(streams, "PCM" if plain else "ADPCM"))
         convert(td / f"{out.stem}.awc.xml", out)
         back = read_awc(out, td / "back")
     lost = [n for n in streams if stream_id(n) not in back]
@@ -153,6 +156,12 @@ def make_awc(streams: dict[str, tuple[Sound, bool]], out: Path) -> dict:
             raise ForgeError(f"{out.name}: {n} reads back as {b['samples']} samples at {b['rate']} Hz, written were {len(s.data)} at {s.rate}", "report it: a forge bug", code=3)
         said[n] = noise(s, b["sound"])
     return said
+
+
+def hiss(quality: dict[str, float], again: str) -> list[str]:
+    """Warnings for sounds that the coding of the game damages: bright ones, and those that change too fast for its four bits."""
+    return [f"{n}: only {db:g} dB between the sound and the noise of the game's 4-bit coding, a faint hiss goes along with it; {again}, or take the highest tones away: --do \"muffled 0.3\" with audio edit"
+            for n, db in quality.items() if db < HISS]
 
 
 def noise(a: Sound, b: Sound) -> float:
@@ -230,7 +239,7 @@ def read_dat151(path: Path, names: set[str] = frozenset()) -> dict[int, dict]:
     return {key(i.findtext("Name")): {"name": i.findtext("Name"), "type": i.get("type"), "fields": fields(i)} for i in root.iterfind("Items/Item")}
 
 
-def build(res: str, entries: dict[str, Entry], folder: Path) -> dict:
+def build(res: str, entries: dict[str, Entry], folder: Path, plain: bool = False) -> dict:
     """Write banks and definitions below `folder`. Sounds are spread over banks so a client loads only what it plays."""
     banks: list[dict] = []
     for name, e in sorted(entries.items()):
@@ -240,7 +249,7 @@ def build(res: str, entries: dict[str, Entry], folder: Path) -> dict:
             raise ForgeError(f"{name}: a loop has one take, this one has {len(e.takes)}", "rename the files so each loop has its own name")
         if e.seconds > LONGEST:
             raise ForgeError(f"{name} lasts {e.seconds:.0f} s; a native bank takes sounds up to {LONGEST:.0f} s", "play music and long tracks through NUI: fivemforge guide audio#choose")
-        size = sum(len(t.data) // 2 for t in e.takes)
+        size = sum(len(t.data) * 2 if plain else len(t.data) // 2 for t in e.takes)
         b = next((b for b in banks if b["bytes"] + size <= BANK_BYTES), None)
         if b is None:
             b = {"name": f"{res}_{len(banks) + 1}", "bytes": 0, "streams": {}}
@@ -252,7 +261,7 @@ def build(res: str, entries: dict[str, Entry], folder: Path) -> dict:
     files, quality = [], {}
     for b in banks:
         out = folder / FOLDER / f"{b['name']}.awc"
-        quality.update(make_awc(b["streams"], out))
+        quality.update(make_awc(b["streams"], out, plain))
         files.append(f"{FOLDER}/{out.name}")
     rel = folder / "data" / f"{res}.dat54.rel"
     write_rel("Dat54", _sounds(res, entries), [f"{FOLDER}\\{b['name']}" for b in banks], rel)

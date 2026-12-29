@@ -16,6 +16,8 @@ from ..util import KNOWLEDGE, ForgeError, home, load_json, run_proc, tail, which
 from . import effects, wave
 
 RUNTIMES = {"audio-sfx": "sfx", "audio-voice": "speech"}
+# this model wants one letter for a language
+KOKORO = {"english": "a", "american english": "a", "british english": "b", "spanish": "e", "french": "f", "hindi": "h", "italian": "i", "portuguese": "p", "japanese": "j", "chinese": "z"}
 SPEAKERS = {"qwen3-tts": "Qwen3-TTS", "dia": "Dia", "kokoro": "Kokoro"}
 LONGEST = 30  # seconds the effect model can do
 TAKES = 8  # of one sound in one run
@@ -100,7 +102,8 @@ def _ask(exe: str, recipe: str, wishes: list[Wish]) -> None:
     if recipe == "audio-sfx":
         argv += ["--input", f"prompts={listed}", "--set", f"seconds={first.asked()}"]
     else:
-        argv += ["--input", f"lines={listed}", "--set", f"engine={first.speaker}", "--set", f"language={first.language}"]
+        language = KOKORO.get(first.language.lower(), first.language) if first.speaker == "kokoro" else first.language
+        argv += ["--input", f"lines={listed}", "--set", f"engine={first.speaker}", "--set", f"language={language}"]
         argv += ["--set", f"voice={first.voice}"] if first.voice else []
         argv += ["--set", "check=false"] if not any(c.isalpha() for w in wishes for c in re.sub(r"\([^)]*\)", "", w.text)) else []  # a cough has no words to check
     r = run_proc(argv, cwd=project, timeout=1800)

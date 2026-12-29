@@ -113,7 +113,7 @@ def pick(data: dict, wanted: str | None) -> dict:
 # ---- changing it --------------------------------------------------------------------------------------------------------------
 
 def new(dest: Path, files: list[Path], label: str | None, genre: str | None = None, order: str | None = None, kind: str | None = None, lufs: float | None = None,
-        only: bool = False, force: bool = False) -> dict:
+        only: bool = False, force: bool = False, silent: bool = False) -> dict:
     if not re.fullmatch(r"[a-z][a-z0-9_-]{2,31}", dest.name):
         raise ForgeError(f"{dest.name!r} cannot be the name of the resource", "3 to 32 characters: a-z, 0-9, _ and -, starting with a letter; the name on the wheel is --label")
     if (dest / FILE).is_file():
@@ -136,12 +136,13 @@ def new(dest: Path, files: list[Path], label: str | None, genre: str | None = No
     data["stations"].append(s)
     data["loudness"] = lufs if lufs is not None else data["loudness"]
     data["hide_game_stations"] = only or data["hide_game_stations"]
-    return _with(dest, _checked(data), s, collect(files, kind))
+    return _with(dest, _checked(data), s, [(None, "talk")] if silent else collect(files, kind))
 
 
-def add(dest: Path, files: list[Path], station: str | None = None, kind: str | None = None) -> dict:
+def add(dest: Path, files: list[Path], station: str | None = None, kind: str | None = None, instead: tuple = ()) -> dict:
+    """`instead`: ids of tracks that go when the new ones are in."""
     data = load(dest)
-    return _with(dest, data, pick(data, station), collect(files, kind))
+    return _with(dest, data, pick(data, station), collect(files, kind), instead)
 
 
 def remove(dest: Path, wanted: list[str], station: str | None = None) -> dict:
@@ -173,18 +174,18 @@ def update(dest: Path) -> dict:
     return _build(dest, load(dest), {})
 
 
-def _with(dest: Path, data: dict, station: dict, files: list[tuple[Path, str]]) -> dict:
-    """Bring the files into banks, a few at a time, then everything that names them."""
+def _with(dest: Path, data: dict, station: dict, files: list[tuple[Path | None, str]], instead: tuple = ()) -> dict:
+    """Bring the files into banks, a few at a time, then everything that names them. No file: a few seconds of silence."""
     used = {t["id"] for s in data["stations"] for t in s["tracks"]}
     rows, jobs = [], []
     for f, kind in files:
-        title, artist = tracks.tags(f)
-        stem = bank.ident(re.sub(r"[^A-Za-z0-9]+", "_", f.stem).strip("_")[:36] or kind)
+        title, artist = tracks.tags(f) if f else ("silence", "")
+        stem = bank.ident(re.sub(r"[^A-Za-z0-9]+", "_", f.stem if f else title).strip("_")[:36] or kind)
         ident, n = stem, 2
         while ident in used:
             ident, n = f"{stem}_{n}", n + 1
         used.add(ident)
-        row = {"id": ident, "kind": kind, "title": title, "artist": artist, "from": f.name}
+        row = {"id": ident, "kind": kind, "title": title, "artist": artist, "from": f.name if f else ""}
         if kind == "song":
             if data["next"] >= 1000:
                 raise ForgeError("a resource can name 1000 songs", "make a second radio resource")
@@ -196,7 +197,7 @@ def _with(dest: Path, data: dict, station: dict, files: list[tuple[Path, str]]) 
 
     def one(job) -> None:
         f, row = job
-        t = tracks.read(f, data["loudness"], KINDS[row["kind"]][1])
+        t = tracks.read(f, data["loudness"], KINDS[row["kind"]][1]) if f else tracks.silence()
         out = folder / f"{row['id']}.awc"
         written.append(out)
         noise = songbank.write(t, row["id"], out, row.get("text"))
@@ -206,7 +207,9 @@ def _with(dest: Path, data: dict, station: dict, files: list[tuple[Path, str]]) 
     try:
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(one, jobs))
-        station["tracks"] += rows
+        place = next((i for i, t in enumerate(station["tracks"]) if t["id"] in instead), len(station["tracks"]))
+        station["tracks"][place:place] = rows
+        station["tracks"] = [t for t in station["tracks"] if t["id"] not in instead]
         built = _build(dest, data, curves)
     except BaseException:
         for p in written:  # a half made station is worse than none

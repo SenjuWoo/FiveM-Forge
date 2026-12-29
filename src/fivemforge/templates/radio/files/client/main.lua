@@ -2,9 +2,11 @@
 local STATE = '{{ident}}'
 local VOLUME = 'volume'
 
-local stations = {} ---@type table<string, { index: integer, label: string, url: string }>
+local stations = {} ---@type table<string, { index: integer, label: string, url: string, wheel?: string }>
+local onWheel = {} ---@type table<string, string> a station of the game's wheel, and the id of ours that sounds there
 for index, station in ipairs(Config.Stations) do
-    stations[station.id] = { index = index, label = station.label, url = station.url or ('music/' .. station.file) }
+    stations[station.id] = { index = index, label = station.label, url = station.url or ('music/' .. station.file), wheel = station.wheel }
+    if station.wheel then onWheel[station.wheel] = station.id end
 end
 
 local speakers = GlobalState[STATE] or {} ---@type table<string, { station: string, since: integer }>
@@ -12,6 +14,7 @@ local near = {} ---@type integer[] vehicles within reach whose radio is on
 local volume = (GetResourceKvpInt(VOLUME) + 100) / 100 -- stored as the difference to 100, so an empty store is full volume
 
 local tuned ---@type string? the station of the vehicle the player sits in
+local tunedAt = 0
 local riding = false
 
 AddStateBagChangeHandler(STATE, 'global', function(_, _, value) speakers = value or {} end)
@@ -31,15 +34,16 @@ local function radioOf(vehicle)
     if type(radio) == 'table' and stations[radio.station] and math.type(radio.since) == 'integer' then return radio end
 end
 
----While our station plays, the game's own radio is off and cannot be turned on.
+---While our station plays, the game's own radio is off and cannot be turned on; or it stands on the silent place of ours.
 ---@param vehicle integer 0 when the player sits in none
 ---@param station string?
 local function tune(vehicle, station)
     if tuned == station then return end
 
-    tuned = station
-    SetUserRadioControlEnabled(station == nil)
-    if station then SetVehRadioStation(vehicle, 'OFF') end
+    tuned, tunedAt = station, GetGameTimer()
+    local wheel = station and stations[station].wheel
+    SetUserRadioControlEnabled(station == nil or wheel ~= nil)
+    if station then SetVehRadioStation(vehicle, wheel or 'OFF') end
     if vehicle ~= 0 then notify(station and locale('on', stations[station].label) or locale('off')) end
 end
 
@@ -111,6 +115,29 @@ CreateThread(function()
             SendNUIMessage({ action = 'mix', data = { now = GetCloudTimeAsInt(), list = list } })
         end
         Wait(#list > 0 and 100 or riding and 300 or 1000)
+    end
+end)
+
+-- Stations with a place on the wheel of the game: what the driver chooses there counts like the key.
+CreateThread(function()
+    if not next(onWheel) then return end
+
+    local before
+    while true do
+        local ped = PlayerPedId()
+        local vehicle = GetVehiclePedIsIn(ped, false)
+        local driving = vehicle ~= 0 and GetPedInVehicleSeat(vehicle, -1) == ped
+        if driving then
+            local chosen = onWheel[GetPlayerRadioStationName() or ''] or false
+            local radio = radioOf(vehicle)
+            local now = radio and radio.station or false
+            -- Twice the same, because an open wheel runs through its stations; and not while a change is on its way.
+            if chosen == before and chosen ~= now and tuned == (now or nil) and GetGameTimer() - tunedAt > 1000 and (chosen or stations[now].wheel) then
+                TriggerServerEvent('{{name}}:station', chosen)
+            end
+            before = chosen
+        end
+        Wait(driving and 500 or 1000)
     end
 end)
 

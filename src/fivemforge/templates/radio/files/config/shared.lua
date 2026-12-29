@@ -6,8 +6,15 @@ Config.Key = 'PERIOD' -- the driver's key for the next station; every player can
 
 -- `file` is a sound in web/music (mp3, ogg, opus, wav, flac or m4a). It loops, and everyone hears the same moment of it.
 -- `url` is a web stream (https). Every player's own PC connects to it, so whoever runs it sees the players' addresses.
+-- `wheel` is a station of the game's radio wheel without sound of its own; the driver can choose this one there too.
+--   Make it with: fivemforge audio radio new resources/<name> --silent --label "My FM"
 Config.Stations = {
+--@if wheel=
     { id = 'tape', label = 'House tape', file = 'tape.ogg' },
+--@end
+--@if wheel!=
+    { id = 'tape', label = 'House tape', file = 'tape.ogg', wheel = '{{wheel}}' },
+--@end
     -- { id = 'stream', label = 'My stream', url = 'https://example.com/live.mp3' },
 }
 

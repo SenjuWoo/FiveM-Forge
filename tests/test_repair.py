@@ -106,6 +106,18 @@ class Files(Temp):
         self.assertTrue(out["done"])
         self.assertIn("GetEntityCoords", (res / "client.lua").read_text())
 
+    def test_what_is_right_can_be_said_in_the_language_of_the_file(self):
+        page = {"client.lua": "RegisterNUICallback('close', function(_, cb) SetNuiFocus(false, false) cb({}) end)\nRegisterCommand('t', function() SetNuiFocus(true, true) end)\n",
+                "app.js": "onkeyup = (e) => {\n  if (e.key === 'Escape') fetch(`https://${GetParentResourceName()}/clsoe`, { method: 'POST', body: '{}' });\n};\n",
+                "index.html": "<!doctype html><script src='app.js'></script>"}
+        tablet = self.resource("tablet", page, "ui_page 'index.html'\nfiles { 'index.html', 'app.js' }")
+        first = run("check", tablet, "--next", code=None)
+        self.assertEqual("NUI-NAME", first["finding"]["rule"])
+        self.assertIn("then put  // forge: ignore NUI-NAME  on the line above it", first["not_a_mistake"])
+        text = (tablet / "app.js").read_text(encoding="utf-8")
+        (tablet / "app.js").write_text(text.replace("  if", "  // forge: ignore NUI-NAME\n  if"), encoding="utf-8")
+        self.assertNotIn("NUI-NAME", str(run("check", tablet, code=None)["findings"]))
+
     def test_wrong_calls_say_what_to_do(self):
         res = self.shop()
         self.assertIn("--next", run("check", res, "--apply", "ffffff", code=2)["next"])

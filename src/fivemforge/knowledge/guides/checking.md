@@ -28,7 +28,7 @@ Run what `next` names until the answer has `"done": true`. `check <resource> --a
 | `ran` | the call that made it happen, and what came of it |
 | `also` | more lines with the same mistake |
 
-A finding can be wrong. When the code is right as it is, write `-- forge: ignore RULE` on the line above it, with the reason. `fivemforge check --explain <RULE>` says what a rule means.
+A finding can be wrong. When the code is right as it is, write `-- forge: ignore RULE` (`// forge: ignore RULE` in JavaScript) on the line above it, with the reason. `fivemforge check --explain <RULE>` says what a rule means.
 
 ## Everything used once
 

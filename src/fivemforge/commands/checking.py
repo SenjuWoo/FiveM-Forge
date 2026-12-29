@@ -212,8 +212,20 @@ def _one(a, look: Look, rows: list[dict]) -> dict:
     else:
         out["do"] = "change the file as `fix` says, then run `next`"
         out["next"] = f"fivemforge check {where} --next"
-    out["not_a_mistake"] = f"then put  -- forge: ignore {f['rule']}  on the line above it"
+    out["not_a_mistake"] = _silence(f)
     return out
+
+
+COMMENT = {".lua": "-- {}", ".sql": "-- {}", ".js": "// {}", ".ts": "// {}", ".html": "<!-- {} -->", ".meta": "<!-- {} -->", ".xml": "<!-- {} -->", ".css": "/* {} */",
+           ".cfg": "# {}"}
+
+
+def _silence(f: dict) -> str:
+    """How a person says that this one is right as it is, in the language of the file."""
+    form = COMMENT.get(Path(f["file"] or "fxmanifest.lua").suffix.lower())
+    if form and f["line"]:
+        return f"then put  {form.format('forge: ignore ' + f['rule'])}  on the line above it"
+    return f"then write  {{\"ignore\": [\"{f['rule']}\"]}}  into the file .fivemforge.json of the resource"
 
 
 def _apply(a, look: Look, rows) -> dict:

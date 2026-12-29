@@ -71,7 +71,7 @@ def _ours(path: str, old: str, name: str, vals: dict) -> bool:
     return False
 
 
-def _shared(folder: Path | None, name: str, files: dict[str, bytes], vals: dict, written: dict, force: bool) -> tuple[dict, list[str]]:
+def shared_parts(folder: Path | None, name: str, files: dict[str, bytes], vals: dict, written: dict, force: bool) -> tuple[dict, list[str]]:
     """The shared parts to write, and those the resource keeps because they can do everything already."""
     out, kept = {}, []
     for path, data in files.items():
@@ -134,7 +134,7 @@ def work_out(name: str, wanted: list[str], given: list[str], adapter: str, core:
     shared, stay, own, of, texts, vals = {}, [], {}, {}, {}, {}
     for n in added:
         vals[n] = modules.values(n, name, adapter, core, opts[n])
-        files, same = _shared(folder, n, modules.parts(n, vals[n]), vals[n], written, force)
+        files, same = shared_parts(folder, n, modules.parts(n, vals[n]), vals[n], written, force)
         shared.update(files)
         stay += [x for x in same if x not in stay]
         of[n] = modules.own_files(n, vals[n])
@@ -162,7 +162,7 @@ def work_out(name: str, wanted: list[str], given: list[str], adapter: str, core:
     return {"added": added, "files": ordered, "of": of, "parts": shared, "kept": stay, "texts": texts, "options": opts, "values": vals}
 
 
-def _languages(texts: dict[str, dict]) -> dict[str, dict]:
+def languages(texts: dict[str, dict]) -> dict[str, dict]:
     out: dict = {}
     for by in texts.values():
         for lang, rows in by.items():
@@ -316,16 +316,7 @@ def noted(kept: dict, plan: dict, framework: str | None, adapter: str, core: str
 def write(res: Resource, plan: dict, framework: str | None, adapter: str, core: str) -> dict:
     """Writes a plan into a resource. Returns {"manifest_added", "manifest_had"}."""
     folder, kept = res.path, record(res.path)
-    lacking, covered = rows(plan, res)
-    early, late = lines_of(lacking)
-    for f, data in plan["files"].items():
-        write_bytes(folder / f, data)
-    for lang, add in _languages(plan["texts"]).items():
-        path = folder / "locales" / f"{lang}.json"
-        old = json.loads(read_text(path)) if path.is_file() else {}
-        write_bytes(path, as_json({**old, **{k: v for k, v in add.items() if k not in old}}))
-    if early or late:
-        write_text(res.manifest_path, into_manifest(read_text(res.manifest_path), early, late, set(plan["parts"]) | set(plan["kept"])))
+    lines = wire(res, plan)
     readme = folder / "README.md"
     if readme.is_file():
         text = read_text(readme).rstrip("\n")
@@ -333,6 +324,22 @@ def write(res: Resource, plan: dict, framework: str | None, adapter: str, core: 
         if new:
             write_text(readme, text + "\n\n" + "\n".join(new))
     write_bytes(folder / RECORD, as_json(noted(kept, plan, framework, adapter, core)))
+    return lines
+
+
+def wire(res: Resource, plan: dict) -> dict:
+    """Files, the texts nobody wrote yet, and the lines the manifest lacks."""
+    folder = res.path
+    lacking, covered = rows(plan, res)
+    early, late = lines_of(lacking)
+    for f, data in plan["files"].items():
+        write_bytes(folder / f, data)
+    for lang, add in languages(plan["texts"]).items():
+        path = folder / "locales" / f"{lang}.json"
+        old = json.loads(read_text(path)) if path.is_file() else {}
+        write_bytes(path, as_json({**old, **{k: v for k, v in add.items() if k not in old}}))
+    if early or late:
+        write_text(res.manifest_path, into_manifest(read_text(res.manifest_path), early, late, set(plan["parts"]) | set(plan["kept"])))
     return {k: v for k, v in (("manifest_added", early + late), ("manifest_had", covered)) if v}
 
 
@@ -364,7 +371,7 @@ def fresh(name: str, wanted: list[str], given: list[str], adapter: str, core: st
     lacking["server"].append("server/main.lua")
     over = scaffold.folder_files(preset["dir"], preset, vals) if preset and (preset["dir"] / "files").is_dir() else {}
     files = {"fxmanifest.lua": whole_manifest(lacking, title, author).encode(), "server/main.lua": _main(plan), **plan["files"]}
-    files.update({f"locales/{lang}.json": as_json(texts) for lang, texts in _languages(plan["texts"]).items()})
+    files.update({f"locales/{lang}.json": as_json(texts) for lang, texts in languages(plan["texts"]).items()})
     intro = preset["summary"] if preset else f"Made of these modules: {', '.join(plan['added'])}"
     how = ("Every module has its settings in `modules/<name>/config.lua`; change them, then restart the resource. Texts are in `locales/`, "
            f"the language follows `setr ox:locale \"de\"` in `server.cfg`.")

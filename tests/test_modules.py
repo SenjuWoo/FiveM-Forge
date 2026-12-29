@@ -156,6 +156,35 @@ class Together(Temp):
         run("recipe", "--in", folder, "--upgrade", "--force", code=0)
         self.assertNotIn("-- mine", read_text(file))
 
+    def test_the_upgrade_brings_files_and_texts_the_old_version_did_not_have(self):
+        self.make("town", "conditions")
+        folder = self.dir / "town"
+        manifest, whole = folder / "fxmanifest.lua", read_text(folder / "fxmanifest.lua")
+        self.assertIn("modules/conditions/server.lua", whole)
+        kept = merge.record(folder)
+        del kept["modules"]["conditions"]["files"]["modules/conditions/server.lua"]
+        merge.write_bytes(folder / merge.RECORD, merge.as_json(kept))
+        (folder / "modules/conditions/server.lua").unlink()
+        merge.write_text(manifest, "\n".join(line for line in whole.split("\n") if "modules/conditions/server.lua" not in line))
+        words = json.loads(read_text(folder / "locales/en.json"))
+        lost = words.pop("can_job")
+        words["can_item"] = "my own words %s"
+        merge.write_bytes(folder / "locales/en.json", merge.as_json(words))
+        r = run("recipe", "--in", folder, "--upgrade", code=0)
+        self.assertEqual(r["manifest_added"], ["server_script 'modules/conditions/server.lua'"])
+        after = json.loads(read_text(folder / "locales/en.json"))
+        self.assertEqual((after["can_job"], after["can_item"]), (lost, "my own words %s"))
+        self.assertEqual(run("check", folder, code=0)["findings"], [])
+
+    def test_a_record_cannot_reach_out_of_the_resource(self):
+        self.make("town", "cooldown")
+        self.write("precious.txt", "stay")
+        kept = merge.record(self.dir / "town")
+        kept["modules"]["cooldown"]["files"]["../precious.txt"] = merge.digest(b"stay")
+        merge.write_bytes(self.dir / "town" / merge.RECORD, merge.as_json(kept))
+        self.assertIn("outside the resource", run("recipe", "cooldown", "--in", self.dir / "town", "--remove", code=2)["error"])
+        self.assertTrue((self.dir / "precious.txt").exists())
+
     def test_taking_one_out_leaves_the_rest_working(self):
         self.make("town", "conditions,cooldown")
         folder = self.dir / "town"

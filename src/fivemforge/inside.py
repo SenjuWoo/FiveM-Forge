@@ -22,10 +22,20 @@ def _state(res: Resource, path: str, noted: str) -> str:
     return "as made" if merge.digest(file.read_bytes()) == noted else "changed"
 
 
+def _values(res: Resource, kept: dict, name: str, row: dict) -> dict:
+    return modules.values(name, res.name, kept.get("adapter", "auto"), kept.get("core", "core"), row.get("options") or {})
+
+
 def _now(res: Resource, kept: dict, name: str, row: dict) -> dict[str, bytes]:
     """The files of a module as this forge would write them today, with the options it was made with."""
-    vals = modules.values(name, res.name, kept.get("adapter", "auto"), kept.get("core", "core"), row.get("options") or {})
-    return {p: d for p, d in modules.own_files(name, vals).items() if not p.startswith("locales/")}
+    return {p: d for p, d in modules.own_files(name, _values(res, kept, name, row)).items() if not p.startswith("locales/")}
+
+
+def _inside(res: Resource, paths) -> None:
+    """The record is a file like any other: a path in it must not lead out of the resource."""
+    root = res.path.resolve()
+    if wrong := [p for p in paths if not (root / p).resolve().is_relative_to(root)]:
+        raise ForgeError(f"{merge.RECORD} of {res.name} names a file outside the resource: {wrong[0]}", "somebody wrote that by hand: take the row out of the file")
 
 
 def _found(res: Resource, have: dict) -> list[str]:
@@ -73,11 +83,22 @@ def upgrade(res: Resource, names: list[str], force: bool = False) -> dict:
         if name not in _found(res, have):
             raise ForgeError(f"{res.name} does not hold {name}", "put it in first", next=f"fivemforge add {name} {quote(res.path)}")
         have[name] = {"version": 0, "options": {}, "files": {}}
-    written, left = [], {}
+    _inside(res, [p for row in have.values() for p in row.get("files") or {}])
     looked = [n for n in names or have if n in modules.known()]
     for name in looked:
-        row = have[name]
+        offered = {x for n in have for x in (n, *modules.known().get(n, {}).get("provides", []))}
+        lacks = [x for x in modules.known()[name].get("needs") or [] if not x.endswith("?") and x not in offered]
+        if lacks and (have[name].get("files") or {}):
+            raise ForgeError(f"the new version of {name} needs {', '.join(lacks)}", "put that in first", next=f"fivemforge add {','.join(lacks)} {quote(res.path)}")
+    written, left, mine_before = [], {}, dict(kept.get("parts") or {})
+    plan: dict = {"added": looked, "files": {}, "parts": {}, "kept": [], "texts": {}, "values": {}}
+    for name in looked:
+        row, vals = have[name], _values(res, kept, name, have[name])
+        plan["values"][name], plan["texts"][name] = vals, modules.texts(modules.own_files(name, vals))
+        need, same = merge.shared_parts(res.path, name, modules.parts(name, vals), vals, mine_before, force)
+        plan["parts"].update(need)
         fresh, noted = _now(res, kept, name, row), dict(row.get("files") or {})
+        plan["kept"] += [*same, *noted]  # a file that is new goes below these in the manifest
         for path, data in fresh.items():
             file, mark = res.path / path, merge.digest(data)
             mine = merge.digest(file.read_bytes()) if file.is_file() else None
@@ -86,7 +107,7 @@ def upgrade(res: Resource, names: list[str], force: bool = False) -> dict:
             elif noted.get(path) == mark and mine and not force:
                 continue  # nothing new from the forge: what differs is theirs
             elif force or mine is None or mine == noted.get(path):
-                write_bytes(file, data)
+                plan["files"][path] = data
                 noted[path] = mark
                 written.append(path)
             else:
@@ -94,8 +115,15 @@ def upgrade(res: Resource, names: list[str], force: bool = False) -> dict:
                 left[path] = "\n".join(diff)[:1500]
         done = not any(p in left for p in fresh)
         have[name] = {**row, "version": modules.known()[name].get("version", 1) if done else row.get("version"), "files": noted}
-    write_bytes(res.path / merge.RECORD, merge.as_json({**kept, "modules": have}))
-    out = {"resource": res.path.as_posix(), "looked_at": looked, "written": written}
+        if words := sorted({k for by in plan["texts"][name].values() for k in by}):
+            have[name]["texts"] = words
+    plan["files"] = {**plan["parts"], **plan["files"]}
+    lines = merge.wire(res, plan)
+    parts = {**mine_before, **{p: merge.digest(d) for p, d in plan["parts"].items()}}
+    write_bytes(res.path / merge.RECORD, merge.as_json({**kept, **({"parts": parts} if parts else {}), "modules": have}))
+    out = {"resource": res.path.as_posix(), "looked_at": looked, "written": [*plan["parts"], *written]}
+    if lines.get("manifest_added"):
+        out["manifest_added"] = lines["manifest_added"]
     if left:
         out["yours_kept"] = left
         out["note"] = "you changed these files, so they stay; lines with + are what is new. --force takes the new ones"
@@ -125,6 +153,7 @@ def remove(res: Resource, names: list[str], force: bool = False) -> dict:
             raise ForgeError(f"{other} needs {', '.join(sorted(used))}", "take both out",
                              next=f"fivemforge recipe {','.join([other, *names])} --in {quote(res.path)} --remove")
     files = {p: h for n in names for p, h in (have[n].get("files") or {}).items()}
+    _inside(res, files)
     changed = [p for p, h in files.items() if _state(res, p, h) == "changed"]
     if changed and not force:
         raise ForgeError(f"you changed {', '.join(changed[:5])}", "keep a copy, then add --force: these files are deleted")

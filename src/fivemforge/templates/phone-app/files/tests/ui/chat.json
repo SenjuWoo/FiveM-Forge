@@ -1,0 +1,40 @@
+{
+  "title": "Read a room, answer, choose a name",
+  "callbacks": {
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "close": {"reply": {}, "send": [{"action": "close"}]},
+    "ask": [
+      {"reply": {"name": "Night Owl", "moderator": false, "rooms": {"city": {"last": {"id": 7, "name": "Żaneta", "text": "https://nobody.example/a-very-long-address-without-a-single-space-in-it-to-see-if-it-breaks", "at": 1767035340}, "newest": 7}, "market": {"last": {"id": 12, "name": "Ines", "text": "Selling a Sultan, one owner, two bullet holes", "at": 1767032400}, "newest": 12}, "jobs": {"newest": 0}, "night": {"last": {"id": 130, "name": "Bex", "text": "Rooftop, ten o'clock, bring ice", "at": 1767022800}, "newest": 130}}}},
+      {"reply": {"messages": [{"id": 1, "name": "Marlowe", "text": "Anybody else hear that crash on Vespucci?", "at": 1767034800}, {"id": 2, "name": "Marlowe", "text": "The whole block shook", "at": 1767034800}, {"id": 3, "name": "Night Owl", "text": "That was me. The truck is fine, the lamp post is not.", "at": 1767034920, "mine": true}, {"id": 4, "name": "Żaneta", "text": "Again?!", "at": 1767034980}, {"id": 5, "name": "Teo Lindqvist", "text": "Towing is on the way. Thirty minutes, maybe forty, because somebody parked across both lanes at the tunnel and does not answer the phone", "at": 1767035160}, {"id": 6, "name": "Night Owl", "text": "I am not going anywhere", "at": 1767035220, "mine": true}, {"id": 7, "name": "Żaneta", "text": "https://nobody.example/a-very-long-address-without-a-single-space-in-it-to-see-if-it-breaks", "at": 1767035340}]}},
+      {"reply": {"id": 8}},
+      {"reply": {"problem": "name_taken"}},
+      {"reply": {"name": "Owl"}}
+    ]
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"rooms": [{"id": "city", "label": "City Talk", "about": "Everything and nothing", "icon": "building-skyscraper", "colour": "#2f7fe0"}, {"id": "market", "label": "Buy and Sell", "about": "Cars, tools, favours", "icon": "tag", "colour": "#a35a08"}, {"id": "jobs", "label": "Work", "about": "Who needs a hand?", "icon": "briefcase", "colour": "#237a4c"}, {"id": "night", "label": "After Dark", "about": "Parties and other plans", "icon": "moon-stars", "colour": "#8a4fd0"}]}}},
+    {"see": "text=City Talk"},
+    {"focused": "[data-room=city]"},
+    {"shot": "rooms"},
+    {"press": "Enter"},
+    {"see": ".bubble"},
+    {"focused": ".writer textarea"},
+    {"type": "Then I will bring coffee", "into": ".writer textarea"},
+    {"press": "Enter"},
+    {"called": "ask", "with": {"what": "write", "data": {"room": "city", "text": "Then I will bring coffee"}}},
+    {"send": {"action": "message", "data": {"room": "city", "message": {"id": 8, "name": "Night Owl", "text": "Then I will bring coffee", "at": 1767035460, "mine": true}}}},
+    {"see": "text=Then I will bring coffee"},
+    {"shot": "room"},
+    {"press": "Escape"},
+    {"see": "[data-room=city]"},
+    {"click": "[data-tab=name]"},
+    {"click": "text=Save"},
+    {"see": "text=Somebody has this name already."},
+    {"shot": "name"},
+    {"click": "text=Save"},
+    {"see": "[data-room=city]"},
+    {"press": "Escape"},
+    {"gone": ".k-app"}
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "play": "Spielen",
+//@if place=cabinet&framework!=standalone
+  "play_for": "Spielen für $%s",
+//@end
+  "again": "Noch einmal",
+  "records": "Bestenliste",
+  "no_records": "Noch keine Rekorde",
+  "no_records_hint": "Die erste Runde entscheidet.",
+  "best_is": "Bestwert: %s",
+  "rank_is": "Platz %s der Bestenliste",
+  "record": "Neuer Rekord",
+  "over": "Runde vorbei",
+  "counting": "Wird gezählt",
+  "paused": "Pause",
+  "pause": "Pause",
+  "go_on": "Weiter",
+  "give_up": "Runde beenden",
+  "sound": "Ton",
+  "back": "Zurück",
+  "close": "Schließen",
+  "field": "Das Spiel",
+  "duels": "Duelle",
+  "challenge": "Fordern",
+  "challenge_whom": "Wer soll das schlagen?",
+  "challenged_is": "%s wurde gefordert.",
+  "challenged_you": "%s fordert dich: %s, %s Punkte.",
+  "to_beat": "Zu schlagen: %s",
+  "duel_won": "Duell gewonnen",
+  "duel_lost": "Duell verloren",
+  "duel_even": "Unentschieden",
+  "other_had": "%s hatte %s Punkte",
+  "duel_lost_to": "%s schlägt dich mit %s Punkten.",
+  "duel_won_over": "%s kam nur auf %s Punkte. Du gewinnst das Duell.",
+  "nobody_here": "Sonst ist niemand online",
+//@if place=cabinet
+  "insert": "Drücke E zum Spielen",
+  "is_playing": "%s spielt gerade",
+  "help": "Drücke ~INPUT_CONTEXT~ für %s",
+  "taken": "Hier spielt gerade %s.",
+  "too_far": "Du bist zu weit vom Automaten weg.",
+  "placed": "Der Automat steht. /%s_remove nimmt den nächsten wieder weg.",
+  "removed": "Der Automat ist weg.",
+  "none_near": "Hier steht kein Automat, der im Spiel aufgestellt wurde.",
+  "place_help": "So geht es: /%s_place <Spiel> <Automat>. Spiele: %s. Automaten: %s.",
+//@end
+//@if place=cabinet&framework!=standalone
+  "no_money": "Du hast nicht genug Geld.",
+//@end
+  "no_answer": "Der Server antwortet nicht. Versuch es noch einmal.",
+  "slow_down": "Zu schnell. Warte kurz.",
+  "no_round": "Diese Runde läuft nicht mehr.",
+  "not_counted": "Dieses Ergebnis wurde nicht gewertet.",
+  "not_now": "Das geht gerade nicht.",
+  "nobody": "Dieser Spieler ist weg.",
+  "duel_open": "Dein letztes Duell mit diesem Spieler ist noch offen.",
+  "duel_gone": "Dieses Duell ist vorbei.",
+//@if game=snake,all
+  "snake": "Schlange",
+  "snake_how": "Fressen, wachsen und nicht in den eigenen Schwanz beißen. Gold zählt mehr, wartet aber nicht.",
+//@end
+//@if game=runner,all
+  "runner": "Über den Dächern",
+  "runner_how": "Von Dach zu Dach springen. Länger halten springt höher, in der Luft noch einmal drücken.",
+//@end
+//@if game=blocks,all
+  "blocks": "Fallende Blöcke",
+  "blocks_how": "Ganze Reihen füllen. Vier auf einmal zählen am meisten.",
+//@end
+//@if game=match,all
+  "match": "Edelsteine",
+  "match_how": "Zwei Nachbarn tauschen, bis drei gleiche in einer Reihe liegen. Du hast 90 Sekunden.",
+//@end
+//@if game=cards,all
+  "cards": "Siebzehn und Vier",
+  "cards_how": "Zehn Hände gegen die Bank. So nah wie möglich an 21, nie darüber.",
+//@end
+//@if game=racer,all
+  "racer": "Nachtverkehr",
+  "racer_how": "Durch den Verkehr schlängeln. Knappes Überholen gibt Punkte, Kanister geben Sprit.",
+//@end
+//@if game=shooter,all
+  "shooter": "Letzter Orbit",
+  "shooter_how": "Welle um Welle abwehren. Sammle ein, was sie fallen lassen.",
+//@end
+//@if game=quiz,all
+  "quiz": "Quizabend",
+  "quiz_how": "Zehn Fragen. Je schneller die Antwort, desto mehr Punkte.",
+//@end
+//@if game=cards,all
+  "house": "Die Bank",
+  "hand_of": "Hand %s von %s",
+  "your_bet": "Dein Einsatz",
+  "bet_how": "Ein Ass zählt 1 oder 11. Die Bank zieht bis 17.",
+  "hit": "Karte",
+  "stand": "Halten",
+  "double": "Doppelt",
+  "next_hand": "Nächste Hand",
+  "cash_out": "Auszahlen",
+  "bust": "Überkauft",
+  "natural": "Blackjack",
+  "won": "Gewonnen",
+  "draw": "Gleichstand",
+  "lost": "Bank gewinnt",
+  "bet_is": "Einsatz: %s",
+//@end
+//@if game=quiz,all
+  "question_of": "Frage %s von %s",
+  "in_a_row": "%s in Folge",
+//@end
+//@if place=cabinet&game=quiz,all
+  "quiz_show": "Welches Tier ist an Land am schnellsten?",
+  "quiz_a": "Pferd",
+  "quiz_b": "Löwe",
+  "quiz_c": "Gepard",
+  "quiz_d": "Windhund",
+//@end
+  "title": "{{title}}"
+}

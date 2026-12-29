@@ -1,0 +1,37 @@
+{
+  "title": "Fill a basket, order, take it",
+  "callbacks": {
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "close": {"reply": {}, "send": [{"action": "close"}]},
+    "ask": [
+      {"reply": {"balance": 2500, "orders": [{"id": 4, "total": 60, "left": 0, "lines": [{"item": "bandage", "count": 1}]}]}},
+      {"reply": {"balance": 2467, "orders": [{"id": 5, "total": 33, "left": 42, "lines": [{"item": "bread", "count": 1}, {"item": "burger", "count": 1}, {"item": "coffee", "count": 1}]}, {"id": 4, "total": 60, "left": 0, "lines": [{"item": "bandage", "count": 1}]}]}},
+      {"reply": {"balance": 2467, "orders": [{"id": 5, "total": 33, "left": 42, "lines": [{"item": "bread", "count": 1}, {"item": "burger", "count": 1}, {"item": "coffee", "count": 1}]}, {"id": 4, "total": 60, "left": 0, "lines": [{"item": "bandage", "count": 1}]}], "problem": "no_room"}},
+      {"reply": {"balance": 2467, "orders": [{"id": 5, "total": 33, "left": 42, "lines": [{"item": "bread", "count": 1}, {"item": "burger", "count": 1}, {"item": "coffee", "count": 1}]}]}}
+    ]
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"fee": 15, "most": 20, "categories": [{"id": "food", "label": "Food", "icon": "burger"}, {"id": "drinks", "label": "Drinks", "icon": "cup"}, {"id": "tools", "label": "Tools", "icon": "tool"}], "goods": [{"item": "bread", "label": "Bread", "price": 4, "category": "food", "icon": "bread"}, {"item": "burger", "label": "Burger", "price": 9, "category": "food", "icon": "burger"}, {"item": "water", "label": "Water", "price": 2, "category": "drinks", "icon": "bottle"}, {"item": "coffee", "label": "Coffee with oat milk", "price": 5, "category": "drinks", "icon": "coffee"}, {"item": "bandage", "label": "Bandage", "price": 45, "category": "tools", "icon": "bandage"}, {"item": "lockpick", "label": "Lockpick", "price": 1250, "category": "tools", "icon": "key"}]}}},
+    {"see": "text=$2,500"},
+    {"click": "[data-key='bread+']"},
+    {"click": "[data-key='burger+']"},
+    {"click": "[data-key='coffee+']"},
+    {"shot": "store"},
+    {"click": "[data-tab=basket]"},
+    {"see": "text=$33"},
+    {"shot": "basket"},
+    {"click": "[data-key=buy]"},
+    {"called": "ask", "with": {"what": "buy", "data": {"lines": [{"item": "bread", "count": 1}, {"item": "burger", "count": 1}, {"item": "coffee", "count": 1}]}}},
+    {"see": "text=Ordered. It is on its way."},
+    {"shot": "orders"},
+    {"click": "[data-key=take4]"},
+    {"see": "text=Your pockets are too full."},
+    {"click": "[data-key=take4]"},
+    {"see": "text=It is in your pockets."},
+    {"press": "Escape"},
+    {"see": ".goods"},
+    {"press": "Escape"},
+    {"gone": ".k-app"}
+  ]
+}

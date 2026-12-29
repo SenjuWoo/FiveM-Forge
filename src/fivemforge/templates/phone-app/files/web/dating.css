@@ -1,0 +1,52 @@
+/* The dating app. Colours and corners come from kit/look.css, the frame from kit/phone.css; the red of the hearts is from here. */
+.k-app { --love: #d81f4f; }
+.portrait { display: block; width: 100%; height: 100%; }
+.k-face .portrait { transform: scale(1.35) translateY(4%); }
+.deck { position: relative; min-height: 0; margin: 0 1rem; }
+.card { position: absolute; inset: 0; overflow: hidden; border-radius: 1.5rem; background: #222; color: #fff; touch-action: none; cursor: grab; transition: transform 240ms var(--ease), opacity 240ms; user-select: none; }
+.card:first-child:not(:nth-last-child(2)) { transform: scale(0.95) translateY(0.9rem); }
+.card.is-held { cursor: grabbing; transition: none; }
+.card.goes-right { transform: translateX(130%) rotate(16deg); opacity: 0; }
+.card.goes-left { transform: translateX(-130%) rotate(-16deg); opacity: 0; }
+.about { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.5rem; padding: 6rem 1.25rem 1.25rem; background: linear-gradient(transparent, rgb(12 8 14 / 0.82) 45%, rgb(12 8 14 / 0.94)); pointer-events: none; }
+.about h2 { font: 700 1.75rem/1.1 var(--display); }
+.about p { line-height: 1.35; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.chips li { display: flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; border-radius: 1rem; background: rgb(255 255 255 / 0.2); font-size: 0.85rem; font-weight: 600; }
+.chips .k-icon { width: 1rem; height: 1rem; }
+.stamp { position: absolute; top: 1.5rem; padding: 0.2rem 0.9rem; border: 0.25rem solid; border-radius: 0.6rem; background: rgb(0 0 0 / 0.35); font: 800 1.75rem/1.2 var(--display); text-transform: uppercase; }
+.stamp.is-yes { left: 1.25rem; color: #7ff0ac; transform: rotate(-12deg); opacity: var(--yes, 0); }
+.stamp.is-no { right: 1.25rem; color: #ffb3b3; transform: rotate(12deg); opacity: var(--no, 0); }
+.choose { display: flex; justify-content: center; gap: 2.5rem; padding: 1.25rem 0 1rem; }
+.round { display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--up2); transition: transform var(--quick); }
+.round:active { transform: scale(0.92); }
+.round .k-icon { width: 2.1rem; height: 2.1rem; stroke-width: 2.4; }
+.round.is-yes { background: var(--love); color: #fff; }
+
+.both { position: absolute !important; inset: 0; z-index: 5; display: grid; align-content: center; justify-items: stretch; gap: 1rem; padding: 2rem 1.5rem; background: linear-gradient(160deg, #a3143d, #4a1259); color: #fff; text-align: center; animation: k-in 240ms var(--ease) both; }
+.both h2 { font: 800 2.5rem/1.05 var(--display); }
+.pair { display: flex; justify-content: center; margin: 1rem 0; }
+.pair .portrait { width: 8.5rem; height: 8.5rem; border: 0.3rem solid #fff; border-radius: 50%; }
+.pair .portrait + .portrait { margin-left: -1.4rem; }
+.fresh { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--love); }
+
+.who { display: grid; justify-items: center; gap: 0.6rem; padding: 0.5rem 0 1.5rem; text-align: center; }
+.who .k-face { --face: 5.5rem; }
+.who .chips { justify-content: center; }
+.talk { display: grid; gap: 0.4rem; }
+.talk li { display: flex; }
+.talk p { max-width: 15.5rem; padding: 0.55rem 0.9rem; border-radius: 1.2rem 1.2rem 1.2rem 0.3rem; background: var(--up2); line-height: 1.35; overflow-wrap: anywhere; }
+.talk .is-mine { justify-content: end; }
+.talk .is-mine p { border-radius: 1.2rem 1.2rem 0.3rem; background: var(--love); color: #fff; }
+.writer { padding: 0.5rem 0.75rem 1.25rem; border-top: var(--rule); background: var(--side); }
+.writer .k-said:empty { display: none; }
+.writer input { flex: 1; min-width: 0; border-radius: 1.4rem; }
+
+.maker { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem; }
+.mirror { overflow: hidden; border-radius: var(--r2); }
+.turns { display: grid; gap: 0.3rem; }
+.turn { display: grid; grid-template-columns: 2rem 1fr 2rem; align-items: center; text-align: center; font-size: 0.9rem; font-weight: 600; }
+.turn .k-btn { min-height: 2rem; width: 2rem; padding: 0; }
+.two { display: grid; grid-template-columns: 1fr 5.5rem; gap: 0.75rem; }
+.pick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.k-field > legend { font-weight: 600; }

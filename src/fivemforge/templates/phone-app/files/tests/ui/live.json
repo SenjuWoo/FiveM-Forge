@@ -1,0 +1,35 @@
+{
+  "title": "The app together with its scripts",
+//@if framework=standalone
+  "live": {"players": 2},
+//@else if framework=auto
+  "live": {"framework": "qbox", "players": 2, "lua": "player:login():setMoney('bank', 1000)"},
+//@else if framework=own
+  "live": {"players": 2, "lua": "player:login():setMoney('bank', 1000)"},
+//@else
+  "live": {"framework": "{{framework}}", "players": 2, "lua": "player:login():setMoney('bank', 1000)"},
+//@end
+  "steps": [
+    {"command": "{{ident}}"},
+//@if content=chat
+    {"click": "[data-room=city]"},
+    {"type": "Hello city", "into": ".writer textarea"},
+    {"press": "Enter"},
+    {"see": ".is-mine .bubble"},
+    {"press": "Escape"},
+    {"see": "text=Hello city"},
+//@else if content=shop
+    {"click": ".goods li:first-child .k-btn"},
+    {"click": "[data-tab=basket]"},
+    {"click": "[data-key=buy]"},
+    {"see": "text=Ordered. It is on its way."},
+    {"press": "Escape"},
+//@else
+    {"see": "[data-act=save]"},
+    {"click": "[data-act=save]"},
+    {"see": "text=That was everybody"},
+//@end
+    {"press": "Escape"},
+    {"gone": ".k-app"}
+  ]
+}

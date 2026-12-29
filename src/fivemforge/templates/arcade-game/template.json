@@ -1,0 +1,17 @@
+{
+  "title": "Arcade Machine",
+  "group": "ui",
+  "aka": ["arcade", "arcade-machine"],
+  "summary": "Machines from the game's own arcade that stand in the world, show a running game on their glass and can be played: eight complete games, records, duels, a price per round",
+  "guide": "games",
+  "look": "arcade",
+  "vars": {
+    "game": {"help": "snake, runner (jump over rooftops), blocks (falling blocks), match (gems in rows), cards (twenty-one), racer (traffic from above), shooter (space), quiz (your own questions); all = every game, one per machine", "default": "all", "choices": ["all", "snake", "runner", "blocks", "match", "cards", "racer", "shooter", "quiz"]},
+    "framework": {"help": "whose money a round costs and whose names stand in the records; standalone: free, with the names of the players", "default": "standalone", "choices": ["standalone", "ox", "esx", "qbcore", "qbox", "own", "auto"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"}
+  },
+  "set": {"place": "cabinet", "uses_name": "yes", "uses_pay": "yes"},
+  "parts": {"locale": "", "guard": "", "games": "", "framework": "framework!=standalone"},
+  "only": {"dot_fivemforge.json": "framework=auto"},
+  "next": ["fivemforge ui {path}", "fivemforge test {path}", "fivemforge guide games"]
+}

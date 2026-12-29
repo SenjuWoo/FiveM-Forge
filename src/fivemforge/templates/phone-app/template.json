@@ -1,0 +1,22 @@
+{
+  "title": "Phone App",
+  "group": "ui",
+  "aka": ["mobile-app"],
+  "summary": "An app for lb-phone, qs-smartphone, yseries, gksphone, 17mov Phone and src-phone, or in a phone of its own: a chat with rooms, a store that delivers, or a dating app with matches",
+  "guide": "phone-apps",
+  "look": {"content=shop": "signs", "": "glass"},
+  "vars": {
+    "content": {"help": "what is in it, to use or to replace: chat = rooms with nicknames; shop = store with a basket and delivery; dating = profiles, likes, matches, messages", "default": "chat", "choices": ["chat", "shop", "dating"]},
+    "framework": {"help": "whose characters, and for the shop whose money and items; standalone needs none", "default": "standalone", "choices": ["standalone", "ox", "esx", "qbcore", "qbox", "own", "auto"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"}
+  },
+  "set": {"uses_name": "yes", "uses_pay": "content=shop", "uses_money": "content=shop", "uses_items": "content=shop", "uses_balance": "content=shop"},
+  "parts": {"locale": "", "guard": "", "phone": "", "framework": "framework!=standalone", "wallet": "content=shop&framework=standalone"},
+  "only": {
+    "dot_fivemforge.json": "framework=auto",
+    "config/chat.lua": "content=chat", "server/chat.lua": "content=chat", "web/chat.js": "content=chat", "web/chat.css": "content=chat", "tests/chat_spec.lua": "content=chat", "tests/ui/chat.json": "content=chat",
+    "config/shop.lua": "content=shop", "server/shop.lua": "content=shop", "web/shop.js": "content=shop", "web/shop.css": "content=shop", "tests/shop_spec.lua": "content=shop", "tests/ui/shop.json": "content=shop",
+    "config/dating.lua": "content=dating", "server/dating.lua": "content=dating", "web/dating.js": "content=dating", "web/dating.css": "content=dating", "web/portrait.js": "content=dating", "tests/dating_spec.lua": "content=dating", "tests/ui/dating.json": "content=dating"
+  },
+  "next": ["fivemforge ui {path}", "fivemforge ui {path} --host lb", "fivemforge test {path}"]
+}

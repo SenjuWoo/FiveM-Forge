@@ -1,0 +1,16 @@
+{
+  "only": {
+    "web/games/snake.js": "game=snake,all",
+    "web/games/runner.js": "game=runner,all",
+    "web/games/blocks.js": "game=blocks,all",
+    "web/games/match.js": "game=match,all",
+    "web/games/cards.js": "game=cards,all",
+    "web/games/racer.js": "game=racer,all",
+    "web/games/shooter.js": "game=shooter,all",
+    "web/games/quiz.js": "game=quiz,all",
+    "config/questions.lua": "game=quiz,all",
+    "server/quiz.lua": "game=quiz,all",
+    "server/cards.lua": "game=cards,all",
+    "web/icon.svg": "place=phone"
+  }
+}

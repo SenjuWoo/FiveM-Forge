@@ -1,0 +1,119 @@
+{
+  "play": "Play",
+//@if place=cabinet&framework!=standalone
+  "play_for": "Play for $%s",
+//@end
+  "again": "Play again",
+  "records": "Records",
+  "no_records": "No records yet",
+  "no_records_hint": "The first round decides.",
+  "best_is": "Best: %s",
+  "rank_is": "Place %s on the list",
+  "record": "New record",
+  "over": "Round over",
+  "counting": "Counting",
+  "paused": "Paused",
+  "pause": "Pause",
+  "go_on": "Go on",
+  "give_up": "End the round",
+  "sound": "Sound",
+  "back": "Back",
+  "close": "Close",
+  "field": "The game",
+  "duels": "Duels",
+  "challenge": "Challenge",
+  "challenge_whom": "Who has to beat it?",
+  "challenged_is": "%s was challenged.",
+  "challenged_you": "%s challenges you: %s, %s points.",
+  "to_beat": "To beat: %s",
+  "duel_won": "Duel won",
+  "duel_lost": "Duel lost",
+  "duel_even": "A draw",
+  "other_had": "%s made %s points",
+  "duel_lost_to": "%s beat you with %s points.",
+  "duel_won_over": "%s made only %s points. You win the duel.",
+  "nobody_here": "Nobody else is online",
+//@if place=cabinet
+  "insert": "Press E to play",
+  "is_playing": "%s is playing",
+  "help": "Press ~INPUT_CONTEXT~ to play %s",
+  "taken": "%s is playing here.",
+  "too_far": "You are too far from the machine.",
+  "placed": "The machine stands. /%s_remove takes the nearest one away.",
+  "removed": "The machine is gone.",
+  "none_near": "No machine that was placed in the game stands here.",
+  "place_help": "Use: /%s_place <game> <machine>. Games: %s. Machines: %s.",
+//@end
+//@if place=cabinet&framework!=standalone
+  "no_money": "You do not have enough money.",
+//@end
+  "no_answer": "The server does not answer. Try again.",
+  "slow_down": "Too fast. Wait a moment.",
+  "no_round": "This round is not running any more.",
+  "not_counted": "This score was not counted.",
+  "not_now": "That does not work now.",
+  "nobody": "This player has left.",
+  "duel_open": "Your last duel with this player is still open.",
+  "duel_gone": "This duel is over.",
+//@if game=snake,all
+  "snake": "Snake",
+  "snake_how": "Eat, grow, and do not bite yourself. Gold is worth more but does not wait.",
+//@end
+//@if game=runner,all
+  "runner": "Rooftops",
+  "runner_how": "Jump from roof to roof. Hold longer to jump higher, press again in the air.",
+//@end
+//@if game=blocks,all
+  "blocks": "Falling Blocks",
+  "blocks_how": "Fill whole lines. Four at once count the most.",
+//@end
+//@if game=match,all
+  "match": "Gem Swap",
+  "match_how": "Swap two neighbours so that three of a kind lie in a row. You have 90 seconds.",
+//@end
+//@if game=cards,all
+  "cards": "Twenty-One",
+  "cards_how": "Ten hands against the house. Come close to 21, never above it.",
+//@end
+//@if game=racer,all
+  "racer": "Night Traffic",
+  "racer_how": "Weave through the traffic. Close passes give points, cans give fuel.",
+//@end
+//@if game=shooter,all
+  "shooter": "Last Orbit",
+  "shooter_how": "Hold the line against wave after wave. Pick up what they drop.",
+//@end
+//@if game=quiz,all
+  "quiz": "Quiz Night",
+  "quiz_how": "Ten questions. The faster you answer, the more you get.",
+//@end
+//@if game=cards,all
+  "house": "The house",
+  "hand_of": "Hand %s of %s",
+  "your_bet": "Place your bet",
+  "bet_how": "Ace is 1 or 11. The house draws to 17.",
+  "hit": "Hit",
+  "stand": "Stand",
+  "double": "Double",
+  "next_hand": "Next hand",
+  "cash_out": "Cash out",
+  "bust": "Bust",
+  "natural": "Blackjack",
+  "won": "You win",
+  "draw": "Push",
+  "lost": "House wins",
+  "bet_is": "Bet: %s",
+//@end
+//@if game=quiz,all
+  "question_of": "Question %s of %s",
+  "in_a_row": "%s in a row",
+//@end
+//@if place=cabinet&game=quiz,all
+  "quiz_show": "Which animal is the fastest on land?",
+  "quiz_a": "Horse",
+  "quiz_b": "Lion",
+  "quiz_c": "Cheetah",
+  "quiz_d": "Greyhound",
+//@end
+  "title": "{{title}}"
+}

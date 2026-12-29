@@ -1,0 +1,25 @@
+/* The rooms and the bubbles. Colours and corners come from kit/look.css, the frame from kit/phone.css. */
+.k-face .k-icon { width: 55%; height: 55%; }
+.aside { display: grid; justify-items: end; gap: 0.3rem; align-self: start; padding-top: 0.2rem; }
+.aside .k-dot { position: static; min-width: 1.35rem; background: var(--accent); color: var(--on-accent); line-height: 1.35rem; }
+.me { justify-items: stretch; }
+.me .k-face { --face: 6rem; justify-self: center; margin: var(--s4) 0; }
+
+.talk { display: grid; gap: 0.2rem; }
+.talk li { position: relative; display: flex; align-items: end; gap: 0.5rem; padding-left: 2.75rem; }
+.talk li.is-first { margin-top: 0.75rem; }
+.talk .k-face { --face: 2.25rem; position: absolute; left: 0; top: 0; }
+.bubble { max-width: 15rem; padding: 0.5rem 0.8rem; border-radius: 1.1rem; background: var(--up2); overflow-wrap: anywhere; }
+.is-first .bubble { border-top-left-radius: 0.3rem; }
+.bubble b { display: block; font-size: 0.85rem; color: var(--muted); }
+.bubble p { display: inline; line-height: 1.35; }
+.bubble small { float: right; margin: 0.45rem 0 0 0.6rem; font-size: 0.75rem; opacity: 0.8; }
+.talk .is-mine { flex-direction: row-reverse; padding-left: 0; }
+.is-mine .bubble { border-radius: 1.1rem; background: var(--accent); color: var(--on-accent); }
+.is-mine.is-first .bubble { border-top-right-radius: 0.3rem; }
+.talk .k-x { width: 2rem; height: 2rem; opacity: 0; }
+.talk li:hover .k-x, .talk .k-x:focus-visible { opacity: 1; }
+.talk .none { display: block; padding: 5rem 0 0; }
+.writer { padding: 0.5rem 0.75rem 1.25rem; border-top: var(--rule); background: var(--side); }
+.writer .k-said:empty { display: none; }
+.writer textarea { flex: 1; min-height: 2.75rem; max-height: 7.5rem; resize: none; border-radius: 1.4rem; line-height: 1.35; scrollbar-width: none; }

@@ -1,0 +1,48 @@
+{
+  "title": "The game together with its scripts",
+//@if place=phone
+  "live": {"players": 2},
+//@else if framework=standalone
+  "live": {"players": 2, "lua": "player:setCoords(-1640.0, -1041.2, 12.15)"},
+//@else if framework=auto
+  "live": {"framework": "qbox", "players": 2, "lua": "player:login():setMoney('cash', 500):setCoords(-1640.0, -1041.2, 12.15)"},
+//@else if framework=own
+  "live": {"players": 2, "lua": "player:login():setMoney('cash', 500):setCoords(-1640.0, -1041.2, 12.15)"},
+//@else
+  "live": {"framework": "{{framework}}", "players": 2, "lua": "player:login():setMoney('cash', 500):setCoords(-1640.0, -1041.2, 12.15)"},
+//@end
+  "steps": [
+//@if place=phone
+    {"command": "{{ident}}"},
+//@else
+    {"wait": 900},
+    {"lua": "player:press(38)"},
+//@end
+    {"see": "text=No records yet"},
+    {"click": "[data-act=play]"},
+    {"called": "begin"},
+//@if game=cards
+    {"wait": 600},
+    {"press": "Enter"},
+    {"called": "turn", "with": {"move": {"bet": 10}}},
+    {"wait": 1200},
+//@else if game=quiz
+    {"wait": 900},
+    {"press": "Enter"},
+    {"called": "turn", "with": {"move": {"answer": 1}}},
+    {"wait": 300},
+//@else
+    {"play": 3000},
+    {"wait": 1500},
+//@end
+    {"shot": "playing"},
+    {"press": "Escape"},
+    {"click": "[data-act=leave]"},
+    {"called": "finish"},
+    {"see": "[data-act=again]:not(:disabled)"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+    {"press": "Escape"},
+    {"gone": ".hero"}
+  ]
+}

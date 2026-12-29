@@ -1,0 +1,203 @@
+{
+  "title": "Play, pause, end a round, see the records",
+  "callbacks": {
+//@if game=all
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}, "config": {"games": [{"id": "snake", "icon": "route"}, {"id": "runner", "icon": "run"}, {"id": "blocks", "icon": "stack-2"}, {"id": "match", "icon": "diamond"}, {"id": "cards", "icon": "play-card"}, {"id": "racer", "icon": "car-suv"}, {"id": "shooter", "icon": "rocket"}, {"id": "quiz", "icon": "help-circle"}]}}},
+//@else
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}, "config": {"games": [{"id": "{{game}}", "icon": "trophy"}]}}},
+//@end
+//@if game=all
+    "home": {"reply": {"best": 3120, "rank": 14, "board": [{"rank": 1, "name": "Marlowe Quinn", "score": 48210}, {"rank": 2, "name": "Żaneta Wójcik", "score": 39940}, {"rank": 3, "name": "Teo Lindqvist", "score": 31275}, {"rank": 4, "name": "Ines Okafor", "score": 22100}, {"rank": 5, "name": "A name that somebody made as long as it can be", "score": 18650}, {"rank": 14, "name": "Ann Reyes", "score": 3120, "me": true}], "duels": [{"id": 7, "game": "snake", "name": "Bex Amari", "score": 2890}]}},
+//@else
+    "home": {"reply": {"best": 3120, "rank": 14, "board": [{"rank": 1, "name": "Marlowe Quinn", "score": 48210}, {"rank": 2, "name": "Żaneta Wójcik", "score": 39940}, {"rank": 3, "name": "Teo Lindqvist", "score": 31275}, {"rank": 4, "name": "Ines Okafor", "score": 22100}, {"rank": 5, "name": "A name that somebody made as long as it can be", "score": 18650}, {"rank": 14, "name": "Ann Reyes", "score": 3120, "me": true}], "duels": [{"id": 7, "game": "{{game}}", "name": "Bex Amari", "score": 2890}]}},
+//@end
+//@if game=cards
+    "begin": {"reply": {"round": 1, "seed": 0, "first": {"hands": 10, "phase": "bet", "hand": 1, "chips": 100, "bet": 0, "player": [], "house": []}}},
+//@else if game=quiz
+    "begin": {"reply": {"round": 1, "seed": 0, "first": {"number": 3, "of": 10, "seconds": 15, "score": 260, "text": "Which country gave the world the sauna, where people sit in the heat and then jump into the snow?", "answers": ["Japan", "Finland", "Italy, or so the Romans said", "Canada"]}}},
+//@else if game=all
+    "begin": [{"reply": {"round": 1, "seed": 4711}}, {"reply": {"round": 2, "seed": 4711}}, {"reply": {"round": 3, "seed": 4711}}, {"reply": {"round": 4, "seed": 4711}}, {"reply": {"round": 5, "seed": 0, "first": {"hands": 10, "phase": "bet", "hand": 1, "chips": 100, "bet": 0, "player": [], "house": []}}}, {"reply": {"round": 6, "seed": 4711}}, {"reply": {"round": 7, "seed": 4711}}, {"reply": {"round": 8, "seed": 0, "first": {"number": 3, "of": 10, "seconds": 15, "score": 260, "text": "Which country gave the world the sauna, where people sit in the heat and then jump into the snow?", "answers": ["Japan", "Finland", "Italy, or so the Romans said", "Canada"]}}}],
+//@else
+    "begin": {"reply": {"round": 1, "seed": 4711}},
+//@end
+//@if game=cards
+    "turn": [{"reply": {"hands": 10, "phase": "play", "hand": 1, "chips": 75, "bet": 25, "player": [9, 20], "worth": 18, "house": [38]}}, {"reply": {"hands": 10, "phase": "done", "hand": 1, "chips": 125, "bet": 25, "player": [9, 20], "worth": 18, "house": [38, 4, 48], "houseWorth": 25, "won": 25, "result": "won"}}, {"reply": {"hands": 10, "phase": "bet", "hand": 2, "chips": 125, "bet": 0, "player": [], "house": []}}, {"reply": {"hands": 10, "phase": "play", "hand": 2, "chips": 75, "bet": 50, "player": [0, 17], "worth": 16, "house": [24]}}, {"reply": {"hands": 10, "phase": "play", "hand": 2, "chips": 75, "bet": 50, "player": [0, 17, 40], "worth": 18, "house": [24]}}],
+//@else if game=quiz
+    "turn": [{"reply": {"right": 2, "gained": 187, "score": 447, "last": false}}, {"reply": {"number": 4, "of": 10, "seconds": 15, "score": 447, "text": "Which bird cannot fly?", "answers": ["Penguin", "Pigeon"]}}],
+//@else if game=all
+    "turn": [{"reply": {"hands": 10, "phase": "play", "hand": 1, "chips": 75, "bet": 25, "player": [9, 20], "worth": 18, "house": [38]}}, {"reply": {"hands": 10, "phase": "done", "hand": 1, "chips": 125, "bet": 25, "player": [9, 20], "worth": 18, "house": [38, 4, 48], "houseWorth": 25, "won": 25, "result": "won"}}, {"reply": {"hands": 10, "phase": "bet", "hand": 2, "chips": 125, "bet": 0, "player": [], "house": []}}, {"reply": {"hands": 10, "phase": "play", "hand": 2, "chips": 75, "bet": 50, "player": [0, 17], "worth": 16, "house": [24]}}, {"reply": {"hands": 10, "phase": "play", "hand": 2, "chips": 75, "bet": 50, "player": [0, 17, 40], "worth": 18, "house": [24]}}, {"reply": {"right": 2, "gained": 187, "score": 447, "last": false}}, {"reply": {"number": 4, "of": 10, "seconds": 15, "score": 447, "text": "Which bird cannot fly?", "answers": ["Penguin", "Pigeon"]}}],
+//@end
+    "finish": {"reply": {"score": 18900, "record": true, "best": 18900, "rank": 5, "board": [{"rank": 1, "name": "Marlowe Quinn", "score": 48210}, {"rank": 2, "name": "Żaneta Wójcik", "score": 39940}, {"rank": 3, "name": "Teo Lindqvist", "score": 31275}, {"rank": 4, "name": "Ines Okafor", "score": 22100}, {"rank": 5, "name": "Ann Reyes", "score": 18900, "me": true}]}, "after": 60},
+    "players": {"reply": {"players": [{"id": 4, "name": "Bex Amari"}, {"id": 9, "name": "Milo Sanz"}, {"id": 12, "name": "Priya Nair"}]}},
+    "challenge": {"reply": {"ok": true, "name": "Milo Sanz"}},
+    "playing": {"reply": {}},
+    "settings": {"reply": {}},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+//@if place=cabinet&game!=all
+    {"send": {"action": "open", "data": {"game": "{{game}}"}}},
+//@end
+//@if place=phone|game=all
+    {"send": {"action": "open", "data": {}}},
+//@end
+    {"see": "text=Marlowe Quinn"},
+    {"shot": "home"},
+//@if game=snake,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "snake"}},
+    {"play": 9000},
+    {"shot": "snake"},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"shot": "pause"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"shot": "record"},
+    {"click": "[data-act=challenge]"},
+    {"see": "text=Milo Sanz"},
+    {"shot": "challenge"},
+    {"click": "[data-player='9']"},
+    {"called": "challenge", "with": {"target": 9}},
+    {"see": "text=Milo Sanz was challenged."},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+//@if game=all
+    {"click": "button[data-game=runner]"},
+    {"see": ".hero[data-game=runner]"},
+//@end
+//@if game=runner,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "runner"}},
+    {"play": 9000},
+    {"shot": "runner"},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+//@if game=all
+    {"click": "button[data-game=blocks]"},
+    {"see": ".hero[data-game=blocks]"},
+//@end
+//@if game=blocks,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "blocks"}},
+    {"play": 16000},
+    {"shot": "blocks"},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+//@if game=all
+    {"click": "button[data-game=match]"},
+    {"see": ".hero[data-game=match]"},
+//@end
+//@if game=match,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "match"}},
+    {"play": 9000},
+    {"shot": "match"},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+//@if game=all
+    {"click": "button[data-game=cards]"},
+    {"see": ".hero[data-game=cards]"},
+//@end
+//@if game=cards,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "cards"}},
+    {"wait": 300},
+    {"press": "ArrowRight"},
+    {"press": "Enter"},
+    {"called": "turn", "with": {"move": {"bet": 25}}},
+    {"wait": 900},
+    {"press": "ArrowRight"},
+    {"press": "Enter"},
+    {"called": "turn", "with": {"move": {"act": "stand"}}},
+    {"wait": 1300},
+    {"shot": "cards"},
+    {"press": "Enter"},
+    {"called": "turn", "with": {"move": {"act": "next"}}},
+    {"wait": 300},
+    {"press": "ArrowLeft"},
+    {"press": "Enter"},
+    {"called": "turn", "with": {"move": {"bet": 50}}},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+//@if game=all
+    {"click": "button[data-game=racer]"},
+    {"see": ".hero[data-game=racer]"},
+//@end
+//@if game=racer,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "racer"}},
+    {"play": 12000},
+    {"shot": "racer"},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+//@if game=all
+    {"click": "button[data-game=shooter]"},
+    {"see": ".hero[data-game=shooter]"},
+//@end
+//@if game=shooter,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "shooter"}},
+    {"play": 14000},
+    {"shot": "shooter"},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+//@if game=all
+    {"click": "button[data-game=quiz]"},
+    {"see": ".hero[data-game=quiz]"},
+//@end
+//@if game=quiz,all
+    {"click": "[data-act=play]"},
+    {"called": "begin", "with": {"game": "quiz"}},
+    {"wait": 900},
+    {"shot": "quiz"},
+    {"press": "ArrowDown"},
+    {"press": "Enter"},
+    {"called": "turn", "with": {"move": {"answer": 2}}},
+    {"wait": 300},
+    {"shot": "right"},
+    {"called": "turn", "with": {"move": {"act": "next"}}},
+    {"press": "Escape"},
+    {"see": "text=Paused"},
+    {"click": "[data-act=leave]"},
+    {"see": "text=New record"},
+    {"click": "[data-act=leave]"},
+    {"see": "[data-act=play]"},
+//@end
+    {"called": "finish"},
+    {"press": "Escape"},
+    {"called": "close"}
+  ]
+}

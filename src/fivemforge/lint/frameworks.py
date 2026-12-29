@@ -12,6 +12,7 @@ from functools import lru_cache
 
 from .. import fwapi, fwport
 from .. import luaparse as lp
+from ..repair import close
 from . import checker, rule
 
 rule(
@@ -284,11 +285,17 @@ def guarded(n, up: dict) -> bool:
     return False
 
 
+def _other_field(f, n, name: str) -> list | None:
+    """`a.b.old` with another last name."""
+    old = n.key.value
+    return [{"file": f.rel, "a": n.b - len(old), "b": n.b, "new": name}] if f.text[n.b - len(old):n.b] == old else None
+
+
 def calls_of(ctx, f, fw: str, view, own: set, up: dict, seen: set, choice: Choice) -> None:
-    def report(id, n, message, fix, level=None):
+    def report(id, n, message, fix, level=None, **more):
         if (id, n.a) not in seen:  # a file for QBCore and Qbox is read once for each
             seen.add((id, n.a))
-            ctx.report(id, f.rel, n.line, message, fix, level)
+            ctx.report(id, f.rel, n.line, message, fix, level, **more)
 
     family = "esx" if fw == "esx" else "qb"
     res, have = HOME[fw], members(HOME[fw])
@@ -311,12 +318,14 @@ def calls_of(ctx, f, fw: str, view, own: set, up: dict, seen: set, choice: Choic
             kind = view.type(n.obj)
             holder = n.obj.k == "Index" and n.obj.key.k == "Str" and n.obj.key.value == "Functions" and view.type(n.obj.obj) in ("player", "core")
             if kind == "player" and n.name in methods(fw) or holder:
-                report("FW-COLON", n, f"{n.name} gets the table as its first argument", f"{f.text[n.obj.a : n.obj.b]}.{n.name}(...)")
+                report("FW-COLON", n, f"{n.name} gets the table as its first argument", f"{f.text[n.obj.a : n.obj.b]}.{n.name}(...)", safe=True,
+                       edit=[{"file": f.rel, "a": f.text.index(":", n.obj.b), "b": f.text.index(":", n.obj.b) + 1, "new": "."}])
             elif kind == "player" and family == "esx" and n.name in methods("qb"):
                 report("FW-FOREIGN", n, f"{n.name} is not a method of xPlayer", instead(f"Player.Functions.{n.name}", fw))
         elif n.k == "Call" and n.fn.k == "Index" and n.fn.key.k == "Str" and (lost := _no_method(n.fn, fw, family, view)):
             if not choice.elsewhere(fw, n.fn):
-                report("FW-MISSING", n, f"a player of {version(res)} has no {n.fn.key.value}, did you mean {lost}?", f"{f.text[n.fn.obj.a : n.fn.obj.b]}.{lost}(...)")
+                report("FW-MISSING", n, f"a player of {version(res)} has no {n.fn.key.value}, did you mean {lost}?", f"{f.text[n.fn.obj.a : n.fn.obj.b]}.{lost}(...)",
+                       edit=_other_field(f, n.fn, lost), safe=close(n.fn.key.value, lost))
         elif n.k == "Call" and core:
             chain = members_of(n.fn, view)
             if not chain:
@@ -335,7 +344,9 @@ def calls_of(ctx, f, fw: str, view, own: set, up: dict, seen: set, choice: Choic
                 same = instead(foreign, fw) if foreign else ""  # the job counts: a name that only looks alike does another one
                 fix = same or (guess + "(...)" if guess else f'fivemforge api "{name.split(".")[-1]}"')
                 if any(x.startswith(root + ".") for x in have) or root == core:
-                    report("FW-MISSING", n, f"{version(res)} has no {name}", fix)
+                    twin = guess and not same and guess.rsplit(".", 1)[0] == root and guess.rsplit(".", 1)[1]
+                    report("FW-MISSING", n, f"{version(res)} has no {name}", fix, edit=_other_field(f, n.fn, twin) if twin else None,
+                           safe=bool(twin) and close(name.rsplit(".", 1)[1], twin))
             elif not f.sides <= sides and len(f.sides) == 1:
                 report("FW-SIDE", n, f"{name} exists on the {next(iter(sides))} only, and this file runs on the {next(iter(f.sides))}", ask(sides))
         elif n.k == "Index" and n.key.k == "Str" and n.b:
@@ -349,11 +360,13 @@ def calls_of(ctx, f, fw: str, view, own: set, up: dict, seen: set, choice: Choic
                     n,
                     f"a player of {res} has no field {key}",
                     PLAYER[family][key] if family == "esx" else f"{text}.{PLAYER[family][key]}",
+                    edit=_other_field(f, n, PLAYER[family][key]) if family == "qb" and re.fullmatch(r"[\w.]+", PLAYER[family][key]) else None,
                 )
             elif kind == "player" and family == "qb" and key in methods("esx") and key not in ("get", "set"):
                 report("FW-FOREIGN", n, f"a player of {res} has no method {key}", instead(f"xPlayer.{key}", fw))
             elif kind == "job" and key in JOB[family]:
-                report("FW-FOREIGN", n, f"the job of {res} has no field {key}", f"{text}.{JOB[family][key]}")
+                report("FW-FOREIGN", n, f"the job of {res} has no field {key}", f"{text}.{JOB[family][key]}",
+                       edit=_other_field(f, n, JOB[family][key]) if re.fullmatch(r"[\w.]+", JOB[family][key]) else None)
             elif (
                 family == "esx"
                 and key in ("level", "name", "isboss")
@@ -372,7 +385,8 @@ def calls_of(ctx, f, fw: str, view, own: set, up: dict, seen: set, choice: Choic
         elif n.k == "Bin" and family == "qb" and n.op in ("<", ">", "<=", ">=", "==", "~="):
             for x, y in ((n.l, n.r), (n.r, n.l)):
                 if x.k == "Index" and x.key.k == "Str" and x.key.value == "grade" and view.type(x.obj) == "job" and y.k in ("Num", "Name"):
-                    report("FW-FOREIGN", n, f"job.grade is a table on {res}", f"{f.text[x.a : x.b]}.level")
+                    report("FW-FOREIGN", n, f"job.grade is a table on {res}", f"{f.text[x.a : x.b]}.level",
+                           edit=[{"file": f.rel, "a": x.b, "b": x.b, "new": ".level"}], safe=True)
 
 
 def _no_method(fn: lp.Node, fw: str, family: str, view) -> str:

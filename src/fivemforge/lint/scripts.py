@@ -8,6 +8,7 @@ from functools import cache
 from .. import jslite, natives, simbuild
 from .. import luaparse as lp
 from ..flow import GONE, LUA_GLOBALS, SIDE_GLOBALS, Code, function_of, names_called, natives_named
+from ..repair import above, at_end, before, close, first, said, swap
 from ..taint import trace
 from . import checker, rule
 
@@ -84,10 +85,10 @@ def once(ctx):
     """ctx.report that keeps a shared file from reporting twice."""
     seen = set()
 
-    def report(id, s, line, message, fix="", level=None):
+    def report(id, s, line, message, fix="", level=None, **more):
         if (id, s.rel, line, message) not in seen:
             seen.add((id, s.rel, line, message))
-            ctx.report(id, s.rel, line, message, fix, level)
+            ctx.report(id, s.rel, line, message, fix, level, **more)
     return report
 
 
@@ -97,6 +98,30 @@ def near(name: str, side: str) -> str:
     pool = [n for n, rows in natives.index()["by_lua"].items() if any(letter in r["s"] for r in rows) and abs(len(n) - len(name)) < 4]
     hit = get_close_matches(name, [*pool, *LUA_GLOBALS, *SIDE_GLOBALS[side]], 1, 0.86)
     return hit[0] if hit else ""
+
+
+def _brought(ctx, name: str, side: str) -> list | None:
+    """The line of the manifest that loads the library, in front of the scripts that use it."""
+    owner, key, path = {"MySQL": ("oxmysql", "server_script", "@oxmysql/lib/MySQL.lua"), "lib": ("ox_lib", "shared_script", "@ox_lib/init.lua"),
+                        "cache": ("ox_lib", "shared_script", "@ox_lib/init.lua")}.get(name, ("", "", ""))
+    scripts = [e.line for k in ("shared_script", "server_script", "client_script") for e in ctx.manifest.meta.get(k, [])]
+    if not owner or owner not in ctx.others or not scripts or name == "MySQL" and side != "server":
+        return None
+    lines = ctx.manifest.path.read_text("utf-8", "replace").split("\n")
+    at = min(scripts)
+    while at > 1 and not re.match(r"\s*(shared|server|client)_scripts?\b", lines[at - 1]):
+        at -= 1  # the list began further up
+    return [above(ctx.res.manifest_path.name, at, f"{key} '{path}'")]
+
+
+def _known_before(s, use, later, name: str) -> list | None:
+    """`local x` above its first use, and its later line without the word local."""
+    if later.up.k != "Chunk" or later.k == "Local" and (len(later.decls) != 1 or not later.values) or not s.f.text.startswith("local ", later.a):
+        return None
+    top = use
+    while top.up.k != "Chunk":
+        top = top.up
+    return [before(s, top, f"local {name}\n"), {"file": s.rel, "a": later.a, "b": later.a + len("local "), "new": ""}]
 
 
 def visible(n) -> set[str]:
@@ -122,6 +147,7 @@ def _meant(name: str, n) -> str:
     return next((x for x in sorted(have) if x.lower() == name.lower()), "") or next(iter(get_close_matches(name, [x for x in have if len(x) > 3], 1, 0.84)), "")
 
 
+NO_DATABASE = "players have no database: ask the server with an event or lib.callback, and let it answer with what the player may see"
 LIBRARY = {  # globals that a line in the manifest brings
     "MySQL": "server_script '@oxmysql/lib/MySQL.lua'  -- in fxmanifest.lua, before the script; and dependency 'oxmysql'",
     "lib": "shared_script '@ox_lib/init.lua'  -- in fxmanifest.lua, first of the shared scripts; and dependency 'ox_lib'",
@@ -139,8 +165,8 @@ LIBRARY = {  # globals that a line in the manifest brings
 @checker
 def names(ctx):
     report = once(ctx)
-    for row in _names(ctx)["found"]:
-        report(*row)
+    for row, more in _names(ctx)["found"]:
+        report(*row, **more)
 
 
 def lost_names(ctx) -> dict[str, list[str]]:
@@ -152,7 +178,7 @@ def _names(ctx) -> dict:
     store = ctx.run.__dict__.setdefault("_unknown_names", {})
     if ctx.res.path not in store:
         store[ctx.res.path] = out = {"found": [], "lost": {}}
-        _look_up_names(ctx, lambda *row: out["found"].append(row), out["lost"])
+        _look_up_names(ctx, lambda *row, **more: out["found"].append((row, more)), out["lost"])
     return store[ctx.res.path]
 
 
@@ -192,11 +218,11 @@ def _look_up_names(ctx, report, lost) -> None:
                 report("NATIVE-SIDE", s, n.line, f"{name} does not exist on the {side.name}",
                        f"call it in a {'client' if letter == 's' else 'server'} script and send what the {side.name} needs with an event")
             elif name in GONE:
-                report("GONE", s, n.line, f"`{name}` does not exist in FiveM's Lua", f"use {GONE[name]}")
+                report("GONE", s, n.line, f"`{name}` does not exist in FiveM's Lua", f"use {GONE[name]}", edit=[swap(s, n, GONE[name])] if name in ("unpack", "loadstring") else None, safe=True)
             elif called or up.k in ("Index", "Method") and up.obj is n:
                 unknown.setdefault((s, name), []).append((side, n, called))
             elif len(name) > 3 and not side.dynamic and side.name not in gaps and (up.k == "Bin" or up.k == "Call" and n in up.args) and (meant := _meant(name, n)):
-                report("UNKNOWN-GLOBAL", s, n.line, f"`{name}` is defined nowhere, did you mean `{meant}`?", meant)
+                report("UNKNOWN-GLOBAL", s, n.line, f"`{name}` is defined nowhere, did you mean `{meant}`?", meant, edit=[swap(s, n, meant)], safe=close(name, meant))
     for (s, name), hits in unknown.items():
         if len({h[0].name for h in hits}) < len(s.sides) or all(h[0].dynamic for h in hits) and not near(name, hits[0][0].name):
             continue
@@ -205,7 +231,7 @@ def _look_up_names(ctx, report, lost) -> None:
         if later := next((x for x in s.nodes if x.k in ("LocalFunction", "Local") and x.owner.k != "Func" and x.line > n.line
                           and name in ([x.name] if x.k == "LocalFunction" else [d.name for d in x.decls])), None):
             report("UNKNOWN-GLOBAL", s, n.line, f"`{name}` is made in line {later.line}, below this use: a local is only known from its own line on",
-                   f"local {name}  -- at the top of the file, and in line {later.line} without the word local")
+                   f"local {name}  -- at the top of the file, and in line {later.line} without the word local", edit=_known_before(s, n, later, name), safe=True)
             continue
         if side.dynamic and not guess:
             continue
@@ -221,7 +247,10 @@ def _look_up_names(ctx, report, lost) -> None:
             dead.setdefault((s, gate), []).append((n.line, name))
             continue
         report("UNKNOWN-GLOBAL", s, n.line, f"`{name}` is defined nowhere on the {' or '.join(sorted(s.sides))}" + (f", did you mean {guess}?" if guess else ""),
-               LIBRARY.get(name) or guess or f"define it, or add the file or library that defines {name} to the manifest")
+               NO_DATABASE if name == "MySQL" and side.name == "client" else
+               LIBRARY.get(name) or guess or f"define it, or add the file or library that defines {name} to the manifest",
+               edit=_brought(ctx, name, side.name) if name in LIBRARY else [swap(s, x, guess) for x in {h[1].a: h[1] for h in hits}.values()] if guess else None,
+               safe=name in LIBRARY or bool(guess) and close(name, guess))
     for s, hits in redm.items():
         names = [f"`{x}`" for x in dict.fromkeys(name for _, name in sorted(hits))]
         report("UNKNOWN-GLOBAL", s, min(hits)[0], f"FiveM has no {', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''}",
@@ -296,6 +325,17 @@ def _tested(n) -> bool:
     return up.k == "Call" and up.fn is not n and lp.callee(up) in ("type", "pcall", "tostring")
 
 
+def _asks_core(s, c, esx: bool) -> list | None:
+    """TriggerEvent('...', function(obj) QBCore = obj end) as the export that gives the same object."""
+    fn = c.args[1] if len(c.args) > 1 else None
+    if c.up.k != "CallStat" or fn is None or fn.k != "Func" or len(fn.body) != 1 or fn.body[0].k != "Assign" or len(fn.params) != 1:
+        return None
+    body = fn.body[0]
+    if len(body.targets) != 1 or body.values[0].k != "Name" or body.values[0].decl is not fn.params[0]:
+        return None
+    return [swap(s, c.up, f"{said(s, body.targets[0])} = " + ("exports.es_extended:getSharedObject()" if esx else "exports['qb-core']:GetCoreObject()"))]
+
+
 @checker
 def library(ctx):
     """Members that are gone, blocked or not what they look like."""
@@ -306,7 +346,9 @@ def library(ctx):
             if n.k == "Index" and n.obj.k == "Name" and not n.obj.decl and n.key.k == "Str":
                 name = f"{n.obj.name}.{n.key.value}"
                 if name in old:
-                    report("GONE", s, n.line, f"{name} does not exist in Lua 5.4", old[name])
+                    call = n.up if n.up.k == "Call" and n.up.fn is n and len(n.up.args) == 1 else None
+                    report("GONE", s, n.line, f"{name} does not exist in Lua 5.4", old[name], safe=True, edit=[swap(s, n, old[name])] if "." in old[name] else
+                           [swap(s, call, f"#{said(s, call.args[0])}")] if call and old[name] == "#t" and call.args[0].k in ("Name", "Index") else None)
                 elif name in ("os.execute", "os.exit"):
                     report("SANDBOX", s, n.line, "os.execute always returns `Permission denied`" if name == "os.execute" else "os.exit does not exist",
                            "run programs outside the server and talk to them over HTTP")
@@ -316,13 +358,13 @@ def library(ctx):
             elif n.k == "Call" and lp.callee(n) == "TriggerEvent" and n.args and n.args[0].k == "Str" and n.args[0].value in ("esx:getSharedObject", "QBCore:GetObject"):
                 esx = n.args[0].value.startswith("esx")
                 report("OLD-WAY" if esx else "GONE", s, n.line, "the event still answers, but the variable is nil until it does" if esx else "nothing answers 'QBCore:GetObject' any more",
-                       "local ESX = exports.es_extended:getSharedObject()" if esx else "local QBCore = exports['qb-core']:GetCoreObject()")
+                       "local ESX = exports.es_extended:getSharedObject()" if esx else "local QBCore = exports['qb-core']:GetCoreObject()", edit=_asks_core(s, n, esx), safe=True)
             elif n.k == "Call" and lp.callee(n) == "GetPlayerPed" and s.sides == {"client"} and n.args and n.args[0].k == "Un" and n.args[0].op == "-":
-                report("OLD-WAY", s, n.line, "GetPlayerPed(-1) is the own ped", "PlayerPedId()")
+                report("OLD-WAY", s, n.line, "GetPlayerPed(-1) is the own ped", "PlayerPedId()", edit=[swap(s, n, "PlayerPedId()")], safe=True)
             elif n.k == "Table" and "__lt" in (keys := {k.value for k, _ in n.items if k is not None and k.k == "Str"}) and "__le" not in keys and ctx.legacy:
                 report("GONE", s, n.line, "`<=` and `>=` do not use __lt any more on servers from September 2026", "__le = function(a, b) return not (b < a) end", "warning")
             elif n.k == "Compound" and n.op in ("^", "^="):
-                report("XOR", s, n.line, "`^=` is bitwise XOR", "a = a ^ b for a power, or a = a ~ b if XOR is meant")
+                report("XOR", s, n.line, "`^=` is bitwise XOR", "a = a ^ b for a power, or a = a ~ b if XOR is meant", edit=[swap(s, n, "{0} = {0} ^ {1}".format(said(s, n.target), said(s, n.value)))])
             elif n.k == "Call" and lp.callee(n) == "require" and n.args and not n.fn.decl:
                 loaded = any("require" in x.globals or x.dynamic for x in [*side.scripts, *side.imports])
                 known = n.args[0].k == "Str" and n.args[0].value in ("glm", "lmprof")
@@ -387,16 +429,17 @@ def native_calls(ctx):
             rows = [r for r in natives_named(c.fn.name) if side.name[0] in r["s"]]
             if not rows:
                 continue
-            verdicts = [arguments(c, r, oal) for r in rows]
+            verdicts = [arguments(c, r, oal, s.f.text) for r in rows]
             if all(verdicts):
-                id, message, fix = verdicts[0]
+                id, message, fix, *change = verdicts[0]
                 soft = id == "NATIVE-ARGS" and "missing" in message or "`playbackRate`" in message  # -1 there is common and does no visible harm
-                report(id, s, c.line, message, fix, "warning" if soft else None)
+                report(id, s, c.line, message, fix, "warning" if soft else None, edit=[swap(s, *change)] if change else None, safe=True)
         if not oal:
             bools(side, s, report)
 
 
-def arguments(c, row, oal) -> tuple | None:
+def arguments(c, row, oal, text: str) -> tuple | None:
+    """(rule, message, fix) for the first argument that is wrong, and where the repair is exact the node and what to write there."""
     want = natives.split(row)[0]
     name, given = c.fn.name, c.args
     at = 0
@@ -413,13 +456,14 @@ def arguments(c, row, oal) -> tuple | None:
         whole = a.e if a.k == "Un" and a.op == "-" else a
         if ptype == "float" and whole.k == "Num" and whole.isint and whole.value != 0 and not oal:
             sign = "-" if whole is not a else ""
-            return "NATIVE-FLOAT", f"{name}: `{pname}` is a float, {sign}{whole.value} arrives as {'NaN' if sign else '0'}", f"{sign}{whole.value}.0"
+            return "NATIVE-FLOAT", f"{name}: `{pname}` is a float, {sign}{whole.value} arrives as {'NaN' if sign else '0'}", f"{sign}{whole.value}.0", a, f"{sign}{whole.value}.0"
         if ptype in WHOLE and not oal:
             share = a.decl.value if a.k == "Name" and a.decl and a.decl.kind == "local" and not a.decl.writes and a.decl.value is not None else a
             if whole.k == "Num" and not whole.isint and whole.value != 0:
-                return "NATIVE-FLOAT", f"{name}: `{pname}` is a whole number, {whole.value} arrives as a huge one", f"{int(whole.value)}"
+                return "NATIVE-FLOAT", f"{name}: `{pname}` is a whole number, {whole.value} arrives as a huge one", f"{int(whole.value)}", whole, f"{int(whole.value)}"
             if share.k == "Bin" and share.op == "/":
-                return "NATIVE-FLOAT", f"{name}: `{pname}` is a whole number, and / always gives a float, which arrives as a huge number", "math.floor(a / b)  or  a // b"
+                return "NATIVE-FLOAT", f"{name}: `{pname}` is a whole number, and / always gives a float, which arrives as a huge number", f"math.floor({lp.dotted(a) or 'a / b'})", \
+                    a, f"math.floor({text[a.a:a.b]})"
         if oal and ptype == "float" and a.k == "Call" and lp.callee(a) in ("vector3", "vec3", "vector2", "vec2", "GetEntityCoords"):
             return "NATIVE-ARGS", f"{name}: with use_experimental_fxv2_oal a vector is not split into x, y, z and arrives as 0", "pass v.x, v.y, v.z"
         spread = i == len(given) - 1 and a.k in ("Call", "Method", "Vararg")
@@ -472,9 +516,11 @@ def bools(side, s, report):
             if direct or held:
                 name = v.fn.name if direct else held[0]
                 report("BOOL-COMPARE", s, n.line, f"{name} gives false or 1, so `{n.op} true` is {'never' if n.op == '==' else 'always'} true",
-                       ("not " if n.op == "~=" else "") + (lp.dotted(v.fn) + "(...)" if direct else v.name) if not held or held[1] == 0 else f"{v.name} {n.op} 1")
+                       ("not " if n.op == "~=" else "") + (lp.dotted(v.fn) + "(...)" if direct else v.name) if not held or held[1] == 0 else f"{v.name} {n.op} 1",
+                       edit=[swap(s, n, ("not " if n.op == "~=" else "") + said(s, v) if not held or held[1] == 0 else f"{v.name} {n.op} 1")], safe=True)
         elif n.k == "Name" and n.decl and id(n.decl) in outs and outs[id(n.decl)][1] > 0 and _condition(n):
-            report("BOOL-OUT", s, n.line, f"`{n.name}` from {outs[id(n.decl)][0]} is 0 or 1, and 0 counts as true", f"{n.name} == 1")
+            report("BOOL-OUT", s, n.line, f"`{n.name}` from {outs[id(n.decl)][0]} is 0 or 1, and 0 counts as true", f"{n.name} == 1", safe=True,
+                   edit=[swap(s, n.up, f"{n.name} ~= 1") if n.up.k == "Un" else swap(s, n, f"{n.name} == 1")])
 
 
 def _also_number(n, v, text: str) -> bool:
@@ -531,7 +577,7 @@ def loops(ctx):
             state = bool(asks and natives_named(asks) and polled.fn.k == "Name" and not polled.fn.decl)
             if yields == 0 and not exits and (endless or state) and not _advances(loop, within):
                 what = f"waits for {asks} without yielding" if state else "never yields"
-                report("LOOP-NO-WAIT", s, loop.line, f"this loop {what} and freezes the {side.name}", "Wait(0) inside the loop" if state else "Wait(500) inside the loop")
+                report("LOOP-NO-WAIT", s, loop.line, f"this loop {what} and freezes the {side.name}", "Wait(0) inside the loop" if state else "Wait(500) inside the loop", edit=_with_wait(s, loop, "Wait(0)" if state else "Wait(500)"), safe=True)
                 continue
             bounded = exits or len(waits) == 0
             if not endless and state and not bounded:
@@ -555,6 +601,13 @@ def loops(ctx):
                 if any(branch(c, loop) for c in waits) and len(waits) == 1:
                     continue
                 pace(side, s, loop, calls, min(times), report)
+
+
+def _with_wait(s, loop, wait: str) -> list | None:
+    if loop.body:
+        return first(s, loop.body, wait)
+    empty = re.search(r"\bdo(\s*)end$", said(s, loop))
+    return [{"file": s.rel, "a": loop.a + empty.start(1), "b": loop.a + empty.end(1), "new": f" {wait} "}] if empty else None
 
 
 STEP = re.compile(r"(?i)next|find|remove|pop|shift|read|match")
@@ -658,11 +711,32 @@ def late_source(ctx):
             seen |= {x[:2] for x in late}
             rel, line, since = late[0]
             ctx.report("SOURCE-LATE", rel, line, f"`source` is read after the handler of '{e.name}' has waited (line {since})",
-                       "local src = source  -- first line of the handler", also=list(dict.fromkeys(f"{r}:{n}" for r, n, _ in late[1:])))
+                       "local src = source  -- first line of the handler", also=list(dict.fromkeys(f"{r}:{n}" for r, n, _ in late[1:])),
+                       edit=_remembered(e, late), safe=True)
     for rel, sides, text in code.foreign(ctx.res):
         if "server" in sides and rel.endswith((".js", ".ts")) and not minified(text):
             for line, since in js_late_source(text):
                 ctx.report("SOURCE-LATE", rel, line, f"`source` is read after an await (line {since})", "const src = source;  // first line of the handler")
+
+
+def _remembered(e, late: list) -> list | None:
+    """`local src = source` as the first line of the handler, and src wherever it read source."""
+    s, fn = e.script, e.fn
+    if s is None or not fn.body or fn.up is None or any(rel != s.rel or not fn.line <= line <= fn.end for rel, line, _ in late):
+        return None
+    reads = [n for n in lp.walk(fn) if n.k == "Name" and n.name == "source" and not n.decl and not n.write]
+    used = {n.name for n in lp.walk(fn) if n.k == "Name"} | {d.name for n in lp.walk(fn) for d in getattr(n, "decls", None) or ()}
+    own = next((x for x in fn.body if x.k == "Local" and len(x.values) == 1 and x.values[0] in reads and len(x.decls) == 1 and not x.decls[0].writes), None)
+    if own is not None and not any(n.k == "Name" and n.name == own.decls[0].name and n.decl is not own.decls[0] for n in lp.walk(fn)):
+        name, taken = own.decls[0].name, own  # it is remembered, only too late: move the line to the top
+        text = s.f.text
+        a, b = text.rfind("\n", 0, taken.a) + 1, text.find("\n", taken.b) + 1
+        if text[a:taken.a].strip() or not b or text[taken.b:b].strip():
+            return None
+        moved = [{"file": s.rel, "a": a, "b": b, "new": ""}] if taken is not fn.body[0] else []
+        return [*(first(s, fn.body, f"local {name} = source") if moved else []), *moved, *(swap(s, n, name) for n in reads if n is not taken.values[0])]
+    name = next((x for x in ("src", "playerId", "sender") if x not in used), None)
+    return [*first(s, fn.body, f"local {name} = source"), *(swap(s, n, name) for n in reads)] if name else None
 
 
 def traced(ctx, side, entry):
@@ -676,6 +750,12 @@ def traced(ctx, side, entry):
 
 # ---- between resources -----------------------------------------------------------------------------------------------------------------------
 
+def _with_colon(s, c) -> dict:
+    """exports.shop.buy(...) as exports.shop:buy(...)"""
+    at = s.f.text.index(".", c.fn.obj.b) if c.fn.key.k == "Str" and s.f.text[c.fn.obj.b:c.fn.b].lstrip()[:1] == "." else c.fn.obj.b
+    return {"file": s.rel, "a": at, "b": at + (s.f.text[at] == "."), "new": ":"}
+
+
 @checker
 def exports_used(ctx):
     report = once(ctx)
@@ -688,7 +768,7 @@ def exports_used(ctx):
                     owner = fn.obj.key.value if fn.obj.key.k == "Str" else "resource"
                     what = f"exports.{owner}" if re.fullmatch(r"[A-Za-z_]\w*", str(owner)) else f"exports['{owner}']"
                     name = fn.key.value if fn.key.k == "Str" else "name"
-                    report("EXPORT-DOT", s, c.line, f"{what}.{name}(...) drops its first argument", f"{what}:{name}(...)")
+                    report("EXPORT-DOT", s, c.line, f"{what}.{name}(...) drops its first argument", f"{what}:{name}(...)", edit=[_with_colon(s, c)], safe=True)
             if c.k == "Call" and lp.callee(c) == "exports" and len(c.args) > 1:
                 holes = {
                     (at.rel, n.line): (n.owner is not f, at, lost)
@@ -799,7 +879,7 @@ def thread_arguments(ctx):
                     what = lp.dotted(given) or "the function"
                     before = "" if name.endswith(("Thread", "Now")) else "ms, "
                     report("THREAD-ARGS", s, c.line, f"the scheduler calls {what} with a number of its own as `{takes[0]}`" + (f", and nil for {', '.join(takes[1:])}" if takes[1:] else ""),
-                           f"{name}({before}function() {what}(...) end)")
+                           f"{name}({before}function() {what}(...) end)", edit=[swap(s, given, f"function() {said(s, given)}() end")])
 
 
 # ---- start and stop ------------------------------------------------------------------------------------------------------------------------------
@@ -848,7 +928,8 @@ def cleanup(ctx):
                 if first is not None and side.call_yields(first, at) == 2:
                     continue  # it begins with a wait, after which its own resource is gone: it is there for the others
                 if f.params and not any(n.k == "Name" and n.decl is f.params[0] for n in body) or not f.params and body[1:]:
-                    ctx.report("CLEANUP-NAME", at.rel, f.line, "this runs whenever any resource stops", "if resource ~= GetCurrentResourceName() then return end")
+                    ctx.report("CLEANUP-NAME", at.rel, f.line, "this runs whenever any resource stops", "if resource ~= GetCurrentResourceName() then return end",
+                               edit=_only_own_stop(at, f), safe=True)
         if stops or "lib.onStop" in text or code.opaque(ctx.res, name):
             continue
         made: dict[str, tuple] = {}
@@ -860,7 +941,40 @@ def cleanup(ctx):
         for undo, (s, c, native) in made.items():
             if native in ("CreateVehicle", "CreateVehicleServerSetter") and name == "server":
                 continue  # vehicles of players outlive a restart on purpose
-            ctx.report("CLEANUP", s.rel, c.line, f"what {native} makes here stays when the resource stops", f"AddEventHandler('onResourceStop', function(name) if name == GetCurrentResourceName() then {undo}(...) end end)")
+            ctx.report("CLEANUP", s.rel, c.line, f"what {native} makes here stays when the resource stops",
+                       f"keep what {native} gives in a variable of the file, and in AddEventHandler('onResourceStop', ...) call {undo} with it", edit=_taken_away(s, c, undo), safe=True)
+
+
+def _only_own_stop(s, f) -> list | None:
+    """The first line that lets other resources stop in peace."""
+    if not f.body:
+        return None
+    if f.params:
+        return first(s, f.body, f"if {f.params[0].name} ~= GetCurrentResourceName() then return end")
+    head = re.match(r"function\s*\(\s*\)", said(s, f))
+    return [{"file": s.rel, "a": f.a, "b": f.a + head.end(), "new": "function(resource)"},
+            *first(s, f.body, "if resource ~= GetCurrentResourceName() then return end")] if head else None
+
+
+def _taken_away(s, c, undo: str) -> list | None:
+    """A handler that removes it, when the file keeps it in one variable that is still known at its end."""
+    up, name = c.up, ""
+    if up.k == "Local" and up.up.k == "Chunk" and up.values == [c]:
+        name = up.decls[0].name
+    elif up.k == "Assign" and len(up.targets) == 1 and up.targets[0].k == "Name" and not _in_loop(up):
+        d = up.targets[0].decl
+        name = up.targets[0].name if d is None or any(n.k == "Local" and n.up.k == "Chunk" and d in n.decls for n in s.nodes) else ""
+    if not name:
+        return None
+    gone = f"if {name} then {undo}({name}) end" if undo == "DestroyDui" else f"if {name} and DoesEntityExist({name}) then {undo}({name}) end"
+    return [at_end(s.rel, "AddEventHandler('onResourceStop', function(resource)", "    if resource ~= GetCurrentResourceName() then return end", f"    {gone}", "end)")]
+
+
+def _in_loop(n) -> bool:
+    while (n := n.up) is not None:
+        if n.k in ("While", "Repeat", "NumFor", "GenFor"):
+            return True
+    return False
 
 
 def _given_away(side, s, c) -> bool:

@@ -722,7 +722,7 @@ function C.IsModelAPed(w, _, m) return not w.plan.models or w.plan.models[tostri
 
 local function spawn(w, res, kind, model, pos, heading, networked, viaClient)
   if not isServer(res) and not C.HasModelLoaded(w, res, model) then
-    w:note('warnings', { where = w:where(res), message = ('created a %s with model %d before the model was loaded; the game returns 0'):format(kind, signed(model)) })
+    w:note('warnings', { where = w:where(res), message = ('created %s %s with model %d before the model was loaded; the game returns 0'):format(kind == 'object' and 'an' or 'a', kind, signed(model)) })
     return 0
   end
   local maker = viaClient or not isServer(res) and res.realm or nil
@@ -960,7 +960,10 @@ C.RegisterRawNuiCallback = C.RegisterNuiCallback
 -- ---- input ------------------------------------------------------------------------------------------------------------------------------------------------------
 
 local function blocked(realm, c) return realm.nuiFocus[1] and not realm.nuiKeepInput or realm.disabled and realm.disabled[num(c)] == realm.frames end
-local function ctl(realm, c) return realm.controls[num(c)] or {} end
+local function ctl(realm, c)
+  if realm.asked then realm.asked[num(c)] = true end -- drive.lua: the keys the scripts look at here
+  return realm.controls[num(c)] or {}
+end
 function C.IsControlPressed(_, res, _, c) return not blocked(res.realm, c) and ctl(res.realm, c).down or false end
 function C.IsControlJustPressed(_, res, _, c) return not blocked(res.realm, c) and ctl(res.realm, c).pressedFrame == res.realm.frames end
 function C.IsControlJustReleased(_, res, _, c) return not blocked(res.realm, c) and ctl(res.realm, c).releasedFrame == res.realm.frames end

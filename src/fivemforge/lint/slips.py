@@ -7,6 +7,7 @@ from .. import luaparse as lp
 from .. import natives
 from ..flow import function_of, names_called
 from ..kinds import Kinds
+from ..repair import said, swap
 from . import checker, rule
 from .mistakes import bare, shown, value_of
 from .scripts import once, scripts_of
@@ -43,11 +44,11 @@ INSTEAD = {
     "toLowerCase": "text:lower()", "length": "#text", "indexOf": "text:find(part, 1, true)",
     "push": "list[#list + 1] = value", "size": "a loop with pairs that counts", "count": "a loop with pairs that counts", "copy": "table.clone(t)",
 }
+SAME = {"trim": "strtrim", "toUpperCase": "upper", "toLowerCase": "lower", "length": "len"}
 LISTS = {"GetPlayerIdentifiers", "GetPlayerTokens", "GetPlayers", "GetActivePlayers", "GetGamePool", "GetAllVehicles", "GetAllPeds", "GetAllObjects"}
 TAKES_FUNCTION = {"CreateThread": 0, "Citizen.CreateThread": 0, "CreateThreadNow": 0, "Citizen.CreateThreadNow": 0, "SetTimeout": 1, "Citizen.SetTimeout": 1,
                   "AddEventHandler": 1, "RegisterNetEvent": 1, "RegisterServerEvent": 1, "RegisterCommand": 1, "RegisterNUICallback": 1,
                   "RegisterNuiCallback": 1, "exports": 1}
-
 
 
 @checker
@@ -104,7 +105,8 @@ def _handed(side, s, c, report) -> None:
         what = f"`{shown(s, given)}` runs {name} at once and hands over nothing"
         if any(x.k in ("While", "Repeat") and x.owner is hits[0][0] for x in hits[0][1].nodes):
             what += "; its loop keeps the rest of the file from loading"
-        report("CALLED-NOT-GIVEN", s, given.line, what, name if not given.args else f"function() {shown(s, given)} end")
+        report("CALLED-NOT-GIVEN", s, given.line, what, name if not given.args else f"function() {shown(s, given)} end", safe=True,
+               edit=[swap(s, given, said(s, given.fn) if given.k == "Call" and not given.args else f"function() {said(s, given)} end")])
 
 
 def _named(kinds, s, n, listed, how: str, report) -> None:
@@ -118,7 +120,7 @@ def _named(kinds, s, n, listed, how: str, report) -> None:
     if tables and all(t.k == "Table" and t.items and all(k is not None and k.k == "Str" for k, _ in t.items) for t, _ in tables) and not any(_filled(kinds.side, x, there) for x, there in [(listed, s), *tables]):
         first = tables[0][0].items[0][0].value
         report("NAMED-LIST", s, n.line, f"`{shown(s, bare(n.e if how == '#' else n.args[0]))}` has names like `{first}`, so {'its length is 0' if how == '#' else 'ipairs finds nothing in it'}",
-               f"for key, value in pairs({shown(s, bare(n.e if how == '#' else n.args[0]))}) do")
+               f"for key, value in pairs({shown(s, bare(n.e if how == '#' else n.args[0]))}) do", edit=[swap(s, n.fn, "pairs")] if how == "ipairs" else None, safe=True)
 
 
 def _filled(side, listed, s) -> bool:
@@ -136,10 +138,12 @@ def _filled(side, listed, s) -> bool:
 def _zero(kinds, s, n, report) -> None:
     key, listed = value_of(n.key), value_of(n.obj)
     if key.k == "Num" and key.value == 0 and (listed.k == "Call" and lp.callee(listed) in LISTS or kinds.words(n.obj, s)):
-        return report("INDEX-ZERO", s, n.line, f"`{shown(s, n)}` is nil: the first entry of a list is number 1", f"{shown(s, n.obj)}[1]")
+        return report("INDEX-ZERO", s, n.line, f"`{shown(s, n)}` is nil: the first entry of a list is number 1", f"{shown(s, n.obj)}[1]",
+                      edit=[swap(s, n.key, "1")] if n.key.k == "Num" else None, safe=True)
     if key.k == "Call" and lp.callee(key) == "math.random" and len(key.args) == 2 and key.args[0].k == "Num" and key.args[0].value == 0 \
             and key.args[1].k == "Un" and key.args[1].op == "#" and shown(s, key.args[1].e) == shown(s, n.obj):
-        report("INDEX-ZERO", s, key.line, f"`{shown(s, key)}` can be 0, and `{shown(s, n.obj)}[0]` is nil", f"math.random(#{shown(s, n.obj)})")
+        report("INDEX-ZERO", s, key.line, f"`{shown(s, key)}` can be 0, and `{shown(s, n.obj)}[0]` is nil", f"math.random(#{shown(s, n.obj)})",
+               edit=[swap(s, key, f"math.random({said(s, key.args[1])})")], safe=True)
 
 
 def _walk_of(n, listed: str, s):
@@ -164,7 +168,8 @@ def _removed(s, c, report) -> None:
         return
     i = at.name
     report("REMOVE-UP", s, c.line, f"`{listed}` is walked from the front and loses entries on the way: the one after each removed entry is skipped",
-           f"for {i} = #{listed}, 1, -1 do")
+           f"for {i} = #{listed}, 1, -1 do", safe=True,
+           edit=[swap(s, loop.start, said(s, loop.stop)), swap(s, loop.stop, "1, -1")] if loop.k == "NumFor" and loop.start.k == "Num" and loop.start.value == 1 else None)
 
 
 def _ends_after(n, loop) -> bool:
@@ -189,18 +194,19 @@ def _missing_function(side, kinds, s, c, report) -> None:
     if c.k == "Method":
         if c.name in STDLIB["string"] or kinds.kind(c.obj, s) != "text":
             return
-        lib, name, said = "string", c.name, shown(s, c.obj, 30) + ":" + c.name
+        lib, name, called = "string", c.name, shown(s, c.obj, 30) + ":" + c.name
     else:
         lib, _, name = (lp.callee(c) or "").partition(".")
         if lib not in STDLIB or not name or "." in name or name in STDLIB[lib] or c.fn.obj.decl:
             return
-        said = f"{lib}.{name}"
+        called = f"{lib}.{name}"
     if any(("g", lib, name) in x.functions or ("g", lib, name) in x.values for x in [*side.scripts, *side.imports, *side.ox_modules]) or side.unknown_imports:
         return
     if name in _tested_names(s, lib):
         return
-    report("TEXT-FUNCTION", s, c.line, f"`{said}` does not exist in Lua" + (f": {lib}.{name} is nothing FiveM brings" if c.k == "Method" else ""),
-           INSTEAD.get(name, f"write it: function {lib}.{name}(...) ... end"))
+    report("TEXT-FUNCTION", s, c.line, f"`{called}` does not exist in Lua" + (f": {lib}.{name} is nothing FiveM brings" if c.k == "Method" else ""),
+           INSTEAD.get(name, f"write it: function {lib}.{name}(...) ... end"), safe=True,
+           edit=[{"file": s.rel, "a": at, "b": at + len(name), "new": SAME[name]}] if c.k == "Method" and name in SAME and (at := s.f.text.find(name, c.obj.b)) > 0 else None)
 
 
 def _tested_names(s, lib: str) -> set[str]:
@@ -235,7 +241,8 @@ def _old_limit(side, s, loop, report) -> None:
            and bare(c.args[0]).decl is loop.decl for c in lp.walk(loop)):
         i = loop.decl.name
         report("PLAYERS-32", s, loop.line, f"this counts to {loop.stop.value}: " + ("players above that number are left out" if loop.stop.value < 255 else "most of these numbers are nobody"),
-               f"for _, {i} in ipairs(GetActivePlayers()) do")
+               f"for _, {i} in ipairs(GetActivePlayers()) do", safe=True,
+               edit=[{"file": s.rel, "a": loop.a, "b": s.f.text.index("do", loop.stop.b), "new": f"for _, {i} in ipairs(GetActivePlayers()) "}])
 
 
 def _first_results(kinds, s, report) -> None:
@@ -252,7 +259,8 @@ def _first_results(kinds, s, report) -> None:
         if up.k == "Bin" and up.op in ("+", "-", "*", "/", "<", ">", "<=", ">=", "..") or up.k == "Index" and up.obj is n:
             local, out = held.pop(id(n.decl))
             call = shown(s, local.values[0].fn)
-            report("FIRST-RESULT", s, local.line, f"`{n.name}` is only whether {call} worked; the value ({out[0]}) comes second", f"local found, {n.name} = {call}(...)")
+            report("FIRST-RESULT", s, local.line, f"`{n.name}` is only whether {call} worked; the value ({out[0]}) comes second", f"local found, {n.name} = {call}(...)", safe=True,
+                   edit=[{"file": s.rel, "a": at, "b": at, "new": "_, "}] if (at := s.f.text.find(n.name, local.a + 5)) > 0 else None)
 
 
 def _names_as_rights(s, report) -> None:

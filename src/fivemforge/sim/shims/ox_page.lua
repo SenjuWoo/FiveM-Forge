@@ -84,40 +84,70 @@ function Player:skillCheck(won)
   return post(self, 'skillCheckOver', won ~= false)
 end
 
--- Hold the ox_target key while looking at what stands in front of the player (or at `entity`) and click the option `label`.
-function Player:target(label, entity)
+-- Hold the key of ox_target or qb-target while looking at `entity`, or at what stands in front of the player. Returns the options the page
+-- shows as { { label, pick } }, and a function that lets the key go.
+local function aim(self, entity)
   local sim, w, realm = self.sim, self.sim.world, self.realm
-  if not realm.byName.ox_target then error('ox_target is not running', 2) end
-  local mocks, native = w.mocks.client, 'GetShapeTestResultIncludingMaterial'
-  local before = mocks[native]
-  mocks[native] = function()
+  local ox = realm.byName.ox_target ~= nil
+  if not ox and not realm.byName['qb-target'] then error('neither ox_target nor qb-target is running', 3) end
+  local mocks, before = w.mocks.client, {}
+  local function reply()
     local at = entity and entity.pos or realm.ped.pos
-    return 2, true, vector3(at.x, at.y, at.z), vector3(0, 0, 1), 0, entity and w:handle(realm, entity) or 0
+    local hit = entity and w:handle(realm, entity) or 0
+    return at, hit
   end
+  local function put(native, fn) before[native] = mocks[native] or false mocks[native] = fn end
+  put('GetShapeTestResultIncludingMaterial', function() local at, hit = reply() return 2, true, vector3(at.x, at.y, at.z), vector3(0, 0, 1), 0, hit end)
+  if not ox then put('GetShapeTestResult', function() local at, hit = reply() return 2, true, vector3(at.x, at.y, at.z), vector3(0, 0, 1), hit end) end
+  local command = ox and 'ox_target' or 'playerTarget'
   local first = #realm.nuiMessages + 1
-  w:command(realm, self.id, '+ox_target')
+  w:command(realm, self.id, '+' .. command)
   sim:advance(400)
-  local shown, labels, pick = nil, {}, nil
+  local shown, rows = nil, {}
   for i = first, #realm.nuiMessages do
     local d = realm.nuiMessages[i].data
-    if d.event == 'setTarget' then shown = d elseif d.event == 'leftTarget' then shown = nil end
+    if d.event == 'setTarget' then shown = d elseif d.event == 'leftTarget' then shown = nil
+    elseif d.response == 'foundTarget' then shown = { qb = d.options } elseif d.response == 'leftTarget' or d.response == 'closeTarget' then shown = nil end
   end
   local function look(list, group, zone)
-    for i, o in ipairs(list or {}) do
-      if not o.hide then
-        labels[#labels + 1] = o.label
-        if o.label == label or not pick and tostring(o.label):find(label, 1, true) then pick = { group, i, zone } end
-      end
-    end
+    for i, o in ipairs(list or {}) do if not o.hide then rows[#rows + 1] = { label = tostring(o.label), pick = { group, i, zone } } end end
   end
   for group, list in pairs(shown and shown.options or {}) do if type(list) == 'table' then look(list, group) end end
   for zone, list in ipairs(shown and shown.zones or {}) do look(list, '', zone) end
-  if pick then self:nui('select', pick, 'ox_target') end
-  w:command(realm, self.id, '-ox_target')
-  sim:advance(w.latency * 2 + 100)
-  mocks[native] = before
-  if not pick then error(('ox_target offers no option %q here%s'):format(label, #labels > 0 and ': ' .. table.concat(labels, ', ') or ''), 2) end
+  for slot, o in pairs(shown and shown.qb or {}) do rows[#rows + 1] = { label = tostring(o.label), pick = tonumber(slot) } end
+  return rows, function(pick)
+    if ox then
+      if pick then self:nui('select', pick, 'ox_target') end
+      w:command(realm, self.id, '-ox_target')
+    else
+      w:command(realm, self.id, '-playerTarget')
+      if pick then self:nui('selectTarget', pick, 'qb-target') end
+    end
+    sim:advance(w.latency * 2 + 100)
+    for native, fn in pairs(before) do mocks[native] = fn or nil end
+  end
+end
+
+-- Hold the target key while looking at what stands in front of the player (or at `entity`) and click the option `label`.
+function Player:target(label, entity)
+  local rows, let = aim(self, entity)
+  local hit, labels = nil, {}
+  for _, r in ipairs(rows) do
+    labels[#labels + 1] = r.label
+    if r.label == label or not hit and r.label:find(label, 1, true) then hit = r end
+  end
+  let(hit and hit.pick)
+  if not hit then error(('the target offers no option %q here%s'):format(label, #labels > 0 and ': ' .. table.concat(labels, ', ') or ''), 2) end
   return self
+end
+-- The labels of the target options at this place, or on `entity`.
+function Player:targets(entity)
+  local rows, let = aim(self, entity)
+  let()
+  local labels = {}
+  for i, r in ipairs(rows) do labels[i] = r.label end
+  table.sort(labels)
+  return labels
 end
 
 return function(w)

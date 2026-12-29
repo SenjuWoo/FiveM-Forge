@@ -1,15 +1,18 @@
-"""check: static rules over resources."""
+"""check: static rules over resources, as a list or one finding at a time, and the repairs that go with them."""
 from __future__ import annotations
 
 import re
 from collections import Counter
 from pathlib import Path
 
-from .. import frameworks, lint, reload, simbuild, simrun, survey
+from .. import lint, reload, simbuild, survey
 from ..assets import quoted
+from ..lint import rank
 from ..registry import arg, command
-from ..resources import locate
+from ..repair import Session, Undo
 from ..util import ForgeError, fitting
+from ..verdict import Look, card, foreign, place, row
+from .testing import driven
 
 
 SCRIPT = re.compile(r"\.(?:lua|[cm]?[jt]sx?|html?|css|vue|svelte|cs|py|sql)(?::\d+)?$", re.I)
@@ -60,60 +63,90 @@ def together(lines: list[dict], many: bool) -> list[dict]:
     return out
 
 
-@command("check", "Find what will not work, is exploitable or will bite later: scripts, manifest, streamed files, metas", "code",
+FIRST = 5  # findings of the default answer: enough to start, few enough to be read
+
+
+@command("check", "Find what will not work, is exploitable or will bite later: scripts, manifest, streamed files, metas. Repairs it too", "code",
          args=[arg("path", nargs="?", default=".", help="resource, resources folder or server folder; a file shows only its own findings"),
+               arg("--next", action="store_true", help="only the one finding to repair now, complete with the lines to change"),
+               arg("--run", action="store_true", help="also run it without the game: every event, callback, command, key, menu and place is used, by a player and by a cheater"),
+               arg("--apply", nargs="*", metavar="ID", help="put repairs into the files: without an id all safe ones, with ids exactly those; checked again afterwards, and taken back when they break something"),
+               arg("--dry", action="store_true", help="with --apply: show what would change and write nothing"),
+               arg("--undo", action="store_true", help="bring back the files as they were before the last --apply"),
                arg("--edition", choices=["legacy", "enhanced", "both"], default="legacy", help="which FiveM the resource must run on (default legacy)"),
-               arg("--level", choices=list(lint.LEVELS), default="info", help="hide findings below this level"),
+               arg("--level", choices=list(lint.LEVELS), help="hide findings below this level (default info; warning for --next)"),
                arg("--rule", action="append", default=[], metavar="ID", help="only this rule; repeat it"),
                arg("--explain", metavar="ID", help="what a rule means and why it matters; STATE lists all rules that begin with STATE-"),
                arg("--rules", action="store_true", help="list every rule"),
-               arg("--limit", type=int, metavar="N", help="lines to print (default: up to 40, as many as fit into 8 KB)"),
+               arg("--limit", type=int, metavar="N", help=f"findings to print (default: the first {FIRST}, the rest is counted)"),
                arg("--full", action="store_true", help="every finding on a line of its own, all of them; else equal ones share a line with a count"),
-               arg("--strict", action="store_true", help="warnings fail too")],
-         examples=["fivemforge check resources/[local]/shop", "fivemforge check . --edition both", "fivemforge check --explain SYNTAX"],
-         notes='Exit 1 on errors. Silence one place with `-- forge: ignore RULE`, a resource with .fivemforge.json {"ignore": ["RULE"]}. '
-               'In a server, .fivemforge.json {"server": {"third_party": ["[ox]"]}} names folders with code of others.')
+               arg("--strict", action="store_true", help="warnings fail too"),
+               arg("--third-party", action="store_true", help="with --apply: also known resources of others (their next update removes the repair)"),
+               arg("--force", action="store_true", help="with --undo: also files that were changed since the repair")],
+         examples=["fivemforge check resources/[local]/shop", "fivemforge check shop --next", "fivemforge check shop --run", "fivemforge check shop --apply", "fivemforge check shop --undo",
+                   "fivemforge check . --edition both", "fivemforge check --explain SYNTAX"],
+         notes='Exit 1 on errors. The first finding is the one to repair first. Silence one place with `-- forge: ignore RULE`, a resource with '
+               '.fivemforge.json {"ignore": ["RULE"]}. In a server, .fivemforge.json {"server": {"third_party": ["[ox]"]}} names folders with code of others.')
 def check(a) -> dict:
     lint.load()
     if a.rules:
         return {"rules": {level: [r for r in sorted(lint.RULES) if lint.RULES[r].level == level] for level in lint.LEVELS}, "next": "fivemforge check --explain <rule, or its first word>"}
     if a.explain:
-        r = lint.RULES.get(a.explain.upper())
-        family = {k: f"{v.level}: {v.summary}" for k, v in sorted(lint.RULES.items()) if k.startswith(a.explain.upper() + "-")}
-        if family and not r:
-            return {"rules": family}
-        if not r:
-            raise ForgeError(f"no rule {a.explain!r}", "fivemforge check --rules", next="fivemforge check --rules")
-        return {"rule": r.id, "level": r.level, "summary": r.summary, "why": r.why}
+        return _explain(a.explain)
     wanted = {x.upper() for x in a.rule}
     if wanted - set(lint.RULES):
         raise ForgeError(f"no rule {', '.join(sorted(wanted - set(lint.RULES)))}", "fivemforge check --rules", next="fivemforge check --rules")
     if a.limit is not None and a.limit < 0:
         raise ForgeError(f"--limit {a.limit}: a number of lines is needed", "--limit 0 prints the counts only, --full everything")
-    path, only = Path(a.path), ""
-    if path.is_file():
-        home = next((d for d in path.resolve().parents if (d / "fxmanifest.lua").is_file() or (d / "__resource.lua").is_file()), None)
-        if not home:
-            raise ForgeError(f"{path.name} belongs to no resource: there is no fxmanifest.lua above it", "give a resource folder",
-                             next="fivemforge new --list")
-        path, only = home, path.resolve().relative_to(home).as_posix()
-    root, found = locate(str(path))
-    search = [d for d in (root, *root.parents) if d.name == "resources"][:1]
-    everything, missing = simrun.with_dependencies(found, search + frameworks.library_dirs(None), [])
-    rep = lint.run(found, everything, a.edition, root)
-    redm = survey.redm(found)
-    rep.findings = [f for f in rep.findings if f["resource"] not in redm or not survey.GTA_ONLY.match(f["rule"])]
-    rows = [f for f in rep.findings if lint.LEVELS.index(f["level"]) <= lint.LEVELS.index(a.level) and (not wanted or f["rule"] in wanted)
-            and (not only or (f["file"] or "fxmanifest.lua") == only)]
+    if a.apply and a.path == "." and len(a.apply) == 1 and Path(a.apply[0]).exists():  # `check --apply shop`
+        a.path, a.apply = a.apply[0], []
+    if a.undo:
+        return _undo(a)
+    if a.dry and a.apply is None:
+        a.apply = []
+    look = Look(a.path, a.edition)
+    ran: dict = {}
+    level = lint.LEVELS.index(a.level or ("warning" if a.next else "info"))
+
+    def rows():
+        found = look.run()
+        if a.run and not a.dry:
+            ran.update(driven(a, look.report, look.found))
+            found = look.again()
+        return [f for f in found if lint.LEVELS.index(f["level"]) <= level and (not wanted or f["rule"] in wanted) and look.inside(f)]
+    if a.apply is not None:
+        return _apply(a, look, rows)
+    found = rows()
+    out = _one(a, look, found) if a.next else _list(a, look, found)
+    return {**out, "ran": ran} if a.run else out
+
+
+def _explain(name: str) -> dict:
+    r = lint.RULES.get(name.upper())
+    family = {k: f"{v.level}: {v.summary}" for k, v in sorted(lint.RULES.items()) if k.startswith(name.upper() + "-")}
+    if family and not r:
+        return {"rules": family}
+    if not r:
+        raise ForgeError(f"no rule {name!r}", "fivemforge check --rules", next="fivemforge check --rules")
+    return {"rule": r.id, "level": r.level, "summary": r.summary, "why": r.why}
+
+
+def _list(a, look: Look, rows: list[dict]) -> dict:
+    rep, found = look.report, look.found
     n = Counter(f["level"] for f in rows)
-    out = {"ok": not n["error"] and not (a.strict and n["warning"]), **({"file": only} if only else {}), "resources": len(found),
+    out = {"ok": not n["error"] and not (a.strict and n["warning"]), "says": rank.in_words(rows), **({"file": look.only} if look.only else {}), "resources": len(found),
            "errors": n["error"], "warnings": n["warning"], "infos": n["info"]}
-    lines = [{"rule": f["rule"], "level": f["level"],
-              "at": (f"{f['resource']}/" if len(found) > 1 else "") + (f["file"] or "fxmanifest.lua") + (f":{f['line']}" if f["line"] else ""),
-              "message": f["message"], **({"fix": f["fix"]} if f.get("fix") else {})} for f in rows]
+    many = len(found) > 1
+    lines = [{**row(f, many), "_": f} for f in rows]
     if not a.full:
-        lines = together(lines, len(found) > 1)
-    count = len(lines) if a.full and a.limit is None else fitting(lines, a.limit, 40)
+        lines = together(lines, many)
+    count = len(lines) if a.full and a.limit is None else min(len(lines), FIRST if a.limit is None else a.limit)
+    for x in lines:
+        f = x.pop("_", None)
+        if f and not a.full:
+            x.update(card(look, f) if x in lines[:count] else {})
+    if not a.full:
+        count = min(count, fitting(lines[:count], a.limit, count, 5500))
     out["findings"] = lines[:count]
     if len(lines) > count:
         rest = Counter()
@@ -125,20 +158,109 @@ def check(a) -> dict:
         out["suppressed"] = rep.suppressed
     if rep.third_party:
         faulty = [r.path for r in found if r.name in rep.third_party_errors]
-        look = f"fivemforge check {quoted(str(faulty[0]))} --level error" if faulty else "fivemforge check <its folder>"
+        see = f"fivemforge check {quoted(str(faulty[0]))} --level error" if faulty else "fivemforge check <its folder>"
         out["third_party"] = {**{f"{k}s": n for k, n in sorted(rep.third_party.items())}, **({"errors_in": [p.name for p in faulty[:8]]} if faulty else {}),
-                              "note": f"found in code of others and not listed: `{look}` shows it"}
-    if missing:
-        out["dependencies_not_found"] = missing
-    if redm:
-        out["redm"] = survey.REDM if len(found) == 1 else {"resources": redm[:20], "note": survey.REDM}
+                              "note": f"found in code of others and not listed: `{see}` shows it"}
+    if look.missing:
+        out["dependencies_not_found"] = look.missing
+    if look.redm:
+        out["redm"] = survey.REDM if len(found) == 1 else {"resources": look.redm[:20], "note": survey.REDM}
     needs = reload.of(found[0], a.edition) if len(found) == 1 else reload.of_many(found, a.edition)
     if needs:
         out["after_a_change"] = needs
     if not simbuild.probe().get("ready"):
         out["note"] = "syntax was checked by the built-in parser; `fivemforge setup sim` adds FiveM's own compiler"
-    if out["ok"]:
-        specs = any(f.endswith("_spec.lua") for r in found for f in r.files)
-        code = any(r.scripts(side) for r in found for side in ("server", "client"))
-        out["next"] = f"fivemforge {'test' if specs else 'boot' if code else 'asset check'} {quoted(str(path) if only else a.path)}"
+    out["next"] = _next(a, look, rows)
     return out
+
+
+def _next(a, look: Look, rows: list[dict]) -> str:
+    """The one command to run now."""
+    where = quoted(a.path)
+    if any(f.get("safe") and look.edit(f) and (a.third_party or not foreign(f)) for f in rows):
+        return f"fivemforge check {where} --apply"
+    if any(f["level"] != "info" for f in rows):
+        return f"fivemforge check {where} --next"
+    specs = any(f.endswith("_spec.lua") for r in look.found for f in r.files)
+    code = any(r.scripts(side) for r in look.found for side in ("server", "client"))
+    target = quoted(str(look.path) if look.only else a.path)
+    if not code:
+        return f"fivemforge asset check {target}"
+    if not a.run:
+        return f"fivemforge check {target} --run"
+    return f"fivemforge {'test' if specs else 'package'} {target}"
+
+
+def _one(a, look: Look, rows: list[dict]) -> dict:
+    where = quoted(a.path)
+    errors = sum(f["level"] == "error" for f in rows)
+    if not rows:
+        return {"ok": True, "done": True, "says": "nothing left to repair" + ("" if a.level else "; --level info shows remarks"), "next": _next(a, look, rows)}
+    f = rows[0]
+    out = {"ok": not errors, "done": False, "left": len(rows), "finding": {**row(f, len(look.found) > 1), **card(look, f, lines=True)}}
+    if look.edit(f):
+        out["do"] = "the edit is exact: `next` puts it into the file and checks again" if f.get("safe") else "read the edit: when it is what you want, `next` puts it into the file"
+        out["next"] = f"fivemforge check {where} --apply {f['id']}"
+    else:
+        out["do"] = "change the file as `fix` says, then run `next`"
+        out["next"] = f"fivemforge check {where} --next"
+    out["not_a_mistake"] = f"then put  -- forge: ignore {f['rule']}  on the line above it"
+    return out
+
+
+def _apply(a, look: Look, rows) -> dict:
+    where, found = quoted(a.path), rows()
+    ids = {x.lower() for x in a.apply}
+    unknown = sorted(ids - {f["id"] for f in found})
+    if unknown:
+        raise ForgeError(f"no finding {', '.join(unknown)} here now", "the ids are in the answer of `check` and `check --next`; a repaired finding is gone",
+                         next=f"fivemforge check {where} --next")
+    others = {f["resource"] for f in found if foreign(f)} if not a.third_party else set()
+
+    def wanted(f):
+        return (f["id"] in ids if ids else bool(f.get("safe"))) and f["resource"] not in others and look.edit(f) is not None
+    chosen = [f for f in found if wanted(f)]
+    if len(chosen) < len(ids):
+        f = next(f for f in found if f["id"] in ids and f not in chosen)
+        if f["resource"] in others:
+            raise ForgeError(f"{f['resource']} is code of others: its next update removes the repair", "tell its authors, or repair it here with --third-party",
+                             next=f"fivemforge check {where} --apply {f['id']} --third-party")
+        raise ForgeError(f"{f['id']} ({f['rule']}) has no exact edit: somebody has to decide something", f"change the file yourself: {f.get('fix') or f['message']}",
+                         next=f"fivemforge check {where} --next")
+    many = len(look.found) > 1
+    if a.dry:
+        shown = [{**_said(f, many), "edit": look.edit(f)} for f in chosen]
+        count = min(len(shown), len(shown) if a.full else fitting(shown, a.limit, 20))
+        return {"ok": True, "written": False, "would_repair": len(chosen), "edits": shown[:count], **({"more": f"{len(shown) - count} more: --full"} if len(shown) > count else {}),
+                "next": f"fivemforge check {where} --apply{''.join(' ' + x for x in sorted(ids))}" if chosen else f"fivemforge check {where} --next"}
+    done = Session(look.folders, rows, look.known)
+    left = done.run(found, wanted)
+    if done.applied:
+        Undo(look.root).keep(done.old)
+    out = {"ok": not any(f["level"] == "error" for f in left), "applied": len(done.applied), "repairs": [_said(f, many) for f in done.applied[:12]]}
+    if len(done.applied) > 12:
+        out["more_repairs"] = dict(Counter(f["rule"] for f in done.applied[12:]).most_common())
+    if done.taken_back:
+        out["taken_back"] = [{**_said(f, many), "because": f"it brought {f['because']['rule']}: {f['because']['message']}"} for f in done.taken_back[:5]]
+    if any(f.get("safe") for f in left if f["resource"] in others):
+        out["not_touched"] = {"resources": sorted(others)[:10], "why": "code of others: their next update removes a repair; --third-party does it anyway"}
+    out["left"] = rank.in_words(left)
+    if done.applied:
+        out["checked"] = "it was checked and run again without a new error" if a.run else \
+            f"the check ran again and found no new error; `fivemforge check {where} --run` also uses it"
+        out["undo"] = f"fivemforge check {where} --undo"
+    out["next"] = f"fivemforge check {where} --next" if any(f["level"] != "info" for f in left) else _next(a, look, [])
+    return out
+
+
+def _said(f: dict, many: bool) -> dict:
+    return {"id": f["id"], "rule": f["rule"], "at": place(f, many), "message": f["message"]}
+
+
+def _undo(a) -> dict:
+    where = quoted(a.path)
+    out = Undo(Look(a.path, a.edition).root).back(a.force)
+    if out.get("changed_since"):
+        return {"ok": False, **out, "why": "these files were changed after the repair and stay as they are; --force brings the old ones back all the same",
+                "next": f"fivemforge check {where} --undo --force"}
+    return {"ok": True, **out, "next": f"fivemforge check {where}"}

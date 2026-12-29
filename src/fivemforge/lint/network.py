@@ -7,6 +7,7 @@ from difflib import get_close_matches
 from .. import luaparse as lp
 from ..flow import Code, key_of, names_called
 from ..jsflow import in_js, pasted_sql
+from ..repair import after, at_end, close, indent, said, step, swap, under, respelled
 from ..stakes import at_stake
 from ..taint import classify, leaf_name
 from ..util import read_text
@@ -78,13 +79,13 @@ def events(rep):
             continue
         ctx, reported = Ctx(rep, res), set()
 
-        def report(id, where, message, fix="", level=None):
+        def report(id, where, message, fix="", level=None, **more):
             if not isinstance(where[1], int) and not where[0].sides:
                 return  # a module whose side is unknown
             f, line = (where[0].rel, where[1].line) if not isinstance(where[1], int) else where
             if (id, f, line) not in reported:
                 reported.add((id, f, line))
-                ctx.report(id, f, line, message, fix, level)
+                ctx.report(id, f, line, message, fix, level, **more)
         for side, far in other.items():
             here = code.names(res, side, "send")
             trigger = {"client": "TriggerServerEvent", "server": "TriggerClientEvent"}[side]
@@ -95,23 +96,31 @@ def events(rep):
                 if _in(name, net[far], res) and not (name in deaf.exact and name not in code.names(res, far, "net")):
                     continue
                 if _in(name, handler[far], res):
-                    report("EVENT-UNREGISTERED", places[0], f"'{name}' has a handler on the {far}, but no RegisterNetEvent", f"RegisterNetEvent('{name}', function(...) ... end)")
+                    report("EVENT-UNREGISTERED", places[0], f"'{name}' has a handler on the {far}, but no RegisterNetEvent", f"RegisterNetEvent('{name}', function(...) ... end)", safe=True,
+                           edit=[swap(s, c.fn, "RegisterNetEvent") for s, c in filter(None, deaf.exact.get(name, [])) if not isinstance(c, int) and names_called(c) == "AddEventHandler"][:1])
                 elif _owner(name, res, names, code, far, rep.others):
                     hit = _near(name, net[far])
                     report("EVENT-UNHANDLED", places[0], f"nothing on the {far} handles '{name}'" + (f", did you mean '{hit}'?" if hit else ""),
                            f"{trigger}('{hit}', ...)" if hit else f"RegisterNetEvent('{name}', ...) on the {far}, or remove this line",
-                           "error" if hit else "info" if side == "server" else None)  # servers also announce things to other resources
+                           "error" if hit else "info" if side == "server" else None, edit=_renamed(places[0], hit), safe=bool(hit) and close(name, hit))  # servers also announce things to other resources
             for name, places in code.names(res, side, "trigger").exact.items():
                 if places[0] and not _in(name, handler[side], res) and name in code.names(res, far, "net").exact \
                         and name not in here.exact and not BUILTIN.match(name):  # sent across as well: then this one is for listeners here
-                    report("EVENT-SIDE", places[0], f"'{name}' is handled on the {far}, TriggerEvent does not reach it", f"{trigger}('{name}', ...)")
+                    report("EVENT-SIDE", places[0], f"'{name}' is handled on the {far}, TriggerEvent does not reach it", f"{trigger}('{name}', ...)",
+                           edit=[swap(places[0][0], places[0][1].fn, trigger)] if side == "client" and not isinstance(places[0][1], int) else None)
             for name, places in code.names(res, side, "ask").exact.items():
                 if places[0] and not _in(name, callbacks[far], res) and _owner(name, res, names, code, far, rep.others) and name.split(":")[0] != "ox_lib":
                     hit = _near(name, callbacks[far])
                     report("EVENT-UNHANDLED", places[0], f"no lib.callback.register('{name}') on the {far}" + (f", did you mean '{hit}'?" if hit else "; the await times out"),
-                           f"'{hit}'" if hit else f"lib.callback.register('{name}', function(source, ...) ... end)", "error")
+                           f"'{hit}'" if hit else f"lib.callback.register('{name}', function(source, ...) ... end)", "error",
+                           edit=_renamed(places[0], hit), safe=bool(hit) and close(name, hit))
             surplus(code, known, here, far, 1 if side == "client" else 2, report)
         internal(ctx, code, sent["client"], report)
+
+
+def _renamed(place, name: str | None) -> list | None:
+    s, c = place
+    return [respelled(s, c.args[0], name)] if name and not isinstance(c, int) and c.args and c.args[0].k == "Str" else None
 
 
 def surplus(code, known, here, far, skip, report):
@@ -378,17 +387,18 @@ def values(report, s, way):
     item = _loose(s, "item") or _loose(s, "job")
     if item and s.kind in ("item+", "job") and free:
         report("CLIENT-ITEM", s, f"`{item[0]}` comes from the client ({way}) and goes into {s.what} unchecked",
-               f"local entry = Config.Items[{spoken(item[0])}] if not entry then return end")
+               f"a list of what may be had, at the top: local ALLOWED = {{ water = true }}   and here: if not ALLOWED[{spoken(item[0])}] then return end")
     target = _loose(s, "target")
     if target and s.kind in ("money-", "item-", "job", "kick", "teleport") and not s.flags.keys() & {"perm", "job", "distance", "state", "check"}:
-        report("CLIENT-TARGET", s, f"`{target[0]}` comes from the client ({way}) and picks who gets {s.what}", "check distance, job or IsPlayerAceAllowed first")
+        report("CLIENT-TARGET", s, f"`{target[0]}` comes from the client ({way}) and picks who gets {s.what}",
+               "for the player who sent it: local src = source; for somebody else check the distance, the job or IsPlayerAceAllowed first")
     entity = _loose(s, "entity")
     if entity and s.kind == "entity" and not s.flags.keys() - {"funds"}:
         report("CLIENT-TARGET", s, f"`{entity[0]}` comes from the client ({way}) and picks what {s.what} removes: any vehicle or prop on the server",
                "check the model, the distance and who made it: NetworkGetFirstEntityOwner(entity) == src")
     model = _loose(s, "model")
     if model and s.kind == "vehicle" and not s.flags.keys() & {"perm", "job", "paid", "funds", "check"}:
-        report("CLIENT-MODEL", s, f"any client can spawn any model through {way}: `{model[0]}` reaches {s.what}", f"local model = Config.Models[{model[0]}] if not model then return end")
+        report("CLIENT-MODEL", s, f"any client can spawn any model through {way}: `{model[0]}` reaches {s.what}", f"a list of what may be spawned, at the top: local MODELS = {{ sultan = true }}   and here: if not MODELS[{spoken(model[0])}] then return end")
     place = _loose(s, "coords")
     if place and s.kind == "place" and free:
         report("CLIENT-PLACE", s, f"`{place[0]}` from the client ({way}) is the place {s.what} opens at", "let the client send the name of the place and look its coordinates up in your own table")
@@ -443,7 +453,7 @@ def reward(report, s, way, trade):
                "check distance and a cooldown on the server, and what the player did to earn it")
     else:
         checks = " and ".join(sorted(s.flags)).replace("clientdistance", "the distance to a place the client names")
-        report("REWARD-UNLIMITED", s, f"{way} checks {checks} but not how often before {s.what}", "local now = os.time() if (last[src] or 0) + 10 > now then return end last[src] = now")
+        report("REWARD-UNLIMITED", s, f"{way} checks {checks} but not how often before {s.what}", "at the top of the file: local last = {}   and here, before anything else: if os.time() - (last[source] or 0) < 10 then return end last[source] = os.time()")
 
 
 # ---- SQL, secrets, broadcasts ---------------------------------------------------------------------------------------------------------------------
@@ -636,31 +646,34 @@ def state_bags(ctx):
                     for t in n.targets:
                         if t.k == "Index" and (held := _kept(s, t.obj)) is not None:
                             where = held.key.value if held.key.k == "Str" else "key"
-                            report("STATE-NESTED", s, n.line, f"this changes a copy of `{where}`; the state keeps the old table", f"local v = state.{where}; v.x = ...; state.{where} = v")
+                            report("STATE-NESTED", s, n.line, f"this changes a copy of `{where}`; the state keeps the old table", f"local v = state.{where}; v.x = ...; state.{where} = v",
+                                   edit=_put_back(s, n, t.obj, held, t), safe=side is server)
                         elif t.k == "Index" and _bag(t.obj) and t.key.k == "Str":
                             if side is server:
                                 server_set.add(t.key.value)
                             elif _own(t.obj):
-                                plain.setdefault(t.key.value, (s, n.line))
+                                plain.setdefault(t.key.value, (s, n))
                 elif n.k == "Call" and lp.callee(n) in ("table.insert", "table.remove", "table.sort") and n.args and side.live(n, s) and (held := _kept(s, n.args[0])) is not None:
                     where = held.key.value if held.key.k == "Str" else "key"
                     report("STATE-NESTED", s, n.line, f"{lp.callee(n)} changes a copy of `{where}`; the state keeps the old list",
-                           f"local list = {s.f.text[held.a:held.b]}; {lp.callee(n)}(list, ...); {s.f.text[held.a:held.b]} = list")
+                           f"local list = {s.f.text[held.a:held.b]}; {lp.callee(n)}(list, ...); {s.f.text[held.a:held.b]} = list",
+                           edit=_put_back(s, n.up, n.args[0], held, n.args[0]) if n.up.k == "CallStat" else None, safe=side is server)
                 elif n.k == "Method" and n.name == "set" and _bag(n.obj) and n.args and n.args[0].k == "Str":
                     if side is server:
                         server_set.add(n.args[0].value)
                     elif len(n.args) > 2 and n.args[2].k == "True":
                         replicated.setdefault(n.args[0].value, (s, n.line))
                     elif _own(n.obj):
-                        plain.setdefault(n.args[0].value, (s, n.line))
+                        plain.setdefault(n.args[0].value, (s, n))
                 elif n.k == "Index" and n.key.k == "Str" and _bag(n.obj) and side is server and not (n.up.k == "Assign" and any(t is n for t in n.up.targets)) \
                         and lp.dotted(n.obj) != "GlobalState":
                     read.setdefault(n.key.value, []).append((s, n))
     for key, places in read.items():
         s, n = places[0]
         if key in plain and key not in replicated and key not in server_set:
-            w, line = plain[key]
-            report("STATE-LOCAL", w, line, f"`{key}` stays on this client, but {s.rel}:{n.line} reads it on the server", f"LocalPlayer.state:set('{key}', value, true)")
+            w, at = plain[key]
+            report("STATE-LOCAL", w, at.line, f"`{key}` stays on this client, but {s.rel}:{n.line} reads it on the server", f"LocalPlayer.state:set('{key}', value, true)",
+                   edit=_sent_on(w, at, key), safe=True)
         elif key in replicated and key not in server_set:
             written = f"{replicated[key][0].rel}:{replicated[key][1]}"
             asked = [(s, n, at_stake(server, s, n)) for s, n in places if _decides(n)]
@@ -684,6 +697,28 @@ def state_bags(ctx):
                         for n in at.nodes:
                             if n.k == "Index" and n.owner is f and n.key.k == "Str" and n.key.value == c.args[0].value and _bag(n.obj) and n.up.k != "Assign" and not any(w <= n.line for w in waited):
                                 report("STATE-HANDLER-READ", at, n.line, f"`{n.key.value}` still has its old value here", "use the third argument of the handler")
+
+
+def _sent_on(s, n, key: str) -> list | None:
+    """The write of a state so that the server gets it too."""
+    if n.k == "Method":
+        return [after(s, n.args[1], ", true")] if len(n.args) == 2 else [swap(s, n.args[2], "true")] if len(n.args) == 3 else None
+    if len(n.targets) == 1 and len(n.values) == 1:
+        return [swap(s, n, f"{said(s, n.targets[0].obj)}:set('{key}', {said(s, n.values[0])}, true)")]
+    return None
+
+
+def _put_back(s, statement, base, held, target) -> list | None:
+    """The change of a state's table with the assignment that sends it: behind the statement for a local, else through a copy."""
+    if base.k == "Name":
+        return [under(s, statement, f"{said(s, held)} = {base.name}")]
+    if statement.k == "Assign" and len(statement.targets) != 1 or not target.b:
+        return None
+    blanks, deeper = indent(s, statement), step(s.f.text)
+    changed = s.f.text[statement.a:target.a] + "changed" + s.f.text[held.b:statement.b]
+    if s.f.text[s.f.text.rfind("\n", 0, statement.a) + 1:statement.a].strip():  # something stands in front of it: all on the one line
+        return [swap(s, statement, f"do local changed = {said(s, held)} {changed} {said(s, held)} = changed end")]
+    return [swap(s, statement, f"\n{blanks}".join(["do", f"{deeper}local changed = {said(s, held)}", deeper + changed, f"{deeper}{said(s, held)} = changed", "end"]))]
 
 
 def _kept(s, n):
@@ -736,7 +771,8 @@ def player_tables(ctx):
                 if any(x.k == "Assign" and any(y.k == "Nil" and u.k == "Index" and key_of(u.obj) == key for u, y in zip(x.targets, x.values)) for x in s.nodes):
                     continue
                 ctx.report("PLAYER-TABLE", s.rel, n.line, f"`{lp.dotted(t.obj)}[source]` is never removed when the player leaves",
-                           f"AddEventHandler('playerDropped', function() {lp.dotted(t.obj)}[source] = nil end)", "error" if ctx.enhanced else None)
+                           f"AddEventHandler('playerDropped', function() {lp.dotted(t.obj)}[source] = nil end)", "error" if ctx.enhanced else None,
+                           edit=[at_end(s.rel, "AddEventHandler('playerDropped', function()", f"    {said(s, t.obj)}[source] = nil", "end)")], safe=True)
                 return
 
 

@@ -1,0 +1,157 @@
+"""Repairs: every edit a rule hands over fits, removes its finding and brings no new error; files keep their line ends; nothing is lost."""
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+import bench
+import test_lint
+from support import Temp, run
+
+from fivemforge import lint, repair, util
+from fivemforge.lint import rank
+from fivemforge.repair import Session
+from fivemforge.verdict import Look
+
+STAYS = {"GONE", "MANIFEST-STALE", "MANIFEST-VERSION", "NUI-ANSWER"}  # the same file holds a second case that somebody has to decide
+
+
+class Edits(unittest.TestCase):
+    """The planted bugs of the benchmark and the bad cases of the rules, repaired one and all."""
+
+    def repair(self, root: Path, edition: str, name: str) -> list[dict]:
+        look = Look(str(root), edition)
+        rows = look.run()
+        self.assertEqual([], [(f["rule"], f["resource"], f["message"]) for f in rows if f.get("edit") and not look.edit(f)], f"{name}: an edit that does not fit")
+        done = Session(look.folders, look.run, look.known)
+        left = done.run(rows, lambda f: look.edit(f) is not None)
+        self.assertEqual([], [(f["rule"], f["message"], f["because"]["message"]) for f in done.taken_back], f"{name}: an edit that breaks something")
+        gone = {(f["rule"], f["resource"], f["file"]) for f in done.applied}
+        self.assertEqual([], [(f["rule"], f["message"]) for f in left if (f["rule"], f["resource"], f["file"]) in gone and f["rule"] not in STAYS],
+                         f"{name}: repaired and still there")
+        return done.applied
+
+    def test_the_benchmark(self):
+        folder = Path(tempfile.mkdtemp(prefix="forge-repair-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        for case in bench.cases():
+            if case.planted:
+                case.build(folder / "resources", True)
+        done = self.repair(folder / "resources", "legacy", "benchmark")
+        self.assertGreaterEqual(len(done), 70)
+        self.assertGreaterEqual(len({f["rule"] for f in done}), 40)
+
+    def test_the_cases_of_the_rules(self):
+        maker = test_lint.Rules("test_every_case")
+        maker.setUp()
+        self.addCleanup(maker.doCleanups)
+        seen = set()
+        for i, (rule, kind, edition, files, where) in enumerate(test_lint.cases()):
+            if kind == "bad" and rule not in seen:
+                seen.add(rule)
+                self.repair(maker.build(i, files)[0], edition, where)
+
+
+class Files(Temp):
+    def shop(self, name="shop", **files):
+        text = {"server.lua": "RegisterNetEvent('shop:buy', function(item)\n    Wait(10)\n    print(source, item)\nend)\n"}
+        return self.resource(name, {**text, **{k.replace("_", "."): v for k, v in files.items()}})
+
+    def test_line_ends_mark_and_character_set_stay(self):
+        for name, raw in {"crlf": b"\xef\xbb\xbfa\r\nb\r\nc", "mixed": b"a\r\nb\nc\nd\n", "ansi": "a\nb\nc \xe4\n".encode("cp1252")}.items():
+            path = self.dir / f"{name}.lua"
+            path.write_bytes(raw)
+            repair.write(path, util.read_text(path).replace("b", "B\nnew"))
+            self.assertEqual(path.read_bytes(), raw.replace(b"b", b"B\r\nnew" if name == "crlf" else b"B\nnew"))
+
+    def test_apply_and_undo(self):
+        res = self.shop()
+        old = (res / "server.lua").read_bytes()
+        seen = run("check", res, code=1)
+        first = seen["findings"][0]
+        self.assertEqual((first["rule"], first["safe"], first["why"]), ("SOURCE-LATE", True, "breaks"))
+        self.assertIn("--apply", seen["next"])
+        lines = (res / "server.lua").read_text().split("\n")
+        for op in first["edit"]["ops"]:
+            self.assertEqual("\n".join(lines[op["line"] - 1:][:op["old"].count("\n") + 1]), op["old"])
+        dry = run("check", res, "--apply", "--dry")
+        self.assertFalse(dry["written"])
+        self.assertEqual((res / "server.lua").read_bytes(), old)
+        done = run("check", res, "--apply")
+        self.assertIn("local src = source", (res / "server.lua").read_text())
+        self.assertGreaterEqual(done["applied"], 1)
+        self.assertIn("server.lua", run("check", res, "--undo")["brought_back"])
+        self.assertEqual((res / "server.lua").read_bytes(), old)
+        self.assertIn("no repair", run("check", res, "--undo", code=2)["error"])
+
+    def test_undo_leaves_what_was_changed_since(self):
+        res = self.shop()
+        run("check", res, "--apply")
+        (res / "server.lua").write_text("print('mine')\n")
+        self.assertIn("server.lua", run("check", res, "--undo", code=1)["changed_since"])
+        self.assertEqual((res / "server.lua").read_text(), "print('mine')\n")
+        run("check", res, "--undo", "--force")
+        self.assertIn("source", (res / "server.lua").read_text())
+
+    def test_next_gives_one_until_nothing_is_left(self):
+        res = self.shop(client_lua="RegisterCommand('x', function()\n    print(GetEntityCoord(PlayerPedId()))\nend, false)\n")
+        for _ in range(9):
+            out, _ = run("check", res, "--next", code=None), 0
+            if out["done"]:
+                break
+            finding = out["finding"]
+            self.assertTrue(out["next"].endswith(f"--apply {finding['id']}"), out)
+            run("check", res, "--apply", finding["id"], code=None)
+        self.assertTrue(out["done"])
+        self.assertIn("GetEntityCoords", (res / "client.lua").read_text())
+
+    def test_wrong_calls_say_what_to_do(self):
+        res = self.shop()
+        self.assertIn("--next", run("check", res, "--apply", "ffffff", code=2)["next"])
+        (res / "server.lua").write_text("RegisterNetEvent('shop:sell', function(amount)\n    exports.ox_inventory:AddItem(source, 'money', amount)\nend)\n")
+        row = next(f for f in run("check", res, code=1)["findings"] if f["rule"].startswith("CLIENT-"))
+        self.assertNotIn("edit", row)
+        self.assertIn("no exact edit", run("check", res, "--apply", row["id"], code=2)["error"])
+
+    def test_code_of_others_is_left_alone(self):
+        res = self.shop("qb-core")
+        self.assertEqual(run("check", res, "--apply", code=1)["applied"], 0)
+        row = run("check", res, code=1)["findings"][0]
+        self.assertIn("--third-party", run("check", res, "--apply", row["id"], code=2)["next"])
+        self.assertEqual(run("check", res, "--apply", row["id"], "--third-party")["applied"], 1)
+
+    def test_an_edit_that_breaks_something_goes_out_again(self):
+        res = self.resource("half", {"server.lua": "local a = 1\nlocal b = 2\nprint(a, b)\n"})
+        look = Look(str(res))
+        rows = [{"id": x, "rule": "X", "level": "warning", "resource": "half", "file": "server.lua", "line": n, "message": x, "edit": [repair.on_line("server.lua", n, *swap)]}
+                for x, n, swap in (("good", 1, ("1", "10")), ("bad", 2, ("local b = 2", "Missing()")), ("fine", 3, ("print(a, b)", "print(b, a)")))]
+
+        def examine():
+            text = (res / "server.lua").read_text().split("\n")
+            left = [r for r in rows if text[r["line"] - 1].endswith(r["edit"][0]["old"])]
+            return left + [{"id": "new", "rule": "Y", "level": "error", "resource": "half", "file": "server.lua", "line": 2, "message": "boom"}] * ("Missing" in text[1])
+        done = Session(look.folders, examine, lambda res, rel: lambda name: True)
+        done.run(rows, lambda f: True)
+        self.assertEqual(([f["id"] for f in done.applied], [f["id"] for f in done.taken_back]), (["good", "fine"], ["bad"]))
+        self.assertEqual((res / "server.lua").read_text(), "local a = 10\nlocal b = 2\nprint(b, a)\n")
+
+
+class Order(unittest.TestCase):
+    def test_every_name_in_the_ranking_is_a_rule(self):
+        lint.load()
+        for name in {*rank.STOPS, *rank.EXPLOIT, *rank.SLOW, *rank.MEDIUM, *rank.NOT}:
+            self.assertTrue([r for r in lint.RULES if rank._in(r, [name])], name)
+
+    def test_words(self):
+        rows = [{"rule": r, "level": lv, "resource": "a", "file": "", "line": 1} for r, lv in (("PLATE-BLANKS", "info"), ("CLIENT-NAN", "error"), ("SYNTAX", "error"), ("GONE", "error"))]
+        self.assertEqual([f["rule"] for f in rank.judge(rows)], ["SYNTAX", "GONE", "CLIENT-NAN", "PLATE-BLANKS"])
+        self.assertEqual(rank.in_words(rows), "2 things stop it from working, 1 can be exploited, 1 is polish")
+
+    def test_one_slip_of_the_finger(self):
+        for a, b, same in (("PlayerPedID", "PlayerPedId", True), ("RemoveMony", "RemoveMoney", True), ("balnce", "balance", True), ("reciept", "receipt", True),
+                           ("GetNetworkTimer", "GetNetworkTime", True), ("door_opened", "door_open", False), ("buy", "bus", False)):
+            self.assertEqual(repair.close(a, b), same, (a, b))
+
+
+if __name__ == "__main__":
+    unittest.main()

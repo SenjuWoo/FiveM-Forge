@@ -5,6 +5,7 @@ import re
 
 from .. import luaparse as lp
 from ..kinds import NUMBERS, VECTORS, Kinds, lacks
+from ..repair import after, said, swap, respelled
 from . import checker, rule
 from .logic import PLACE, literal
 from .scripts import once, scripts_of
@@ -97,13 +98,14 @@ def _pair(kinds, s, n, report) -> None:
             given = value_of(x)
             if y == "number" and given.k == "Bin" and given.op == "or" and kinds.kind(given.l, s) == "text" and kinds.kind(given.r, s) == "number":
                 return report("KIND-ORDER", s, n.line, f"`{shown(s, x)}` is a text as soon as {shown(s, given.l)} is given: comparing it with a number raises an error",
-                              f"tonumber({shown(s, given.l)}) or {shown(s, given.r)}")
+                              f"tonumber({shown(s, given.l)}) or {shown(s, given.r)}", edit=[swap(s, given.l, f"tonumber({said(s, given.l)})")], safe=True)
     if op == "..":
         for x, kind in ((n.l, a), (n.r, b)):
             if kind in ("bool", "table", "func") or bare(x).k == "Nil":
                 what = "nil" if bare(x).k == "Nil" else WORD[kind]
                 fix = f"tostring({shown(s, x)})" if kind == "bool" else f"json.encode({shown(s, x)})" if kind == "table" else "a text or a number"
-                report("KIND-JOIN", s, x.line, f"`{shown(s, x)}` is {what}, and `..` raises an error for it", fix)
+                report("KIND-JOIN", s, x.line, f"`{shown(s, x)}` is {what}, and `..` raises an error for it", fix,
+                       edit=[swap(s, x, {"bool": "tostring({})", "table": "json.encode({})"}[kind].format(said(s, x)))] if kind in ("bool", "table") else None, safe=kind == "bool")
         return
     if a is None or b is None:
         return
@@ -111,17 +113,19 @@ def _pair(kinds, s, n, report) -> None:
         if a in VECTORS and b in VECTORS and a != b:
             long, short = (n.l, b) if a > b else (n.r, a)
             fix = f"{shown(s, long)}.{'xyzw'[:int(short[3])]}" if bare(long).k in ("Name", "Index") else f"take only {', '.join('xyzw'[:int(short[3])])} of the longer one"
-            report("VECTOR-MIX", s, n.line, f"`{shown(s, n.l)}` is a {name(a)} and `{shown(s, n.r)}` a {name(b)}: this raises an error", fix)
+            report("VECTOR-MIX", s, n.line, f"`{shown(s, n.l)}` is a {name(a)} and `{shown(s, n.r)}` a {name(b)}: this raises an error", fix,
+                   edit=[after(s, long, f".{'xyzw'[:int(short[3])]}")] if long.k in ("Name", "Index") else None, safe=True)
         return
     left, right = ("number" if x in NUMBERS else x for x in (a, b))
     if left == right or op in ("==", "~=") and ("func" in (left, right) or _setting(kinds, s, n.l) or _setting(kinds, s, n.r)):
         return
     if op in ("==", "~="):
         report("KIND-COMPARE", s, n.line, f"`{shown(s, n.l)}` is {word(left)} and `{shown(s, n.r)}` {word(right)}: they are {'never equal' if op == '==' else 'always different'}",
-               _made_equal(kinds, s, n, left, right))
+               meant := _made_equal(kinds, s, n, left, right), edit=[swap(s, n, meant)] if "..." not in meant and n.op in meant else None)
     elif {left, right} == {"text", "number"}:
         text = n.l if left == "text" else n.r
-        report("KIND-ORDER", s, n.line, f"`{shown(s, text)}` is a text: comparing it with a number raises an error", f"(tonumber({shown(s, text)}) or 0)")
+        report("KIND-ORDER", s, n.line, f"`{shown(s, text)}` is a text: comparing it with a number raises an error", f"(tonumber({shown(s, text)}) or 0)",
+               edit=[swap(s, text, f"(tonumber({said(s, text)}) or 0)")], safe=True)
 
 
 def _setting(kinds, s, n) -> bool:
@@ -166,7 +170,8 @@ def _or_value(s, n, report) -> None:
         return
     meant = f"{shown(s, first.l)} {first.op} {shown(s, last)}"
     joiner = "or" if first.op == "==" else "and"
-    report("OR-VALUE", s, n.line, f"`or {shown(s, last)}` makes this condition true every time", f"{shown(s, first)} {joiner} {meant}")
+    report("OR-VALUE", s, n.line, f"`or {shown(s, last)}` makes this condition true every time", f"{shown(s, first)} {joiner} {meant}", safe=True,
+           edit=[swap(s, n.r, f"{said(s, first.l)} == {said(s, last)}")] if joiner == "or" else [swap(s, n, f"{said(s, first)} and {said(s, first.l)} ~= {said(s, last)}")] if bare(n.l) is first else None)
 
 
 def _asked(n) -> bool:
@@ -188,10 +193,11 @@ def _format(kinds, s, c, report) -> None:
         kind = kinds.kind(v, s) if m[2] in "dixX" else None
         exact = bare(v)
         if kind == "way" or exact.k == "Index" and exact.key.k == "Str" and kinds.kind(exact.obj, s) in VECTORS and kind == "number":
-            report("FORMAT-WHOLE", s, c.line, f"`{shown(s, v)}` has a fraction, and `%{m[1]}{m[2]}` raises an error for it", f"%.0f in place of %{m[1]}{m[2]}")
+            report("FORMAT-WHOLE", s, c.line, f"`{shown(s, v)}` has a fraction, and `%{m[1]}{m[2]}` raises an error for it", f"math.floor({shown(s, v)})",
+                   edit=[swap(s, v, f"math.floor({said(s, v)})")], safe=True)
         elif kind == "share":
             report("FORMAT-WHOLE", s, c.line, f"`{shown(s, v)}` is a division: `%{m[1]}{m[2]}` raises an error whenever something is left over",
-                   f"%.0f in place of %{m[1]}{m[2]}, or // for a whole number", "warning")
+                   f"math.floor({shown(s, v)})", "warning", edit=[swap(s, v, f"math.floor({said(s, v)})")], safe=True)
 
 
 def _health(kinds, s, n, report) -> None:
@@ -212,4 +218,4 @@ def _plate(s, c, report) -> None:
     if lp.callee(c) == "SetVehicleNumberPlateText" and len(c.args) > 1:
         text = literal(c.args[1])
         if text is not None and len(text) > 8:
-            report("PLATE-LONG", s, c.line, f"'{text}' has {len(text)} characters, the car gets '{text[:8]}'", f"'{text[:8]}'")
+            report("PLATE-LONG", s, c.line, f"'{text}' has {len(text)} characters, the car gets '{text[:8]}'", f"'{text[:8]}'", edit=[respelled(s, c.args[1], text[:8])] if c.args[1].k == "Str" else None, safe=True)

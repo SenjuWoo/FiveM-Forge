@@ -179,9 +179,9 @@ function Player:flood(count, name, ...)
   return self
 end
 
--- Call a server callback of ox_lib, ESX or QBCore the way a modified client would, with exactly these arguments.
--- Returns what the server answers.
-function Player:callback(name, ...)
+-- Asks a server callback of ox_lib, ESX or QBCore the way a modified client would, with exactly these arguments, and does not wait for the
+-- answer. Returns the event that brings it and its first value.
+function Player:ask(name, ...)
   local sim, w = self.sim, self.sim.world
   local reply, first, args
   for _, prefix in ipairs({ '__ox_cb_', '__xLib_cb_' }) do
@@ -197,6 +197,13 @@ function Player:callback(name, ...)
     self:emit('QBCore:Server:TriggerCallback', name, ...)
   end
   if not reply then error(('no server callback %q is registered'):format(name), 2) end
+  return reply, first
+end
+
+-- The same, and returns what the server answers.
+function Player:callback(name, ...)
+  local sim, w = self.sim, self.sim.world
+  local reply, first = self:ask(name, ...)
   local seen = #self:received(reply)
   for _ = 1, 400 do
     local list = self:received(reply)

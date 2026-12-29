@@ -11,6 +11,7 @@ from .. import luaparse as lp
 from .. import sqltables
 from ..flow import Code, names_called
 from ..kinds import Kinds
+from ..repair import close, on_line, said, swap
 from ..util import read_text
 from . import checker, rule
 from .mistakes import bare, shown, value_of
@@ -121,7 +122,7 @@ def _values(kinds, s, c, sql: str, report) -> None:
         return  # `values[#values + 1] = id` may come in between
     if given.k != "Table":
         if marks and kinds.kind(given, s) in ("number", "text", "boolean"):
-            report("SQL-PARAMS", s, c.line, f"the values have to be a table, and {shown(s, c.args[1])} is none: this raises an error", f"{{ {shown(s, c.args[1])} }}")
+            report("SQL-PARAMS", s, c.line, f"the values have to be a table, and {shown(s, c.args[1])} is none: this raises an error", f"{{ {shown(s, c.args[1])} }}", edit=[swap(s, c.args[1], f"{{ {said(s, c.args[1])} }}")], safe=True)
         return
     keys = [k for k, _ in given.items]
     if marks and not named and all(k is None for k in keys):
@@ -179,7 +180,7 @@ def _names(s, c, sql: str, schema: Schema, report) -> None:
             continue
         near = difflib.get_close_matches(name.lower(), schema.columns, 1, 0.85)
         if near and name.lower() not in schema.foreign():
-            report("SQL-NAME", s, c.line, f"no table is called `{name}`, did you mean `{near[0]}`?", f"`{near[0]}`")
+            report("SQL-NAME", s, c.line, f"no table is called `{name}`, did you mean `{near[0]}`?", f"`{near[0]}`", edit=[on_line(s.rel, c.line, name, near[0])], safe=close(name, near[0]))
             return
     if len(names) != 1 or "\0" in sql or re.search(r"(?i)\b(?:join|union|with)\b|\(\s*select\b", sql):
         return
@@ -191,7 +192,8 @@ def _names(s, c, sql: str, schema: Schema, report) -> None:
         if column.lower() not in have:
             near = difflib.get_close_matches(column.lower(), have, 1, 0.6)
             report("SQL-NAME", s, c.line, f"`{table}` has no column `{column}`" + (f", did you mean `{near[0]}`?" if near else f"; it has {', '.join(sorted(have)[:8])}"),
-                   f"`{near[0]}`" if near else "the name of the CREATE TABLE statement, or add the column there")
+                   f"`{near[0]}`" if near else "the name of the CREATE TABLE statement, or add the column there",
+                   edit=[on_line(s.rel, c.line, column, near[0])] if near else None, safe=bool(near) and close(column, near[0]))
             return
 
 
@@ -230,6 +232,12 @@ def _holder(side, s, c):
 OF_RESULT = {"affectedRows", "insertId", "changedRows", "warningStatus", "info", "n"}
 
 
+def _one_row(s, c) -> list | None:
+    """The same question for one row instead of a list."""
+    what = said(s, c.fn) if c.k == "Call" else ""
+    return [swap(s, c.fn, what.replace("query", "single", 1))] if re.fullmatch(r"MySQL\.query(\.await)?", what) else None
+
+
 def _shape(side, s, c, shape: str, report) -> None:
     decl, there = _holder(side, s, c)
     if decl is None:
@@ -237,17 +245,20 @@ def _shape(side, s, c, shape: str, report) -> None:
         while up.k == "Paren":
             up = up.up
         if up.k == "Index" and up.key.k == "Str" and shape == "rows" and up.key.value not in OF_RESULT:
-            report("SQL-ROWS", s, c.line, f"MySQL.query gives a list, so .{up.key.value} is nil", f"MySQL.single.await(...).{up.key.value}")
+            report("SQL-ROWS", s, c.line, f"MySQL.query gives a list, so .{up.key.value} is nil", f"MySQL.single.await(...).{up.key.value}", edit=_one_row(s, c), safe=True)
         return
     for n in there.nodes:
         if n.k != "Index" or n.obj.k != "Name" or n.obj.decl is not decl or n.up.k in ("Assign",) and n in n.up.targets:
             continue
         name = decl.name
         if shape == "rows" and n.key.k == "Str" and n.key.value not in OF_RESULT:
-            report("SQL-ROWS", there, n.line, f"`{name}` is a list of rows, so {name}.{n.key.value} is nil", f"MySQL.single instead of MySQL.query, or {name}[1].{n.key.value}")
+            report("SQL-ROWS", there, n.line, f"`{name}` is a list of rows, so {name}.{n.key.value} is nil", f"MySQL.single instead of MySQL.query, or {name}[1].{n.key.value}", safe=True,
+                   edit=_one_row(s, c) if all(x.up.k == "Index" and x.up.key.k == "Str" or x.up.k in ("If", "Un", "Bin") and getattr(x.up, "op", "") != "#"
+                                              for x in there.nodes if x.k == "Name" and x.decl is decl) else None)
             return
         if shape == "row" and n.key.k == "Num":
-            report("SQL-ROWS", there, n.line, f"`{name}` is the row itself, so {name}[{n.key.value:g}] is nil", name)
+            report("SQL-ROWS", there, n.line, f"`{name}` is the row itself, so {name}[{n.key.value:g}] is nil", name, safe=True,
+                   edit=[swap(there, x, name) for x in there.nodes if x.k == "Index" and x.obj.k == "Name" and x.obj.decl is decl and x.key.k == "Num"])
             return
         if shape == "value" and n.key.k in ("Str", "Num") and not (n.up.k in ("Call", "Method") and n.up.args and n not in n.up.args):
             report("SQL-ROWS", there, n.line, f"`{name}` is one bare value, so {shown(there, n)} is nil or an error", name)

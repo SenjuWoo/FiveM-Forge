@@ -7,6 +7,7 @@ from difflib import get_close_matches
 from .. import luaparse as lp
 from ..flow import Code
 from ..jshtml import broken
+from ..repair import close, on_line
 from . import checker, rule
 from .mistakes import value_of
 from .nui import SEND, PageFile, _pages, _web
@@ -91,7 +92,8 @@ def _callbacks(ctx, side, web) -> None:
                 continue
             near = _near(name, known, 0.75)
             ctx.report("NUI-NAME", f.rel, f.line(at), f"no script registers the callback '{name}'" + (f", did you mean '{near}'?" if near else ""),
-                       f"'{near}'" if near else f"RegisterNUICallback('{name}', function(data, cb) cb({{}}) end)", None if near else "warning")
+                       f"'{near}'" if near else f"RegisterNUICallback('{name}', function(data, cb) cb({{}}) end)", None if near else "warning",
+                       edit=[on_line(f.rel, f.line(at), name, near)] if near else None, safe=bool(near) and close(name, near))
 
 
 def _near(name: str, known, how: float) -> str:
@@ -121,7 +123,8 @@ def _actions(side, web, report) -> None:
             continue  # without a comparison the page picks its answer in a way that is not read here
         near = _near(name, have, 0.6)
         report("NUI-ACTION", s, c.line, f"the page has no answer to {key} = '{name}'; it knows {', '.join(repr(x) for x in sorted(have)[:5])}",
-               f"{key} = '{near}'" if near else f"in the page: if (event.data.{key} === '{name}') {{ ... }}")
+               f"{key} = '{near}'" if near else f"in the page: if (event.data.{key} === '{name}') {{ ... }}",
+               edit=[on_line(s.rel, c.line, name, near)] if near else None, safe=bool(near) and close(name, near))
 
 
 # ---- Escape ----------------------------------------------------------------------------------------------------------------------------------------

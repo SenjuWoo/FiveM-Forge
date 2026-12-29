@@ -12,9 +12,10 @@ from functools import cached_property
 from .. import luaparse as lp
 from ..flow import Code
 from ..jshtml import ESCAPES, Page
+from ..repair import at_end
 from ..util import read_text
 from . import checker, rule
-from .manifest import built
+from .manifest import built, how_built
 
 rule(
     "NUI-NO-PAGE",
@@ -184,18 +185,18 @@ def focus(ctx):
         )
 
 
-def _unanswered(body: list, cb: str) -> int:
-    """Line of the first `return` that leaves without touching cb, 0 when there is none. Only plain guards at the top are judged."""
+def _unanswered(body: list, cb: str) -> lp.Node | None:
+    """The first `return` that leaves without touching cb. Only plain guards at the top are judged."""
     for n in body:
         if n.k == "If":
             for cond, block in [*n.clauses, (None, n.orelse or [])]:
                 if block and block[-1].k == "Return" and not _mentions([*block, *([cond] if cond else [])], cb):
-                    return block[-1].line
+                    return block[-1]
         if _mentions([n], cb):
-            return 0
+            return None
         if n.k == "Return":
-            return n.line
-    return 0
+            return n
+    return None
 
 
 @checker
@@ -215,11 +216,13 @@ def answers(ctx):
                     n.line,
                     f"the callback '{name}' never calls cb: the page waits forever",
                     f"{cb or 'cb'}({{}})  -- as the first line, or with the answer at the end",
+                    edit=_answers(f, fn, cb), safe=True,
                 )
                 continue
             for c in (x for b in fn.body for x in lp.walk(b) if x.k == "Call" and x.fn.k == "Name" and x.fn.name == cb):
                 if not c.args:
-                    ctx.report("NUI-ANSWER", f.rel, c.line, f"{cb}() without a value is not sent: the fetch for '{name}' never ends", f"{cb}({{}})")
+                    ctx.report("NUI-ANSWER", f.rel, c.line, f"{cb}() without a value is not sent: the fetch for '{name}' never ends", f"{cb}({{}})",
+                               edit=[{"file": f.rel, "a": c.a, "b": c.b, "new": f"{cb}({{}})"}], safe=True)
                 elif len(c.args) > 1:
                     ctx.report(
                         "NUI-ANSWER",
@@ -228,11 +231,24 @@ def answers(ctx):
                         f"{cb} takes one value; with {len(c.args)} the fetch for '{name}' never ends",
                         f"{cb}({{ first, second }})",
                     )
-            line = _unanswered(fn.body, cb)
-            if line:
-                ctx.report(
-                    "NUI-ANSWER", f.rel, line, f"this way out of '{name}' does not call {cb}: the page waits forever", f"{cb}({{}}) before the return"
-                )
+            way = _unanswered(fn.body, cb)
+            if way:
+                ctx.report("NUI-ANSWER", f.rel, way.line, f"this way out of '{name}' does not call {cb}: the page waits forever", f"return {cb}({{}})", safe=True,
+                           edit=[{"file": f.rel, "a": way.a, "b": way.b, "new": f"return {cb}({{}})"}] if not way.values else None)
+
+
+def _answers(f, fn, cb: str) -> list | None:
+    """The callback with cb({}) as its first line, and with the parameter for it."""
+    head = re.match(r"function\s*\(([^)]*)\)", f.text[fn.a:fn.b])
+    if not head:
+        return None
+    out = []
+    if not cb:
+        given = head[1].strip() or "_"
+        out.append({"file": f.rel, "a": fn.a, "b": fn.a + head.end(), "new": f"function({given}, cb)"})
+    at = fn.a + head.end()
+    blanks = re.match(r"\s*", f.text[at:])[0]
+    return [*out, {"file": f.rel, "a": at, "b": at, "new": (blanks if fn.body and "\n" in blanks else " ") + f"{cb or 'cb'}({{}})"}]
 
 
 def _guarded(ctx, s, n: lp.Node, depth: int = 0) -> bool:
@@ -573,9 +589,11 @@ def files(ctx):
                     line,
                     f"`{target}` is not in files {{}}, so players do not get it",
                     f"files {{ '{posixpath.dirname(target) + '/' if posixpath.dirname(target) else ''}*{posixpath.splitext(target)[1]}' }}",
+                    edit=[at_end(ctx.res.manifest_path.name, f"file '{target}'")], safe=True,
                 )
             elif target.lower() not in {x.lower() for x in have}:
-                ctx.report("NUI-FILE", f.rel, line, f"there is no `{target}`{built(res, target)}", "", None if needed else "warning")
+                ctx.report("NUI-FILE", f.rel, line, f"there is no `{target}`{built(res, target)}",
+                           how_built(res, target) or "put the file there, or remove the line that asks for it", None if needed else "warning")
 
 
 _HOST = re.compile(r"""["'`](https?)://([A-Za-z0-9_-]+)/""")

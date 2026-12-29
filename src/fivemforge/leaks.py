@@ -93,3 +93,9 @@ def mask(text: str) -> str:
     for rx, instead in MASKS:
         text = rx.sub(instead, text)
     return text
+
+
+def hidden(line: str) -> str:
+    """A line of a file as it may be printed: as mask(), and without the values that are called a key."""
+    line = _QUOTED.sub(lambda m: f"{m[1]}...{m[1]}" if (name := _BEFORE.search(line, max(0, m.start() - 90), m.start())) and is_key(name[1], m[2]) else m[0], line)
+    return mask(_IN_URL.sub(lambda m: m[0].replace(m[2], "...") if is_key(m[1], m[2]) else m[0], line))

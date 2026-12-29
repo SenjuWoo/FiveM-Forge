@@ -8,6 +8,7 @@ from functools import cache
 from .. import luaparse as lp
 from ..flow import Code, names_called
 from ..kinds import Kinds
+from ..repair import after, before, respelled, said, swap
 from ..util import KNOWLEDGE, read_text
 from . import checker, rule
 from .mistakes import bare, shown, value_of
@@ -66,7 +67,7 @@ def talk(ctx):
             elif name == "TriggerEvent" and side.name == "server" and c.args and c.args[0].k == "Str" and CHAT.match(c.args[0].value):
                 if c.args[0].value not in code.names(ctx.res, "server", "handler").exact and not any(lp.callee(x) == "WasEventCanceled" and x.owner is c.owner for x in s.calls):
                     report("EVENT-SIDE", s, c.line, f"'{c.args[0].value}' is an event of the chat on the client: from here nobody sees the message",
-                           f"TriggerClientEvent('{c.args[0].value}', source, ...)  -- -1 for everybody")
+                           f"TriggerClientEvent('{c.args[0].value}', source, ...)  -- -1 for everybody", edit=[swap(s, c.fn, "TriggerClientEvent"), after(s, c.args[0], ", -1")])
             if name in ("lib.callback.await", "lib.callback") and side.name == "client" and len(c.args) > 1:
                 _delay(kinds, s, c, name, report)
             if c.k == "Method" and names_called(c).startswith("exports."):
@@ -85,13 +86,21 @@ def _target(s, c, report) -> None:
     at = c.args[1] if len(c.args) > 1 else None
     if at is None:
         if c.args and c.args[0].k not in ("Vararg", "Call", "Method"):
-            report("EVENT-TARGET", s, c.line, "no player is named: this raises an error", f"TriggerClientEvent({shown(s, c.args[0])}, source, ...)")
+            report("EVENT-TARGET", s, c.line, "no player is named: this raises an error", f"TriggerClientEvent({shown(s, c.args[0])}, source, ...)",
+                   edit=[after(s, c.args[0], ", source")] if c.owner.k == "Func" else None)
         return
     to = value_of(at)
     if to.k == "Str" and not re.fullmatch(r"-?\d+", to.value) or to.k in ("Table", "True", "False", "Nil", "Func"):
         what = "raises an error" if to.k == "Nil" else "reaches nobody"
         report("EVENT-TARGET", s, c.line, f"{shown(s, at, 40)} stands where the player belongs: this {what}",
-               f"TriggerClientEvent({shown(s, c.args[0])}, source, {shown(s, at, 40)})" if to.k != "Nil" else "the player's id, or -1 for everybody")
+               f"TriggerClientEvent({shown(s, c.args[0])}, source, {shown(s, at, 40)})" if to.k != "Nil" else "the player's id, or -1 for everybody",
+               edit=_right_order(s, c, at) if to.k != "Nil" and c.owner.k == "Func" else None)
+
+
+def _right_order(s, c, at) -> list:
+    """The player in front of the values: the one that stands further back, else whoever sent the event."""
+    late = next((a for a in c.args[2:] if said(s, a) in ("source", "src", "_source", "playerId")), None)
+    return [swap(s, at, said(s, late)), swap(s, late, said(s, at))] if late else [before(s, at, "source, ")]
 
 
 def _handles(kinds, s, c, name: str, report) -> None:
@@ -131,7 +140,7 @@ def _delay(kinds, s, c, name: str, report) -> None:
         or name.endswith("await") and kinds.kind(second, s) in ("text", "table") or name == "lib.callback" and second.k == "Func"
     if wrong:
         rest = ", ".join(shown(s, a, 30) for a in c.args[1:])
-        report("OX-DELAY", s, c.line, f"`{shown(s, second, 40)}` is taken for the delay and does not reach the server", f"{name}({shown(s, c.args[0])}, false, {rest})")
+        report("OX-DELAY", s, c.line, f"`{shown(s, second, 40)}` is taken for the delay and does not reach the server", f"{name}({shown(s, c.args[0])}, false, {rest})", edit=[before(s, c.args[1], "false, ")], safe=True)
 
 
 def _export(ctx, code, side, s, c, report) -> None:
@@ -233,7 +242,8 @@ def _answers(ctx, code, report) -> None:
         if ends:
             at = ends[0]
             where = f"line {at.line} leaves" if at is not e.fn else "one way comes to its end"
-            report("CALLBACK-SILENT", e.script, at.line if at is not e.fn else e.fn.line, f"{where} without {cb.name}(...): whoever asked '{e.name}' waits for ever", f"return {cb.name}(false)")
+            report("CALLBACK-SILENT", e.script, at.line if at is not e.fn else e.fn.line, f"{where} without {cb.name}(...): whoever asked '{e.name}' waits for ever", f"return {cb.name}(false)", safe=True,
+                   edit=[swap(e.script, at, f"return {cb.name}(false)")] if at.k == "Return" and not at.values else None)
 
 
 def _connecting(ctx, code, report) -> None:
@@ -269,7 +279,7 @@ def _server_ids(ctx, code, report) -> None:
                     for call in there.calls:
                         if call.k == "Call" and call.fn.k == "Name" and call.fn.name in TAKES_PLAYER and call.args and bare(call.args[0]).k == "Name" and bare(call.args[0]).decl is d:
                             report("PLAYER-NUMBER", there, call.line, f"`{d.name}` is a server id ({ids[0][0].rel}:{ids[0][1].line}), and {call.fn.name} on a client takes the client's own number",
-                                   f"{call.fn.name}(GetPlayerFromServerId({d.name}))")
+                                   f"{call.fn.name}(GetPlayerFromServerId({d.name}))", edit=[swap(there, call.args[0], f"GetPlayerFromServerId({d.name})")], safe=True)
                             break
 
 
@@ -336,4 +346,5 @@ def _keys(ctx, code, report) -> None:
         for c in s.calls:
             if lp.callee(c) == "RegisterKeyMapping" and c.args and (text := client.text(c.args[0], s)) and "\0" not in text and text not in known and " " not in text:
                 near = next((k for k in sorted(filter(None, known)) if text.lstrip("+") in k or k in text), "")
-                report("KEY-COMMAND", s, c.line, f"no command is called '{text}', so the key does nothing", f"'{near}'" if near else f"RegisterCommand('{text}', function() ... end, false)")
+                report("KEY-COMMAND", s, c.line, f"no command is called '{text}', so the key does nothing", f"'{near}'" if near else f"RegisterCommand('{text}', function() ... end, false)",
+                       edit=[respelled(s, c.args[0], near)] if near and c.args[0].k == "Str" else None)

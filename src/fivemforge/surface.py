@@ -354,18 +354,18 @@ def spec(code: Code, res, rows: list[dict]) -> tuple[str, int]:
         gains = [s for s in r["sinks"] if s.kind in VALUE]
         for s in r["sinks"]:
             if s.kind in ("item+", "item-"):
-                items |= {v} if isinstance(v := s.constant.get("item"), str) else _named_items(code, res)
+                items |= {v} if isinstance(v := s.constant.get("item"), str) else items_named(code, res)
         purses |= {(x.name, name) for s in r["sinks"] if s.kind in ("money-", "money+") for x in _behind(code, s) for name in _purses(code, x)}
         head = f"{r['kind']} {r['name']}"
         way, given = sent_as(code, r["entry"]) or (r["entry"], ["..."])
         if way.kind == "command":
             tests.append(_command_test(r, head, gains))
             continue
-        good, guessed = _good(code, res, r)
+        good, guessed = good_arguments(code, res, r)
         call = f"stranger:emit({quote(way.name)}, ...)" if way.kind == "event" else f"pcall(stranger.callback, stranger, {quote(way.name)}, ...)"
         args = "".join(", " + a for x in given for a in (good if x == "..." else [x]))
         note = f" -- guessed: {', '.join(guessed)}" if guessed else ""
-        spot = _place(code, res, r)
+        spot = place_of(code, res, r)
         place = f"{spot[0]}, " if spot and spot[1] else "HERE, "
         trades = quote(head) if any(s.kind in MOVES for s in r["sinks"]) else "nil"
         if spot and spot[1]:
@@ -379,7 +379,7 @@ def spec(code: Code, res, rows: list[dict]) -> tuple[str, int]:
                          f"    expect(wealth()).never:above(before)\n{vehicles}end)\n")
     items = {i for i in items | set(re.findall(r"\bitem = '(\w+)'", "\n".join(tests))) if i not in NO_GOODS}
     near = any("distance" in s.flags for r in rows for s in r["sinks"])
-    spot = near and _place(code, res)
+    spot = near and place_of(code, res)
     takes = items and any(s.kind == "item-" for r in rows for s in r["sinks"])
     here = f"{spot[0]} -- guessed: a place this resource names" if spot else "FAR -- set the place where players use this resource" if near else "FAR"
     return SPEC % {"name": res.name, "items": ", ".join(quote(i) for i in sorted(items)) + " " * bool(items),
@@ -410,7 +410,7 @@ def _purses(code: Code, res) -> list[str]:
     return [n for n in code.exports(res, "server").exact if PURSE.match(n)]
 
 
-def _place(code: Code, res, r: dict | None = None) -> tuple[str, str] | None:
+def place_of(code: Code, res, r: dict | None = None) -> tuple[str, str] | None:
     """(a fixed place in the server's files, its table): of a table the handler of `r` looks at, else (the first place, "")."""
     files = [f for f in code.lua(res) if "server" in f.sides]
     if r:
@@ -432,7 +432,7 @@ def _place(code: Code, res, r: dict | None = None) -> tuple[str, str] | None:
 def _first_vector(table) -> str:
     calls = sorted((c for c in lp.walk(table) if c.k == "Call" and lp.callee(c) in ("vector3", "vec3", "vector4", "vec4")), key=lambda c: c.line)
     for c in calls:
-        at = [_literal(a) for a in c.args[:3]]
+        at = [literal(a) for a in c.args[:3]]
         if len(at) == 3 and None not in at:
             return f"vector3({', '.join(at)})"
     return ""
@@ -442,7 +442,7 @@ GOODS = {"price", "sell", "buy", "cost", "reward", "amount", "count", "chance", 
 NO_GOODS = {"esx", "qbcore", "qbox", "qb", "qbx", "ox", "nd", "vrp", "standalone", "money", "cash", "bank", "black_money", "crypto"}
 
 
-def _named_items(code: Code, res) -> set:
+def items_named(code: Code, res) -> set:
     """What stands as `item` in the tables of the server's files, or as `name` beside a price, a number or a chance: the goods, when the
     handler takes them from a list."""
     out = set()
@@ -456,23 +456,23 @@ def _named_items(code: Code, res) -> set:
     return set(sorted(out - NO_GOODS)[:12])
 
 
-def _good(code: Code, res, r: dict) -> tuple[list[str], list[str]]:
+def good_arguments(code: Code, res, r: dict) -> tuple[list[str], list[str]]:
     """Arguments as the resource's own client sends them; what it computes at run time is guessed from its use."""
     args = [a for a in r["args"] if a != "..."]
     sent: list = []
     for script, call in [p for p in code.names(res, "client", "ask" if r["kind"] == "callback" else "send").exact.get(r["name"], []) if p and not isinstance(p[1], int)]:
         first = ASKED.get(names_called(call), 1) if r["kind"] == "callback" else 1
-        row = [_literal(a) for a in call.args[first:]]
+        row = [literal(a) for a in call.args[first:]]
         if sum(x is not None for x in row) > sum(x is not None for x in sent):
             sent = row
-    tree, goods = _shape(code, r), sorted(_named_items(code, res))
+    tree, goods = shape(code, r), sorted(items_named(code, res))
     body = "\n".join(r["entry"].script.f.text.splitlines()[r["entry"].fn.line - 1 : r["entry"].fn.end])
     out, guessed = [], []
     for i, name in enumerate(args):
         known = sent[i] if i < len(sent) else None
         if known is None:
             guessed.append(name)
-            known = _written(tree.get(name, {}), name, goods)
+            known = written(tree.get(name, {}), name, goods)
             number = (rf"(?:tonumber|math\.\w+|type|\b\w+\.int)\(\s*{re.escape(name)}\b(?!\s*\)\s*[=~]=\s*['\"](?:string|table))"
                       rf"|\b{re.escape(name)}\s*[<>]=?\s*\d")
             if known == "'x'" and re.search(number, body):
@@ -484,7 +484,7 @@ def _good(code: Code, res, r: dict) -> tuple[list[str], list[str]]:
 GUESS = {"amount": "1", "factor": "1", "count": "1", "target": "other.id", "coords": "HERE", "place": "HERE", "account": "'cash'"}
 
 
-def _shape(code: Code, r: dict) -> dict:
+def shape(code: Code, r: dict) -> dict:
     """argument -> {field: {...}} as the handler reads it, `*` for the entries of a list and "" for a value that fits."""
     tree: dict = {}
     trace = code.trace(r["entry"])
@@ -503,10 +503,10 @@ def _shape(code: Code, r: dict) -> dict:
     return tree
 
 
-def _written(node: dict, name: str, goods: list[str]) -> str:
+def written(node: dict, name: str, goods: list[str]) -> str:
     fields = {k: v for k, v in node.items() if k != "" and (k == "*" or isinstance(k, int) or str(k).isidentifier())}
     if fields:
-        return "{ " + ", ".join(("" if k == "*" or isinstance(k, int) else f"{k} = ") + _written(v, str(k), goods) for k, v in fields.items()) + " }"
+        return "{ " + ", ".join(("" if k == "*" or isinstance(k, int) else f"{k} = ") + written(v, str(k), goods) for k, v in fields.items()) + " }"
     return node.get("") or (quote(goods[0]) if goods and re.search("item", name, re.I) else "'x'")
 
 
@@ -526,7 +526,7 @@ def framework(code: Code, res) -> str:
     return next((fw for name, fw in (("qbx_core", "qbox"), ("es_extended", "esx"), ("qb-core", "qbcore")) if name in text), "")
 
 
-def _literal(n) -> str | None:
+def literal(n) -> str | None:
     try:
         value = lp.constant(n)
     except ValueError:

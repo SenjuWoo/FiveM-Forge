@@ -9,6 +9,7 @@ import re
 
 from .. import luaparse as lp
 from ..flow import Code, Entry, function_of, key_of, names_called
+from ..repair import first
 from ..server import cfg, is_server
 from ..taint import CLOCK, COUNT, LIMIT, LOOSE, Trace, V, classify, last_of, leaf_name, meaning
 from . import RULES, Ctx, checker, rule, server_checker
@@ -78,11 +79,11 @@ class Way:
         said = [p for p in trusted(code, e, t) if p["rule"] == "CLIENT-AMOUNT"]
         self.limitless = {x for p in said for x in re.findall(r"`([^`]+)`", p["message"].split(" from the client")[0])}  # already told to check
 
-    def add(self, id: str, place: tuple, message: str, fix: str, level: str | None = None, cause: str = "") -> None:
+    def add(self, id: str, place: tuple, message: str, fix: str, level: str | None = None, cause: str = "", edit: list | None = None) -> None:
         """cause: findings of a rule in one resource with the same cause become one, see `believed`."""
         res, file, line = place[:3]
         self.found.append({"rule": id, "level": level or RULES[id].level, "resource": res, "file": file, "line": line, "message": message, "fix": fix,
-                           "cause": cause})
+                           "cause": cause, "edit": edit if self.e.home.res.name == res else None})
 
     def by(self, leaves) -> str:
         """The way in, and the earlier one that left a value: event 'finish', kept by event 'start'."""
@@ -149,12 +150,13 @@ def believed(rep):
     for p in gather(pairs):
         groups.setdefault((p["rule"], p["resource"], p["cause"] or (p["file"], p["line"])), []).append(p)
     rep.same_cause = {}  # place -> the place where it was reported
-    for first, *rest in groups.values():
-        spots = [f"line {p['line']}" if p["file"] == first["file"] else f"{p['file']}:{p['line']}" for p in rest]
-        first["message"] += f"; the same in {', '.join(spots[:3])}{f' and {len(spots) - 3} more' if len(spots) > 3 else ''}" if spots else ""
-        rep.same_cause.update({(p["resource"], p["rule"], p["file"], p["line"]): (first["resource"], first["rule"], first["file"], first["line"])
+    for lead, *rest in groups.values():
+        spots = [f"line {p['line']}" if p["file"] == lead["file"] else f"{p['file']}:{p['line']}" for p in rest]
+        lead["message"] += f"; the same in {', '.join(spots[:3])}{f' and {len(spots) - 3} more' if len(spots) > 3 else ''}" if spots else ""
+        rep.same_cause.update({(p["resource"], p["rule"], p["file"], p["line"]): (lead["resource"], lead["rule"], lead["file"], lead["line"])
                                for p in rest})
-        Ctx(rep, by_name[first["resource"]]).report(first["rule"], first["file"], first["line"], first["message"], first["fix"], first["level"])
+        Ctx(rep, by_name[lead["resource"]]).report(lead["rule"], lead["file"], lead["line"], lead["message"], lead["fix"], lead["level"],
+                                                     edit=lead.get("edit"), safe=True)
 
 
 def names_of(leaves) -> str:
@@ -193,13 +195,28 @@ def nan(w: Way) -> None:
             if at and at[0] not in checked:
                 at, what = place(s), f"{what} in {at[0]}/{at[1]}:{at[2]}"
             if at:
-                name = param or first_of(leaves)
+                name = param or exact_of(leaves)
                 w.add("CLIENT-NAN", at,
                       f"NaN gets into {what}: {names_of(leaves)} ({w.by(leaves)}) is only held by comparisons that are false for it",
-                      _no_nan(name, "return false"), cause=what)
+                      _no_nan(name, "return false"), cause=what, edit=_turned_away(w, leaves))
             else:
                 w.add("CLIENT-NAN", place(s), f"{names_of(leaves)} ({w.by(leaves)}) may be NaN, which passes < and > checks, {what}",
-                      _no_nan(first_of(leaves), "return"), "warning" if param else "info")
+                      _no_nan(exact_of(leaves), "return"), "warning" if param else "info", edit=_turned_away(w, leaves))
+
+
+def exact_of(leaves) -> str:
+    """`data.count` rather than the `data` it lies in."""
+    return leaf_name(min((x for x in leaves if not any(y != x and y[:len(x)] == x for y in leaves)), key=lambda x: (len(x), x)))
+
+
+def _turned_away(w: Way, leaves) -> list | None:
+    """The refusal of NaN as the first line of the handler that gets the number."""
+    name, fn, s = exact_of(leaves), w.e.fn, w.e.script
+    m = re.fullmatch(r"(\w+)(?:\.(\w+))?", name)
+    if not m or s is None or w.t is not w.first or m[1] not in {p.name for p in fn.params}:
+        return None
+    test = f"type({m[1]}) == 'table' and {name} ~= {name}" if m[2] else f"{name} ~= {name}"
+    return first(s, fn.body, f"if {test} then return end")
 
 
 def _no_nan(name: str, leave: str) -> str:
@@ -457,7 +474,7 @@ def saved(w: Way) -> None:
             table = table_of(u.what)
             w.add("CLIENT-SAVED", place(u),
                   f"{names_of(leaves)} is the client's own table ({w.by(leaves)}) and goes into `{table}`.{role} with every field it has",
-                  "local copy = { fuel = tonumber(data.fuel) }  -- the fields you know; what costs money stays as the server has it",
+                  f"a new table with the fields you know, each one checked: {{ name = tostring({spoken(exact_of(leaves))}.name) }}; what costs money stays as the server has it",
                   "info" if FREELY.search(f"{table} {role}") else None, cause=table)
     shown = {x for s in w.sinks("broadcast") if not s.flags.keys() & {"perm", "distance", "clientdistance"}
              for x in s.facts.get("payload", ((),))[0]}

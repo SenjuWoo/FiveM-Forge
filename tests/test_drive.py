@@ -1,0 +1,99 @@
+"""boot --drive and check --run: everything a resource offers is used once by a player and once by a cheater, and what goes wrong is told with its call."""
+import unittest
+
+from support import FIXTURES, Temp, needs, run
+
+from fivemforge import drive, lint
+from fivemforge.flow import Code
+from fivemforge.resources import locate
+
+CROOK, HONEST = FIXTURES / "drive/crook", FIXTURES / "drive/honest"
+
+
+class Words(Temp):
+    """What is sent: read from the resource, or guessed and said so."""
+
+    def ways(self, files: dict, manifest: str = "") -> dict:
+        self.resource("some", files, manifest)
+        _, found = locate(str(self.dir / "some"))
+        return {f"{w['kind']} {w['name']}": w for w in drive.ways(Code(found, found), found)}
+
+    def test_arguments(self):
+        rows = self.ways({
+            "client.lua": "TriggerServerEvent('some:buy', 'bread', 3)\nRegisterNUICallback('order', function(data, cb) print(data.plate, data.count) cb({}) end)\n"
+                          "RegisterNetEvent('some:show', function(title) print(title) end)\n",
+            "server.lua": "RegisterNetEvent('some:buy', function(item, count) print(item, count) end)\n"
+                          "RegisterNetEvent('some:give', function(target, amount) print(target, amount) end)\n"
+                          "RegisterCommand('pay', function(source, args) local target, amount = tonumber(args[1]), tonumber(args[2]) print(target, amount, args[3]) end, true)\n"
+                          "TriggerClientEvent('some:show', -1, 'Hello')\n"})
+        self.assertEqual((rows["event some:buy"]["good"], rows["event some:buy"]["guessed"]), ("'bread', 3", []))
+        self.assertEqual((rows["event some:give"]["good"], rows["event some:give"]["guessed"]), ("other.id, 1", ["target", "amount"]))
+        self.assertEqual((rows["received some:show"]["good"], rows["received some:show"]["guessed"]), ("'Hello'", []))
+        self.assertIn("plate = 'FORGE 01'", rows["nui order"]["good"])
+        self.assertIn("count = 1", rows["nui order"]["good"])
+        self.assertTrue(rows["command pay"]["closed"])
+        self.assertEqual(rows["command pay"]["good"], "other.id, 1, 'test'")
+
+    def test_every_observation_has_a_rule(self):
+        lint.load()
+        for rule in {*drive.RULE.values(), *drive.PROVES, *drive.FIX, *(x for names in drive.PROVES.values() for x in names.split())}:
+            self.assertIn(rule, lint.RULES)
+
+
+@needs("sim", "qbcore", "libs")
+class Driven(unittest.TestCase):
+    def test_everything_that_is_wrong_is_seen(self):
+        out = run("boot", CROOK, "--drive", "--full", code=1)
+        rows = {(f["rule"], f["at"]) for f in out["findings"]}
+        for wanted in (("RUN-ERROR", "client.lua:25"), ("RUN-MONEY", "server.lua:3"), ("RUN-FREE", "server.lua:3"), ("RUN-FREE", "server.lua:7"), ("RUN-THEIRS", "server.lua:7"),
+                       ("RUN-ENDLESS", "server.lua:13"), ("RUN-BROKE", "server.lua:3"), ("RUN-FOCUS", "client.lua:3"), ("RUN-STUCK", "crook"), ("RUN-SILENT", "client.lua:7"),
+                       ("RUN-ERROR", "server.lua:20"), ("RUN-LOOPS", "client.lua:11")):
+            self.assertIn(wanted, rows)
+        called = out["called"]
+        self.assertEqual([called[k] for k in ("server events", "server callbacks", "commands", "page callbacks", "places")], ["3 of 3", "1 of 1", "3 of 3", "1 of 1", "1 of 1"])
+        self.assertNotIn("not_called", called)
+        self.assertIn("--run", out["next"])
+
+    def test_the_honest_twin_has_nothing(self):
+        out = run("check", HONEST, "--run", "--level", "info")
+        self.assertEqual([(f["rule"], f["at"], f["message"]) for f in out["findings"]], [])
+        self.assertEqual(out["ran"]["server events"], "1 of 1")
+
+    def test_check_says_a_thing_once_and_that_it_happened(self):
+        out = run("check", CROOK, "--run", "--full", code=1)
+        rows = {f["rule"]: f for f in out["findings"]}
+        self.assertNotIn("RUN-THEIRS", rows)
+        self.assertEqual(rows["CLIENT-TARGET"]["sure"], "seen")
+        self.assertIn("crook:rob", rows["CLIENT-TARGET"]["ran"])
+        self.assertEqual(out["findings"][0]["why"], "stops")
+
+
+@needs("sim", "libs")
+class Alone(Temp):
+    def test_menus_and_dialogs_are_answered(self):
+        res = self.resource("menus", {"client.lua": """
+RegisterCommand('open', function()
+    lib.registerContext({ id = 'm', title = 'M', options = {
+        { title = 'First', onSelect = function() print('one') end },
+        { title = 'Second', onSelect = function()
+            local answer = lib.inputDialog('How many', { { type = 'number', label = 'n' } })
+            print(answer[1])
+        end },
+    } })
+    lib.showContext('m')
+end, false)
+"""}, "shared_script '@ox_lib/init.lua'\ndependency 'ox_lib'\n")
+        out = run("boot", res, "--drive", "--full", code=None)
+        found = [f for f in out["findings"] if f["rule"] == "RUN-ERROR"]
+        self.assertEqual(found, [], "a player who fills in the form is no error")
+
+    def test_the_second_start_with_players_in_the_game(self):
+        res = self.resource("again", {"server.lua": "local seen = {}\nAddEventHandler('playerJoining', function() seen[source] = { n = 1 } end)\n"
+                                                    "AddEventHandler('onResourceStart', function(name)\n    if name ~= GetCurrentResourceName() then return end\n"
+                                                    "    for _, id in ipairs(GetPlayers()) do print(seen[tonumber(id)].n) end\nend)\n"})
+        out = run("boot", res, "--drive", "--full", code=1)
+        self.assertTrue([f for f in out["findings"] if f["rule"] == "RUN-ERROR" and "start again" in f["message"] and f["at"] == "server.lua:5"], out["findings"])
+
+
+if __name__ == "__main__":
+    unittest.main()

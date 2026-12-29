@@ -5,6 +5,7 @@ import re
 
 from .. import luaparse as lp
 from ..flow import Code, function_of, names_called
+from ..repair import before, indent, said, swap, under
 from . import checker, rule
 from .mistakes import bare, shown, value_of
 from .scripts import WAITS, once, scripts_of, wait_time
@@ -104,9 +105,9 @@ def _units(s, n, handlers, report) -> None:
             continue
         v = limit.value
         if clock == "GetGameTimer" and 1 <= v <= 60 and id(n.owner) in handlers and not _in_any_loop(n, n.owner):
-            report("TIME-UNIT", s, n.line, f"GetGameTimer() counts milliseconds, so {v} is over at once", f"{int(v * 1000)}  -- {v} seconds")
+            report("TIME-UNIT", s, n.line, f"GetGameTimer() counts milliseconds, so {v} is over at once", f"{int(v * 1000)}  -- {v} seconds", edit=[swap(s, limit, f"{int(v * 1000)}")])
         elif clock == "os.time" and v >= 5000 and v % 1000 == 0 and v % 3600:
-            report("TIME-UNIT", s, n.line, f"os.time() counts seconds, so {v} is {_long(v)}", f"{int(v // 1000)}  -- {int(v // 1000)} seconds")
+            report("TIME-UNIT", s, n.line, f"os.time() counts seconds, so {v} is {_long(v)}", f"{int(v // 1000)}  -- {int(v // 1000)} seconds", edit=[swap(s, limit, f"{int(v // 1000)}")])
 
 
 def _long(seconds: float) -> str:
@@ -183,13 +184,14 @@ def _dry_round(side, s, loop, report) -> None:
     if (dry and found or ends) and any(lp.callee(x) in WAITS for x in lp.walk(loop) if x.k == "Call" and x.owner is loop.owner):  # else it tries until it has something
         gate = (ends or found)[-1]
         if ends:
-            report("LOOP-NO-WAIT", s, gate.line, f"this way jumps over every wait of the loop in line {loop.line}, and the {side.name} freezes", "Wait(500)  -- before the goto")
+            report("LOOP-NO-WAIT", s, gate.line, f"this way jumps over every wait of the loop in line {loop.line}, and the {side.name} freezes", "Wait(500)  -- before the goto", safe=True,
+                   edit=[before(s, jump, "Wait(500) ")] if (jump := next((x for x in lp.walk(gate) if x.k == "Goto"), None)) else None)
         elif len(getattr(gate, "clauses", ())) > 1 or gate.k != "If":
             report("LOOP-NO-WAIT", s, gate.line, f"a round of the loop in line {loop.line} can pass here without waiting, and then the {side.name} freezes",
-                   "a Wait at the end of the loop, outside of every if", "warning")
+                   "a Wait at the end of the loop, outside of every if", "warning", edit=_waits_last(s, loop), safe=True)
         else:
             report("LOOP-NO-WAIT", s, gate.line, f"the loop in line {loop.line} waits only on one side of this `if`; on the other one the {side.name} freezes",
-                   "a Wait at the end of the loop, outside of every if")
+                   "a Wait at the end of the loop, outside of every if", edit=_waits_last(s, loop), safe=True)
 
 
 # ---- again and again ------------------------------------------------------------------------------------------------------------------------------
@@ -217,6 +219,11 @@ def _pile(side, s, c, name: str, handlers, report) -> None:
         if len(c.args) > 1 or name == "RegisterKeyMapping":
             title = shown(s, c.args[0], 40)
             report("HANDLER-PILE", s, c.line, f"each {e.kind} '{e.name}' registers {title} once more", "register it once, at the top of the file", soft)
+
+
+def _waits_last(s, loop) -> list | None:
+    end = loop.body[-1]
+    return [under(s, end, "Wait(0)")] if end.k not in ("Return", "Break", "Goto") else None
 
 
 def _guarded(c, fn) -> bool:
@@ -268,7 +275,6 @@ def _loading(side, s, report) -> None:
     for c in s.calls:
         by_fn.setdefault(id(c.owner), []).append(c)
     for calls in by_fn.values():
-        names = {lp.callee(c) for c in calls}
         helped = [c for c in calls if LOADERS.search(names_called(c)) and side.resolve(function_of(c), s)] or \
             [c for c in calls if names_called(c).startswith(("lib.request", "ESX.Streaming", "lib.streaming")) or re.search(r"\.LoadModel$|\.LoadAnimDict$", names_called(c))]
         for has, (request, uses) in LOADED.items():
@@ -278,20 +284,25 @@ def _loading(side, s, report) -> None:
             for t in waited:
                 if helped or any(_same_thing(s, t.args[0], a.args[0]) for a in asked) or _given(t.args[0]):
                     continue
+                edit = None
                 if asked and value_of(t.args[0]).k in ("Str", "Hash") and all(value_of(a.args[0]).k in ("Str", "Hash") for a in asked):
                     what = f"it asks for {shown(s, asked[0].args[0])} and waits for {shown(s, t.args[0])}"
                 elif not asked:
                     what = f"nothing asks for {shown(s, t.args[0])}, so this waits for ever"
+                    loop = nearest_loop(t, t.owner)
+                    edit = [before(s, loop, f"{request}({said(s, t.args[0])})\n{indent(s, loop)}")]
                 else:
                     continue
-                report("LOAD-OTHER", s, t.line, what, f"{request}({shown(s, t.args[0])})  -- before the loop")
-            if not asked or tests or helped or names & {has}:
+                report("LOAD-OTHER", s, t.line, what, f"{request}({shown(s, t.args[0])})  -- before the loop", edit=edit, safe=True)
+            fn = calls[0].owner
+            if not asked or helped or any(lp.callee(x) == has and (fn.k == "Chunk" or fn.a < x.a < fn.b) for x in s.calls):  # also inside a function handed to a helper that waits
                 continue
             for c in calls:
                 at = uses.get(lp.callee(c) or "")
                 if at is not None and at < len(c.args) and (ask := next((a for a in asked if a.a < c.a and _same_thing(s, a.args[0], c.args[at])), None)):
                     report("LOAD-SKIPPED", s, c.line, f"{lp.callee(c)} runs right after {request}, before {shown(s, c.args[at])} is loaded",
-                           f"while not {has}({shown(s, ask.args[0])}) do Wait(0) end  -- after {request}")
+                           f"while not {has}({shown(s, ask.args[0])}) do Wait(0) end  -- after {request}", safe=True,
+                           edit=[under(s, ask.up, f"while not {has}({said(s, ask.args[0])}) do Wait(0) end")] if ask.up.k == "CallStat" else None)
                     break
 
 

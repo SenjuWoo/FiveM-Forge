@@ -1,0 +1,5 @@
+<html><body><script>
+const send = (name, data) => fetch(`https://${GetParentResourceName()}/${name}`, { method: 'POST', body: JSON.stringify(data) });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') send('close', {}); });
+send('order', { item: 'water' });
+</script></body></html>

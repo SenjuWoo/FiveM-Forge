@@ -5,6 +5,7 @@ import re
 
 from .. import luaparse as lp
 from ..flow import Code, names_called
+from ..repair import said, swap, under
 from ..taint import classify
 from . import checker, rule
 from .mistakes import bare, shown, value_of
@@ -87,7 +88,8 @@ def _nobody(s, n, made, report) -> None:
         if up.k in ("If", "Bin", "Un", "While", "Return", "Assign", "Local", "Table") or up.k in ("Call", "Method") and x in up.args:
             return
         if up.k in ("Index", "Method"):
-            report("PLAYER-NIL", s, x.line, f"`{d.name}` is nil when {shown(s, made.args[0])} is not online (line {n.line}), and this raises an error", f"if not {d.name} then return end  -- below line {n.line}")
+            report("PLAYER-NIL", s, x.line, f"`{d.name}` is nil when {shown(s, made.args[0])} is not online (line {n.line}), and this raises an error", f"if not {d.name} then return end  -- below line {n.line}",
+                   edit=[under(s, n, f"if not {d.name} then return end")] if n.owner.k == "Func" else None, safe=True)
             return
 
 
@@ -106,7 +108,8 @@ def _nearest(s, n, report) -> None:
             if a.decl is far and op in ("<", "<=") and hit is None:
                 hit = x
     if hit is not None:
-        report("CLOSEST-NOBODY", s, hit.line, f"with nobody near, `{far.name}` is -1 and this is true", f"{who.name} ~= -1 and {shown(s, hit, 60)}")
+        report("CLOSEST-NOBODY", s, hit.line, f"with nobody near, `{far.name}` is -1 and this is true", f"{who.name} ~= -1 and {shown(s, hit, 60)}",
+               edit=[swap(s, hit, f"{who.name} ~= -1 and {said(s, hit)}" if hit.up.k == "If" else f"({who.name} ~= -1 and {said(s, hit)})")], safe=True)
 
 
 def _positive(n) -> bool:

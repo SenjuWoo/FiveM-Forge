@@ -7,6 +7,7 @@ from difflib import get_close_matches
 
 from .. import luaparse as lp
 from ..flow import Code
+from ..repair import after, close, swap, respelled
 from ..util import read_text
 from . import checker, rule
 from .mistakes import bare, shown, value_of
@@ -68,10 +69,6 @@ def tables(side) -> dict[str, Table]:
                         table.fields.setdefault(chain[0].value, []).append((s, n))
                 elif chain[0].k != "Num":
                     table.open = True
-            if n.k == "Assign":  # `for k, v in pairs(more) do Config[k] = v end` through another name
-                for v in n.values:
-                    if bare(v).k == "Name" and not bare(v).decl and bare(v).name in out:
-                        pass
         for c in s.calls:
             if lp.callee(c) in ("setmetatable", "rawset", "table.merge", "lib.table.merge") and c.args and bare(c.args[0]).k == "Name" and not bare(c.args[0]).decl:
                 out.setdefault(bare(c.args[0]).name, Table()).open = True
@@ -114,7 +111,8 @@ def config(ctx):
                     continue
                 near = get_close_matches(name, table.fields, 1, 0.8)
                 if near:
-                    report("CONFIG-NAME", s, n.line, f"{n.obj.name}.{name} is written nowhere, did you mean {n.obj.name}.{near[0]}?", f"{n.obj.name}.{near[0]}")
+                    report("CONFIG-NAME", s, n.line, f"{n.obj.name}.{name} is written nowhere, did you mean {n.obj.name}.{near[0]}?", f"{n.obj.name}.{near[0]}",
+                           edit=[swap(s, n, f"{n.obj.name}.{near[0]}")], safe=close(name, near[0]))
                 elif not _tested(n) and (n.up.k == "Index" and n.up.obj is n or n.up.k == "Bin" and n.up.op not in ("==", "~=")):
                     report("CONFIG-NAME", s, n.line, f"{n.obj.name}.{name} is written nowhere, and this line needs it", f"{n.obj.name}.{name} = ...  -- in {table.made[0][0].rel}")
             elif n.owner.k != "Func" and s.res is ctx.res:
@@ -190,7 +188,8 @@ def texts(ctx):
                 if name in have[kind]:
                     continue
                 near = get_close_matches(name, have[kind], 1, 0.75)
-                report("TEXT-MISSING", s, c.line, f"no language file has '{name}'" + (f", did you mean '{near[0]}'?" if near else ""), f"'{near[0]}'" if near else f"add \"{name}\" to {first[kind]}")
+                report("TEXT-MISSING", s, c.line, f"no language file has '{name}'" + (f", did you mean '{near[0]}'?" if near else ""), f"'{near[0]}'" if near else f"add \"{name}\" to {first[kind]}",
+                       edit=[respelled(s, c.args[0], near[0])] if near else None, safe=bool(near) and close(name, near[0]))
 
 
 # ---- files of its own -----------------------------------------------------------------------------------------------------------------------------
@@ -218,7 +217,8 @@ def first_start(ctx):
                     up = up.up
                 if up.k == "Local" and _asked(s, up.decls[up.values.index(c)] if c in up.values and up.values.index(c) < len(up.decls) else None) or up.k in ("Bin", "If", "Un", "Return", "Assign"):
                     continue
-                report("FILE-FIRST", s, c.line, f"'{rel}' is not in the resource, so this is nil until the script has written it once", f"json.decode({shown(s, c.args[0], 80)} or '{{}}')")
+                report("FILE-FIRST", s, c.line, f"'{rel}' is not in the resource, so this is nil until the script has written it once", f"json.decode({shown(s, c.args[0], 80)} or '{{}}')",
+                       edit=[after(s, c.args[0], " or '{}'")], safe=True)
 
 
 def _asked(s, d) -> bool:

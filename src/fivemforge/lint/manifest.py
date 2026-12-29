@@ -9,6 +9,7 @@ from .. import luaparse as lp
 from ..flow import Code
 from ..resources import COMMON_KEYS, KNOWN_KEYS, is_glob
 from ..util import read_text
+from ..repair import above, at_end, below, close, gone, on_line
 from . import checker, rule
 from .scripts import lost_names
 
@@ -100,7 +101,8 @@ def manifest(ctx):
     if ctx.legacy:
         for x in m.odd:
             fix = f"{x['name']} '{x['value']}'" if x["value"] in ("true", "false") else "text or a number, or no line at all"
-            ctx.report("MANIFEST-VALUE", where, x["line"], f"`{x['name']}` gets {x['value']}: everything below this line is not read", fix)
+            ctx.report("MANIFEST-VALUE", where, x["line"], f"`{x['name']}` gets {x['value']}: everything below this line is not read", fix, safe=True,
+                       edit=[on_line(where, x["line"], x["value"], f"'{x['value']}'")] if x["value"] in ("true", "false") else None)
     keys(ctx, m, where)
     missing: dict[str, list] = {}  # path -> (who names it, line, what else is known, fix): one missing file is one finding
     paths(ctx, res, m, where, missing)
@@ -114,13 +116,16 @@ def manifest(ctx):
 def version(ctx, m, where, computed, conditional):
     fx = m.first("fx_version")
     if fx is None and "fx_version" not in computed and not conditional:
-        ctx.report("MANIFEST-VERSION", where, 1, "no fx_version: the server refuses to start this resource", "fx_version 'cerulean'")
+        ctx.report("MANIFEST-VERSION", where, 1, "no fx_version: the server refuses to start this resource", "fx_version 'cerulean'",
+                   edit=[above(where, 1, "fx_version 'cerulean'")], safe=True)
     elif fx is not None and fx not in FX_VERSIONS:
-        ctx.report("MANIFEST-VERSION", where, m.meta["fx_version"][0].line, f"unknown fx_version {fx!r}", "fx_version 'cerulean'")
+        ctx.report("MANIFEST-VERSION", where, m.meta["fx_version"][0].line, f"unknown fx_version {fx!r}", "fx_version 'cerulean'",
+                   edit=[on_line(where, m.meta["fx_version"][0].line, fx, "cerulean")], safe=True)
     games = m.meta.get("game", [])
     names = [g.value for g in games]
     if not games and "game" not in computed and "games" not in computed and not conditional and "games" not in m.meta:
-        ctx.report("MANIFEST-VERSION", where, 1, "no game: the server refuses to start this resource", "game 'gta5'")
+        ctx.report("MANIFEST-VERSION", where, 1, "no game: the server refuses to start this resource", "game 'gta5'", safe=True,
+                   edit=[below(where, m.meta["fx_version"][0].line, "game 'gta5'") if "fx_version" in m.meta else above(where, 1, "game 'gta5'")])
     for g in games:
         if g.value not in GAMES and not (g.value == "gta4" and "gta5" in names):  # the first resources of Cfx.re name both
             ctx.report("MANIFEST-VERSION", where, g.line, f"unknown game {g.value!r}", "game 'gta5'")
@@ -129,7 +134,8 @@ def version(ctx, m, where, computed, conditional):
     elif names and not {"gta5", "common"} & set(names) and set(names) <= set(GAMES) and (ctx.legacy or "rdr3" in names):
         ctx.report("MANIFEST-VERSION", where, games[0].line, f"game '{names[0]}' only: a FiveM server refuses to start it", "games { 'gta5', ... }", "warning")
     if "version" not in m.meta and "version" not in computed:
-        ctx.report("MANIFEST-NO-VERSION", where, 1, "no version", "version '1.0.0'")
+        last = max((e.line for k in ("fx_version", "game", "author", "description", "name") for e in m.meta.get(k, [])), default=0)
+        ctx.report("MANIFEST-NO-VERSION", where, 1, "no version", "version '1.0.0'", edit=[below(where, last, "version '1.0.0'")] if last else None, safe=True)
 
 
 def keys(ctx, m, where):
@@ -137,21 +143,30 @@ def keys(ctx, m, where):
         base, line = key.removesuffix("_extra"), entries[0].line
         if base in PLURALS and base not in KNOWN_KEYS:
             one = "dependency" if base == "dependencies" else base[:-1]
-            ctx.report("MANIFEST-PLURAL", where, line, f"`{base} '{entries[0].value}'` is ignored: the plural form needs a table", f"{one} '{entries[0].value}'")
+            ctx.report("MANIFEST-PLURAL", where, line, f"`{base} '{entries[0].value}'` is ignored: the plural form needs a table", f"{one} '{entries[0].value}'",
+                       edit=[on_line(where, line, base, one)], safe=True)
         elif key == "mono_rt2":
             ctx.report("MANIFEST-STALE", where, line, "mono_rt2 ended on 2026-06-30: the server skips these C# scripts",
                        "remove mono_rt2 and build the .net.dll against CitizenFX.Core (Mono v1)", "error")
         elif key == "lua54" and any(k.startswith("escrow_ignore") for k in m.meta):
             pass  # a resource made for escrow: a support page of Cfx.re still lists it, see `guide escrow`
         elif key in ("lua54", "node_version", "resource_manifest_version") and where == "fxmanifest.lua":
-            ctx.report("MANIFEST-STALE", where, line, f"`{key}` does nothing any more", f"remove the {key} line")
+            ctx.report("MANIFEST-STALE", where, line, f"`{key}` does nothing any more", f"remove the {key} line",
+                       edit=[gone(where, x) for x in _directives(ctx.res, key, whole=True)], safe=True)
         elif base not in KNOWN_KEYS and base not in COMMON_KEYS and not base.startswith("fx_"):
             hit = _near(base, KNOWN_KEYS | PLURALS, 0.82)
             if hit and base not in Code.of(ctx.run).metadata_read:
-                ctx.report("MANIFEST-KEY", where, line, f"unknown directive `{base}`, did you mean `{hit}`?", f"{hit} '{entries[0].value}'")
+                ctx.report("MANIFEST-KEY", where, line, f"unknown directive `{base}`, did you mean `{hit}`?", f"{hit} '{entries[0].value}'",
+                           edit=[on_line(where, x, base, hit) for x in _directives(ctx.res, base)], safe=close(base, hit))
     pages = m.meta.get("ui_page", [])
     if len(pages) > 1:
         ctx.report("MANIFEST-KEY", where, pages[1].line, f"two ui_page lines; only `{pages[0].value}` is used", "keep one ui_page and switch views inside the page")
+
+
+def _directives(res, key: str, whole: bool = False) -> list[int]:
+    """The lines that begin with this word; whole: and hold nothing but it and its value."""
+    rest = r"\s*\(?\s*(?:'[^']*'|\"[^\"]*\")\s*\)?\s*;?\s*(?:--.*)?$" if whole else r"\b"
+    return [i for i, line in enumerate(read_text(res.manifest_path).split("\n"), 1) if re.match(rf"\s*{key}{rest}", line)]
 
 
 def paths(ctx, res, m, where, missing):
@@ -187,7 +202,8 @@ def paths(ctx, res, m, where, missing):
                 if key in ("client_script", "shared_script", "file"):
                     shipped(ctx, res, key, e, where, [path])
             elif path.lower() in lower:
-                ctx.report("MANIFEST-CASE", where, e.line, f"{key} '{path}' is `{lower[path.lower()]}` on disk; Linux servers do not find it", f"{key} '{lower[path.lower()]}'")
+                ctx.report("MANIFEST-CASE", where, e.line, f"{key} '{path}' is `{lower[path.lower()]}` on disk; Linux servers do not find it", f"{key} '{lower[path.lower()]}'",
+                           edit=[on_line(where, e.line, path, lower[path.lower()])], safe=True)
             elif not (res.path / path).is_file():
                 hit = _near(path, names, 0.75)
                 names_of = (
@@ -199,7 +215,7 @@ def paths(ctx, res, m, where, missing):
                 if names_of and path.endswith(".lua"):
                     some = ", ".join(names_of[:6]) + (", ..." if len(names_of) > 6 else "")
                     gone = f"; {len(names_of)} name{'s' if len(names_of) > 1 else ''} the other scripts use may come from it: {some}"
-                missing.setdefault(path, []).append((key, e.line, f"{built(res, path)}{gone}", f"{key} '{hit}'" if hit else ""))
+                missing.setdefault(path, []).append((key, e.line, f"{built(res, path)}{gone}", how_built(res, path) or (f"{key} '{hit}'" if hit else "")))
     for why, rows in lost.items():
         key, e, fix = rows[0]
         which = f"'{e.value}' matches" if len(rows) == 1 else f"'{e.value}' and {len(rows) - 1} more match"
@@ -221,7 +237,11 @@ def paths(ctx, res, m, where, missing):
         for e in m.meta.get(key, [])[:1]:
             page = e.value.split("?")[0].removeprefix("./")
             if "://" not in page and page in names and page not in res.client_files():
-                ctx.report("CLIENT-FILE", where, e.line, f"{key} '{page}' is not in files, so clients get an empty page", f"files {{ '{page}', '{PurePosixPath(page).parent}/**/*' }}")
+                folder = PurePosixPath(page).parent.as_posix()  # its whole folder too, unless scripts of the server or sources lie there
+                clean = folder != "." and f"{folder}/package.json" not in names and not any(f.startswith(folder + "/") and f.endswith(".lua") for f in names)
+                with_page = [page, f"{folder}/**/*"] if clean else [page]
+                ctx.report("CLIENT-FILE", where, e.line, f"{key} '{page}' is not in files, so clients get an empty page", f"files {{ {', '.join(repr(x) for x in with_page)} }}",
+                           edit=[at_end(where, *(f"file '{x}'" for x in with_page))], safe=True)
 
 
 PLACEHOLDER = re.compile(r"(^|/)(readme[^/]*|license[^/]*|\.[^/]*|placeholder[^/]*|put[^/]*here[^/]*|thumbs\.db|desktop\.ini)$", re.I)
@@ -268,11 +288,21 @@ def built(res, value: str) -> str:
     return "; the page is not built yet: run its build" if re.search(r"(^|/)(dist|build)/", value) and (res.path / "package.json").is_file() else ""
 
 
+def how_built(res, value: str) -> str:
+    """The commands that make a page out of its sources."""
+    if not built(res, value):
+        return ""
+    folder = value.split("/")[0] if (res.path / value.split("/")[0] / "package.json").is_file() else ""
+    root = res.path / folder
+    tool = "pnpm" if (root / "pnpm-lock.yaml").is_file() else "bun" if (root / "bun.lock").is_file() or (root / "bun.lockb").is_file() else "npm"
+    return f"in {folder or 'the resource folder'}: {tool} install, then {tool} run build"
+
+
 def external(ctx, e, key, where):
     owner, _, rel = e.value[1:].partition("/")
     other = ctx.others.get(owner)
     if other and rel and not other.expand(rel):
-        ctx.report("MANIFEST-FILE", where, e.line, f"{key} '{e.value}': `{owner}` has no file {rel}", "")
+        ctx.report("MANIFEST-FILE", where, e.line, f"{key} '{e.value}': `{owner}` has no file {rel}", f"look into {owner} for its name now, or remove the line")
 
 
 def shipped(ctx, res, key, e, where, hits):
@@ -374,7 +404,8 @@ def files_read(ctx):
             if path in ctx.res.files:
                 ctx.report("CLIENT-FILE", s.rel, c.line, f"{path} is not sent to clients, so this returns nil", f"files {{ '{path}' }}  -- in fxmanifest.lua")
             elif path.lower() in lower:
-                ctx.report("MANIFEST-CASE", s.rel, c.line, f"'{path}' is `{lower[path.lower()]}` on disk; names are case-sensitive for clients", f"'{lower[path.lower()]}'")
+                ctx.report("MANIFEST-CASE", s.rel, c.line, f"'{path}' is `{lower[path.lower()]}` on disk; names are case-sensitive for clients", f"'{lower[path.lower()]}'",
+                           edit=[on_line(s.rel, c.line, path, lower[path.lower()])], safe=True)
 
 
 def _defines(side, name: str) -> bool:
@@ -400,7 +431,8 @@ def dependencies(ctx):
             owner = e.value[1:].split("/")[0] if e.value.startswith("@") else ""
             if owner and owner not in named and owner != ctx.name:
                 named.add(owner)
-                ctx.report("DEPENDENCY", where, e.line, f"'{e.value}' is loaded from `{owner}`, which is not a dependency", f"dependency '{owner}'", "info")
+                ctx.report("DEPENDENCY", where, e.line, f"'{e.value}' is loaded from `{owner}`, which is not a dependency", f"dependency '{owner}'", "info",
+                           edit=[at_end(where, f"dependency '{owner}'")], safe=owner in ctx.others)
     code = Code.of(ctx.run)
     seen = set()
     for name in ("server", "client"):
@@ -413,7 +445,8 @@ def dependencies(ctx):
                     continue  # inside a function the other resource may be optional or started by then
                 seen.add(m[1])
                 if not re.search(rf"GetResourceState\(\s*['\"]{re.escape(m[1])}['\"]", text) and not _guarded(c):
-                    ctx.report("DEPENDENCY", s.rel, c.line, f"this runs while the file loads and needs `{m[1]}`, which is not a dependency", f"dependency '{m[1]}'  -- in fxmanifest.lua")
+                    ctx.report("DEPENDENCY", s.rel, c.line, f"this runs while the file loads and needs `{m[1]}`, which is not a dependency", f"dependency '{m[1]}'  -- in fxmanifest.lua",
+                               edit=[at_end(where, f"dependency '{m[1]}'")], safe=m[1] in ctx.others)
 
 
 def _guarded(n) -> bool:

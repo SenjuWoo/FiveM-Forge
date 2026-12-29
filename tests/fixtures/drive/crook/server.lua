@@ -1,0 +1,21 @@
+local QBCore = exports['qb-core']:GetCoreObject()
+local PRICES = { water = 5, bread = 3 }
+RegisterNetEvent('crook:sell', function(item, amount)
+    local player = QBCore.Functions.GetPlayer(source)
+    player.Functions.AddMoney('cash', PRICES[item] * amount, 'sold')
+end)
+RegisterNetEvent('crook:rob', function(target)
+    local victim, me = QBCore.Functions.GetPlayer(target), QBCore.Functions.GetPlayer(source)
+    victim.Functions.RemoveMoney('cash', 100, 'robbed')
+    me.Functions.AddMoney('cash', 100, 'robbed')
+end)
+RegisterNetEvent('crook:count', function(count)
+    for i = 1, count do local _ = i * 2 end
+end)
+QBCore.Functions.CreateCallback('crook:price', function(source, cb, item)
+    if PRICES[item] then cb(PRICES[item]) end
+end)
+QBCore.Commands.Add('fine', 'fine somebody', { { name = 'id', help = '' }, { name = 'amount', help = '' } }, true, function(source, args)
+    local p = QBCore.Functions.GetPlayer(tonumber(args[1]))
+    p.Functions.RemoveMoney('bank', tonumber(args[2]), 'fine')
+end, 'admin')

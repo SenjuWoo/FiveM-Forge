@@ -8,7 +8,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .. import frameworks, simbuild, simrun
+from .. import drive, frameworks, lint, repair, simbuild, simrun, verdict
+from ..flow import Code
+from ..lint import rank
 from ..registry import arg, command, component
 from ..resources import MANIFESTS, find_resources, is_category, locate
 from ..server import changes, quote, startup
@@ -747,10 +749,54 @@ def _no_character(path: str, found: list) -> dict:
             "a setup file brings the players into any other", "next": SETUP_GUIDE}
 
 
+DRIVE_LIMIT = 20_000_000  # instructions without a Wait: about a second of a server; more is a loop that a caller made endless
+
+
+def _driving(plan: dict, found: list) -> tuple:
+    code = Code(found, plan["resources"])
+    return code, drive.plan(code, found)
+
+
+def driven(a, checked, found: list) -> dict:
+    """Runs the resources of a check and puts what happened into its report. Returns what was called and what was not."""
+    _, mine, plan = _plan(a.path, getattr(a, "lib", []), getattr(a, "framework", None))
+    code, way = _driving(plan, mine)
+    raw = simrun.run({"mode": "boot", **_world(plan, set()), "targets": {r.name: True for r in mine}, "players": 1, "run": 3000, "login": bool(plan["framework"]),
+                      "drive": way, "limit": DRIVE_LIMIT}, 300)
+    drive.report(raw.get("drive") or {}, checked, found)
+    left = drive.unknown(code, mine)
+    return {**({"framework": plan["framework"]} if plan["framework"] else {}), **drive.summary(raw.get("drive") or {}, False),
+            **({"not_called_at_all": ", ".join(left)} if left else {}), **({"dependencies_not_found": plan["missing"]} if plan["missing"] else {})}
+
+
+def _driven(a, raw: dict, found: list, plan: dict, code: Code, lacking: list[dict]) -> dict:
+    checked = lint.Report(found, plan["resources"])
+    lint.load()
+    rows, full = drive.report(raw.get("drive") or {}, checked, found), getattr(a, "full", True)
+    repair.identify(rows, {r.name: r.path for r in found})
+    rows = rank.judge(rows)
+    errors = sum(f["level"] == "error" for f in rows)
+    out = {"ok": not errors and not lacking, "says": rank.in_words(rows) if rows else "everything was called and nothing went wrong",
+           **({"framework": plan["framework"]} if plan["framework"] else {}), "called": drive.summary(raw.get("drive") or {}, full),
+           "findings": [verdict.row(f, len(found) > 1) for f in (rows if full else rows[:10])]}
+    if len(rows) > len(out["findings"]):
+        out["more"] = f"{len(rows) - len(out['findings'])} more: --full"
+    if lacking:
+        out["errors"] = lacking
+    if plan["missing"]:
+        out["dependencies_not_found"] = plan["missing"]
+    not_seen = drive.unknown(code, found)
+    out["not_checked"] = [*([", ".join(not_seen)] if not_seen else []), "maps, models, pictures, sounds, collisions, the look of pages: only the game shows them"]
+    where = quote(a.path)
+    out["next"] = f"fivemforge check {where} --run" if rows else f"fivemforge check {where}"
+    return out
+
+
 @command("boot", "Start resources offline, join players, let time pass, report errors, warnings and cost, and what never ran", "code",
          args=[arg("path", nargs="?", default=".", help="resource, resources folder or server folder"),
                arg("--players", type=int, default=1, metavar="N"),
                arg("--seconds", type=float, default=10, metavar="S", help="virtual seconds after everyone joined (default 10)"),
+               arg("--drive", action="store_true", help="use everything once like a player and once like a cheater: events, callbacks, commands, keys, menus, places; then stop and start it"),
                arg("--login", action="store_true", help="give every player a character first (ESX, QBCore, Qbox, ox_core, ND_Core)"),
                arg("--setup", metavar="FILE", help="Lua file that brings the players into the game of any other framework, before --run"),
                arg("--run", action="append", default=[], metavar="CMD", help="console command to run after the join; repeat it"),
@@ -760,7 +806,8 @@ def _no_character(path: str, found: list) -> dict:
                arg("--scripts-only", action="store_true", help="skip pure asset packs and escrowed (.fxap) resources"),
                arg("--full", action="store_true", help="every resource, message and log line, also above 8 KB"),
                arg("--timeout", type=float, default=300, metavar="S")],
-         examples=["fivemforge boot resources/[local]/shop", "fivemforge boot . --players 3 --seconds 60", "fivemforge boot . --login --type \"shop 2\""],
+         examples=["fivemforge boot resources/[local]/shop", "fivemforge boot . --players 3 --seconds 60", "fivemforge boot . --login --type \"shop 2\"",
+                   "fivemforge boot resources/[local]/shop --drive"],
          notes="No game, licence key or database is needed. It proves that scripts load and that what ran, ran without an error: `not_run` counts the "
                "events, callbacks and commands nobody triggered. A server folder runs as its server.cfg says: these resources in this order, with "
                "its convars and permissions. Setup files: fivemforge guide testing-hard-cases. What the game draws needs the game.")
@@ -775,15 +822,19 @@ def boot(a) -> dict:
             raise ForgeError(f'"setup" in .fivemforge.json names {setup}, which is not there', "correct the path, it counts from the folder of that file", next=SETUP_GUIDE)
     framework = plan["framework"]
     bodies = simrun.callback_bodies(found, plan["resources"])
+    driving = _driving(plan, found) if getattr(a, "drive", False) else None
+    login = login or bool(driving and framework)
     world = _world(plan, {b["resource"] for b in bodies}, getattr(a, "set", []))
     defs = world["resources"]
     raw = simrun.run({"mode": "boot", **world, "targets": {r.name: True for r in found}, "players": a.players,
                       "run": int(a.seconds * 1000), "commands": a.run, "typed": getattr(a, "type", []), "login": login, "coverage": bool(bodies), "bodies": bodies,
                       "setup": {"path": Path(setup).resolve().as_posix(), "name": Path(setup).name} if setup else None,
-                      "logLines": a.log}, a.timeout)
+                      "logLines": a.log, **({"drive": driving[1], "limit": DRIVE_LIMIT} if driving else {})}, a.timeout)
     never = simrun.not_run(raw, bodies, getattr(a, "full", True))
     players, onward = _reached(a.path, raw, bool(setup or login), never)
     lacking = _lacking(plan)
+    if driving:
+        return _driven(a, raw, found, plan, driving[0], lacking)
     out = {"ok": raw["ok"] and not lacking, **({"framework": framework} if framework else {}), "players": players,
            **({"not_run": never} if never else {}), "resources": raw["resources"]}
     ran = {r["resource"] for r in raw["resources"]}

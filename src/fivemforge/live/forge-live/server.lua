@@ -18,6 +18,8 @@ if why then
     return
 end
 
+SetConvarReplicated('forge_live', '1') -- tells the client half that this is a server it may work on
+
 -- ---- console output ------------------------------------------------------------------------------------
 
 local lines, total, open = {}, 0, ''
@@ -158,7 +160,17 @@ function ops.command(args)
     if type(args.line) ~= 'string' then error('no command', 0) end
     local cursor = total
     for line in args.line:gmatch('[^\n]+') do ExecuteCommand(line) end
-    Wait(math.floor((tonumber(args.seconds) or 1) * 1000))
+    local most = GetGameTimer() + math.floor((tonumber(args.seconds) or 1) * 1000)
+    if not args.resource then
+        Wait(most - GetGameTimer())
+    else -- done when it runs and the console has been quiet for 0.7 seconds; a resource that does not start uses the whole time
+        local last, quiet = total, 0
+        while GetGameTimer() < most and quiet < 700 do
+            Wait(50)
+            quiet = (GetResourceState(args.resource) == 'started' and total == last) and quiet + 50 or 0
+            last = total
+        end
+    end
     return { lines = since(cursor), state = args.resource and GetResourceState(args.resource) or nil }
 end
 
@@ -320,10 +332,65 @@ function ops.place(args)
     if type(args.mode) ~= 'string' or #args.mode > 12 or #json.encode(args) > 16384 then
         error('expected a placement command under 16 KiB', 0)
     end
-    if args.mode == 'load' and (type(args.items) ~= 'table' or #args.items < 1 or #args.items > 32) then
-        error('load 1 to 32 confirmed props', 0)
+    if args.mode == 'load' and (type(args.items) ~= 'table' or #args.items < 1 or #args.items > Live.LIMIT) then
+        error(('load 1 to %d confirmed things'):format(Live.LIMIT), 0)
     end
     return ask(playerFor(args), 'place', args, 15)
+end
+
+-- ---- what was placed stays: one file for each player, in this folder -----------------------------------------------------------
+
+-- The name of the file says nothing about the person.
+local function fileOf(player)
+    return ('placed-%08x'):format(joaat(GetPlayerIdentifierByType(player, 'license') or GetPlayerName(player) or '') & 0xffffffff)
+end
+
+local function rowsIn(name)
+    local good, doc = pcall(json.decode, LoadResourceFile(NAME, name) or '')
+    return good and type(doc) == 'table' and type(doc.items) == 'table' and #doc.items > 0 and doc.items or nil
+end
+
+local function write(name, items)
+    SaveResourceFile(NAME, name, json.encode({ format = 'forge-place-v1', items = items }), -1)
+end
+
+RegisterNetEvent('forge-live:placed', function(items, fresh)
+    local player = source
+    if type(items) ~= 'table' or #items > Live.LIMIT then return end
+    local rows = {}
+    for i = 1, #items do
+        local ok, r = pcall(Live.row, items[i])
+        if not ok then return end
+        rows[i] = r
+    end
+    local name = fileOf(player)
+    local old = fresh == true and rowsIn(name .. '.json')
+    if old then write(name .. '.before.json', old) end -- of the last session, and nobody asked for it to go
+    write(name .. '.json', rows)
+end)
+
+RegisterNetEvent('forge-live:resume', function()
+    local player = source
+    local name = fileOf(player)
+    local rows = rowsIn(name .. '.json')
+    TriggerLatentClientEvent('forge-live:placed', player, 120000, rows or rowsIn(name .. '.before.json') or {}, not rows)
+end)
+
+function ops.placed(args)
+    local name = fileOf(playerFor(args))
+    return { items = rowsIn(name .. '.json') or rowsIn(name .. '.before.json') or {} }
+end
+
+-- ---- one event of a resource, as a player sends it ---------------------------------------------------------------------------------
+
+function ops.event(args)
+    if type(args.name) ~= 'string' or #args.name > 200 or args.name:sub(1, 11) == 'forge-live:' then error('which event?', 0) end
+    if type(args.calls) ~= 'table' or #args.calls < 1 or #args.calls > 40 then error('1 to 40 calls', 0) end
+    local player, cursor = playerFor(args), total
+    local before = #GetPlayers()
+    ask(player, 'event', { name = args.name, calls = args.calls, pause = tonumber(args.pause) }, 30)
+    Wait(math.max(200, math.min(10000, (tonumber(args.seconds) or 1) * 1000)))
+    return { player = player, sent = #args.calls, lines = since(cursor), left = #GetPlayers() < before or nil }
 end
 
 -- ---- HTTP ----------------------------------------------------------------------------------------------------------

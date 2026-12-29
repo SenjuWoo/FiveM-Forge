@@ -108,6 +108,13 @@ set qbx:max_gangs_per_player 1
 """,
     "own": 'setr ox:locale "en"\nsetr inventory:framework "core"\nsetr inventory:target true\n',
 }
+ADMIN = """# Who may do what. `fivemforge server admin add fivem:<number>` writes the line below for you.
+# Join once: `fivemforge live players` or the server log shows the number.
+# add_principal identifier.fivem:1234567 group.admin
+
+add_ace group.admin command allow
+add_ace group.admin command.quit deny
+"""
 GRANTS = """
 # Only these resources can read the database login. Any other gets an empty answer without an error, so add a line for
 # each resource that opens the database by itself. Those that go through oxmysql need none.
@@ -227,7 +234,7 @@ FiveM server ({edition}), {TITLE[framework]}. Made for development on one PC.
 
 1. Licence key. A person creates a free key at {KEY_PAGE} and writes it into `secrets.cfg`.{db}
 {n}. `fivemforge server start .`, then connect in the F8 console of the game: `connect 127.0.0.1:{port}`
-{n + 1}. Rights for yourself: join once, take your `fivem:` identifier from `fivemforge live players`, add it in `permissions.cfg`.
+{n + 1}. Rights for yourself: join once, then `fivemforge server admin add 1`, 1 being your number on the server.
 
 Without a key you can still run `fivemforge check .`, `fivemforge server scan .` and `fivemforge boot .`.
 {extra}
@@ -259,6 +266,22 @@ def _copy(sources: list[str], dest: Path) -> None:
 
 def create(folder: Path, framework: str = "none", edition: str = "legacy", name: str | None = None, port: int = 30120) -> dict:
     folder = Path(folder).resolve()
+    _may(folder, framework, edition, port)
+    name = re.sub(r'["\r\n;]', "", name or folder.name).strip() or "FiveM server"
+    # Built beside it and renamed at the end: what stands under the name is whole, also after a power cut.
+    part = folder.with_name(folder.name + ".part")
+    shutil.rmtree(part, ignore_errors=True)
+    try:
+        sql = _build(part, framework, edition, name, port)
+        if folder.is_dir():
+            folder.rmdir()      # it is empty
+        part.rename(folder)
+    finally:
+        shutil.rmtree(part, ignore_errors=True)
+    return _made(folder, framework, edition, sql)
+
+
+def _may(folder: Path, framework: str, edition: str, port: int) -> None:
     if edition not in EDITIONS or framework not in LAYOUT:
         raise ForgeError(f"unknown edition or framework: {edition}, {framework}", "legacy or enhanced; none, own, ox, esx, qbcore or qbox")
     if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
@@ -267,93 +290,79 @@ def create(folder: Path, framework: str = "none", edition: str = "legacy", name:
         raise ForgeError(f"port {port} cannot be used", "1024 to 65535; 30120 is the usual one")
     if any(p.name == "resources" for p in folder.parents):
         raise ForgeError("a server cannot stand inside a resources folder", "choose a folder outside of it")
-    name = re.sub(r'["\r\n;]', "", name or folder.name).strip() or "FiveM server"
     sets = ["libs"] + ([framework] if framework not in ("none", "own") else [])
     absent = [s for s in sets if not frameworks.probe(s)["ready"]]
     if absent:
         cmd = "fivemforge setup " + " ".join(absent)
         raise ForgeError(f"not downloaded yet: {', '.join(absent)}", cmd, next=cmd)
 
-    done = False
-    folder.mkdir(parents=True, exist_ok=True)
-    try:
-        for category, sources in LAYOUT[framework].items():
-            _copy(sources, folder / "resources" / category)
-        local = folder / "resources" / "[local]"
-        local.mkdir(parents=True)
-        (local / ".gitkeep").touch()
-        if framework == "qbcore":
-            shutil.copytree(DEVLOGIN, local / DEVLOGIN.name)
-        if framework == "qbox":  # the recipe's item list holds the items the Qbox resources use
-            shutil.copyfile(frameworks.root() / "qbox/recipe/items.lua", folder / "resources/[ox]/ox_inventory/data/items.lua")
-        if framework == "own":
-            scaffold.create("framework", "core", folder / "resources")
-            shutil.copytree(folder / "resources/[core]/core/ox_inventory", folder / "resources/[ox]/ox_inventory/modules/bridge/core")
-        found = find_resources(folder / "resources")
-        sql = []
-        for i, src in enumerate(SQL.get(framework, []), 1):
-            sql.append(f"sql/{i:02d}_{Path(src).name}")
-            write_text(folder / sql[-1], database.portable(read_text(frameworks.root() / src))[0].lstrip())
-        ensures = "\n".join(f"ensure {x}" for x in START[framework])
-        own = SETTINGS[framework]
-        write_text(
-            folder / "server.cfg",
-            CONFIG.format(
-                name=name,
-                title=TITLE[framework],
-                edition="Enhanced" if edition == "enhanced" else "Legacy",
-                port=port,
-                game=GAME[edition].rstrip("\n") + "\n",
-                lan="set sv_registerMulticastDns false\n",
-                lockdown=LOCK[framework in ("none", "own")].format(title=TITLE[framework]),
-                settings=f"\n# ---- Framework ----------------------------------------------------------------------------------------\n{own}"
-                if own
-                else "",
-                ensures=ensures,
-            ),
-        )
-        admin = (
-            "# Who may do what. Join once and take your identifier from `fivemforge live players` or the server log:\n"
-            "# add_principal identifier.fivem:1234567 group.admin\n\nadd_ace group.admin command allow\nadd_ace group.admin command.quit deny\n"
-        )
-        readers = [r.name for r in found if "mysql_connection_string" in cfg.script_text(r)]
-        grants = GRANTS + "".join(f"add_convar_permission {r} read mysql_connection_string\n" for r in readers) if readers else ""
-        write_text(
-            folder / "permissions.cfg",
-            admin + (("" if ACE[framework].startswith("add_") else "\n") + ACE[framework] if ACE[framework] else "") + grants,
-        )
-        text = SECRETS.format(page=KEY_PAGE, db=DB if framework != "none" else "")
-        write_text(folder / "secrets.example.cfg", text)
-        write_text(
-            folder / "secrets.cfg",
-            text.replace(
-                "# Copy to secrets.cfg, which Git ignores. Never send this file to anyone.", "# Git ignores this file. Never send it to anyone."
-            ),
-        )
-        write_text(folder / ".gitignore", GITIGNORE)
-        write_text(folder / "README.md", _readme(name, framework, edition, port, sql))
-        save_settings(folder, edition=edition, framework=framework if framework not in ("none", "own") else None, third_party=list(LAYOUT[framework]))
-        done = True
-    finally:
-        if not done:
-            shutil.rmtree(folder, ignore_errors=True)
+
+def _build(folder: Path, framework: str, edition: str, name: str, port: int) -> list[str]:
+    """Every file of the server; the names of the .sql files."""
+    folder.mkdir(parents=True)
+    _resources(folder, framework)
+    sql = []
+    for i, src in enumerate(SQL.get(framework, []), 1):
+        sql.append(f"sql/{i:02d}_{Path(src).name}")
+        write_text(folder / sql[-1], database.portable(read_text(frameworks.root() / src))[0].lstrip())
+    write_text(folder / "server.cfg", _config(framework, edition, name, port))
+    write_text(folder / "permissions.cfg", _permissions(folder, framework))
+    text = SECRETS.format(page=KEY_PAGE, db=DB if framework != "none" else "")
+    write_text(folder / "secrets.example.cfg", text)
+    write_text(folder / "secrets.cfg", text.replace("# Copy to secrets.cfg, which Git ignores. Never send this file to anyone.",
+                                                    "# Git ignores this file. Never send it to anyone."))
+    write_text(folder / ".gitignore", GITIGNORE)
+    write_text(folder / "README.md", _readme(name, framework, edition, port, sql))
+    save_settings(folder, edition=edition, framework=framework if framework not in ("none", "own") else None, third_party=list(LAYOUT[framework]))
+    return sql
+
+
+def _resources(folder: Path, framework: str) -> None:
+    for category, sources in LAYOUT[framework].items():
+        _copy(sources, folder / "resources" / category)
+    local = folder / "resources" / "[local]"
+    local.mkdir(parents=True)
+    (local / ".gitkeep").touch()
+    if framework == "qbcore":
+        shutil.copytree(DEVLOGIN, local / DEVLOGIN.name)
+    if framework == "qbox":  # the recipe's item list holds the items the Qbox resources use
+        shutil.copyfile(frameworks.root() / "qbox/recipe/items.lua", folder / "resources/[ox]/ox_inventory/data/items.lua")
+    if framework == "own":
+        scaffold.create("framework", "core", folder / "resources")
+        shutil.copytree(folder / "resources/[core]/core/ox_inventory", folder / "resources/[ox]/ox_inventory/modules/bridge/core")
+
+
+def _config(framework: str, edition: str, name: str, port: int) -> str:
+    own = SETTINGS[framework]
+    return CONFIG.format(
+        name=name, title=TITLE[framework], edition="Enhanced" if edition == "enhanced" else "Legacy", port=port,
+        game=GAME[edition].rstrip("\n") + "\n", lan="set sv_registerMulticastDns false\n",
+        lockdown=LOCK[framework in ("none", "own")].format(title=TITLE[framework]),
+        settings=f"\n# ---- Framework ----------------------------------------------------------------------------------------\n{own}" if own else "",
+        ensures="\n".join(f"ensure {x}" for x in START[framework]))
+
+
+def _permissions(folder: Path, framework: str) -> str:
+    own = ACE[framework]
+    readers = [r.name for r in find_resources(folder / "resources") if "mysql_connection_string" in cfg.script_text(r)]
+    grants = GRANTS + "".join(f"add_convar_permission {r} read mysql_connection_string\n" for r in readers) if readers else ""
+    return ADMIN + ("" if not own or own.startswith("add_") else "\n") + own + grants
+
+
+def _made(folder: Path, framework: str, edition: str, sql: list[str]) -> dict:
     where = quote(folder)
-    return {
-        "server": str(folder),
-        "framework": framework,
-        "edition": edition,
-        "resources": len(found),
-        **(
-            {"no_libraries": "no database and no menus. With a core of your own and both: fivemforge server create <folder> --framework own"}
-            if framework == "none"
-            else {}
-        ),
-        **({"sql": sql} if sql else {}),
-        "a_person_must": f"create a licence key at {KEY_PAGE} and write it into secrets.cfg; everything below works without it",
-        "next": [
-            f"fivemforge check {where}" + (" --edition enhanced" if edition == "enhanced" else ""),
-            f"fivemforge server scan {where}",
-            f"fivemforge boot {where}" + (f" --framework {framework}" if framework not in ("none", "own") else ""),
-            f"fivemforge server start {where}",
-        ],
-    }
+    out = {"server": str(folder), "framework": framework, "edition": edition, "resources": len(find_resources(folder / "resources"))}
+    if framework == "none":
+        out["no_libraries"] = "no database and no menus. With a core of your own and both: fivemforge server create <folder> --framework own"
+    if sql:
+        out["sql"] = sql
+    out["a_person_must"] = f"create a licence key at {KEY_PAGE} and write it into secrets.cfg; everything below works without it"
+    out["next"] = [
+        f"fivemforge check {where}" + (" --edition enhanced" if edition == "enhanced" else ""),
+        f"fivemforge server scan {where}",
+        f"fivemforge boot {where}" + (f" --framework {framework}" if framework not in ("none", "own") else ""),
+        *([f"fivemforge db start {where}"] if framework != "none" else []),
+        *([f"fivemforge db import {where} {' '.join(sql)}"] if sql else []),
+        f"fivemforge server start {where}",
+    ]
+    return out

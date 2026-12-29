@@ -62,13 +62,15 @@ def main(argv=None) -> int:
         return 0
     if argv[:1] == ["help"]:        # `fivemforge help check`
         argv = ["capabilities", *argv[1:]]
+    argv, now = registry.renamed(argv)
+    new_name = {"renamed_to": f"{PROG} {now}"} if now else {}
     try:
         result = answer(argv)
         result = {} if result is None else result
     except ForgeError as e:
         name = argv[0] if argv and argv[0] in registry.COMMANDS else ""
         nxt = e.next or (e.fix if e.fix.startswith(PROG + " ") else f"{PROG} capabilities {name}".strip())
-        emit({"ok": False, "error": str(e), "fix": e.fix, "next": nxt, **e.extra, "exit": e.code})
+        emit({"ok": False, "error": str(e), "fix": e.fix, "next": nxt, **e.extra, **new_name, "exit": e.code})
         return e.code
     except KeyboardInterrupt:
         emit({"ok": False, "error": "interrupted", "exit": 130})
@@ -84,7 +86,7 @@ def main(argv=None) -> int:
               "fix": "report it with this traceback", "next": f"{PROG} doctor", "exit": 3})
         return 3
     if isinstance(result, dict):
-        result = {"ok": result.pop("ok", True), **result}
+        result = {"ok": result.pop("ok", True), **result, **new_name}
         result["seconds"] = round(time.time() - t0, 2)
     emit(result)
     return 0 if not isinstance(result, dict) or result["ok"] else 1

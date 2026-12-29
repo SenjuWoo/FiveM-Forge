@@ -19,7 +19,7 @@ end
 
 local ENTITY_KINDS = { 'ped', 'vehicle', 'object' }
 
-function ops.look()
+function ops.look(near)
     local ped = PlayerPedId()
     local camPos = GetGameplayCamCoord()
     local camRot = GetGameplayCamRot(2)
@@ -50,9 +50,27 @@ function ops.look()
             pos = Live.pos(GetEntityCoords(entity)),
             heading = Live.round(GetEntityHeading(entity), 1),
             net = NetworkGetEntityIsNetworked(entity) and NetworkGetNetworkIdFromEntity(entity) or nil,
+            name = GetEntityArchetypeName(entity),
+            script = GetEntityScript(entity),
+            handle = near == true and entity or nil, -- for scripts here; it means nothing outside of this game
         }
+        if out.entity.name == '' then out.entity.name = nil end
+        if out.entity.script == '' then out.entity.script = nil end
     end
     return out
+end
+
+Live.look = ops.look
+
+-- An event as this player's own game would send it, so that `source` on the server is a real player.
+function ops.event(args)
+    for _, call in ipairs(args.calls) do
+        local values = {}
+        for i = 1, call.n do values[i] = Live.value(call[tostring(i)]) end
+        TriggerServerEvent(args.name, table.unpack(values, 1, call.n))
+        Wait(args.pause or 0)
+    end
+    return { sent = #args.calls }
 end
 
 function ops.place(args)

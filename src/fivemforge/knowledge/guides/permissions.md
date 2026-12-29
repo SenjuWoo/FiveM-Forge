@@ -17,10 +17,17 @@ Who can be: `group.<name>`, `identifier.<type>:<value>`, `resource.<name>`, `pla
 
 ## Make somebody admin
 
-1. The person joins once. `fivemforge live players`, the txAdmin player list or the server log shows the identifiers.
-2. `add_principal identifier.fivem:1234567 group.admin` in `permissions.cfg`. Use `fivem:` or `discord:`; a `license:` can change since June 2026, and `ip:` changes anyway.
-3. Restart the server, or enter the same line in the console: it works at once and is gone after a restart.
-4. The group of the framework, when its commands ask for it:
+```
+fivemforge server admin add 1                                    the player with the number 1 on the server now
+fivemforge server admin add fivem:1234567 --name Sam             somebody who is not there
+fivemforge server admin add discord:123456789012345678 --group mod
+fivemforge server admin list
+fivemforge server admin remove fivem:1234567
+```
+
+It writes the line for the framework of this server, and a server that runs takes it at once. `fivemforge live players`, the txAdmin player list or the server log shows the identifiers of everybody who has joined.
+
+By hand, and for a server at a hoster: `add_principal identifier.fivem:1234567 group.admin` in `permissions.cfg` or `server.cfg`, and the same line in the console, where it works at once and is gone after a restart. Use `fivem:` or `discord:`; a `license:` can change since June 2026, and `ip:` changes anyway. The group of the framework, when its commands ask for it:
 
 | Framework | Line or command |
 |---|---|

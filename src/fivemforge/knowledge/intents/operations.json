@@ -68,48 +68,6 @@
     "done": ["migrate check is clean, the test passes, and a second start changes nothing"]
   },
   {
-    "id": "server-upload",
-    "title": "Upload changed files to a live or rented server",
-    "match": ["server push", "deploy plan", "sftp upload", "ftp upload", "upload my changes to the live server", "upload files to my rented server", "push my script to the server", "push changes to the server", "deploy my changes",
-              "update the live server from git", "send the new files to the host", "which files changed since the last upload", "what do i have to upload", "roll back the last upload", "undo the upload", "release a new version to my server",
-              "get my local changes onto the server", "rented server with only sftp and a panel"],
-    "steps": [
-      {"run": "fivemforge check <resource>"},
-      {"run": "fivemforge server deploy-plan <repo> --since <ref>", "why": "changed files by resource, what is held back, what to restart, whether players must reconnect"},
-      {"run": "fivemforge server connect user@host --base /resources --name <server>", "why": "save the SFTP login per server once; user, port and hostname fill from the address, ~/.ssh/config or this PC's account, and later push/sync/mailbox need no address"},
-      {"run": "fivemforge server push --dry-run", "why": "the same list with the remote paths; writes nothing. Use --server <repo> or cd into the project"},
-      {"run": "fivemforge server push --server <repo> --base resources --test <folder with a copy of the remote files>", "why": "a rehearsal on this PC"},
-      {"do": "stop the server in the panel, then run push without --dry-run; it compares first, writes nothing over a foreign change and reads everything back"},
-      {"run": "fivemforge guide existing-server#upload-to-a-rented-server-sftp-and-panel", "why": "the first upload, the tag `live`, --undo"}
-    ],
-    "guides": ["existing-server"],
-    "ask": ["address and user of the SFTP access; the password is typed by the person, never into a command"],
-    "watch": ["ask before every upload and restart of a server with players", "files the server writes itself belong into server_owned of .fivemforge.json", "back up first: fivemforge server backup"],
-    "done": ["push says that all files match, and the server log after the start shows every resource"]
-  },
-  {
-    "id": "hosted-mailbox",
-    "title": "Drive or hot-reload a rented server over SFTP with no open port",
-    "match": [
-      "live edit on a rented server", "sftp mailbox for hosted server", "reload a resource on a hosted server without restart",
-      "hosted server console logs over sftp", "run lua on a rented server", "drive a rented server without an open port",
-      "file mailbox bridge", "live push without restart", "push changes live without restarting the server",
-      "hot reload my script on a rented server", "hot reload without restarting", "check online players on hosted server",
-      "change convar live without restart", "take screenshot on hosted server"
-    ],
-    "steps": [
-      {"run": "fivemforge capabilities server mailbox", "why": "pick one operation and inspect its arguments"},
-      {"run": "fivemforge server connect user@host --base /resources", "why": "save the SFTP login once; mailbox serve and push then take no address or --base"},
-      {"run": "fivemforge server deploy-plan <repo> --since live", "why": "for edits, separate live candidates from manual changes and full restarts"},
-      {"run": "fivemforge server mailbox compare --server <repo> --since live --queue <session>", "why": "check the affected paths for edits on the host before writing"},
-      {"run": "fivemforge server mailbox push --server <repo> --since live --base /resources --dry-run", "why": "review files, refresh, occupancy and affected resources locally"},
-      {"do": "For a push, verify readiness and approval, use the two reviewed commits and check both reload and remote bytes. Follow guide live-updates."}
-    ],
-    "guides": ["live-updates", "existing-server"],
-    "watch": ["compare uses only the proposed paths", "check occupancy and any active player workflows before reloading", "keep core, database and bridge updates for a stopped server"],
-    "done": ["check status and any required refresh permission", "for a deployment verify transferred bytes, restart states, console and a client action"]
-  },
-  {
     "id": "server-copy",
     "title": "Copy a server to work on it locally",
     "match": ["devcopy", "dev copy of the server", "copy my server to test locally", "local copy of my server", "clone my server", "test environment for my server", "staging server", "development server from the live one",
@@ -125,24 +83,5 @@
     "guides": ["server", "live-testing"],
     "watch": ["resources with Discord webhooks in their files would post to the real channels: devcopy names them", "encrypted resources stay out, their key belongs to the real server", "real player data only when it is needed"],
     "done": ["server start reports the resources as started, or names the ones that need an encrypted one"]
-  },
-  {
-    "id": "team-server",
-    "title": "Sync and resolve edits when several developers share a server",
-    "match": ["several developers", "multiple devs", "two developers same server", "someone else changed the server", "sync my copy with the server", "pull server changes", "resolve conflict with server", "edited on the server", "forgot to push", "server changed outside git", "sftp connection profiles", "save my sftp login", "server sync", "team server", "shared server awareness", "live shared server", "before editing a live server", "awareness pass", "multi-file push", "batch manifest", "upload many files", "best route for the server", "shared server overwrite", "local copy authoritative"],
-    "steps": [
-      {"run": "fivemforge server connect <name|user@host> --user <you> --base /resources [--default]", "why": "one saved SFTP login per developer and server in .fivemforge/connections.json; shared address facts can live in .fivemforge.json sftp; an SFTP host is optional when a panel key can list and download files"},
-      {"run": "fivemforge server connect <name> --panel https://<panel>/server/<id>/activity --panel-key-prompt --base /resources", "why": "save a Pterodactyl/Pelican Client API key hidden (usually starts ptlc_) and probe activity + files/list; server connect reports panel_full_scan, prerequisites and migration steps; works without user@host; FIVEMFORGE_PANEL_KEY and --panel-key-env also work"},
-      {"run": "fivemforge server connections", "why": "list saved logins, panel url/server and the active one without passwords or API keys"},
-      {"run": "fivemforge server disconnect <name>", "why": "forget a saved login or an old address"},
-      {"run": "fivemforge server sync --all --dry-run", "why": "the live shared-server awareness pass: read prerequisites, coverage and awareness first (git dirty files/recent commits, live tag vs HEAD, server running state, panel activity since cursor, skipped ignored/binary/dirty files); recursive panel files/list + files/download (SFTP only when the panel cannot read); untracked_packs/skipped_changes for ignored maps/clothing packs; periodic_full_check; keep update archives for untracked_packs"},
-      {"run": "fivemforge server sync --all --dry-run --include-untracked", "why": "compare ignored/untracked packs and brand-new server-only files too (or set include_untracked true in .fivemforge.json); conflicts on ignored files use both_added and the server copy under sync-theirs"},
-      {"run": "fivemforge server sync --apply", "why": "write server-only files and clean three-way merges into the work copy, including included untracked files; conflicts get diff3 markers, a backup and the server copy under .fivemforge/sync-theirs"},
-      {"do": "non-git copy first: git init && git add -A && git commit -m \"baseline before panel sync\" && git tag live (errors give exact commands); run a dry-run, verify coverage before retiring any update archive, make one baseline commit, resolve markers, fivemforge test, commit, move the live tag after the test, then server push"},
-      {"run": "fivemforge guide team-server"}
-    ],
-    "guides": ["team-server", "live-updates", "existing-server"],
-    "watch": ["before editing a live shared server run server sync --all --dry-run and read awareness (git dirty/recent commits, live tag vs HEAD, server state, panel activity since cursor, skipped ignored/binary/dirty files) + STATE/PLAN/owner notes; use whichever route is best for the job, inspect/sync the live server first, ask before overwriting or assuming, local copy is not automatically authoritative; never overwrite concurrent edits, live DB/editor values override config files, ask before upload/restart/console/DB changes", "read server sync before passing --force over a foreign change", "sync skips server_owned; a server-only resource or ignored [maps]/[clothing] pack appears in coverage.untracked_packs and is not compared unless --include-untracked or include_untracked true is set", "keep update archives for every folder in coverage.update_archives until it is tracked or included and verified", "deleted and renamed files stay on the server until removed in the panel", "multi-file push is one batch: server push/mailbox return one manifest (root, paths, sizes, sha256) and one summary; panel files/write loops build one manifest first, verify every file against it and report one summary, never one manifest per file"],
-    "done": ["server sync reports nothing to bring in, push matches every file and the client test passes"]
   }
 ]

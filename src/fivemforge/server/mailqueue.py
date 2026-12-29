@@ -22,8 +22,8 @@ def submit(directory: str | Path, job: dict, *, wait: float) -> dict:
         raise ForgeError("--wait must be a positive number of seconds", "use --wait 120")
     lock = root / "busy.lock"
     if not all((root / d).is_dir() for d in ("in", "out")) or not lock.is_file() or (root / "stop").exists():
-        raise ForgeError("no active mailbox session for this queue", "start server mailbox serve with the same --queue",
-                         next="fivemforge capabilities server mailbox serve")
+        raise ForgeError("no active mailbox session for this queue", "start host mailbox serve with the same --queue",
+                         next="fivemforge capabilities host mailbox serve")
     lease = read_text(lock).strip()
     if "session=" not in lease:
         raise ForgeError("this mailbox session predates typed queue clients or is starting",
@@ -50,5 +50,5 @@ def submit(directory: str | Path, job: dict, *, wait: float) -> dict:
         if time.monotonic() >= deadline or not lock.exists():
             # Once picked up, a transfer may still be running. Never issue a replacement job here.
             raise ForgeError(f"job {jid} has no confirmed result", f"inspect {result} and the serving terminal before retrying",
-                             next="fivemforge guide existing-server", job_id=jid, result_file=str(result))
+                             next="fivemforge guide hosted-server#while-people-play", job_id=jid, result_file=str(result))
         time.sleep(0.05)

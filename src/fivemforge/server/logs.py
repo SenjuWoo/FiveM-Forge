@@ -20,7 +20,7 @@ ERROR = re.compile(
     r"(^|\s)(fatal error:|script error in|error loading script|error parsing script|syntax error|error:|error while |exception)"
     r"|failed to (load|start|verify|parse)|could not (find|open|bind|parse|start|authenticate|load)|couldn't (find|start|stop|load)"
     r"|does not have a resource manifest|exists in more than one place|unknown file in resource|no such (config file|command|export)"
-    r"|was blocked from starting|can't run:|denied|unable to (connect|establish)|econnrefused|you lack the required entitlement|(?-i:\bER_[A-Z_]+)",
+    r"|was blocked from starting|can't run:|denied|unable to (connect|establish)|econnrefused|pool full, size|you lack the required entitlement|(?-i:\bER_[A-Z_]+)",
     re.I,
 )
 WARNING = re.compile(r"warning|hitch|deprecated|outdated|no longer|is a category, but has", re.I)
@@ -73,120 +73,94 @@ def explain(text: str) -> dict:
     return {k: row[k] for k in ("means", "fix", "guide") if row.get(k)} if row else {}
 
 
-def problems(lines: list[str], limit: int = 20) -> dict:
-    """{verdict, errors, warnings, items: [{level, text, source, count, stack?, means?, fix?}]}, repeated lines once with a count."""
-    rows: dict[tuple, dict] = {}
-    last = None
-    started_count = 0
-    not_started: list[dict] = []
-    not_started_seen: set[str] = set()
-    script_errors = 0
-    pending_reasons: dict[str, tuple[str, dict]] = {}
-    for raw in lines:
+class _Reading:
+    """The problems of a console text, line after line."""
+
+    def __init__(self) -> None:
+        self.rows: dict[tuple, dict] = {}
+        self.last: dict | None = None                       # the problem the next lines may belong to
+        self.started = self.script_errors = 0
+        self.not_started: dict[str, dict] = {}
+        self.reasons: dict[str, tuple[str, dict]] = {}      # said before "Couldn't start resource", by resource
+
+    def line(self, raw: str) -> None:
         p = parse(raw)
         text = p["text"]
         if not text.strip():
-            continue
-        if last and p["level"] == "info" and re.match(r"\s*(>|at |stack traceback|\^|- )", text):
-            if last["count"] == 1 and len(last.setdefault("stack", [])) < 6:
-                last["stack"].append(short(text, 200))
-            continue
-        last = None
-        up = _STARTED_RES_RX.match(text)
-        if up:
-            started_count += 1
-            low = up[1].strip(".'\"").lower()
-            pending_reasons.pop(low, None)
-            if low in not_started_seen:  # a second attempt worked
-                not_started_seen.discard(low)
-                not_started[:] = [r for r in not_started if r["resource"].lower() != low]
-                rows[("error", "no_start", low)]["started_later"] = True
-            continue
-        em = _ENTITLE_RX.search(text)
-        if em:
-            rname = em.group(1).strip(".'\"")
-            pending_reasons[rname.lower()] = (text, explain(text))
-            continue
-        nsm = _NO_START_RX.match(text)
-        if nsm:
-            rname = nsm.group(1).strip(".'\"")
-            rlow = rname.lower()
-            reason_info = pending_reasons.pop(rlow, None)
-            if reason_info:
-                rtext, rexplain = reason_info
-                combined = f"Couldn't start resource {rname}: {rtext}"
-                exp = rexplain or explain(text)
-                short_reason = short(rtext, 120)
-            else:
-                combined = text
-                exp = explain(text)
-                short_reason = exp.get("means") or "failed to start"
-            if rlow not in not_started_seen:
-                not_started_seen.add(rlow)
-                not_started.append({"resource": rname, "reason": short_reason})
-            key = ("error", "no_start", rlow)
-            if key in rows:
-                rows[key]["count"] += 1
-                last = rows[key]
-            else:
-                last = rows[key] = {
-                    "level": "error",
-                    "text": short(combined, 400),
-                    **({"source": p["source"]} if p["source"] else {}),
-                    "count": 1,
-                    "_rank": 0,
-                    **exp,
-                }
-            continue
-        if p["level"] == "info":
-            continue
-        if p["level"] == "error" and _SCRIPT_ERR_RX.search(text):
-            script_errors += 1
-            rank = 1
-        elif p["level"] == "error":
-            rank = 2
+            return
+        if self.last and p["level"] == "info" and re.match(r"\s*(>|at |stack traceback|\^|- )", text):
+            if self.last["count"] == 1 and len(self.last.setdefault("stack", [])) < 6:
+                self.last["stack"].append(short(text, 200))
+            return
+        self.last = None
+        if m := _STARTED_RES_RX.match(text):
+            self.up(m[1].strip(".'\"").lower())
+        elif m := _ENTITLE_RX.search(text):
+            self.reasons[m[1].strip(".'\"").lower()] = (text, explain(text))
+        elif m := _NO_START_RX.match(text):
+            self.down(m[1].strip(".'\""), p)
+        elif p["level"] != "info":
+            self.other(p)
+
+    def up(self, name: str) -> None:
+        self.started += 1
+        self.reasons.pop(name, None)
+        if self.not_started.pop(name, None):  # a second attempt worked
+            self.rows[("error", "no_start", name)]["started_later"] = True
+
+    def down(self, name: str, p: dict) -> None:
+        text, low = p["text"], name.lower()
+        said, known = self.reasons.pop(low, ("", {}))
+        known = known or explain(text)
+        self.not_started.setdefault(low, {"resource": name, "reason": short(said, 120) if said else known.get("means") or "failed to start"})
+        self.add(("error", "no_start", low), 0, {**p, "text": f"Couldn't start resource {name}: {said}" if said else text}, known)
+
+    def other(self, p: dict) -> None:
+        text, script = p["text"], p["level"] == "error" and bool(_SCRIPT_ERR_RX.search(p["text"]))
+        self.script_errors += script
+        self.add((p["level"], re.sub(r"\d+", "#", text)), 1 if script else 2 if p["level"] == "error" else 3, p)
+
+    def add(self, key: tuple, rank: int, p: dict, known: dict | None = None) -> None:
+        if key in self.rows:
+            self.rows[key]["count"] += 1
         else:
-            rank = 3
-        key = (p["level"], re.sub(r"\d+", "#", text))
-        if key in rows:
-            rows[key]["count"] += 1
-            last = rows[key]
-            continue
-        last = rows[key] = {
-            "level": p["level"],
-            "text": short(text, 400),
-            **({"source": p["source"]} if p["source"] else {}),
-            "count": 1,
-            "_rank": rank,
-            **explain(text),
-        }
-    # Flush any unmatched entitlement error lines that were not followed by Couldn't start resource
-    for rlow, (rtext, rexplain) in pending_reasons.items():
-        key = ("error", "entitlement", rlow)
-        rows[key] = {
-            "level": "error",
-            "text": short(rtext, 400),
-            "count": 1,
-            "_rank": 0,
-            **rexplain,
-        }
-        if rlow not in not_started_seen:
-            not_started_seen.add(rlow)
-            not_started.append({"resource": rlow, "reason": short(rtext, 120)})
-    items = sorted(rows.values(), key=lambda r: r.get("_rank", 3))
-    clean_items = [{k: v for k, v in r.items() if k != "_rank"} for r in items]
-    verdict = {
-        "started": started_count,
-        "not_started": not_started[:20],
-        **({"not_started_total": len(not_started)} if len(not_started) > 20 else {}),
-        "script_errors": script_errors,
-    }
+            self.rows[key] = {"level": p["level"], "text": short(p["text"], 400), **({"source": p["source"]} if p["source"] else {}), "count": 1, "_rank": rank,
+                              **(explain(p["text"]) if known is None else known)}
+        self.last = self.rows[key]
+
+    def end(self) -> None:
+        """What was said about a resource and never followed by "Couldn't start resource"."""
+        for low, (text, known) in self.reasons.items():
+            self.rows[("error", "entitlement", low)] = {"level": "error", "text": short(text, 400), "count": 1, "_rank": 0, **known}
+            self.not_started.setdefault(low, {"resource": low, "reason": short(text, 120)})
+
+
+def _whose(row: dict) -> str:
+    """The resource a problem belongs to: the one whose code failed, else the one that printed it."""
+    m = re.search(r"@([\w.\-]+)/", row["text"]) or re.match(r"(?:c-)?scripts?:([\w.\-]+)", row.get("source", "")) or _NO_START_RX.match(row["text"])
+    return m[1].strip(".'\"") if m else ""
+
+
+def problems(lines: list[str], limit: int = 20) -> dict:
+    """{verdict, errors, warnings, by_resource?, items: [{level, text, source, count, stack?, means?, fix?}]}, repeated lines once with a count."""
+    r = _Reading()
+    for raw in lines:
+        r.line(raw)
+    r.end()
+    items = [{k: v for k, v in x.items() if k != "_rank"} for x in sorted(r.rows.values(), key=lambda x: x["_rank"])]
+    down = list(r.not_started.values())
     out = {
-        "verdict": verdict,
-        "errors": sum(r["level"] == "error" for r in clean_items),
-        "warnings": sum(r["level"] == "warning" for r in clean_items),
-        "items": clean_items[:limit],
+        "verdict": {"started": r.started, "not_started": down[:20], **({"not_started_total": len(down)} if len(down) > 20 else {}), "script_errors": r.script_errors},
+        "errors": sum(x["level"] == "error" for x in items),
+        "warnings": sum(x["level"] == "warning" for x in items),
     }
-    if len(clean_items) > limit:
-        out["not_shown"] = len(clean_items) - limit
+    whose: dict[str, int] = {}
+    for x in items:
+        if x["level"] == "error" and not x.get("started_later") and (name := _whose(x)):
+            whose[name] = whose.get(name, 0) + x["count"]
+    if len(whose) > 1:      # with one there is nothing to choose
+        out["by_resource"] = dict(sorted(whose.items(), key=lambda kv: -kv[1])[:12])
+    out["items"] = items[:limit]
+    if len(items) > limit:
+        out["not_shown"] = len(items) - limit
     return out

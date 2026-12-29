@@ -1,6 +1,8 @@
 """Stands in for FXServer in tests: the same console lines, commands and HTTP answers, nothing else.
 
 python fake_server.py [+set ...] +exec server.cfg      in a server folder
+A line `-- fake: SCRIPT ERROR ...` in a server.lua is printed when that resource starts; $LINE becomes its number. Resources that declare
+a dependency stop with it.
 What it does is steered by `set fake_mode "<mode>"` in server.cfg: ready (default), fatal, hang, deaf (ignores quit).
 """
 import json
@@ -17,16 +19,29 @@ CFG = (HERE / "server.cfg").read_text(encoding="utf-8")
 MODE = (re.search(r'fake_mode "(\w+)"', CFG) or [0, "ready"])[1]
 PORT = int(re.search(r'endpoint_add_tcp "127\.0\.0\.1:(\d+)"', CFG)[1])
 started = re.findall(r"(?m)^ensure ([\w-]+)$", CFG)
+stopped = []
 SHOT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 players = [{"id": 1, "name": "Dev", "ping": 5, "fivem": "fivem:1"}]
 log = []
 token = ""
 
 
+def home(name: str) -> Path | None:
+    return next((p for p in HERE.glob("resources/**/" + name) if (p / "fxmanifest.lua").is_file()), None)
+
+
 def load(name: str) -> None:
     """A resource starts: forge-live reads its token then, and only then."""
     global token
+    if name in stopped:
+        stopped.remove(name)
+    if name not in started:
+        started.append(name)
     say("resources", f"Started resource {name}")
+    script = (home(name) or HERE) / "server.lua"
+    for n, line in enumerate(script.read_text(encoding="utf-8").splitlines() if script.is_file() else (), 1):
+        if line.startswith("-- fake: "):
+            say(f"script:{name}", line[9:].replace("$LINE", str(n)))
     p = HERE / "resources/[dev]/forge-live/token.txt"
     if name == "forge-live" and p.is_file():
         token = p.read_text().strip()
@@ -38,6 +53,17 @@ def say(channel: str, text: str) -> None:
     print(line, flush=True)
 
 
+def halt(name: str) -> None:
+    if name in stopped:
+        return
+    say("resources", f"Stopping resource {name}")
+    stopped.append(name)
+    for other in [x for x in started if x != name and x not in stopped]:
+        p = home(other)
+        if p and re.search(rf"dependency '{name}'", (p / "fxmanifest.lua").read_text(encoding="utf-8")):
+            halt(other)
+
+
 def command(line: str) -> None:
     word, _, rest = line.strip().partition(" ")
     if word in ("ensure", "start", "restart"):
@@ -45,10 +71,14 @@ def command(line: str) -> None:
             say("citizen-server-impl", f"Couldn't find resource {rest}.")
             return
         if rest in started:
-            say("resources", f"Stopping resource {rest}")
+            halt(rest)
         load(rest)
         if rest == "broken":
             say("script:broken", "SCRIPT ERROR: @broken/server.lua:3: attempt to index a nil value (global 'Shop')")
+    elif word == "stop":
+        halt(rest)
+    elif word == "say":
+        say("script:shop", rest)
     elif word == "quit":
         if MODE != "deaf":
             say("citizen-server-impl", "Server shutting down")
@@ -94,11 +124,13 @@ class Http(BaseHTTPRequestHandler):
             at = len(log)
             for line in body["line"].split("\n"):
                 command(line)
-            result = {"lines": log[at:], "state": "missing" if body.get("resource") == "gone" else "started"}
+            name = body.get("resource")
+            result = {"lines": log[at:], "state": "missing" if name == "gone" else "stopped" if name in stopped else "started"}
         elif op == "log":
             result = {"lines": log[body["cursor"] :], "cursor": len(log)}
         elif op == "status":
-            result = {"players": len(players), "uptime": int(time.monotonic())}
+            here = json.loads((HERE / "players.json").read_text()) if (HERE / "players.json").is_file() else len(players)
+            result = {"players": here, "uptime": int(time.monotonic()), "not_started": stopped}
         elif op == "players":
             result = {"players": players}
         elif op == "entities":

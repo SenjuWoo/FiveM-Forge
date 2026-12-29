@@ -1,4 +1,4 @@
-"""What changed in a git work copy of a server, sorted for the server it runs on. `deploy-plan` and `push` both read it from here.
+"""What changed in a git work copy of a server, sorted for the server it runs on. `host plan` and `host push` both read it from here.
 
     profile(repo)              -> dict           .fivemforge.json; a broken one is an error, for it says which files nobody may overwrite
     owned(rel, patterns)       -> bool           a `server_owned` pattern names this file
@@ -8,12 +8,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..util import NO_WINDOW, ForgeError, clip, read_text, which
+from ..util import NO_WINDOW, ForgeError, read_text, which
 
 MANIFESTS = ("fxmanifest.lua", "__resource.lua")
 
@@ -82,13 +83,13 @@ def owned(rel: str, patterns) -> bool:
     return False
 
 
-def git(repo: Path, *args: str, data: bytes | None = None, timeout: float = 120) -> bytes:
+def git(repo: Path, *args: str, data: bytes | None = None, timeout: float = 120, env: dict | None = None) -> bytes:
     exe = which("git")
     if not exe:
         raise ForgeError("git is not installed or not on PATH", "install git first")
     try:
         r = subprocess.run([exe, "-C", str(repo), *args], input=data if data is not None else b"", capture_output=True,
-                           check=False, timeout=timeout, creationflags=NO_WINDOW)
+                           check=False, timeout=timeout, creationflags=NO_WINDOW, env={**os.environ, **env} if env else None)
     except subprocess.TimeoutExpired as e:
         raise ForgeError(f"git {args[0]} took longer than {timeout:g} s", "run it by hand to see what it waits for") from e
     if r.returncode:
@@ -119,22 +120,6 @@ class Changes:
 
     def resources(self) -> list[str]:
         return sorted({self.resource[f] for f in (*self.files, *self.deleted)})
-
-    def listed(self, full: bool, most: int = 30) -> dict:
-        """The lists as an answer prints them: whole when asked for, else short with their total."""
-        rows = {"safe_files": self.files, "new_files": sorted(self.new), "deleted": self.deleted, "blocked_server_owned": self.blocked,
-                "not_for_the_server": self.others, "not_committed": self.uncommitted}
-        out: dict = {}
-        cut = []
-        for k, v in rows.items():
-            out[k] = v if full else clip(v, most)["items"]
-            if len(out[k]) < len(v):
-                cut.append(f"{len(v) - len(out[k])} of {k}")
-        if not self.uncommitted:
-            del out["not_committed"]
-        if cut:
-            out["not_shown"] = f"{', '.join(cut)}: --full"
-        return out
 
 
 def _status(repo: Path) -> list[tuple[str, str]]:
@@ -211,6 +196,20 @@ def read(repo: Path, since: str) -> Changes:
         dirty_roots = {rel.rpartition("/")[0] + "/" for _, rel in dirty if rel.rsplit("/", 1)[-1] in MANIFESTS}
         out.uncommitted = [rel for _, rel in dirty if (home(rel) is not None or any(rel.startswith(p) for p in dirty_roots))
                            and not owned(rel, owns) and rel.startswith(out.root)]
+    return out
+
+
+def homes(repo: Path, tracked: set[str]) -> dict[str, str]:
+    """Tracked file -> the resource it belongs to, by the manifests in the commit and in the work copy."""
+    seen = _names(git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard"))
+    folders = {m.rpartition("/")[0] for m in (*tracked, *seen) if m.rsplit("/", 1)[-1] in MANIFESTS}
+    out = {}
+    for n in tracked:
+        folder = n.rpartition("/")[0]
+        while folder and folder not in folders:
+            folder = folder.rpartition("/")[0]
+        if folder in folders:
+            out[n] = folder.rsplit("/", 1)[-1] or repo.name
     return out
 
 

@@ -1,10 +1,28 @@
 """Manifest runtime requirements against explicit evidence and server.cfg."""
 import json
+from unittest import mock
 
 from support import Temp, run
 
 
 class Requirements(Temp):
+    def setUp(self):
+        super().setUp()
+        none = mock.patch("fivemforge.requirements.artifacts.installed", return_value=[])  # what is on this PC is no fact of the test
+        none.start()
+        self.addCleanup(none.stop)
+
+    def test_the_build_the_server_folder_starts(self):
+        self.resource("resources/demo", {}, "dependency '/server:4500'")
+        self.write("server.cfg", "ensure demo\n")
+        self.assertEqual(1, run("requirements", self.dir, code=0)["counts"]["unknown"])
+        self.write(".fivemforge.json", '{"server": {"build": 4400}}')
+        r = run("requirements", self.dir, code=1)
+        self.assertEqual(("fail", "the build this server folder starts = 4400, minimum 4500"), (r["items"][0]["status"], r["items"][0]["evidence"]))
+        with mock.patch("fivemforge.requirements.artifacts.installed", return_value=[38435]):
+            self.write(".fivemforge.json", "{}")
+            self.assertEqual(1, run("requirements", self.dir, code=0)["counts"]["pass"])
+
     def test_preflight(self):
         res = self.resource("resources/[work]/demo", {}, """dependency 'library'
 dependencies {

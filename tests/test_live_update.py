@@ -7,7 +7,7 @@ from unittest.mock import patch
 import test_mailbox as fixture
 from support import Temp, run
 
-from fivemforge.server import changes, devcopy, mailbox
+from fivemforge.server import changes, mailbox, way
 from fivemforge.util import ForgeError
 
 
@@ -57,23 +57,21 @@ class LiveUpdate(Temp):
         self.commit()
         sound.write_bytes(b"new")
         self.commit()
-        info = devcopy.deploy_plan(self.repo, since="HEAD~1")
+        info = way.plan(self.repo, since="HEAD~1")
         dry = mailbox.push_live(self.repo, since="HEAD~1", base="resources", dry_run=True)
-        self.assertTrue(info["needs_refresh"])
-        self.assertEqual(info["needs_refresh"], dry["needs_refresh"])
-        self.assertEqual(info["needs_empty_server"], dry["needs_empty_server"])
-        self.assertIn("--since HEAD~1", info["recommended"])
-        self.assertIn("--dry-run", info["next"])
+        self.assertTrue(dry["needs_refresh"] and dry["needs_empty_server"])
+        self.assertIn("nobody is online", info["steps"][0])
+        self.assertIn("--since HEAD~1", info["steps"][1])
+        self.assertIn("host test", info["next"])
 
     def test_transitive_dependents_follow_providers_and_respect_full_restart(self):
         self.edit()
         self.profile(co_dependents={"shop": ["z_menu"], "Z_MENU": ["a_screen", "SHOP"], "a_screen": ["z_menu"]},
                      full_restart_resources=["A_SCREEN"])
         self.assertEqual(changes.co_dependents_for(self.repo, ["shop"]), ["z_menu", "a_screen"])
-        plan = devcopy.deploy_plan(self.repo, since="live")
-        self.assertFalse(plan["live_push_ok"])
-        self.assertTrue(plan["full_restart_required"])
-        self.assertIn("a_screen", str(plan["live_push_blockers"]))
+        plan = way.plan(self.repo, since="live")
+        self.assertEqual(plan["way"], "stopped")
+        self.assertIn("a_screen", str(plan["why"]))
         with self.assertRaisesRegex(ForgeError, "a_screen"):
             mailbox.push_live(self.repo, base="resources", dry_run=True)
         with self.assertRaisesRegex(ForgeError, "a_screen"):
@@ -210,10 +208,13 @@ class LiveUpdate(Temp):
         m = self.session()
         fetch = m._fetch_many
 
-        def concurrent(far, prefix, patience):
-            if prefix == "before":
+        asked = []
+
+        def concurrent(far, size=0):
+            asked.append(far)
+            if len(asked) == 1:
                 self.edit("return 3\n")
-            return fetch(far, prefix, patience)
+            return fetch(far, size)
 
         with patch.object(m, "_fetch_many", side_effect=concurrent), patch.object(m, "call", return_value={"ok": True}):
             result = m.push_live(self.repo)
@@ -273,15 +274,15 @@ class LiveUpdate(Temp):
         self.assertEqual(dry["files"], [self.resource_file])
         self.assertEqual(dry["blocked_server_owned"], ["resources/[local]/shop/live.json"])
         self.assertIn(self.resource_file, dry["not_committed"])
-        working = devcopy.deploy_plan(self.repo, since="working")
-        self.assertFalse(working["live_push_ok"])
-        self.assertNotIn("mailbox push", working["next"])
+        working = way.plan(self.repo, since="working")
+        self.assertNotIn("way", working)
+        self.assertIn("git add", working["next"])
 
     def test_lots_of_paths_do_not_expand_the_summary(self):
         for i in range(130):
             (self.shop / (str(i) + "x" * 103 + ".lua")).write_bytes(b"return 2")
         self.commit()
-        for out in (devcopy.deploy_plan(self.repo, since="live"),
+        for out in (way.plan(self.repo, since="live"),
                     mailbox.push_live(self.repo, base="resources", dry_run=True),
                     self.session().compare(self.repo)):
             self.assertLess(len(json.dumps(out).encode()), 8000)

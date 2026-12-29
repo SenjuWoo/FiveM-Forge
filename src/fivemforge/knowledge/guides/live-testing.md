@@ -29,7 +29,7 @@ fivemforge live players
 
 ## The loop
 
-`fivemforge live restart shop` rescans the manifest, restarts the resource, listens for 3 seconds and returns the errors of the server and, when the game runs on this PC, those of its log. `fivemforge live errors` gives what is new since the last time.
+`fivemforge dev` does it after every save: `fivemforge guide dev`. By hand, `fivemforge live restart shop` rescans the manifest, restarts the resource, listens for 3 seconds and returns the errors of the server and, when the game runs on this PC, those of its log. `fivemforge live errors` gives what is new since the last time.
 
 | Question | Command |
 |---|---|
@@ -55,35 +55,15 @@ Restarting a resource that streams a map while somebody stands in it can crash t
 
 For prop placement on an animation or a particle offset (`ptfx`), keep the loop on one resource and print numbers from the game instead of judging screenshots:
 
-1. Commit the change you want to test. Uncommitted edits never go up.
-2. Hot push it while the person stays connected. On the local development server `fivemforge live restart <resource>` restarts only that resource and returns its errors. On a server reached through the mailbox `fivemforge server mailbox push --server . --since live --base /resources` restarts only the resources whose files changed; Lua, JS and UI edits are allowed with players online. Streamed assets (`.ycd` animation files, models, textures, maps) need 0 players online, so wait for an empty server when the animation asset itself changed; a Lua-only offset edit does not. A project with its own `live.py push --with-players` follows the same idea. Connected clients reload the restarted resource, so the person can run `/e <emote>` again without reconnecting.
-3. Probe with small read-only client Lua: `fivemforge live lua --player 1 "<lua>"` on the local server, or `fivemforge server mailbox client-lua <connection> 1 --server . --code "<lua>"` through the mailbox. Use `GetEntityMatrix`, `GetPedBoneCoords`/`GetPedBoneIndex`, `GetEntityCoords`, and for particles `StartNetworkedParticleFxLoopedAtCoord`/`DoesParticleFxLoopedExist` results: return the entity matrix, the ped bone's world frame, the computed offset, and every particle handle and the coordinate it was started at. Compare those values with the target, change the offset in Lua, push again.
-4. Verify the live tag matches what you pushed before testing against it: `git rev-parse live` is the commit the server is running, and `fivemforge server mailbox compare --server . --since live` reports `matching`. Move `live` forward only after the in-game test passes; keep each tuning step as its own commit so `--since live` is the last accepted state, not the previous guess.
+1. Let `fivemforge dev` restart the resource after every save, on this PC or with `--host` on a rented server: `fivemforge guide dev`. The person stays connected and runs `/e <emote>` again. A changed animation file (`.ycd`), model or map waits until nobody is in the game.
+2. Probe with small read-only client Lua: `fivemforge live lua --player 1 "<lua>"` on the local server, or `fivemforge host mailbox client-lua 1 --code "<lua>"` at a host. Use `GetEntityMatrix`, `GetPedBoneCoords`/`GetPedBoneIndex`, `GetEntityCoords`, and for particles `StartNetworkedParticleFxLoopedAtCoord`/`DoesParticleFxLoopedExist` results: return the entity matrix, the ped bone's world frame, the computed offset, and every particle handle and the coordinate it was started at. Compare those values with the target, change the offset in Lua, push again.
+3. When it is right on a server at a host: `fivemforge dev stop`, commit, `fivemforge host push --live`, look again, `fivemforge host test ok`; when it is worse, `fivemforge host rollback`.
 
 Entity matrices and bone frames are faster and more reliable than screenshots for prop offsets: a screenshot can hide a few centimetres of clipping or floating. A looped particle keeps its handle until `StopParticleFxLooped`; printing the handle and start coordinate shows whether the offset or the lifetime is wrong. A fancier new effect can be started at the same coordinate next to the old one and stopped once the new handle looks right.
 
-## Place props with a connected builder
+## Place props, peds and zones
 
-Reinstall `forge-live` on the development server after upgrading the forge. Aim at a surface and run `fivemforge live place prop_roadcone02a`. Give `--player 2` on each command to target a specific builder. A missed ray needs a new aim or explicit coordinates.
-
-```
-fivemforge live place prop_roadcone02a --at 215 -820 31 --heading 90
-fivemforge live place set --rot 0 10 90
-fivemforge live place snap
-fivemforge live place undo
-fivemforge live place confirm
-fivemforge live place edit 1
-fivemforge live place cancel
-fivemforge live place list --out scene.json
-fivemforge live place clear
-fivemforge live place load scene.json
-```
-
-In the game, tap arrows for world X/Y, Page Up/Down for Z and Q/E for yaw. Tab cycles 0.01/0.1/1 m and 1/5/15 degrees. G snaps to loaded ground. Z undoes one edit (64 steps). Enter confirms. Backspace cancels. Use `set --at X Y Z` for the exact pivot, `--rot PITCH ROLL YAW` for degrees in order 2, or `--heading` to set yaw with zero pitch and roll.
-
-`list` shows the preview, confirmed rows and a Lua snippet for the preview or last row. Use `--limit 32` for all rows. `edit N` reopens a confirmed row, starting at 1. `remove` deletes the last confirmed prop. Export writes **all confirmed rows only** to a new file. Load into an empty session. A failed load rolls back. JSON format `forge-place-v1` has an `items` array of `{ "model": "prop_roadcone02a", "at": [215,-820,31], "rot": [0,0,90] }`.
-
-Up to 32 frozen, non-colliding props are local to one client. Export before leaving. A preview cancels after 5 minutes without edits. Confirmed props clear after 30 idle minutes or on resource stop. A saved file never modifies a map by itself.
+`/forge` in the chat, or `fivemforge live place <model>`: aim, move it with the mouse or the keys, and write it into a config or a map. `fivemforge guide placing`.
 
 ## Measure
 

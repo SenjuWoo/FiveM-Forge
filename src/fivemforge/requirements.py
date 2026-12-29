@@ -2,7 +2,7 @@
 import re
 
 from .resources import locate
-from .server import cfg, startup
+from .server import artifacts, cfg, settings, startup
 from .util import ForgeError, clip, fitting, rel, short
 
 HASH = re.compile(r"0[xX][0-9a-fA-F]{1,16}")
@@ -41,7 +41,18 @@ def _fact(config, key, option, value, parse):
     return fact, source if fact is not None else f"unrecognized {key} at {source}, supply {option}"
 
 
-def _evidence(a, config):
+def _installed(server):
+    """The build this folder starts, chosen by `server update` or the forge's own; None when no build is installed on this PC."""
+    if not server:
+        return None
+    own = settings(server)
+    build = own.get("build")
+    if isinstance(build, int) and not isinstance(build, bool):
+        return build
+    return artifacts.require(own["edition"])[0] if artifacts.installed(own["edition"]) else None
+
+
+def _evidence(a, config, server=None):
     if any(not HASH.fullmatch(x) for x in a.native):
         raise ForgeError("invalid --native", "give a server native hash like 0xE27C97A0")
     if any(not POLICY.fullmatch(x) for x in a.policy):
@@ -49,8 +60,9 @@ def _evidence(a, config):
     artifact = _number(a.artifact) if a.artifact is not None else None
     if a.artifact is not None and artifact is None:
         raise ForgeError("invalid --artifact", "give a positive FXServer artifact number")
+    installed = _installed(server)
     return {
-        "server": (artifact, "--artifact" if artifact else "supply --artifact"),
+        "server": (artifact, "--artifact") if artifact else (installed, "the build this server folder starts") if installed else (None, "supply --artifact"),
         "gameBuild": _fact(config, "sv_enforceGameBuild", "--game-build", a.game_build, _build),
         "onesync": _fact(config, "onesync", "--onesync", a.onesync, _mode),
         "native": {int(x, 16) for x in a.native},
@@ -83,7 +95,7 @@ def report(a):
     root, resources = locate(a.path)
     server = startup.server_of(root)
     config = cfg.parse(server, resources={r.name: r for r in resources}) if server else cfg.Cfg(root)
-    facts = _evidence(a, config)
+    facts = _evidence(a, config, server)
     rows = []
     for res in resources:
         manifest = res.manifest

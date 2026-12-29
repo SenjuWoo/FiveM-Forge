@@ -1,4 +1,4 @@
-"""Host panel activity feed: the change index before a full `server sync --all` read."""
+"""Host panel activity feed: the change index before a full `host sync --all` read."""
 from __future__ import annotations
 
 import json
@@ -13,9 +13,9 @@ from unittest import mock
 
 from support import Temp, repository, run
 
-from fivemforge.server import connections
+from fivemforge.server import connecting, connections
 from fivemforge.server import panel
-from fivemforge.server import push as spush
+from fivemforge.server import sftp
 from fivemforge.server import sync as ssync
 from fivemforge.util import ForgeError
 
@@ -147,11 +147,11 @@ class PanelFeed(Temp):
             "resources/shop/client/main.lua": ["shop/client/main.lua", "resources/shop/client/main.lua"],
             "resources/other/server.lua": ["other/server.lua", "resources/other/server.lua"],
         }
-        self.assertEqual(panel.match_paths(["/txData/X/resources/shop/server.lua"], candidates), ["resources/shop/server.lua"])
-        self.assertEqual(panel.match_paths(["/resources/shop"], candidates),
+        self.assertEqual(panel.match(["/txData/X/resources/shop/server.lua"], candidates)[0], ["resources/shop/server.lua"])
+        self.assertEqual(panel.match(["/resources/shop"], candidates)[0],
                          ["resources/shop/server.lua", "resources/shop/client/main.lua"])
-        self.assertEqual(panel.match_paths(["/resources/"], candidates), list(candidates))
-        self.assertEqual(panel.match_paths(["/elsewhere/server.lua"], candidates), [])
+        self.assertEqual(panel.match(["/resources/"], candidates)[0], list(candidates))
+        self.assertEqual(panel.match(["/elsewhere/server.lua"], candidates)[0], [])
 
     def test_empty_activity_and_nested_settings_and_cursor_merge(self):
         cursor = {"timestamp": "2026-12-28T15:00:00+00:00", "ids": ["old"]}
@@ -368,7 +368,7 @@ class PanelPrerequisites(Temp):
         self.assertIn("baseline_ref", e3.extra["prerequisites"]["missing"])
 
         self._git("tag", "live")
-        ok = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote))
+        ok = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), full=True)
         self.assertTrue(ok["ok"])
         self.assertEqual(ok["prerequisites"]["missing"], [])
         self.assertTrue(ok["prerequisites"]["ready"])
@@ -408,7 +408,7 @@ class PanelConnect(Temp):
         self.assertEqual((self.repo / ".fivemforge" / ".gitignore").read_text(encoding="utf-8"), "*\n")
 
     def test_hidden_prompt_saves_the_key_without_echoing_it(self):
-        with mock.patch.object(connections.getpass, "getpass", return_value="ptlc_HIDDEN") as prompt:
+        with mock.patch.object(connecting.getpass, "getpass", return_value="ptlc_HIDDEN") as prompt:
             r = run("server", "connect", "alice@gamebox.example", "--server", self.repo, "--base", "/resources",
                     "--panel", "https://control.example/server/1a2b3c4d/activity", "--panel-key-prompt", code=0)
         prompt.assert_called_once()
@@ -441,7 +441,7 @@ class PanelConnect(Temp):
         self.assertEqual((r["target"], r["host"], r["panel"], r["panel_server"]), ("", "", "https://control.example", "1a2b3c4d"))
         self.assertTrue(r["panel_key_saved"])
         self.assertNotIn("ptlc_CLI", json.dumps(r))
-        self.assertIn("server sync --all --dry-run", r["next"])
+        self.assertIn("host sync --all", r["next"])
         self.assertIn("panel_full_scan", r)
         listed = run("server", "connections", "--server", self.repo, code=0)
         self.assertEqual(listed["connections"][0]["panel_server"], "1a2b3c4d")
@@ -453,7 +453,7 @@ class PanelConnect(Temp):
             return {"data": [{"id": "e"}]}
 
         with mock.patch.object(panel, "_get_json", side_effect=fake):
-            r = connections.connect(self.repo, base="/resources",
+            r = connecting.connect(self.repo, base="/resources",
                                     panel="https://control.example/server/1a2b3c4d/activity", panel_key="ptlc_ONLY")
         self.assertEqual((r["target"], r["host"], r["base"]), ("", "", "/resources"))
         self.assertTrue(r["panel_full_scan"]["ready"])
@@ -466,7 +466,7 @@ class PanelConnect(Temp):
         self.assertFalse(r["prerequisites"]["sftp_target"])
         self.assertFalse(r["prerequisites"]["ready"])
         self.assertTrue(any("git init" in step for step in r["migration"]))
-        self.assertIn("server sync --all --dry-run", r["next"])
+        self.assertIn("host sync --all", r["next"])
         self.assertNotIn("ptlc_ONLY", json.dumps(r))
         cfg = connections.resolve(self.repo, "")
         self.assertEqual((cfg["target"], cfg["base"], cfg["panel"]["url"], cfg["panel"]["key"]),
@@ -489,8 +489,8 @@ class PanelSync(Temp):
     def setUp(self):
         super().setUp()
         try:
-            spush._find_sftp()
-            spush._find_sftp_server()
+            sftp.client()
+            sftp.test_server()
         except ForgeError as e:
             self.skipTest(str(e))
         self.ssh = self.dir / "ssh_config"
@@ -564,8 +564,11 @@ class PanelSync(Temp):
         self.assertEqual(second["server_changed"], ["resources/shop/other.lua"])
         self.assertEqual(calls[-1][1], False)
         self.assertEqual(calls[-1][0]["timestamp"], newest["timestamp"])
-        saved2 = json.loads(cursor_file.read_text(encoding="utf-8"))["cursors"]
-        self.assertEqual(list(saved2.values())[0]["timestamp"], newest["timestamp"], "nothing was taken over yet")
+        place = lambda: next(iter(json.loads(cursor_file.read_text(encoding="utf-8"))["cursors"].values()))["timestamp"]  # noqa: E731
+        self.assertEqual(place(), newest["timestamp"], "a look that found something does not skip it the next time")
+        with mock.patch.object(panel, "fetch_activity", side_effect=feed):
+            taken = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), apply=True)
+        self.assertEqual((taken["applied"], place()), (1, "2026-12-28T15:10:00+00:00"))
 
         # --no-activity reads every tracked file and leaves the activity feed alone
         def boom(*args, **kwargs):
@@ -574,6 +577,25 @@ class PanelSync(Temp):
         with mock.patch.object(panel, "fetch_activity", side_effect=boom):
             forced = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), no_activity=True)
         self.assertEqual((forced["activity"]["mode"], forced["activity"]["fetched"]), ("full", 3))
+
+    def test_a_look_through_the_log_does_not_take_a_missing_file_for_a_wrong_base(self):
+        def look(*files):
+            entry = {"id": "e1", "attributes": {"id": "e1", "event": "server:file.delete", "properties": {"directory": "/txData/X/resources/shop", "files": list(files)},
+                                                "timestamp": "2026-12-28T15:10:00+00:00"}}
+            rows = [entry] if files else []
+            with mock.patch.object(panel, "fetch_activity", return_value={"ok": True, "entries": rows, "newer": rows, "pages": 1, "newest": None,
+                                                                          "boundary": True, "gap": False, "reason": ""}):
+                return ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote))
+
+        with mock.patch.object(panel, "fetch_activity", return_value=self._full_feed()):
+            ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote))
+        (self.remote / "resources/shop/other.lua").unlink()
+        self.assertEqual(look("other.lua")["missing_on_server"], ["resources/shop/other.lua"])
+        (self.remote / "resources/shop/other.lua").write_bytes((self.repo / "resources/shop/other.lua").read_bytes())
+        (self.repo / "resources/shop/brand_new.lua").write_text("return 1\n", encoding="utf-8")
+        for args in (("add", "-A"), ("commit", "-m", "new file")):
+            subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True, check=True)
+        self.assertEqual(look()["only_local"], ["resources/shop/brand_new.lua"])
 
     def _live(self, *entries):
         """What a real panel answers: only what is newer than the bookmark."""
@@ -597,9 +619,9 @@ class PanelSync(Temp):
                 dry = self._go()
                 self.assertEqual(["resources/shop/other.lua"], dry["server_changed"])
             words = shlex.split(dry["next"].replace("\\", "/"))
-            self.assertEqual(["fivemforge", "server", "sync"], words[:3])
+            self.assertEqual(["fivemforge", "host", "sync"], words[:3])
             self.assertLessEqual({"--all", "--apply", "--test"}, set(words))
-            self.assertEqual(1, run(*words[1:], "--base", "resources", code=0)["applied"])
+            self.assertEqual(1, run(*words[1:], code=0)["applied"])
             self.assertEqual("o = 2\n", (self.repo / "resources/shop/other.lua").read_text(encoding="utf-8"))
             self.assertEqual({"same": 1}, {k: v for k, v in self._go(apply=True)["counts"].items() if v}, "changed since live, so it is still compared")
 
@@ -612,7 +634,7 @@ class PanelSync(Temp):
             for _ in range(2):
                 self.assertEqual(["resources/shop/other.lua"], self._go(apply=True)["missing_on_server"])
             (self.remote / "resources/shop/other.lua").write_text("o = 1\n", encoding="utf-8", newline="\n")
-            self.assertEqual(["resources/shop/other.lua"], self._go(apply=True)["same"])
+            self.assertEqual(["resources/shop/other.lua"], self._go(apply=True, full=True)["same"])
             self.assertEqual({}, self._go(apply=True)["counts"], "nothing is left to ask for")
 
     def test_files_outside_git_are_read_whole_the_first_time_they_are_asked_for(self):
@@ -627,7 +649,7 @@ class PanelSync(Temp):
 
     def test_missing_permission_or_pruned_log_falls_back_to_the_full_scan(self):
         with mock.patch.object(panel, "fetch_activity", return_value={"ok": False, "reason": "panel refused activity access (HTTP 403)"}):
-            r = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote))
+            r = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), full=True)
         self.assertTrue(r["ok"])
         self.assertEqual(r["activity"]["mode"], "full")
         self.assertIn("403", r["activity"]["fallback"])
@@ -738,7 +760,7 @@ class PanelSync(Temp):
                 "ok": True, "entries": [entry], "newer": [entry], "pages": 1, "newest": None,
                 "boundary": True, "gap": False, "reason": ""}), \
                 mock.patch.object(panel, "download_file", side_effect=download), \
-                mock.patch.object(spush, "Session", side_effect=AssertionError("SFTP should not be opened")):
+                mock.patch.object(sftp, "Session", side_effect=AssertionError("SFTP should not be opened")):
             got = ssync.sync(self.repo, base="resources", since="live", all_files=True)
         self.assertEqual(got["server_changed"], ["resources/shop/other.lua"])
         self.assertEqual(got["activity"]["source"], "panel")
@@ -794,7 +816,7 @@ class PanelSync(Temp):
                 "ok": True, "entries": entries, "newer": entries, "pages": 1, "newest": None,
                 "boundary": True, "gap": False, "reason": ""}), \
                 mock.patch.object(panel, "download_file", side_effect=download), \
-                mock.patch.object(spush, "Session", side_effect=AssertionError("SFTP should not be opened")):
+                mock.patch.object(sftp, "Session", side_effect=AssertionError("SFTP should not be opened")):
             got = ssync.sync(self.repo, base="resources", since="live", all_files=True)
         self.assertEqual(got["server_changed"], [ycd_rel, png_rel])
         self.assertEqual(got["activity"]["source"], "panel")
@@ -831,8 +853,8 @@ class PanelSync(Temp):
         with mock.patch.object(panel, "fetch_activity", return_value=self._full_feed()), \
                 mock.patch.object(panel, "inventory", return_value=self._inventory()) as inv, \
                 mock.patch.object(panel, "download_file", side_effect=download) as dl, \
-                mock.patch.object(spush, "Session", side_effect=AssertionError("SFTP should not be opened")):
-            got = ssync.sync(self.repo, base="resources", since="live", all_files=True)
+                mock.patch.object(sftp, "Session", side_effect=AssertionError("SFTP should not be opened")):
+            got = ssync.sync(self.repo, base="resources", since="live", all_files=True, full=True)
         self.assertTrue(got["ok"])
         self.assertEqual(got["file_source"], "panel")
         self.assertEqual((got["activity"]["mode"], got["activity"]["source"], got["activity"]["fetched"]),
@@ -856,8 +878,8 @@ class PanelSync(Temp):
         with mock.patch.object(panel, "fetch_activity", return_value=self._full_feed("2026-12-28T19:00:00+00:00")) as feed, \
                 mock.patch.object(panel, "inventory", return_value=self._inventory()), \
                 mock.patch.object(panel, "download_file", side_effect=download), \
-                mock.patch.object(spush, "Session", side_effect=AssertionError("SFTP should not be opened")):
-            again = ssync.sync(self.repo, base="resources", since="live", all_files=True)
+                mock.patch.object(sftp, "Session", side_effect=AssertionError("SFTP should not be opened")):
+            again = ssync.sync(self.repo, base="resources", since="live", all_files=True, full=True)
         self.assertTrue(feed.call_args.kwargs.get("full") is True)
         self.assertEqual((again["activity"]["mode"], again["activity"]["reason"], again["activity"]["fetched"]),
                          ("full", "periodic full check", 3))
@@ -913,12 +935,15 @@ class PanelSync(Temp):
                             said.append("No such file")
                 return said
 
+            def capture(self, lines, patience):
+                return [], []
+
             def close(self):
                 pass
 
         with mock.patch.object(panel, "fetch_activity", return_value=self._full_feed()), \
                 mock.patch.object(panel, "walk_files", side_effect=panel.PanelError("panel refused files/list (HTTP 403)")), \
-                mock.patch.object(spush, "Session", FakeSession):
+                mock.patch.object(sftp, "Session", FakeSession):
             got = ssync.sync(self.repo, base="resources", since="live", all_files=True)
         self.assertTrue(got["ok"])
         self.assertEqual(got["file_source"], "sftp")
@@ -939,7 +964,7 @@ class PanelSync(Temp):
                 return ["drwxr-xr-x 2 1000 1000 4096 Dec 28 12:00 resources/[maps]",
                         "drwxr-xr-x 2 1000 1000 4096 Dec 28 12:00 resources/shop"], []
 
-        got = ssync._sftp_inventory(ListRun(), "resources")
+        got = sftp.listing(ListRun(), "resources")
         self.assertEqual(sorted(got), ["resources/[maps]/casino/map.ymap", "resources/shop/fxmanifest.lua"])
 
         class SilentRun:
@@ -947,14 +972,14 @@ class PanelSync(Temp):
                 return [], []
 
         with self.assertRaises(ForgeError) as bad:
-            ssync._sftp_inventory(SilentRun(), "resources")
+            sftp.listing(SilentRun(), "resources")
         self.assertIn("no output", str(bad.exception))
 
     def test_sync_awareness_surfaces_git_live_tag_dirty_binary_and_protocol(self):
         wip = self.repo / "resources" / "shop" / "wip.lua"
         wip.write_text("local wip = 1\n", encoding="utf-8", newline="\n")
         with mock.patch.object(panel, "fetch_activity", return_value=self._full_feed()):
-            got = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote))
+            got = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), full=True)
         aw = got["awareness"]
         self.assertFalse(aw["git"]["clean"])
         self.assertIn("resources/shop/wip.lua", aw["git"]["dirty_files"])
@@ -967,10 +992,6 @@ class PanelSync(Temp):
         self.assertTrue(any("override config" in line for line in aw["protocol"]))
         self.assertIn("best", aw["protocol"][0])
         self.assertIn("not automatically authoritative", aw["protocol"][0])
-        self.assertEqual(got["dirty_files"], aw["git"]["dirty_files"])
-        self.assertEqual(got["skipped_ignored"], aw["skipped_ignored"])
-        self.assertEqual(got["skipped_binary"], aw["skipped_binary"])
-        self.assertIn("awareness pass first", got["recommend"])
 
     def test_ignored_packs_are_reported_and_can_be_included(self):
         info = self.repo / ".git" / "info" / "exclude"
@@ -986,7 +1007,7 @@ class PanelSync(Temp):
         w(self.remote, "resources/[maps]/casino/map.ymap", "map-v1\n")
         w(self.remote, "resources/[maps]/casino/other.ymap", "other-v1\n")
         with mock.patch.object(panel, "fetch_activity", return_value=self._full_feed()):
-            full = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote))
+            full = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), full=True)
         self.assertTrue(full["ok"])
         self.assertEqual(full["counts"]["same"], 3)
         cov = full["coverage"]
@@ -1012,7 +1033,7 @@ class PanelSync(Temp):
         with mock.patch.object(panel, "fetch_activity", return_value={
                 "ok": True, "entries": [uploaded], "newer": [uploaded], "pages": 1, "newest": None,
                 "boundary": True, "gap": False, "reason": ""}):
-            inc = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote))
+            inc = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), full=True)
         self.assertTrue(inc["ok"])
         self.assertEqual(inc["activity"]["mode"], "incremental")
         self.assertEqual(inc["activity"]["fetched"], 0)
@@ -1035,7 +1056,7 @@ class PanelSync(Temp):
         w(self.remote, "resources/newres/client.lua", "local x = 1\n")
         with mock.patch.object(panel, "fetch_activity", side_effect=AssertionError("--no-activity must not query the feed")):
             got = ssync.sync(self.repo, base="resources", since="live", all_files=True,
-                             test_dir=str(self.remote), no_activity=True, apply=True)
+                             test_dir=str(self.remote), no_activity=True, apply=True, full=True)
         self.assertTrue(got["ok"] is False or got["ok"] is True)
         self.assertEqual(got["counts"]["same"], 3)
         self.assertEqual(got["counts"]["conflicts"], 1)

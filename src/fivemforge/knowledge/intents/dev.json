@@ -1,0 +1,35 @@
+[
+  {
+    "id": "dev-loop",
+    "title": "Change a script, save it, and see at once whether it works",
+    "match": ["restart my resource when i save", "auto restart resource on save", "hot reload my script", "watch my resource folder", "live reload fivem script", "edit a script and see it in the game", "i dont want to type ensure every time", "see errors right after i change something", "script neu starten beim speichern", "beim speichern automatisch neu laden", "änderung sofort im spiel sehen", "reiniciar el recurso al guardar", "recarga automatica de mi script", "develop a script with fast feedback", "start developing on my server", "watch for changes and restart", "file watcher for my server", "restart on change", "auto ensure"],
+    "steps": [
+      {"run": "fivemforge dev <server folder>", "why": "starts what is missing and watches in the background"},
+      {"do": "change a file and save it"},
+      {"run": "fivemforge dev wait", "why": "what was restarted, and every error with file and line"},
+      {"run": "fivemforge dev once <resource>", "why": "only to restart one without a change"},
+      {"run": "fivemforge dev status", "why": "the last events"},
+      {"run": "fivemforge dev stop", "why": "at the end; the server goes on running"}
+    ],
+    "guides": ["dev", "live-testing"],
+    "watch": ["`needs` in an answer is something only a person can do, such as leaving the game before a map restarts", "a restart throws away what the resource holds in memory"],
+    "done": ["dev wait answers ok, and somebody has tried the change in the game"]
+  },
+  {
+    "id": "dev-hosted",
+    "title": "Try a change on a rented server before it is an upload",
+    "match": ["try a change on my rented server", "test my script on the hosted server and undo it", "watch and send my changes to the server at my host", "live develop on a rented server", "develop directly on my hosted server", "send every save to the server", "auto upload on save sftp", "änderung auf dem gemieteten server ausprobieren", "beim speichern auf den server hochladen", "probar un cambio en mi servidor alquilado", "subir al servidor al guardar"],
+    "steps": [
+      {"run": "fivemforge host connect user@host --base /resources", "why": "once"},
+      {"run": "fivemforge host mailbox init --out <folder>", "why": "once: the small resource that restarts scripts there and reads the console"},
+      {"run": "fivemforge dev --host main --server <project>", "why": "every saved resource goes there and restarts; players online see it"},
+      {"run": "fivemforge dev wait --server <project>", "why": "the errors of the console there"},
+      {"run": "fivemforge dev stop --server <project>", "why": "the server gets its own files back, your work stays here"},
+      {"run": "fivemforge host push --live", "why": "when it is good and committed: this is the upload"}
+    ],
+    "guides": ["dev#on-a-server-at-a-hoster", "hosted-server#while-people-play"],
+    "ask": ["may players who are online see the try?"],
+    "watch": ["a login with a password needs a person: dev --host main --window in a terminal that stays open"],
+    "done": ["dev stop says how many files it took back"]
+  }
+]

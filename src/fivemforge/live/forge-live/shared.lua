@@ -78,3 +78,82 @@ end
 function Live.pos(v)
     return { x = Live.round(v.x), y = Live.round(v.y), z = Live.round(v.z) }
 end
+
+-- Values JSON has no word for, sent as { ["$"] = "nan" }.
+local SPECIAL = { ['nan'] = 0 / 0, ['inf'] = math.huge, ['-inf'] = -math.huge, ['big'] = 9007199254740993, ['long'] = ('A'):rep(20000) }
+
+function Live.value(v)
+    if type(v) == 'table' and v['$'] then return SPECIAL[v['$']] end
+    return v
+end
+
+-- ---- things placed by hand ------------------------------------------------------------------------------------------------
+
+Live.LIMIT = 200
+local KINDS = { prop = 0, ped = 0, vehicle = 0, hide = 0, spot = 0, sphere = 1, zone = 3 } -- how many numbers its size has
+
+function Live.check(ok, why)
+    if not ok then error(why, 0) end
+end
+
+local check = Live.check
+
+local function numbers(v, count, low, high, why)
+    check(type(v) == 'table' and #v == count, why)
+    local out = {}
+    for i = 1, count do
+        check(type(v[i]) == 'number' and v[i] >= low and v[i] <= high, why) -- NaN fails both
+        out[i] = v[i] + 0.0
+    end
+    return out
+end
+
+-- One thing with nothing in it that was not asked for: what comes in over the network or out of a file goes through here.
+function Live.row(r)
+    check(type(r) == 'table', 'invalid prop entry')
+    local kind = r.kind or 'prop'
+    local size = KINDS[kind]
+    check(size, 'unknown kind; prop, ped, vehicle, zone, sphere, spot or hide')
+    local out = { kind = kind, at = numbers(r.at, 3, -50000, 50000, 'invalid coordinate'), rot = numbers(r.rot or { 0, 0, 0 }, 3, -360, 360, 'invalid rotation') }
+    if size > 0 then
+        out.size = numbers(r.size, size, 0.01, 1000, kind == 'zone' and 'a zone needs three sizes from 0.01 to 1000' or 'a sphere needs a radius from 0.01 to 1000')
+    end
+    if kind == 'zone' or kind == 'sphere' or kind == 'spot' then
+        check(r.model == nil, 'a ' .. kind .. ' has no model')
+    else
+        check(type(r.model) == 'string' and #r.model <= 64 and r.model:match('^[%w_-]+$'), 'invalid prop name')
+        out.model = r.model
+    end
+    if r.name ~= nil then
+        check(type(r.name) == 'string' and #r.name <= 40 and r.name:match('^[%w_ -]+$'), 'a name has letters, digits, blanks, _ and -, up to 40')
+        out.name = r.name
+    end
+    return out
+end
+
+local function plainNumber(v)
+    return (('%.4f'):format(v):gsub('0+$', ''):gsub('%.$', '.0'))
+end
+
+-- The line for a script, in the words ox_lib and most configs use.
+function Live.lua(d)
+    local at, parts = {}, {}
+    for i = 1, 3 do at[i] = plainNumber(d.at[i]) end
+    local xyz = table.concat(at, ', ')
+    if d.name then parts[#parts + 1] = ("name = '%s'"):format(d.name) end
+    if d.model then parts[#parts + 1] = ("model = '%s'"):format(d.model) end
+    if d.kind == 'ped' or d.kind == 'vehicle' or d.kind == 'spot' then
+        parts[#parts + 1] = ('coords = vector4(%s, %s)'):format(xyz, plainNumber(d.rot[3] % 360))
+    else
+        parts[#parts + 1] = ('coords = vector3(%s)'):format(xyz)
+    end
+    if d.kind == 'zone' then
+        parts[#parts + 1] = ('size = vector3(%s, %s, %s)'):format(plainNumber(d.size[1]), plainNumber(d.size[2]), plainNumber(d.size[3]))
+        parts[#parts + 1] = 'rotation = ' .. plainNumber(d.rot[3] % 360)
+    elseif d.kind == 'sphere' then
+        parts[#parts + 1] = 'radius = ' .. plainNumber(d.size[1])
+    elseif d.kind == 'prop' then
+        parts[#parts + 1] = ('rotation = vector3(%s, %s, %s)'):format(plainNumber(d.rot[1]), plainNumber(d.rot[2]), plainNumber(d.rot[3]))
+    end
+    return '{ ' .. table.concat(parts, ', ') .. ' }'
+end

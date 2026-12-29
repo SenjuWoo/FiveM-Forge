@@ -90,7 +90,7 @@ Most need developer mode: on Legacy the start option `+set moo 31337`, on Enhanc
 ## The game crashes
 
 - The three words (such as `alpha-carbon-burger`) only stand for a place in the program, not for a cause. The same words after the same action are still a good sign.
-- Dumps and logs lie in the `crashes` folder of `FiveM.app`. The last lines of the log before the crash name the file or native more often than the dump.
+- `fivemforge crash` reads the newest dump and the log of that time and says in words what happened: `fivemforge guide crashes`. The last lines of the log before the crash name the file or native more often than the dump.
 - What did the player do? Joining: a broken streamed file or meta. At one place: map, props, collisions. When a car spawns: model, `handling.meta`, too many extras or a missing texture.
 - Halve it: take half of the asset resources out, try, go on with the half that crashes. `fivemforge check <resources>` first: it finds oversized and broken files without the game.
 - `Pool Full` or a crash after hours: something is created and never deleted.

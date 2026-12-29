@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fivemforge.server import logs, push as spush
+from fivemforge.server import logs, push as spush, sftp
 from support import Temp, needs, run
 
 
@@ -88,11 +88,10 @@ class DeployPlanAndPushLessons(Temp):
     def test_deploy_plan_excludes_docs_and_marks_new_files(self):
         repo = self._init_repo()
         r = run("server", "deploy-plan", repo, "--since", "live", code=0)
-        self.assertEqual(r["safe_files"], ["resources/[local]/shop/extra.lua", "resources/[local]/shop/server.lua"])
-        self.assertEqual(r["new_files"], ["resources/[local]/shop/extra.lua"])
+        self.assertEqual(r["changed"], ["resources/[local]/shop/extra.lua", "resources/[local]/shop/server.lua"])
         self.assertIn("PLAN.md", r["not_for_the_server"])
         self.assertIn("docs/note.md", r["not_for_the_server"])
-        self.assertEqual(r["blocked_server_owned"], ["resources/[local]/shop/calibration.json"])
+        self.assertEqual(r["never_sent"], ["resources/[local]/shop/calibration.json"])
 
     def test_server_push_dry_run_and_refuses_inside_repo(self):
         repo = self._init_repo()
@@ -106,8 +105,8 @@ class DeployPlanAndPushLessons(Temp):
 
     def test_server_push_local_sftp_rehearsal(self):
         try:
-            spush._find_sftp()
-            spush._find_sftp_server()
+            sftp.client()
+            sftp.test_server()
         except Exception as e:
             self.skipTest(str(e))
         repo = self._init_repo()

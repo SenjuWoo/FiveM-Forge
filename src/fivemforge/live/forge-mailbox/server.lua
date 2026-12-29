@@ -1,4 +1,4 @@
--- Server half of `fivemforge server mailbox`: dependency-free SFTP file mailbox.
+-- Server half of `fivemforge host mailbox`: dependency-free SFTP file mailbox.
 -- Polls request.json in its own resource folder every 250 ms via LoadResourceFile,
 -- remembers the request id present at startup so restarts never replay old tasks,
 -- runs one operation, and writes answer.json via SaveResourceFile.
@@ -60,6 +60,29 @@ local function maskLine(s)
         return ip
     end)
     return s
+end
+
+-- Values of settings that are secret, so that a script that builds a text out of one does not carry it out.
+local SECRET_CONVARS = { 'sv_licenseKey', 'sv_tebexSecret', 'rcon_password', 'mysql_connection_string', 'steam_webApiKey' }
+
+local function hideSecrets(s)
+    s = maskLine(s)
+    for _, name in ipairs(SECRET_CONVARS) do
+        local value = GetConvar(name, '')
+        if #value >= 8 and s:find(value, 1, true) then
+            local plain = value:gsub('%p', '%%%0')
+            s = s:gsub(plain, '[redacted:setting]')
+        end
+    end
+    return s
+end
+
+-- A column or field that names a secret loses its text, whatever that looks like. `key` alone is also the key on a keyboard.
+local function namesSecret(name, value)
+    if type(name) ~= 'string' or type(value) ~= 'string' then return false end
+    local low = name:lower()
+    if low:find('password', 1, true) or low:find('webhook', 1, true) or low:find('secret', 1, true) then return value ~= '' end
+    return #value >= 16 and (low:find('token', 1, true) or low:find('key', 1, true)) and true or false
 end
 
 -- ---- console ring buffer ----------------------------------------------------------------------------------
@@ -160,17 +183,53 @@ end
 
 local function sanitizeValue(v)
     local t = type(v)
-    if t == 'nil' or t == 'boolean' or t == 'number' or t == 'string' then return v end
+    if t == 'nil' or t == 'boolean' or t == 'number' then return v end
+    if t == 'string' then return hideSecrets(v) end
     if t == 'table' then
         local out = {}
         for k, val in pairs(v) do
             if type(k) == 'string' or type(k) == 'number' then
-                out[k] = sanitizeValue(val)
+                out[k] = namesSecret(k, val) and '[redacted]' or sanitizeValue(val)
             end
         end
         return out
     end
     return tostring(v)
+end
+
+-- Whether a console line speaks of this resource: `shop` is not `workshop`. The channel names it, too: `script:shop`.
+local function namesResource(line, name)
+    local from = 1
+    while true do
+        local a, b = line:find(name, from, true)
+        if not a then return false end
+        if not line:sub(a - 1, a - 1):find('[%w_%-]') and not line:sub(b + 1, b + 1):find('[%w_%-]') then return true end
+        from = b + 1
+    end
+end
+
+local function isProblem(line)
+    local low = line:lower()
+    for _, text in ipairs({ 'script error', 'failed to load', 'could not load', 'could not find', 'error loading', "couldn't", 'traceback' }) do
+        if low:find(text, 1, true) then return true end
+    end
+    return false
+end
+
+-- Ends as soon as every resource runs and the console has been quiet for 0.7 seconds; `most` is the longest it waits.
+local QUIET_MS = 700
+
+local function waitUntilQuiet(names, most)
+    local stop, last, quiet = GetGameTimer() + most, total, 0
+    while GetGameTimer() < stop do
+        Wait(50)
+        local up = true
+        for _, name in ipairs(names) do up = up and GetResourceState(name) == 'started' end
+        quiet = (up and total == last) and quiet + 50 or 0
+        last = total
+        if quiet >= QUIET_MS then return true end
+    end
+    return false
 end
 
 local function isProtected(resName)
@@ -359,7 +418,7 @@ function ops.lua(args)
         print = function(...)
             local parts = {}
             for i = 1, select('#', ...) do parts[i] = tostring(select(i, ...)) end
-            local line = maskLine(table.concat(parts, '\t'))
+            local line = hideSecrets(table.concat(parts, '\t'))
             captured[#captured + 1] = line
             pushLine('script:' .. NAME, line)
         end,
@@ -367,7 +426,7 @@ function ops.lua(args)
     local chunk, err = load(code, '=(mailbox)', 't', env)
     if not chunk then error(err, 0) end
     local res = table.pack(xpcall(chunk, debug.traceback))
-    if not res[1] then error(maskLine(tostring(res[2])), 0) end
+    if not res[1] then error(hideSecrets(tostring(res[2])), 0) end
     return { value = sanitizeValue(res.n >= 2 and res[2] or nil), output = captured }
 end
 
@@ -455,10 +514,9 @@ function ops.reload(args)
     for _, name in ipairs(extra) do startOne(name) end
     recoverDropped()
     local waitMs = math.max(0, math.min(tonumber(args.wait_ms) or 6000, 30000))
-    if waitMs > 0 then Wait(waitMs) end
-    if recoverDropped() > 0 and waitMs > 0 then
-        Wait(math.min(waitMs, 1000))
-    end
+    local since = GetGameTimer()
+    if waitMs > 0 then waitUntilQuiet(restarted, waitMs) end
+    if recoverDropped() > 0 and waitMs > 0 then waitUntilQuiet(restarted, math.min(waitMs, 2000)) end
     local states, notStarted = {}, {}
     for _, name in ipairs(restarted) do
         local st = GetResourceState(name)
@@ -466,17 +524,14 @@ function ops.reload(args)
         if st ~= 'started' then notStarted[#notStarted + 1] = name end
     end
     local recent = linesSince(before, nil)
-    local errors = {}
+    -- An error of a resource nobody restarted is told, but is no reason to take the update back.
+    local errors, elsewhere = {}, {}
     for _, line in ipairs(recent) do
-        local low = line:lower()
-        if low:find('script error', 1, true) or low:find('failed to load', 1, true) or low:find('could not find', 1, true)
-            or low:find('error loading', 1, true) or low:find('traceback', 1, true) then
-            for _, name in ipairs(restarted) do
-                if low:find(name:lower(), 1, true) then
-                    errors[#errors + 1] = line
-                    break
-                end
-            end
+        if isProblem(line) then
+            local mine = false
+            for _, name in ipairs(restarted) do mine = mine or namesResource(line:lower(), name:lower()) end
+            local into = mine and errors or elsewhere
+            into[#into + 1] = line
         end
     end
     if #notStarted > 0 and #errors == 0 then
@@ -490,6 +545,8 @@ function ops.reload(args)
         states = states,
         not_started = notStarted,
         errors = errors,
+        errors_elsewhere = #elsewhere > 0 and elsewhere or nil,
+        waited_ms = GetGameTimer() - since,
         console = recent,
     }
 end
@@ -520,7 +577,7 @@ local function handle(req)
         if type(res) == 'table' and res.ok == false then out.ok = false end
         writeAnswer(out)
     else
-        writeAnswer({ id = req.id, ok = false, error = maskLine(tostring(res)) })
+        writeAnswer({ id = req.id, ok = false, error = hideSecrets(tostring(res)) })
     end
 end
 

@@ -1,4 +1,4 @@
--- Staff-only client half of `fivemforge server mailbox`.
+-- Staff-only client half of `fivemforge host mailbox`.
 -- Responds only to requests forwarded by server.lua after an ACE check.
 
 local LARGE, MAX_PICTURE = 32 * 1024, 8 * 1024 * 1024

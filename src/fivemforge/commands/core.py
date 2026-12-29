@@ -69,7 +69,7 @@ def _all_options(offset: int, limit: int | None) -> dict:
              arg("--limit", type=int, metavar="N", help="with --full: show at most N commands"),
          ],
          examples=["fivemforge capabilities", "fivemforge capabilities check", "fivemforge capabilities live place",
-                   "fivemforge capabilities server mailbox push"])
+                   "fivemforge capabilities host mailbox push"])
 def capabilities(a) -> dict:
     head = {"forge": "FiveM-Forge", "version": __version__}
     words = " ".join(a.name).split()
@@ -89,7 +89,7 @@ def capabilities(a) -> dict:
     back = f"{PROG} capabilities {c.name}"
     if a.full or a.offset is not None or a.limit is not None:
         raise ForgeError("--full, --offset and --limit are for the list of all commands", back, next=back)
-    if words[:2] == ["server", "mailbox"]:
+    if words[:2] == ["host", "mailbox"]:
         from ..server.mailops import describe
         got = describe(" ".join(words[2:]), [_row(x) for x in c.args])
         by_name = {x.names[0]: x for x in c.args}

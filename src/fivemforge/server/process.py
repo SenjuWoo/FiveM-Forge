@@ -445,6 +445,27 @@ def run(server: Path, command: str, wait: float = 5) -> dict:
     return out
 
 
-def read_log(server: Path) -> list[str]:
+def read_log(server: Path, since: float = 0) -> list[str]:
+    """The lines of the last start; with `since` those of the last so many seconds."""
     p = server / ".fivemforge" / "server.log"
-    return [STAMP.sub("", x) for x in p.read_text(encoding="utf-8", errors="replace").splitlines()] if p.is_file() else []
+    lines = p.read_text(encoding="utf-8", errors="replace").splitlines() if p.is_file() else []
+    if since:
+        lines = _late(lines, since)
+    return [STAMP.sub("", x) for x in lines]
+
+
+def _late(lines: list[str], since: float) -> list[str]:
+    """From the end backwards: the clock in front of a line has no date, so every step back over midnight is a day."""
+    now = time.localtime()
+    clock, gone = now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec, 0.0
+    for i in range(len(lines) - 1, -1, -1):
+        if not STAMP.match(lines[i]):
+            continue
+        h, m, s = lines[i][:8].split(":")
+        at = int(h) * 3600 + int(m) * 60 + int(s)
+        step = (clock - at) % 86400
+        gone += step if step < 86390 else 0     # a line of this second, written a moment after `now`
+        clock = at
+        if gone > since:
+            return lines[i + 1:]
+    return lines

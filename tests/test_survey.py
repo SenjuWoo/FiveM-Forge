@@ -1,5 +1,6 @@
 """survey on a small server written here, and on the genuine QBCore sources."""
 import unittest
+from unittest import mock
 
 from support import FRAMEWORKS, Temp, needs, run
 
@@ -28,6 +29,24 @@ class Survey(Temp):
         self.assertEqual(r["missing_dependencies"], {"oxmysql": ["jobs"]})
         self.assertNotIn("verysecret", str(r))
         self.assertIn("missing.cfg", r["missing_cfg_files"][0])
+
+    def test_folders_the_project_leaves_out(self):
+        self.resource("resources/[old]/jobs", {"server.lua": "CreateThread(function() end)\n"})
+        self.assertIn("jobs", str(run("survey", self.dir, "--clashes")["clashes"]))
+        self.write(".fivemforge.json", '{"ignore_dirs": ["resources/[old]"]}')
+        r = run("survey", self.dir, code=0)
+        self.assertEqual((r["resources"], r["left_out"]["names"]), (4, ["jobs"]))
+        self.assertEqual(4, run("check", self.dir)["resources"])
+        named = run("survey", self.dir / "resources/[old]", code=0)  # a person who names it wants to see it
+        self.assertEqual((named["resources"], "left_out" in named), (1, False))
+        self.write(".fivemforge.json", '{"ignore_dirs": ["resources"]}')
+        self.assertIn("leaves out", run("survey", self.dir, code=2)["error"])
+
+    def test_a_file_that_disappears_while_it_is_read(self):
+        with mock.patch("fivemforge.commands.surveying.locate", side_effect=FileNotFoundError(2, "No such file", "x/server.lua")):
+            r = run("survey", self.dir, code=2)
+        self.assertIn("x/server.lua", r["error"])
+        self.assertIn("ignore_dirs", r["fix"])
 
     def test_a_dependency_in_the_next_folder_is_not_missing(self):
         """A [category] is surveyed alone: what it needs lies beside it, or comes with the server."""

@@ -1,4 +1,4 @@
-"""Hosted SFTP file-mailbox client for `fivemforge server mailbox`.
+"""Hosted SFTP file-mailbox client for `fivemforge host mailbox`.
 
 Drives a hosted FiveM server through its SFTP login with no open port. The server runs
 the dependency-free `forge-mailbox` resource, polling `request.json` every 250 ms and
@@ -15,16 +15,16 @@ import os
 import re
 import secrets
 import shutil
-import tempfile
 import time
 from pathlib import Path
 from urllib.parse import unquote
 
 from .. import pictures
 from .. import survey as sv
+from ..leaks import mask
 from ..resources import find_resources
-from ..util import NO_WINDOW, PKG, ForgeError, dumps, read_text, shell_word, write_bytes, write_text
-from . import changes, push, quote
+from ..util import PKG, ForgeError, dumps, read_text, shell_word, write_bytes, write_text
+from . import changes, deploys, push, quote, sftp, texts, transfer, trial
 
 DEFAULT_NAME = "forge-mailbox"
 SOURCE = PKG / "live" / DEFAULT_NAME
@@ -109,7 +109,7 @@ def _check_revision(plan: dict, expected: str | None) -> None:
     if expected is not None and (not isinstance(expected, str) or expected.lower() != plan["to_commit"]):
         raise ForgeError("HEAD differs from --if-head. Nothing uploaded.",
                          "review the new comparison and use its full to_commit only if those changes are intended",
-                         next=f"fivemforge server deploy-plan {shell_word(plan['ch'].repo)} --since {shell_word(plan['since'])}")
+                         next=f"fivemforge host plan --server {shell_word(plan['ch'].repo)} --since {shell_word(plan['since'])}")
 
 
 def _merge_spaced(local_names: list[str], remote_names: list[str] | None) -> list[str]:
@@ -123,22 +123,6 @@ def _merge_spaced(local_names: list[str], remote_names: list[str] | None) -> lis
 
 def _appearance_resources(resources: list[str]) -> list[str]:
     return [r for r in resources if sv.ROLE.get(r.lower()) in _APPEARANCE_ROLES or _APPEARANCE_RE.search(r)]
-
-
-def _norm_base(base: str, test_dir: str | None) -> str:
-    if not base:
-        raise ForgeError("server mailbox needs --base <remote resources folder>", "for example --base /resources or --base resources")
-    clean = re.sub(r"/{2,}", "/", base.replace("\\", "/")).rstrip("/") or "/"
-    if re.match(r"[A-Za-z]:/", clean):
-        raise ForgeError(
-            f"--base {clean} is a folder of this PC",
-            "Git Bash turns /resources into a Windows path: write --base //resources or --base resources",
-        )
-    if re.search(r'["\x00-\x1f]', clean):
-        raise ForgeError("invalid characters in --base", "name the SFTP resources folder on one line without embedded quotes")
-    if ".." in clean.split("/"):
-        raise ForgeError("--base must not hold ..", "name the folder as the SFTP program shows it")
-    return clean.lstrip("/") if test_dir else clean
 
 
 def _norm_bridge(bridge: str | None, base: str, test_dir: str | None) -> tuple[str, str]:
@@ -156,10 +140,11 @@ def _norm_bridge(bridge: str | None, base: str, test_dir: str | None) -> tuple[s
 
 
 def init_resource(out_dir: str | Path, *, name: str = DEFAULT_NAME, force: bool = False) -> dict:
-    """Copy the dependency-free `forge-mailbox` resource into `out_dir / name`."""
+    """Copy the dependency-free `forge-mailbox` resource into a server folder, below resources/[dev], or into any other folder as it stands."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{2,64}", name):
         raise ForgeError(f"invalid resource name {name!r}", "use letters, digits, - or _")
-    dest = Path(out_dir).resolve() / name
+    folder = Path(out_dir).resolve()
+    dest = (folder / "resources" / "[dev]" if (folder / "resources").is_dir() else folder) / name
     if dest.exists():
         if not (dest / MARKER).is_file() and not force:
             raise ForgeError(f"{dest} already exists and was not made by the forge", "choose another folder or pass --force")
@@ -177,49 +162,35 @@ def init_resource(out_dir: str | Path, *, name: str = DEFAULT_NAME, force: bool 
             "Upload this folder into your hosted server's resources/ directory.",
             "Optional: set `forge_mailbox_staff_ace \"group.admin\"` to control who may receive client Lua or screenshot requests.",
         ],
-        "next": f"fivemforge server mailbox status <user@host> --base /resources --bridge /resources/{name}",
+        "next": f"fivemforge host mailbox status <user@host> --base /resources --bridge /resources/{'[dev]/' if dest.parent.name == '[dev]' else ''}{name}",
     }
 
 
-def _open_session(target: str, *, port: int = 22, test_dir: str | None = None, repo: Path | None = None) -> push.Session:
-    if test_dir:
-        there = Path(test_dir).resolve()
-        if repo and (there == repo or repo in there.parents or there in repo.parents):
-            raise ForgeError("refusing --test folder equal to, inside, or parent of the repository", "use a separate temp folder outside the project")
-        if not there.is_dir():
-            raise ForgeError(f"test folder {there} does not exist", "create the folder with resources/ inside it")
-        srv, env = push._find_sftp_server()
-        return push.Session([push._find_sftp(), "-D", srv], cwd=str(there), env=env, creationflags=NO_WINDOW)
-    if not target or target.startswith("-") or re.search(r"\s", target):
-        raise ForgeError("server mailbox needs <user@host> (or --test <folder>)", "fivemforge server mailbox status user@host --base /resources")
-    return push.Session([push._find_sftp(), "-P", str(int(port)), "-o", "ServerAliveInterval=30", target])
+def _masked(value):
+    """Nothing secret in an answer, also from a bridge that an older forge installed. A picture is one long text without any."""
+    if isinstance(value, str):
+        return value if value.startswith("data:image/") else mask(value)
+    if isinstance(value, dict):
+        return {k: _masked(v) for k, v in value.items()}
+    return [_masked(v) for v in value] if isinstance(value, list) else value
 
 
 class MailboxSession:
     """One persistent SFTP session speaking request.json / answer.json with `forge-mailbox`."""
 
     def __init__(self, target: str = "", *, base: str = "resources", bridge: str | None = None, port: int = 22,
-                 test_dir: str | None = None, repo: Path | None = None, poll_s: float = 0.25):
-        self.base = _norm_base(base, test_dir)
+                 test_dir: str | None = None, repo: Path | None = None, poll_s: float = 0.25, connection: str = "", batch: bool = False):
+        self.base = sftp.folder_of(base, test_dir)
         self.bridge_path, self.bridge_name = _norm_bridge(bridge, self.base, test_dir)
         self.test_dir = test_dir
         self.poll_s = max(0.02, float(poll_s))
-        self.stage = Path(tempfile.mkdtemp(prefix="forge-mbox-"))
-        try:
-            self.session = _open_session(target, port=port, test_dir=test_dir, repo=repo)
-            self.session.do([f'lcd "{self.stage.as_posix()}"'], 300)
-        except BaseException:
-            if hasattr(self, "session"):
-                self.session.close()
-            shutil.rmtree(self.stage, ignore_errors=True)
-            raise
+        self.connection = connection or target
+        self.remote = sftp.Remote(target, port=port, test_dir=test_dir, repo=repo, batch=batch)
+        self.stage = self.remote.stage
         self._seq = 0
 
     def close(self) -> None:
-        try:
-            self.session.close()
-        finally:
-            shutil.rmtree(self.stage, ignore_errors=True)
+        self.remote.close()
 
     def __enter__(self):
         return self
@@ -231,38 +202,17 @@ class MailboxSession:
         self._seq += 1
         return f"req-{int(time.time() * 1000)}-{self._seq}-{secrets.token_hex(4)}"
 
-    def _fetch_bytes(self, remote_path: str, local_name: str, patience: float = 120.0) -> tuple[bytes | None, list[str]]:
-        dest = self.stage / local_name
-        if dest.exists():
-            dest.unlink()
-        said = self.session.do([f"get {push._pattern(remote_path)} {local_name}"], patience)
-        return (dest.read_bytes() if dest.is_file() else None), said
-
-    def _fetch_many(self, far_map: dict[str, str], prefix: str, patience: float = 180.0) -> tuple[dict[str, bytes | None], list[str]]:
-        """Batch-fetch multiple remote files in a single SFTP round-trip."""
-        files = list(far_map)
-        if not files:
-            return {}, []
-        for i in range(len(files)):
-            dest = self.stage / f"{prefix}{i:05d}"
-            if dest.exists():
-                dest.unlink()
-        said = self.session.do([f"get {push._pattern(far_map[n])} {prefix}{i:05d}" for i, n in enumerate(files)], patience)
-        return {
-            n: (self.stage / f"{prefix}{i:05d}").read_bytes() if (self.stage / f"{prefix}{i:05d}").is_file() else None
-            for i, n in enumerate(files)
-        }, said
+    def _fetch_many(self, far: dict[str, str], size: int = 0) -> tuple[dict[str, bytes | None], list[str]]:
+        return self.remote.fetch(far, size)
 
     def call(self, op: str, args: dict | None = None, timeout: float = 30.0) -> dict:
         req_id = self._next_id()
         req_local = f"req_{self._seq}.json"
-        ans_local = f"ans_{self._seq}.json"
         payload = json.dumps({"id": req_id, "op": op, "args": args or {}}, ensure_ascii=False)
         (self.stage / req_local).write_text(payload, encoding="utf-8", newline="\n")
         remote_req = f"{self.bridge_path}/request.json"
         remote_ans = f"{self.bridge_path}/answer.json"
-        said = self.session.do([f'put {req_local} "{remote_req}"'], 120.0)
-        strange = [x for x in said if not push.ABSENT.search(x)]
+        strange = self.remote.run.do([f'put {req_local} "{remote_req}"'], 120.0)
         if strange:
             raise ForgeError(
                 f"could not upload request to {remote_req}: {' '.join(strange[-3:])[:240]}",
@@ -270,14 +220,14 @@ class MailboxSession:
             )
         deadline = time.monotonic() + timeout
         while True:
-            raw, _ = self._fetch_bytes(remote_ans, ans_local, 120.0)
+            raw = self.remote.fetch({"answer": remote_ans})[0]["answer"]
             if raw:
                 try:
                     data = json.loads(raw.decode("utf-8", "replace"))
                 except ValueError:
                     data = None
                 if isinstance(data, dict) and data.get("id") == req_id:
-                    return data
+                    return _masked(data)
             if time.monotonic() >= deadline:
                 raise ForgeError(
                     f"no answer from {self.bridge_name} for {op!r} within {timeout:.0f} s",
@@ -286,29 +236,12 @@ class MailboxSession:
             time.sleep(self.poll_s)
 
     def _upload_and_verify(self, far: dict[str, str], want: dict[str, bytes], before: dict[str, bytes | None]) -> list[str]:
-        files = list(far)
-        known = {str(Path(far[n]).parent.as_posix()) for n in files if before.get(n) is not None}
-        folders: list[str] = []
-        for n in files:
-            if before.get(n) is None:
-                up = far[n].split("/")[:-1]
-                deep = n.count("/")
-                for f in ("/".join(up[:k]) for k in range(max(1, len(up) - deep + 1), len(up) + 1)):
-                    if f not in folders and f not in known:
-                        folders.append(f)
-        for i, n in enumerate(files):
-            (self.stage / f"put{i:05d}").write_bytes(want[n])
-        cmds = [*(f'mkdir "{f}"' for f in sorted(folders, key=lambda f: f.count("/"))),
-                *(f'put put{i:05d} "{far[n]}"' for i, n in enumerate(files))]
-        patience = 180 + sum(map(len, want.values())) / push.SLOWEST
-        self.session.do(cmds, patience)
-        after, _ = self._fetch_many(far, "after", patience)
-        return [n for n in files if after.get(n) != want[n]]
+        return transfer.carry_out(self.remote, transfer.Job(self.base, far, {n: [] for n in far}, dict(want)), before)
 
     def client_shot(self, player: int | None, out: str | Path, *, width: int = 1280, force: bool = False,
                     timeout: float = 30.0) -> dict:
         if not out:
-            raise ForgeError("server mailbox client-shot needs --out <picture.jpg|png>", "fivemforge server mailbox client-shot user@host 1 --out shot.jpg --base /resources")
+            raise ForgeError("host mailbox client-shot needs --out <picture.jpg|png>", "fivemforge host mailbox client-shot user@host 1 --out shot.jpg --base /resources")
         path = pictures.claim(Path(out).resolve(), force)
         if path.suffix.lower() not in (".jpg", ".jpeg", ".png"):
             raise ForgeError(f"{path.name}: a picture must end in .jpg, .jpeg or .png", f"--out {path.stem}.png")
@@ -344,7 +277,7 @@ class MailboxSession:
                          dependents: list[str] | None = None,
                          wait_ms: int = 6000, force: bool = False, timeout: float = 45.0) -> dict:
         if not resources:
-            raise ForgeError("server mailbox reload needs at least one resource name", "fivemforge server mailbox reload user@host shop --base /resources")
+            raise ForgeError("host mailbox reload needs at least one resource name", "fivemforge host mailbox reload user@host shop --base /resources")
         repo = Path(repo_dir).resolve() if repo_dir else None
         if repo and not repo.is_dir():
             raise ForgeError(f"no such folder {repo}", "point --server at the project with .fivemforge.json")
@@ -355,7 +288,7 @@ class MailboxSession:
             raise ForgeError(
                 f"refusing live reload of protected/full-restart resource(s): {', '.join(whole + protected)}",
                 "plan a stopped-server update of the group",
-                next="fivemforge guide existing-server",
+                next="fivemforge guide hosted-server",
             )
         spaced_local = _spaced_in_repo(repo) if repo and refresh else []
         spaced = []
@@ -364,7 +297,7 @@ class MailboxSession:
             st = st_ans.get("result") or {}
             if not st_ans.get("ok") or not isinstance(st, dict) or type(st.get("players")) is not int or st["players"] < 0:
                 return {"ok": False, "error": st_ans.get("error") or "could not query player count before refresh", "exit": 1,
-                        "fix": "check mailbox status", "next": "fivemforge capabilities server mailbox status"}
+                        "fix": "check mailbox status", "next": "fivemforge capabilities host mailbox status"}
             spaced = _merge_spaced(spaced_local, st.get("spaced_resources"))
             players = st["players"]
             if spaced and players > 0:
@@ -394,15 +327,14 @@ class MailboxSession:
         new = changes.blobs(ch.repo, ch.head_commit, files)
         old = changes.blobs(ch.repo, ch.base_commit, [n for n in files if n not in ch.new])
         want = old if undo else new
-        before, said = self._fetch_many(plan["far"], "before", 180 + sum(map(len, want.values())) / push.SLOWEST)
-        strange = [x for x in said if not push.ABSENT.search(x)]
+        before, strange = self._fetch_many(plan["far"], sum(map(len, want.values())))
         groups: dict[str, list] = {"matching": [], "pending": [], "foreign_changes": [], "not_on_the_server": []}
         for n in files:
             if before[n] == want[n]:
                 group = "matching"
             elif before[n] is None and n in old:
                 group = "not_on_the_server"
-            elif before[n] not in (old.get(n), new[n]):
+            elif not any(texts.same(before[n], x) for x in (old.get(n), new[n])):
                 group = "foreign_changes"
             else:
                 group = "pending"
@@ -413,15 +345,16 @@ class MailboxSession:
                        read_errors=len(strange))
         elif groups["foreign_changes"]:
             out.update(error="files on the server were changed there",
-                       fix="run fivemforge server sync --apply to bring those changes into the git copy, then compare again")
+                       fix="run fivemforge host sync --apply to bring those changes into the git copy, then compare again")
         elif groups["not_on_the_server"]:
             out.update(error="files expected on the server are missing", fix="check --base and --since before sending any files")
         return out, before, want
 
-    def compare(self, repo_dir: str | Path, *, since: str = "live", undo: bool = False, full: bool = False) -> dict:
+    def compare(self, repo_dir: str | Path, *, since: str = "", undo: bool = False, full: bool = False) -> dict:
         """SFTP get only. The mailbox does not have to be installed or even running."""
         repo = Path(repo_dir).resolve()
-        plan = plan_push(repo, base=self.base, bridge_name=self.bridge_name, since=since, undo=undo, full=full, compare=True)
+        plan = plan_push(repo, base=self.base, bridge_name=self.bridge_name, since=since, undo=undo, full=full, compare=True, connection=self.connection)
+        since = plan["since"]
         diff, _, _ = self._inspect_delta(plan, undo)
         out = _public(plan)
         out.pop("files", None)
@@ -429,15 +362,15 @@ class MailboxSession:
                    scope="Only the committed paths in this update. No scan of unrelated files or running state.")
         if "error" in diff:
             out.update(ok=False, exit=1)
-        out["next"] = f"fivemforge server deploy-plan {shell_word(repo)} --since {shell_word(since)}"
+        out["next"] = f"fivemforge host plan --server {shell_word(repo)} --since {shell_word(since)}"
         return compact(out, full)
 
     def _recover(self, far: dict, before: dict, want: dict, reload_args: dict | None, timeout: float) -> dict:
         """Put back observed bytes only where the current file still matches our write. Never delete a new file."""
         recovery = {"rolled_back": False, "files_restored": False}
         try:
-            now, said = self._fetch_many(far, "recover", 180 + sum(map(len, want.values())) / push.SLOWEST)
-            if any(not push.ABSENT.search(x) for x in said):
+            now, strange = self._fetch_many(far, sum(map(len, want.values())))
+            if strange:
                 return {**recovery, "recovery_needed": list(far), "recovery_error": "could not read files before recovery"}
             restore, unresolved = {}, []
             for name in far:
@@ -468,42 +401,26 @@ class MailboxSession:
                 recovery["recovery_needed"] = list(far)
         return recovery
 
-    def push_live(self, repo_dir: str | Path, *, since: str = "live", undo: bool = False, force: bool = False,
+    def push_live(self, repo_dir: str | Path, *, since: str = "", undo: bool = False, force: bool = False,
                   wait_ms: int = 6000, timeout: float = 45.0, full: bool = False, _plan: dict | None = None,
                   if_head: str | None = None) -> dict:
         repo = Path(repo_dir).resolve()
-        plan = _plan or plan_push(repo, base=self.base, bridge_name=self.bridge_name, since=since, undo=undo, full=full)
+        plan = _plan or plan_push(repo, base=self.base, bridge_name=self.bridge_name, since=since, undo=undo, full=full, connection=self.connection)
+        since = plan["since"]
         _check_revision(plan, if_head)
         files = plan["all_files"]
         out = _public(plan)
         if not files:
             return compact({**out, "uploaded": 0, "note": "nothing to upload"}, full)
-        next_cmd = f"fivemforge server deploy-plan {shell_word(repo)} --since {shell_word(since)}"
+        next_cmd = f"fivemforge host plan --server {shell_word(repo)} --since {shell_word(since)}"
         failed = {**out, "ok": False, "uploaded": 0, "exit": 1, "next": next_cmd}
         refresh = plan["needs_refresh"]
         streamed = bool(plan.get("streamed_files"))
-        spaced = []
-        bridge_guard = False
-        if refresh:
-            response = self.call("status", {}, timeout=timeout)
-            st = response.get("result") or {}
-            players = st.get("players") if isinstance(st, dict) else None
-            if not response.get("ok") or type(players) is not int or players < 0:
-                return compact({**failed, "error": "NOTHING UPLOADED: player count unavailable",
-                                "fix": "check forge-mailbox status before refreshing resources"}, full)
-            if st.get("can_refresh") is False:
-                return compact({**failed, "error": "NOTHING UPLOADED: bridge cannot refresh",
-                                "fix": f"check add_ace resource.{self.bridge_name} command.refresh allow in server.cfg"}, full)
-            bridge_guard = st.get("empty_guard") is True
-            spaced = _merge_spaced(plan.get("spaced_resources", []), st.get("spaced_resources"))
-            if spaced:
-                out.update(spaced_resources=spaced, needs_empty_server=True)
-            if players and (streamed or (spaced and not force)):
-                reason = ("streamed assets require an empty server" if streamed else
-                          f"refresh drops space-named resources ({', '.join(spaced[:8])})")
-                return compact({**failed, "players": players, "error": f"NOTHING UPLOADED: {reason}",
-                                **({"spaced_resources": spaced} if spaced else {}), "needs_empty_server": True,
-                                "fix": "wait until 0 players are online or schedule a stopped-server update"}, full)
+        spaced, bridge_guard, stop = self._may_refresh(plan, streamed, force, timeout) if refresh else ([], False, {})
+        if spaced:
+            out.update(spaced_resources=spaced, needs_empty_server=True)
+        if stop:
+            return compact({**failed, **stop, "error": "NOTHING UPLOADED: " + stop["error"]}, full)
         diff, before, want = self._inspect_delta(plan, undo)
         if "error" in diff and (not force or diff.get("read_errors")):
             return compact({**failed, **diff, "error": "NOTHING UPLOADED: " + diff["error"]}, full)
@@ -524,6 +441,10 @@ class MailboxSession:
                    else "inspect the reported paths and running resources before retrying. New files are left in place")
             return compact({**failed, **out, **info, **recovery, "ok": False, "error": error, "fix": fix}, full)
 
+        noted = None
+        if far and not self.test_dir:
+            kept = deploys.keep(repo, self.connection, plan["from_commit"], {n: before[n] for n in far}, f"The server before a live upload to {self.connection}\n")
+            noted = self._record(plan, kept, far, before, undo)
         try:
             wrong = self._upload_and_verify(far, written, before) if far else []
         except (ForgeError, OSError) as e:
@@ -532,17 +453,8 @@ class MailboxSession:
         if wrong:
             return failure("read-back mismatch after upload; reload skipped", self._recover(far, before, written, None, timeout),
                            uploaded=len(far) - len(wrong), mismatched=wrong)
-        # Older bridges do not recheck occupancy themselves. Keep them useful with one last status query.
-        if reload_args.get("require_empty") and not bridge_guard:
-            try:
-                late = self.call("status", {}, timeout=timeout)
-                details = late.get("result")
-                count = details.get("players") if isinstance(details, dict) and late.get("ok") else None
-            except (ForgeError, OSError):
-                count = None
-            if type(count) is not int or count != 0:
-                return failure("empty server no longer confirmed. Reload skipped", self._recover(far, before, written, None, timeout),
-                               uploaded=len(far))
+        if reload_args.get("require_empty") and not bridge_guard and not self._still_empty(timeout):
+            return failure("empty server no longer confirmed. Reload skipped", self._recover(far, before, written, None, timeout), uploaded=len(far))
         try:
             answer = self.call("reload", reload_args, timeout=timeout)
         except (ForgeError, OSError) as e:
@@ -550,12 +462,53 @@ class MailboxSession:
             return failure(f"reload unconfirmed: {str(e)[:240]}", {"rolled_back": False, "running_state": "unknown"},
                            uploaded=len(far), verified=f"{len(files)} of {len(files)} files match")
         if _reload_ok(answer):
+            if noted:
+                out.update(self._written_down(repo, noted, plan["from_commit"]))
             return compact({**out, "uploaded": len(far), "verified": f"{len(files)} of {len(files)} files match",
                             "reload": answer.get("result")}, full)
         skipped = (answer.get("result") or {}).get("skipped") if isinstance(answer.get("result"), dict) else False
         recovery = self._recover(far, before, written, None if skipped else reload_args, timeout)
         return failure(answer.get("error") or "console reported errors after reload", recovery,
                        uploaded=len(far), reload=answer.get("result"))
+
+    def _may_refresh(self, plan: dict, streamed: bool, force: bool, timeout: float) -> tuple[list[str], bool, dict]:
+        """A refresh reads every resource folder again: (resources it would drop, the bridge watches for players itself, why not now)."""
+        response = self.call("status", {}, timeout=timeout)
+        st = response.get("result") or {}
+        players = st.get("players") if isinstance(st, dict) else None
+        if not response.get("ok") or type(players) is not int or players < 0:
+            return [], False, {"error": "player count unavailable", "fix": "check forge-mailbox status before refreshing resources"}
+        if st.get("can_refresh") is False:
+            return [], False, {"error": "bridge cannot refresh", "fix": f"check add_ace resource.{self.bridge_name} command.refresh allow in server.cfg"}
+        spaced = _merge_spaced(plan.get("spaced_resources", []), st.get("spaced_resources"))
+        stop = {}
+        if players and (streamed or (spaced and not force)):
+            stop = {"players": players, **({"spaced_resources": spaced} if spaced else {}), "needs_empty_server": True,
+                    "error": "streamed assets require an empty server" if streamed else f"refresh drops space-named resources ({', '.join(spaced[:8])})",
+                    "fix": "wait until 0 players are online or schedule a stopped-server update"}
+        return spaced, st.get("empty_guard") is True, stop
+
+    def _still_empty(self, timeout: float) -> bool:
+        """For older bridges, which do not look at the players again themselves."""
+        try:
+            late = self.call("status", {}, timeout=timeout)
+        except (ForgeError, OSError):
+            return False
+        details = late.get("result")
+        count = details.get("players") if isinstance(details, dict) and late.get("ok") else None
+        return type(count) is int and count == 0
+
+    def _record(self, plan: dict, kept: str, far: dict, before: dict, undo: bool) -> deploys.Record:
+        ch = plan["ch"]
+        return deploys.Record(0, self.connection, kept, ch.base_commit if undo else ch.head_commit, kind="live-undo" if undo else "live-push", files=list(far),
+                              new=[n for n in far if before[n] is None], resources=plan["resources"],
+                              bookmark=deploys.bookmark(ch.repo, self.connection), root=ch.root)
+
+    def _written_down(self, repo: Path, record: deploys.Record, start: str) -> dict:
+        """Only an upload that runs is one: what was taken back at once left the server as it was."""
+        deploys.write(repo, record)
+        moved = deploys.move(repo, self.connection, start, record.after)
+        return {"deployment": record.n, **({"bookmark": f"tag {moved} now names what lies on the server"} if moved else {})}
 
     def serve_queue(self, queue_dir: str | Path, *, max_jobs: int = 0, idle_timeout: float = 0.0,
                     repo_dir: str | Path | None = None, poll_s: float = 0.1) -> dict:
@@ -621,11 +574,11 @@ class MailboxSession:
                                 target_repo = job.get("repo") or repo_dir
                                 if not target_repo:
                                     raise ForgeError(f"{op} job needs repo path", "set 'repo' in the job JSON or pass --server")
-                                opts = {"since": str(job.get("since") or "live"), "undo": bool(job.get("undo")), "full": bool(job.get("full"))}
+                                opts = {"since": str(job.get("since") or ""), "undo": bool(job.get("undo")), "full": bool(job.get("full"))}
                                 if op == "compare":
                                     value = self.compare(target_repo, **opts)
                                 elif job.get("dry_run"):
-                                    value = push_live(target_repo, base=self.base, bridge=self.bridge_path, dry_run=True,
+                                    value = push_live(target_repo, base=self.base, bridge=self.bridge_path, dry_run=True, connection=self.connection,
                                                       if_head=job.get("if_head"), **opts)
                                 else:
                                     value = self.push_live(target_repo, **opts, force=bool(job.get("force")), if_head=job.get("if_head"),
@@ -668,12 +621,13 @@ class MailboxSession:
         return {"ok": True, "processed": done, "queue": str(qroot)}
 
 
-def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", undo: bool = False, full: bool = False,
-              compare: bool = False) -> dict:
+def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "", undo: bool = False, full: bool = False,
+              compare: bool = False, connection: str = "") -> dict:
     """Validate and describe what a live mailbox push or undo would upload without opening SFTP."""
     if since == "working":
-        raise ForgeError("server mailbox push uploads what is committed", "commit first, then --since live")
-    ch = changes.read(repo, since)
+        raise ForgeError("host mailbox push uploads what is committed", "commit first, then --since live")
+    ch = changes.read(repo, deploys.since_for(repo, connection, since))
+    since = ch.since
     rules = live_rules(ch, bridge=bridge_name, undo=undo)
     odd = rules["odd"]
     if ch.deleted or odd:
@@ -685,7 +639,7 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", u
         raise ForgeError(
             "refusing live reload of protected/full-restart resource(s): " + ", ".join(rules["blockers"])[:800],
             "plan a stopped-server update, including its co-dependents",
-            next=f"fivemforge server deploy-plan {shell_word(repo)} --since {shell_word(since)}",
+            next=f"fivemforge host plan --server {shell_word(repo)} --since {shell_word(since)}",
         )
     files = rules["files"]
     resources = rules["targets"]
@@ -697,7 +651,7 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", u
     new = changes.blobs(repo, ch.head_commit, files)
     old = changes.blobs(repo, ch.base_commit, known)
     want = old if undo else new
-    manifest = push.shown_manifest(push.batch_manifest(base, [(n, far[n], want[n]) for n in files]), None if full else 40)
+    manifest = push.shown_manifest(push.batch_manifest(base, [(n, far[n], want[n]) for n in files]), full)
     needs_refresh = rules["refresh"]
     needs_empty = rules["empty"]
     spaced_local = rules["spaced"]
@@ -747,15 +701,17 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", u
 
 
 def push_live(repo_dir: str | Path, target: str = "", *, base: str = "", bridge: str | None = None, port: int = 22,
-              since: str = "live", undo: bool = False, force: bool = False, dry_run: bool = False, test_dir: str | None = None,
-              wait_ms: int = 6000, timeout: float = 45.0, full: bool = False, if_head: str | None = None) -> dict:
+              since: str = "", undo: bool = False, force: bool = False, dry_run: bool = False, test_dir: str | None = None,
+              wait_ms: int = 6000, timeout: float = 45.0, full: bool = False, if_head: str | None = None, connection: str = "") -> dict:
     repo = Path(repo_dir).resolve()
-    clean_base = _norm_base(base, test_dir)
+    clean_base, who = sftp.folder_of(base, test_dir), connection or target
     _, bridge_name = _norm_bridge(bridge, clean_base, test_dir)
-    plan = plan_push(repo, base=clean_base, bridge_name=bridge_name, since=since, undo=undo, full=full)
+    trial.need_none(repo, who, test_dir)
+    settled = "" if since or test_dir else deploys.settle(repo, who, act=not dry_run)
+    plan = plan_push(repo, base=clean_base, bridge_name=bridge_name, since=since or settled, undo=undo, full=full, connection=who)
     _check_revision(plan, if_head)
     if dry_run or not plan["all_files"]:
         mode = {"dry_run": True} if dry_run else {"note": "nothing to upload"}
         return compact({**_public(plan), **mode, "uploaded": 0}, full)
-    with MailboxSession(target, base=base, bridge=bridge, port=port, test_dir=test_dir, repo=repo) as mbox:
+    with MailboxSession(target, base=base, bridge=bridge, port=port, test_dir=test_dir, repo=repo, connection=who) as mbox:
         return mbox.push_live(repo, since=since, undo=undo, force=force, wait_ms=wait_ms, timeout=timeout, full=full, _plan=plan)

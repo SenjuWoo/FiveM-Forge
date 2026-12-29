@@ -1,4 +1,4 @@
-"""Saved SFTP connections and `server sync`: auto-filled logins and bringing server-side edits back with a 3-way merge."""
+"""Saved SFTP connections and `host sync`: auto-filled logins and bringing server-side edits back with a 3-way merge."""
 from __future__ import annotations
 
 import json
@@ -12,8 +12,7 @@ from unittest import mock
 
 from support import Temp, run
 
-from fivemforge.server import connections
-from fivemforge.server import push as spush
+from fivemforge.server import connecting, connections, sftp
 from fivemforge.server import sync as ssync
 from fivemforge.util import ForgeError
 
@@ -68,7 +67,7 @@ class Connections(Temp):
 
     def test_shared_sftp_block_and_os_account_and_named_profiles(self):
         repo = self._repo(sftp={"host": "203.0.113.5", "port": 2244, "base": "/srv/resources"})
-        with mock.patch.object(connections.getpass, "getuser", return_value="localdev"):
+        with mock.patch.object(connecting.getpass, "getuser", return_value="localdev"):
             r = run("server", "connect", "--server", repo, code=0)
         self.assertEqual((r["host"], r["user"], r["port"], r["base"]), ("203.0.113.5", "localdev", 2244, "/srv/resources"))
         self.assertTrue(any("localdev" in n for n in r["notes"]), r.get("notes"))
@@ -99,12 +98,13 @@ class Connections(Temp):
         missing = run("server", "push", "--server", empty, code=2)
         self.assertIn("no saved SFTP connection", missing["error"])
 
-    def test_push_remembers_an_address_used_once(self):
+    def test_a_dry_run_saves_no_address(self):
         repo = self._repo()
         self._init_git(repo)
         r = run("server", "push", "alice@127.0.0.1:2222", "--server", repo, "--base", "resources", "--since", "live", "--dry-run", code=0)
-        self.assertEqual(r["connection"], "127.0.0.1")
         self.assertEqual(r["files"], ["resources/[local]/shop/server.lua"])
+        self.assertFalse((repo / ".fivemforge/connections.json").exists())
+        connections.remember(repo, {**connections.parse_address("alice@127.0.0.1:2222"), "target": "alice@127.0.0.1", "base": "resources"})
         got = connections.resolve(repo, "")
         self.assertEqual((got["name"], got["target"], got["port"], got["base"]), ("127.0.0.1", "alice@127.0.0.1", 2222, "resources"))
         r2 = run("server", "push", "--server", repo, "--since", "live", "--dry-run", code=0)
@@ -139,8 +139,8 @@ class SyncRehearsal(Temp):
     def setUp(self):
         super().setUp()
         try:
-            spush._find_sftp()
-            spush._find_sftp_server()
+            sftp.client()
+            sftp.test_server()
         except ForgeError as e:
             self.skipTest(str(e))
         self.ssh = self.dir / "ssh_config"
@@ -204,7 +204,7 @@ class SyncRehearsal(Temp):
         return repo
 
     def test_sync_reports_every_class_and_all_mode_adds_untouched_server_edits(self):
-        r = ssync.sync(self.repo, base="resources", since="live", test_dir=str(self.remote))
+        r = ssync.sync(self.repo, base="resources", since="live", test_dir=str(self.remote), full=True)
         self.assertFalse(r["ok"])
         self.assertEqual(r["_exit"] if "_exit" in r else r["exit"], 1)
         self.assertEqual(r["same"], ["resources/[local]/shop/shared.lua"])
@@ -247,10 +247,10 @@ class SyncRehearsal(Temp):
         self.assertEqual(got["conflicts"], ["resources/[local]/shop/server.lua"])
         plan = run("server", "sync", "--server", self.repo, "--test", str(self.remote), "--since", "live", "--apply", code=1)
         self.assertEqual(plan["applied"], 2)
-        # push now stops on the same server edit and points at server sync
+        # push now stops on the same server edit and points at host sync
         shop = self.repo / "resources" / "[local]" / "shop"
         (shop / "server.lua").write_text("return 2\n", encoding="utf-8", newline="\n")
         ref = run("server", "push", "--server", self.repo, "--test", str(self.remote), code=1)
         self.assertIn("resources/[local]/shop/server.lua", ref["foreign_changes"])
-        self.assertIn("server sync", ref["fix"])
+        self.assertIn("host sync", ref["next"])
         self.assertIn("--apply", ref["next"])

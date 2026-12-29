@@ -106,6 +106,31 @@ describe('forge-mailbox', function()
         expect(joined):has('127.0.0.1')
     end)
 
+    it('masks secrets in values, rows and fields, however a script carries them out', function()
+        sim:convar('sv_licenseKey', 'cfxk_ABCDEF123456_zzz')
+        sim:convar('rcon_password', 'open%sesame-42')
+        local r = send({ id = 's1', op = 'lua', args = { code = [[
+            return { note = 'the word is ' .. GetConvar('rcon_password', ''), deep = { { 'x ' .. GetConvar('sv_licenseKey', '') } },
+                     api_token = 'abcdefghijklmnop', key = 'E', webhook = 'x', price = 12 }
+        ]] } })
+        local v = r.result.value
+        expect(v.note):is('the word is [redacted:setting]')
+        expect(v.deep[1][1]):has('[redacted')
+        expect(v.api_token):is('[redacted]')
+        expect(v.webhook):is('[redacted]')
+        expect(v.key):is('E')
+        expect(v.price):is(12)
+    end)
+
+    it('ends when the console is quiet and tells errors of others apart', function()
+        local r = send({ id = 'q1', op = 'reload', args = { resources = { 'silent_fail' }, wait_ms = 6000 } })
+        sim:advance(3000)
+        r = json.decode(sim:file('forge-mailbox', 'answer.json'))
+        expect(r.id):is('q1')
+        expect(r.ok):is(true)
+        expect(r.result.waited_ms < 2000):is(true)
+    end)
+
     it('refuses mutating SQL, protected reload, and non-staff client Lua', function()
         local bad_sql = send({ id = 'r4', op = 'sql', args = { query = 'DELETE FROM players' } })
         expect(bad_sql.ok):is(false)
@@ -402,6 +427,10 @@ class MailboxSftpRehearsal(Temp):
     def test_init_status_queue_and_push_happy_path(self):
         repo, remote = self._make_repo()
         # Init resource
+        (self.dir / "srv/resources").mkdir(parents=True)
+        named = run("server", "mailbox", "init", self.dir / "srv", code=0)  # a server folder: below resources, where the server looks
+        self.assertEqual(Path(named["installed"]), self.dir / "srv/resources/[dev]/forge-mailbox")
+        self.assertIn("[dev]/forge-mailbox", named["next"])
         init_res = run("server", "mailbox", "init", "--out", self.dir / "init_out", code=0)
         self.assertTrue((Path(init_res["installed"]) / "server.lua").is_file())
         self.assertIn("add_ace resource.forge-mailbox command.refresh allow", init_res["server_cfg"])
@@ -580,8 +609,7 @@ class MailboxSftpRehearsal(Temp):
 
         plan = mailbox.plan_push(repo, base="resources", bridge_name="forge-mailbox", since="live")
         self.assertEqual(plan["co_dependents"], ["my_hud", "my_shops"])
-        self.assertEqual((plan["manifest"]["root"], plan["manifest"]["count"], len(plan["manifest"]["sha256"])), ("resources", 4, 64))
-        self.assertIn("resources/[local]/shop/added.lua", plan["manifest"]["paths"])
+        self.assertEqual((plan["manifest"]["count"], len(plan["manifest"]["sha256"])), (4, 64))
 
         bridge = _FakeBridge(remote / "resources" / "forge-mailbox", players=2)
         bridge.start()
@@ -602,7 +630,6 @@ class MailboxSftpRehearsal(Temp):
             self.assertTrue(undone["ok"], undone)
             self.assertEqual(undone["mode"], "mailbox-undo")
             self.assertEqual(undone["manifest"]["count"], 3)
-            self.assertNotIn("resources/[local]/shop/added.lua", undone["manifest"]["paths"])
             self.assertIn("resources/[local]/shop/added.lua", undone["stays_on_the_server"])
             self.assertEqual((remote / "resources" / "[local]" / "shop" / "a.lua").read_text(), "return 'old_a.lua'\n")
         finally:

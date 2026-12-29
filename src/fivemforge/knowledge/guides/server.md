@@ -5,14 +5,19 @@ group: server
 keywords: server, fxserver, create, start, stop, logs, console, licence key, license, public, localhost, port, folder, new server, hosting
 ---
 ```
-fivemforge setup fxserver libs qbox
-fivemforge server create myserver --framework qbox
+fivemforge setup fxserver libs mariadb qbox
+fivemforge server create myserver --framework qbox --ready
+```
+
+Half a minute later everything is there but the licence key: the folder, a database with its tables, a job and a map to begin with, git with the first version, the project file, and every test below has passed. The answer lists each step. `--resource shop:myshop` makes that instead of the job and the map, and may stand there several times; `fivemforge new` lists the templates. Without `--ready` it makes only the folder, and these lines do the rest:
+
+```
 fivemforge check myserver
 fivemforge server scan myserver
 fivemforge boot myserver --framework qbox --players 2
 ```
 
-Up to here no licence key and no game is needed. `check` reads files, `server scan` lets the real server program read every manifest and server.cfg, `boot` runs the scripts in the simulator with players. Together they find most of what would go wrong on a first start.
+None of this needs a licence key or the game. `check` reads files, `server scan` lets the real server program read every manifest and server.cfg, `boot` runs the scripts in the simulator with players. Together they find most of what would go wrong on a first start.
 
 `--framework` takes `none`, `ox`, `esx`, `qbcore` or `qbox`. `--edition enhanced` makes a server for FiveM for GTA V Enhanced; without it the server is for Legacy.
 
@@ -32,10 +37,11 @@ An agent never asks for the key, never types it and never prints it. `secrets.cf
 | `fivemforge server start myserver` | starts in the background, answers when players can join or with the reason why not |
 | `fivemforge server status` | phase, players, problems since the start |
 | `fivemforge server run ensure shop` | any console command, with what the server printed after it |
+| `fivemforge server logs --since 10m` | what went wrong in the last ten minutes: which resource how often, with the line of code |
 | `fivemforge server logs --tail 50` | the log; `--grep shop` filters, `--file <log>` reads one from txAdmin or a hoster |
 | `fivemforge server restart`, `server stop` | ends only the program the forge started |
 | `fivemforge server devcopy <src> --out <dest> [--link-streams]` | a copy that only listens on this PC, with `forge-live`; `.fxap` packs are left out. It writes only into a folder it made itself, never changes the source, and leaves keys, passwords and identifiers of real people out of `server.cfg` (config files inside resources are copied as they are). `--force` renews it: files you added stay, files you changed move to `.forge-devcopy-aside` |
-| `fivemforge server deploy-plan [repo] --since <ref> [--out <stage>]` | what changed since `<ref>`: files, `restart_commands`, whether players must reconnect. `server_owned` patterns of `.fivemforge.json` are held back |
+| `fivemforge host plan` | a server at a host: what is committed and not uploaded yet, and whether the server has to stop for it |
 
 The server of the folder you are in is used, otherwise the one started last. `--server <folder>` names another.
 
@@ -73,6 +79,6 @@ The same folder works on Linux: `bash <server build>/run.sh +exec server.cfg`, s
 
 Keep four things apart, so an update replaces only the first: the server build, the server folder, `txData`, the database. Run it as a user without administrator rights. Updating: `fivemforge guide artifacts`. Web panel, restarts, admins: `fivemforge guide txadmin`.
 
-## Shared live server (more than one developer or agent)
+## A server other people work on
 
-Before editing a server other people use, run the awareness pass: `fivemforge server sync --all --dry-run` and read `awareness` (git dirty files and recent commits, `live` tag vs `HEAD`, server running state, panel activity since the cursor, untracked ignored/binary packs), plus `prerequisites` and `coverage`. Read `STATE.md`/`PLAN.md`/owner notes first; live database or editor values override config files and some editors write files at runtime. Use whichever available route is best for the job (panel key, saved SFTP, direct address, or `--test`); on a shared server inspect/sync the live server first and ask before overwriting or assuming — your local copy is not automatically authoritative. Never overwrite concurrent edits; ask before upload, restart, console or database changes; after work report what ran, what was simulated and what is local vs live. Multi-file pushes return one `manifest` (root, paths, sizes, sha256) and one summary: `fivemforge server push`/`server mailbox push` already do; a panel `files/write` loop should build one manifest, verify every file against it, and report one summary instead of one manifest per file. Full protocol: `fivemforge guide team-server#live-shared-server-awareness-pass-do-this-before-editing` and `#one-manifest-for-a-multi-file-push`.
+`fivemforge host sync --all` shows what they changed since the last upload, before you change something and before you upload: `fivemforge guide team`. A server at a host: `fivemforge guide hosted-server`.

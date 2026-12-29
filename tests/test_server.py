@@ -343,7 +343,7 @@ class Advisories(Temp):
             self.assertIsNone(advisories.affected(None, a["affected_versions"]))
 
 
-class Logs(unittest.TestCase):
+class Logs(Temp):
     def test_all_three_formats(self):
         for line, level, source, text in [
             ("\x1b[92m[    c-scripting-core]\x1b[0m Failed to load script gone.lua.", "error", "c-scripting-core", "Failed to load script gone.lua."),
@@ -363,6 +363,29 @@ class Logs(unittest.TestCase):
         d = logs.problems(["[script:a] SCRIPT ERROR: @a/s.lua:1: x"] * 4 + ["Error: bad key cfxk_abcdef_ghijkl"])
         self.assertEqual([4, 1], [x["count"] for x in d["items"]])
         self.assertNotIn("ghijkl", json.dumps(d))
+
+    def test_which_resource_has_how_many(self):
+        d = logs.problems(["[script:a] SCRIPT ERROR: @a/s.lua:1: x"] * 4 + ["[script:b] SCRIPT ERROR: @c/s.lua:1: y", "Couldn't start resource shop.", "Error: something"])
+        self.assertEqual({"a": 4, "c": 1, "shop": 1}, d["by_resource"])
+        self.assertNotIn("by_resource", logs.problems(["[script:a] SCRIPT ERROR: @a/s.lua:1: x"]))
+
+    def test_a_second_try_that_works(self):
+        d = logs.problems(["Couldn't start resource shop.", "Couldn't start resource bank.", "Started resource shop"])
+        self.assertEqual(["bank"], [x["resource"] for x in d["verdict"]["not_started"]])
+        self.assertTrue(d["items"][0]["started_later"])
+
+    def test_the_last_minutes_and_the_line_of_code(self):
+        self.write("server.cfg", "ensure shop\n")
+        self.write("resources/shop/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nserver_script 's.lua'\n")
+        self.write("resources/shop/s.lua", "local a = 1\nlocal b = a.x.y\nlocal c = 2\n")
+        def at(ago):
+            return time.strftime("%H:%M:%S.000 ", time.localtime(time.time() - ago))
+        self.write(".fivemforge/server.log", f"{at(7200)}[script:old] SCRIPT ERROR: @old/s.lua:1: x\n{at(30)}[script:shop] SCRIPT ERROR: @shop/s.lua:2: attempt to index a nil value\n")
+        d = run("server", "logs", self.dir, "--since", "10m", code=1)
+        self.assertEqual((1, ["1: local a = 1", "2: local b = a.x.y", "3: local c = 2"]), (d["errors"], d["items"][0]["code"]))
+        self.assertEqual(2, run("server", "logs", self.dir, "--since", "3h", code=1)["errors"])
+        self.assertEqual(0, run("server", "logs", self.dir, "--since", "5s", code=0)["errors"])
+        run("server", "logs", self.dir, "--since", "yesterday", code=2)
 
 
 class Processes(Temp):

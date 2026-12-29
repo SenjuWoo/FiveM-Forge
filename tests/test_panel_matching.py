@@ -52,7 +52,7 @@ class PanelMatching(unittest.TestCase):
         }
         events = ["shop", "shop//main.lua", "/host/resources/shop/main.lua", "/shop/main", "other", "/"]
         hits = set()
-        found, downloads = panel._match_paths(iter(events), choices, matched_paths=hits)
+        found, downloads = panel.match(iter(events), choices, matched_paths=hits)
         self.assertEqual(found, ["first", "second", "nested", "other"])
         self.assertEqual(downloads, {"first": "/host/resources/shop/main.lua", "second": "/shop/main.lua"})
         self.assertEqual(hits, {"/shop", "/shop/main.lua", "/host/resources/shop/main.lua", "/other"})
@@ -66,7 +66,7 @@ class PanelMatching(unittest.TestCase):
             choices = {str(i): rng.choices(pool, k=rng.randrange(5)) for i in range(12)}
             events = rng.choices(pool + ["/prefix/" + p for p in pool], k=15)
             hits = set()
-            found, downloads = panel._match_paths(events, choices, matched_paths=hits)
+            found, downloads = panel.match(events, choices, matched_paths=hits)
             self.assertEqual((found, downloads, hits), scan(events, choices))
 
     def test_inventory_needs_one_candidate_pass(self):
@@ -80,5 +80,5 @@ class PanelMatching(unittest.TestCase):
         names = [f"pack/{i}/model.ydr" for i in range(1000)]
         choices = Inventory({name: [name, "resources/" + name] for name in names})
         paths = ["/host/resources/" + name for name in reversed(names)]
-        self.assertEqual(panel.match_paths(paths, choices), names[::-1])
+        self.assertEqual(panel.match(paths, choices)[0], names[::-1])
         self.assertLessEqual(choices.walks, 1)

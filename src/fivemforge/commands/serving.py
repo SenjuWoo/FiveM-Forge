@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..registry import arg, command, component
 from ..resources import find_resources
-from ..server import artifacts, cfg, database, is_server, locate_server, logs, process, quote, settings
+from ..server import artifacts, cfg, database, is_server, locate_server, logs, places, process, quote, settings
 from ..util import ForgeError, clip, dumps, fitting, read_text, short
 
 component("fxserver", "server scan and server start on FiveM Legacy: the official server", lambda: artifacts.probe("legacy"), size="67 MB")(
@@ -35,67 +35,51 @@ def _server(a, words: list[str]) -> Path:
     "server",
     args=[
         arg("action", choices=["create", "add", "scan", "start", "stop", "restart", "status", "run", "logs", "setting", "advisories", "artifacts",
-                               "update", "backup", "restore", "linux", "devcopy", "deploy-plan", "push", "sync", "connect", "connections", "disconnect", "mailbox"]),
+                               "update", "backup", "restore", "linux", "devcopy", "admin"]),
         arg(
             "words",
             nargs="*",
             metavar="folder | console command | name",
-            help="run: the console command; setting: a convar; add: the server folder and the libraries; push/sync: saved connection name or user@host; connect/disconnect: address or saved name",
+            help="run: the console command; setting: a convar; add: the server folder and the libraries; admin: list, add <fivem:id> or remove <fivem:id>",
         ),
-        arg("--server", metavar="DIR", help="server folder or git project (default: the one you are in, else the one started last)"),
+        arg("--server", metavar="DIR", help="server folder (default: the one you are in, else the one started last)"),
         arg("--framework", choices=["none", "own", "ox", "esx", "qbcore", "qbox"], default="none",
             help="create: what the server is built on; own: a core of your own, `fivemforge new framework`, with ox_inventory"),
         arg("--edition", choices=["legacy", "enhanced"], help="create, scan, setting, artifacts (default: the folder's own, else legacy)"),
-        arg("--name", metavar="TEXT", help="create: server name in /info.json; connect: the name to save it under"),
-        arg("--port", type=int, metavar="N", help="create, devcopy: game port (30120); push, sync, mailbox, connect: SSH port (22)"),
+        arg("--name", metavar="TEXT", help="create: server name in /info.json; admin: who it is, as a note"),
+        arg("--ready", action="store_true", help="create: also the database with its tables, a job, a map, git, a project file and every test, until only the licence key is missing"),
+        arg("--resource", action="append", default=[], metavar="TEMPLATE:NAME", help="create: with --ready, a resource of your own from a template; repeat it (without it: a job and a map)"),
+        arg("--admin", metavar="ID", help="create: with --ready, who is an admin: fivem:1234567"),
+        arg("--group", metavar="NAME", help="admin: the group (admin), for example mod"),
+        arg("--port", type=int, metavar="N", help="create, devcopy: game port (30120)"),
         arg("--public", action="store_true", help="start, restart: let other computers in, when server.cfg listens on more than 127.0.0.1"),
         arg("--build", type=int, metavar="N", help="start, restart, scan: another installed server build"),
         arg("--install", metavar="BUILD", help="artifacts: recommended, latest, pinned or a number"),
-        arg("--refresh", action="store_true", help="advisories: refetch; mailbox reload: run refresh first"),
-        arg("--tail", type=int, metavar="N", help="logs, mailbox: the last N lines"),
+        arg("--refresh", action="store_true", help="advisories: refetch"),
+        arg("--tail", type=int, metavar="N", help="logs: the last N lines"),
+        arg("--since", metavar="10m", help="logs: only the last minutes (10m), hours (2h) or seconds"),
         arg("--grep", metavar="TEXT", help="logs: only lines with TEXT"),
         arg("--file", metavar="LOG", help="logs: read this log instead, from txAdmin or a host"),
-        arg("--wait", type=float, metavar="S", help="start, restart: seconds until ready (120); run: seconds to listen (5); mailbox: seconds to wait for the answer"),
+        arg("--wait", type=float, metavar="S", help="start, restart: seconds until ready (120); run: seconds to listen (5)"),
         arg("--to", metavar="BUILD", help="update: recommended (default), latest, pinned, a number, or an archive you downloaded"),
         arg("--from", dest="source", metavar="ZIP", help="restore: the backup"),
-        arg("--out", metavar="PATH", help="backup: folder or .zip to write (default inside .fivemforge); linux, devcopy, deploy-plan: folder; mailbox: folder or picture"),
+        arg("--out", metavar="PATH", help="backup: folder or .zip to write (default inside .fivemforge); linux, devcopy: folder"),
         arg("--without", action="append", default=[], choices=["database", "resources"], help="backup, restore: leave this out"),
         arg("--txdata", metavar="DIR", help="backup: the data folder of txAdmin, found by itself when the server lies in it"),
         arg("--keep", type=int, metavar="N", help="backup: delete all but the newest N of this server in that folder"),
         arg("--daily", metavar="HH:MM", help="backup: make none now, write the script for it and the line that lets Windows run it every day"),
-        arg("--undo", action="store_true", help="update, restore, push, mailbox push: revert"),
-        arg("--dry-run", action="store_true", help="add, update, backup, restore, push, sync, mailbox push: only say what would happen"),
+        arg("--undo", action="store_true", help="update, restore: bring back what was before"),
+        arg("--dry-run", action="store_true", help="add, update, backup, restore: only say what would happen"),
         arg("--link-streams", action="store_true", help="devcopy: link pure stream packs instead of copying"),
         arg("--keep-encrypted", action="store_true", help="devcopy: keep .fxap resources"),
-        arg("--since", metavar="REF", help="deploy-plan: ref (HEAD~1)|working; push, mailbox: tag (live); sync: baseline (live)"),
-        arg("--base", metavar="DIR", help="push, sync, connect, mailbox, deploy-plan: remote resources folder (default saved)"),
-        arg("--info", metavar="URL", help="push, sync, connect, mailbox: /dynamic.json URL to wait for stop (or saved with the connection)"),
-        arg("--test", dest="test_dir", metavar="DIR", help="push/sync/mailbox: rehearse in a local folder outside repo"),
-        arg("--bridge", metavar="PATH", help="mailbox, deploy-plan: remote resource folder"),
-        arg("--queue", metavar="DIR", help="mailbox serve: local queue. Reuse it for compare, push, reload, status or players"),
-        arg("--if-head", metavar="SHA", help="mailbox push: require this exact reviewed to_commit before any transfer"),
-        arg("--code", metavar="TEXT", help="mailbox lua/sql/client-lua: code or SQL"),
-        arg("--width", type=int, metavar="PX", help="mailbox client-shot: width (1280)"),
-        arg("--replicated", action="store_true", help="mailbox convar: replicate to clients"),
-        arg("--force", action="store_true", help="devcopy: renew a copy the forge made; deploy-plan: into a folder with files; push, mailbox: write over changes made on the server"),
-        arg("--full", action="store_true", help="scan, logs, restore, deploy-plan, push, sync, mailbox: every row"),
-        arg("--user", metavar="NAME", help="connect: SFTP account name (default: address, ssh config, then this PC's account)"),
-        arg("--host", metavar="HOST", help="connect: server address (host[:port]); alternative to the first word"),
-        arg("--note", metavar="TEXT", help="connect: what this server is or whose it is"),
-        arg("--default", action="store_true", help="connect: make this connection the project's active one"),
-        arg("--all", dest="all_files", action="store_true", help="sync: every resource file, not just --since changes"),
-        arg("--apply", action="store_true", help="sync: write merges/changes into work copy; conflicts get markers"),
-        arg("--panel", metavar="URL", help="connect: host panel URL or its /server/<id>/activity page"),
-        arg("--panel-server", "--panel-id", dest="panel_server", metavar="ID", help="connect: server short id from the panel URL"),
-        arg("--panel-key", metavar="KEY", help="connect: panel Client API key (kept local, never printed)"),
-        arg("--panel-key-prompt", action="store_true", help="connect: prompt panel API key hidden"),
-        arg("--panel-key-env", metavar="VAR", help="connect: env var with panel API key"),
-        arg("--panel-full-hours", type=float, metavar="H", help="connect/sync: full read hours (24; 0 off)"),
-        arg("--no-activity", action="store_true", help="sync: every tracked file, ignore panel feed"),
-        arg("--include-untracked", action="store_true", help="sync --all: also compare ignored/untracked packs"),
+        arg("--force", action="store_true", help="devcopy: renew a copy the forge made"),
+        arg("--full", action="store_true", help="scan, logs, restore: every row"),
     ],
     examples=[
         "fivemforge server create myserver --framework qbox",
+        "fivemforge server create myserver --framework qbox --ready",
+        "fivemforge server create city --framework esx --ready --resource shop:myshop --admin fivem:1234567",
+        "fivemforge server admin add fivem:1234567 --server myserver",
         "fivemforge server add myserver oxmysql ox_lib ox_inventory",
         "fivemforge server scan myserver",
         "fivemforge server start myserver",
@@ -104,17 +88,11 @@ def _server(a, words: list[str]) -> Path:
         "fivemforge server setting sv_entityLockdown",
         "fivemforge server backup myserver --out D:/backups",
         "fivemforge server update C:/FXServer/server --dry-run",
-        "fivemforge server connect user@host --base /resources",
-        "fivemforge server push --dry-run",
-        "fivemforge server sync --apply",
     ],
-    notes="scan needs no licence key and listens on this PC only. start needs the owner's key in secrets.cfg; the forge never asks for it and "
+    notes="A server at a hoster: `fivemforge host`. scan needs no licence key and listens on this PC only. start needs the owner's key in secrets.cfg; the forge never asks for it and "
     "never prints it. start uses the endpoints of server.cfg: 127.0.0.1 is this PC alone, anything else lets others in and needs --public.",
 )
 def server(a) -> dict:
-    if a.action != "mailbox" and (a.if_head or a.queue):
-        raise ForgeError("--if-head and --queue are mailbox options", "use server mailbox push",
-                         next="fivemforge capabilities server mailbox push")
     return globals()["_" + a.action.replace("-", "_")](a)
 
 
@@ -123,7 +101,28 @@ def _create(a) -> dict:
 
     if len(a.words) != 1:
         raise ForgeError("name one new folder", "fivemforge server create <folder> --framework qbox", next="fivemforge server create myserver")
-    return create.create(Path(a.words[0]), a.framework, a.edition or "legacy", a.name, a.port or 30120)
+    folder, edition, port = Path(a.words[0]), a.edition or "legacy", a.port or 30120
+    if a.ready:
+        from ..server import ready
+        return ready.make(folder, a.framework, edition, a.name, port, a.resource, a.admin or "")
+    if a.resource or a.admin:
+        raise ForgeError("--resource and --admin belong to --ready", "add --ready; or create the server first, then `fivemforge new` and `fivemforge server admin add`")
+    return create.create(folder, a.framework, edition, a.name, port)
+
+
+def _admin(a) -> dict:
+    from ..server import admins
+
+    words = list(a.words)
+    what = words.pop(0) if words else "list"
+    if what not in ("list", "add", "remove"):
+        raise ForgeError(f"not understood: server admin {what}", "list, add <fivem:id> or remove <fivem:id>", next="fivemforge server admin list")
+    if what == "list":
+        return admins.listed(_server(a, words))
+    if len(words) != 1:
+        raise ForgeError(f"server admin {what} needs one identifier", f"fivemforge server admin {what} fivem:1234567", next="fivemforge server admin list")
+    server = locate_server(a.server)
+    return admins.add(server, words[0], a.group or "admin", a.name or "") if what == "add" else admins.remove(server, words[0], a.group or "")
 
 
 def _add(a) -> dict:
@@ -184,29 +183,43 @@ def _run(a) -> dict:
 
 
 def _logs(a) -> dict:
+    root, since = None, _seconds(a.since) if a.since else 0
     if a.file:
         p = Path(a.file)
         if not p.is_file():
             raise ForgeError(f"no such file: {a.file}", "give a server log, for example txData/default/logs/fxserver.log")
+        if since:
+            raise ForgeError("--since needs the time of each line, and only the log of a server the forge started has it", "leave it away, or take --tail 200")
         lines, where = read_text(p).splitlines(), str(p)
     else:
         folder = _server(a, a.words)
-        lines, where = process.read_log(folder), str(folder / ".fivemforge" / "server.log")
-        if not lines:
+        lines, where, root = process.read_log(folder, since), str(folder / ".fivemforge" / "server.log"), folder / "resources"
+        if not lines and not since:
             return {"log": where, "note": "no log yet", "next": f"fivemforge server start {quote(folder)}"}
     if a.grep:
         lines = [x for x in lines if a.grep.lower() in x.lower()]
-    out: dict = {"log": where, "lines": len(lines)}
+    out: dict = {"log": where, "lines": len(lines), **({"since": a.since} if since else {})}
     if a.tail or a.grep:
         text = [short(logs.strip(x), 300) for x in lines[-(a.tail or 60) :]]
         out["text"] = text[-fitting(text[::-1], a.tail, 60) :]
         return out
     found = logs.problems(lines, 10**6)
+    for item in found["items"][:20] if root else ():
+        if item["level"] == "error" and (at := places.of(item)) and (code := places.source(root, *at)):
+            item["code"] = code
     end = {"last": [short(logs.strip(x), 200) for x in lines[-8:]]}
     left = 7000 - len(dumps({**out, **found, "items": [], **end}).encode())
     if not a.full and (more := len(found["items"]) - (n := fitting(found["items"], None, 20, max(1500, left)))) > 0:
         found |= {"items": found["items"][:n], "not_shown": more}
     return {"ok": not found["errors"], **out, **found, **end}
+
+
+def _seconds(text: str) -> float:
+    """10m, 2h, 90s: how long back."""
+    m = re.fullmatch(r"(\d{1,5})\s*(s|m|min|h)", text.strip().lower())
+    if not m or not int(m[1]):
+        raise ForgeError(f"--since {text!r} is no time span", "10m, 2h or 90s", next="fivemforge server logs --since 10m")
+    return int(m[1]) * {"s": 1, "m": 60, "min": 60, "h": 3600}[m[2]]
 
 
 def _setting(a) -> dict:
@@ -301,288 +314,11 @@ def _devcopy(a) -> dict:
     return dc.devcopy(a.words[0], a.out, link_streams=a.link_streams, keep_encrypted=a.keep_encrypted, port=a.port or 30120, force=a.force)
 
 
-def _deploy_plan(a) -> dict:
-    from ..server import devcopy as dc
-
-    if len(a.words) > 1 or (a.words and a.server):
-        raise ForgeError("deploy-plan needs one repository", "quote a path with spaces and give it once")
-    repo = a.words[0] if a.words else a.server or "."
-    return dc.deploy_plan(repo, since=a.since or "HEAD~1", out=a.out, full=a.full, force=a.force,
-                          base=a.base or "/resources", bridge_path=a.bridge)
-
-
-def _push(a) -> dict:
-    from ..server import connections
-    from ..server import push as spush
-
-    target = a.words[0] if a.words else ""
-    repo = Path(a.server) if a.server else Path(".")
-    cfg = connections.resolve_for(repo, target, base=a.base or "", info=a.info or "", port=a.port,
-                                  allow_missing=bool(a.test_dir or a.dry_run or a.base), remember_used=not a.test_dir)
-    return spush.push(
-        repo,
-        cfg["name"] or cfg["target"],
-        base=cfg["base"],
-        info=cfg["info"],
-        port=cfg["port"],
-        since=a.since or "live",
-        undo=a.undo,
-        force=a.force,
-        test_dir=a.test_dir,
-        dry_run=a.dry_run,
-        full=a.full,
-    )
-
-
-def _sync(a) -> dict:
-    from ..server import sync as ssync
-
-    if len(a.words) > 1:
-        raise ForgeError(f"one target, not {len(a.words)} words: {' '.join(a.words)}", "fivemforge server sync [connection|user@host]")
-    repo = Path(a.server) if a.server else Path(".")
-    return ssync.sync(
-        repo,
-        a.words[0] if a.words else "",
-        base=a.base or "",
-        info=a.info or "",
-        port=a.port,
-        since=a.since or "live",
-        all_files=a.all_files,
-        apply=a.apply,
-        test_dir=a.test_dir,
-        full=a.full,
-        no_activity=bool(a.no_activity),
-        panel_full_hours=a.panel_full_hours,
-        include_untracked=bool(a.include_untracked),
-    )
-
-
-def _connect(a) -> dict:
-    from ..server import connections
-
-    if len(a.words) > 1:
-        raise ForgeError(f"one address, not {len(a.words)} words: {' '.join(a.words)}", "fivemforge server connect user@host --base /resources")
-    repo = Path(a.server) if a.server else Path(".")
-    if not repo.is_dir():
-        raise ForgeError(f"no folder {repo}", "run inside the project or pass --server <project folder>")
-    return connections.connect(
-        repo,
-        a.words[0] if a.words else "",
-        user=a.user or "",
-        host=a.host or "",
-        port=a.port,
-        base=a.base or "",
-        info=a.info or "",
-        name=a.name or "",
-        default=bool(a.default),
-        note=a.note or "",
-        panel=a.panel or "",
-        panel_server=a.panel_server or "",
-        panel_key=a.panel_key or "",
-        panel_key_env=a.panel_key_env or "",
-        panel_key_prompt=bool(a.panel_key_prompt),
-        panel_full_hours=a.panel_full_hours,
-    )
-
-
-def _connections(a) -> dict:
-    from ..server import connections
-
-    if a.words:
-        raise ForgeError("connections takes no names", "fivemforge server connections lists them; server connect adds one; server disconnect <name> removes one")
-    repo = Path(a.server) if a.server else Path(".")
-    return connections.listing(repo)
-
-
-def _disconnect(a) -> dict:
-    from ..server import connections
-
-    if len(a.words) != 1:
-        raise ForgeError("disconnect needs one saved connection name", "fivemforge server connections lists them")
-    repo = Path(a.server) if a.server else Path(".")
-    return connections.disconnect(repo, a.words[0])
-
-
-def _mailbox(a) -> dict:
-    from ..server import connections
-    from ..server import mailbox as mb
-    from ..server.mailops import OPERATIONS
-
-    if not a.words or a.words[0] not in OPERATIONS:
-        got = a.words[0] if a.words else "none"
-        raise ForgeError(
-            f"server mailbox needs a subcommand ({got!r})",
-            f"choose from {', '.join(OPERATIONS)}",
-            next="fivemforge capabilities server mailbox",
-        )
-    sub = a.words[0]
-    rest = list(a.words[1:])
-    if a.if_head and sub != "push":
-        raise ForgeError("--if-head is for mailbox push", "compare first and pass the resulting to_commit to push")
-    if a.dry_run and sub != "push":
-        raise ForgeError("mailbox --dry-run is only for push", "use mailbox compare for a read-only comparison",
-                         next="fivemforge capabilities server mailbox")
-    repo = Path(a.server) if a.server else Path(".")
-    if a.queue and sub != "serve":
-        from ..server.mailqueue import submit
-
-        if a.base or a.bridge or a.test_dir or a.port or (rest and (sub != "reload" or "@" in rest[0])):
-            raise ForgeError("the queue already has a target, port, base and bridge", "use those options on mailbox serve only")
-        job = {"op": sub}
-        if sub in ("compare", "push"):
-            if sub == "push" and a.dry_run:
-                return mb.push_live(repo, base="resources", since=a.since or "live", undo=a.undo, dry_run=True,
-                                    if_head=a.if_head, full=a.full)
-            job.update(repo=str(repo.resolve()), since=a.since or "live", undo=a.undo, full=a.full,
-                       force=a.force, if_head=a.if_head)
-        elif sub == "reload":
-            job.update(args={"resources": rest, "refresh": a.refresh}, force=a.force)
-            if a.server:
-                job["repo"] = str(repo.resolve())
-        return submit(a.queue, job, wait=a.wait if a.wait is not None else 180)
-    if sub == "init":
-        return mb.init_resource(a.out or ".", force=a.force)
-    known = connections.read(repo)["connections"]
-    if a.test_dir and rest and "@" not in rest[0] and rest[0] not in known and sub in ("reload", "convar", "client-shot", "client-lua"):
-        target = ""
-        args_rest = rest
-    else:
-        target = rest[0] if rest else ""
-        args_rest = rest[1:]
-    if sub in ("push", "compare") and args_rest:
-        raise ForgeError(f"unexpected arguments to mailbox {sub}", "give the repository with --server and the Git ref with --since")
-    cfg = connections.resolve_for(repo, target, base=a.base or "", info=a.info or "", port=a.port,
-                                  allow_missing=bool(a.test_dir), remember_used=not a.test_dir)
-    target, base_arg, port = cfg["target"], cfg["base"], cfg["port"]
-    if sub == "push":
-        return mb.push_live(
-            repo,
-            target,
-            base=base_arg,
-            bridge=a.bridge,
-            port=port,
-            since=a.since or "live",
-            undo=a.undo,
-            force=a.force,
-            dry_run=a.dry_run,
-            if_head=a.if_head,
-            test_dir=a.test_dir,
-            timeout=float(a.wait or 45),
-            full=a.full,
-        )
-    if sub == "serve":
-        if not a.queue:
-            raise ForgeError("server mailbox serve needs --queue <folder>", "fivemforge server mailbox serve user@host --base /resources --queue queue")
-        with mb.MailboxSession(target, base=base_arg, bridge=a.bridge, port=port, test_dir=a.test_dir, repo=repo) as mbox:
-            return mbox.serve_queue(a.queue, repo_dir=a.server)
-    with mb.MailboxSession(target, base=base_arg, bridge=a.bridge, port=port, test_dir=a.test_dir, repo=repo) as mbox:
-        if sub == "compare":
-            return mbox.compare(repo, since=a.since or "live", undo=a.undo, full=a.full)
-        if sub == "status":
-            return mbox.call("status", {}, float(a.wait or 30))
-        if sub == "players":
-            return mbox.call("players", {}, float(a.wait or 30))
-        if sub == "console":
-            return mbox.call("console", {"tail": a.tail or 80}, float(a.wait or 30))
-        if sub == "lua":
-            if not a.code:
-                raise ForgeError("server mailbox lua needs --code \"<lua>\"", 'fivemforge server mailbox lua user@host --base /resources --code "return 1"')
-            return mbox.call("lua", {"code": a.code}, float(a.wait or 30))
-        if sub == "sql":
-            if not a.code:
-                raise ForgeError("server mailbox sql needs --code \"SELECT ...\"", 'fivemforge server mailbox sql user@host --base /resources --code "SELECT 1"')
-            return mbox.call("sql", {"query": a.code}, float(a.wait or 30))
-        if sub == "convar":
-            if not args_rest:
-                raise ForgeError(
-                    "server mailbox convar needs <name> [value]",
-                    "fivemforge server mailbox convar user@host shop_tax [7] --base /resources",
-                )
-            payload: dict = {"name": args_rest[0]}
-            if len(args_rest) > 1:
-                payload["value"] = " ".join(args_rest[1:])
-                payload["replicated"] = bool(a.replicated)
-            return mbox.call("convar", payload, float(a.wait or 30))
-        if sub == "reload":
-            return mbox.reload_resources(
-                args_rest,
-                repo_dir=a.server,
-                refresh=bool(a.refresh),
-                force=bool(a.force),
-                timeout=float(a.wait or 45),
-            )
-        if sub == "client-shot":
-            player = int(args_rest[0]) if args_rest and args_rest[0].isdigit() else None
-            return mbox.client_shot(player, a.out or "", width=a.width or 1280, force=bool(a.force), timeout=float(a.wait or 30))
-        if not a.code:
-            raise ForgeError("server mailbox client-lua needs --code \"<lua>\"", 'fivemforge server mailbox client-lua user@host --base /resources --code "return 1"')
-        player = int(args_rest[0]) if args_rest and args_rest[0].isdigit() else None
-        return mbox.call("client_lua", {"player": player, "code": a.code}, float(a.wait or 30))
-
-
 def _folder(a, example: str) -> str:
     """One folder that may hold something else than a server, or nothing yet."""
     if len(a.words) > 1:
         raise ForgeError(f"one folder, not {len(a.words)} words: {' '.join(a.words)}", "quote a path with spaces", next=example)
     return a.words[0] if a.words else a.server or str(locate_server(None))
-
-
-# ---- db --------------------------------------------------------------------------------------------------------------------
-
-
-@command(
-    "db",
-    "A local MariaDB for a server folder, and a check for .sql files",
-    "server",
-    args=[
-        arg("action", choices=["check", "start", "stop", "status", "import", "query", "dump"]),
-        arg("words", nargs="*", metavar="folder | file.sql | SQL", help="check: .sql files in import order; import: the files; query: one SQL text"),
-        arg("--server", metavar="DIR", help="server folder (default: the one you are in, else the one started last)"),
-        arg("--port", type=int, metavar="N", help="start: port (default the first free one from 3306)"),
-        arg("--out", metavar="FILE", help="dump: file to write"),
-        arg("--limit", type=int, default=50, metavar="N", help="query: rows to print (default 50)"),
-    ],
-    examples=[
-        "fivemforge db check sql/shop.sql",
-        "fivemforge db start myserver",
-        "fivemforge db import myserver sql/01_qbox.sql",
-        'fivemforge db query "SELECT * FROM players LIMIT 5" --server myserver',
-        "fivemforge db dump myserver",
-    ],
-    notes="The database listens on 127.0.0.1 with a generated password that stands only in the server's secrets.cfg. "
-    "Databases on other machines are never touched. check needs no database: it runs the file in the simulator, and in MariaDB "
-    "when that is installed.",
-)
-def db(a) -> dict:
-    words = list(a.words)
-    if a.action == "check":
-        if not words:
-            raise ForgeError("no .sql file", "fivemforge db check sql/shop.sql", next="fivemforge db check <file.sql>")
-        return database.check([_sql_file(w) for w in words])
-    named = a.server or (words.pop(0) if words and (is_server(Path(words[0])) or a.action not in ("import", "query")) else None)
-    folder = locate_server(named)
-    if a.action == "import":
-        if not words:
-            raise ForgeError("no .sql file", "fivemforge db import <server> <file.sql> ...", next=f"fivemforge db status {quote(folder)}")
-        return database.load(folder, [_sql_file(w, folder) for w in words])
-    if a.action == "query":
-        if len(words) != 1:
-            raise ForgeError("one SQL text in quotes", 'fivemforge db query "SHOW TABLES"', next='fivemforge db query "SHOW TABLES"')
-        return database.query(folder, words[0], max(1, a.limit))
-    if words:
-        raise ForgeError(f"not understood: {' '.join(words)}", f"fivemforge db {a.action} <server folder>; quote a path with spaces")
-    if a.action == "start":
-        return database.start(folder, a.port)
-    if a.action == "dump":
-        return database.dump(folder, Path(a.out) if a.out else None)
-    return {"stop": database.stop, "status": database.status}[a.action](folder)
-
-
-def _sql_file(name: str, folder: Path | None = None) -> Path:
-    for p in (Path(name), *([folder / name] if folder else [])):
-        if p.is_file():
-            return p.resolve()
-    raise ForgeError(f"no such file: {name}", "give the path of a .sql file")
 
 
 # ---- live, profile -----------------------------------------------------------------------------------------------------------
@@ -598,19 +334,20 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
             choices=[
                 "install", "remove", "status", "players", "lua", "restart", "errors",
                 "where", "look", "entities", "entity", "tp", "spawn", "clear",
-                "handling", "shot", "orbit", "pins", "ui", "attach", "ped", "place", "perf",
+                "handling", "shot", "orbit", "pins", "ui", "attach", "ped", "place", "event", "perf",
             ],
         ),
         arg(
             "words",
             nargs="*",
             metavar="what",
-            help="lua: code, or --file; restart: res; entity: net; tp/orbit: x y z; spawn/attach/ped: model; place: MODEL/edit N/set/snap/undo/confirm/cancel/remove/clear/list/load FILE; handling: f=v",
+            help="lua: code, or --file; restart: res; entity: net; tp/orbit: x y z; spawn/attach/ped: model; place: MODEL, zone, sphere or spot NAME, edit N, set, snap, undo, redo, confirm, cancel, remove N, hide, clear, list, resume, load FILE, apply FILE; event: its name; handling: f=v",
         ),
         arg("--file", metavar="PATH", help="lua: read the code from a file instead of quotes"),
         arg("--server", metavar="DIR", help="server folder (default: cwd or last started)"),
         arg("--player", type=int, metavar="ID", help="player id (default first); lua: run on client"),
-        arg("--kind", choices=["vehicle", "ped", "object"], help="entities: filter kind"),
+        arg("--kind", choices=["vehicle", "ped", "object", "prop", "zone", "sphere", "spot", "hide"],
+            help="entities: vehicle, ped or object; place: with apply, only what is of this kind"),
         arg("--model", metavar="NAME", help="entities: filter model"),
         arg("--near", type=float, metavar="M", help="entities: within M metres of player"),
         arg("--script", action="store_true", help="entities: script-created only"),
@@ -623,12 +360,18 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
         arg("--pos", nargs=3, type=float, default=None, metavar=("X", "Y", "Z"), help="attach: position offset"),
         arg("--rot", nargs=3, type=float, default=None, metavar=("X", "Y", "Z"), help="attach: rotation offset; place: pitch roll yaw"),
         arg("--heading", type=float, help="place: yaw in degrees instead of --rot"),
+        arg("--size", nargs="+", type=float, metavar="M", help="place: a zone has three sizes, a sphere one radius"),
+        arg("--to", metavar="FILE", help="place: with apply, the .lua or map.json that gets what was placed"),
+        arg("--name", metavar="BLOCK", help="place: with apply, which block of the file: the lines between `-- forge:begin <name>` and `-- forge:end`"),
+        arg("--dry-run", action="store_true", help="place: with apply, show the lines that would change"),
+        arg("--args", metavar="JSON", help="event: the values as a list, '[\"bread\", 1]'"),
+        arg("--hostile", action="store_true", help="event: also with values nobody expects: nothing, NaN, -1, far too much, twice at once"),
         arg("--scenario", default="", metavar="NAME", help="ped: WORLD_* scenario to play"),
         arg("--anim", default="", metavar="DICT CLIP", help="ped: 'dict clip' animation to play"),
         arg("--page", default="", metavar="TEXT", help="ui: NUI page URL/title filter"),
         arg("--port", type=int, default=13172, metavar="N", help="ui: CEF DevTools port (13172)"),
         arg("--enter", action="store_true", help="spawn: seat player in vehicle"),
-        arg("--seconds", type=float, metavar="S", help="restart (3), perf (10), lua (15)"),
+        arg("--seconds", type=float, metavar="S", help="restart, perf, lua, ui, event: how long at most (8, 10, 15, 2, 1)"),
         arg("--force", action="store_true", help="write over a picture the forge did not make"),
         arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit/attach/ped: width (1600)"),
         arg("--out", metavar="PATH", help="shot/attach/ped/ui: file; orbit/pins: folder; perf: recording; place list: new JSON file"),
@@ -640,7 +383,8 @@ def _sql_file(name: str, folder: Path | None = None) -> Path:
         "fivemforge live orbit 215.8 -810.1 30.7 --out orbit_shots",
         "fivemforge live pins --clear",
         "fivemforge live place prop_roadcone02a --heading 90",
-        "fivemforge live place list --out scene.json",
+        "fivemforge live place apply --to resources/[local]/shop/config.lua --name props --dry-run",
+        "fivemforge live event shop:server:buy --args '[\"bread\", 1]' --hostile",
         "fivemforge live shot --at 215 -820 33 --look 215 -810 31 --out shot.jpg",
         "fivemforge live perf --seconds 20",
     ],
@@ -705,7 +449,7 @@ def _live_lua(link, folder, a, words) -> dict:
 
 
 def _live_restart(link, folder, a, words) -> dict:
-    return link.restart(folder, _one(words, "one resource", "fivemforge live restart <resource>"), a.seconds or 3)
+    return link.restart(folder, _one(words, "one resource", "fivemforge live restart <resource>"), a.seconds or 8)
 
 
 def _live_where(link, folder, a, words) -> dict:
@@ -751,6 +495,8 @@ def _live_entities(link, folder, a, words) -> dict:
         raise ForgeError(
             f"not understood: {' '.join(words)}", "fivemforge live entities --kind vehicle --near 50", next="fivemforge live entities --kind vehicle"
         )
+    if a.kind not in (None, "vehicle", "ped", "object"):
+        raise ForgeError(f"entities knows no kind {a.kind}", "vehicle, ped or object", next="fivemforge live entities --kind object")
     near = {"near": a.player or (link.call(folder, "players")["players"] or [{}])[0].get("id"), "radius": a.near} if a.near else {}
     r = link.call(folder, "entities", {"kind": a.kind, "model": a.model, "script": a.script, "limit": a.limit if a.limit is not None else 30, **near})
     return {"count": r["count"], "entities": _model_names(r["entities"]), "next": "fivemforge live entity <net>"}
@@ -883,7 +629,8 @@ def _live_ui(link, a, words) -> dict:
     sub = words[0] if words else "list"
     code = " ".join(words[1:]) if sub == "eval" else ""
     out = Path(a.out) if a.out else None
-    return link.ui(sub, page=a.page, code=code, port=a.port, out=out, seconds=a.seconds or 2.0, force=a.force)
+    from ..server import livepage
+    return livepage.ui(sub, page=a.page, code=code, port=a.port, out=out, seconds=a.seconds or 2.0, force=a.force)
 
 
 def _live_attach(link, folder, a, words) -> dict:
@@ -910,6 +657,11 @@ def _live_ped(link, folder, a, words) -> dict:
 def _live_place(link, folder, a, words) -> dict:
     from ..server.placement import place
     return place(link, folder, a, words)
+
+
+def _live_event(link, folder, a, words) -> dict:
+    from ..server.placement import event
+    return event(link, folder, a, words)
 
 
 def _live_perf(link, folder, a, words) -> dict:

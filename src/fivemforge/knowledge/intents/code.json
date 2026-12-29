@@ -252,11 +252,11 @@
               "streaming memory crash", "server crashes randomly", "my game keeps crashing on this server", "crash after adding a resource", "gta5 has stopped working", "crashs at one place"],
     "steps": [
       {"run": "fivemforge check <resources folder>", "why": "broken, oversized and doubled streamed files and metas"},
-      {"run": "fivemforge explain <client log>", "why": "the last lines before the crash often name the file"},
+      {"run": "fivemforge crash", "why": "the newest dump and the log of that time in words; a file somebody sent: fivemforge crash <file.dmp>"},
       {"do": "halve it: stop half of the asset resources, try, go on with the half that crashes", "why": "the crash name points to a place in the program, not to a cause"},
       {"do": "repair or remove the file, then add the resources back one group at a time"}
     ],
-    "guides": ["debugging#the-game-crashes"],
+    "guides": ["crashes", "debugging#the-game-crashes"],
     "ask": ["when: joining, at one place, with one vehicle or ped, or after some hours? one player or all?"],
     "done": ["the action that crashed works ten times in a row"]
   },

@@ -65,12 +65,6 @@
   "_lua_alias_calls": [
    21
   ],
-  "_mailbox": [
-   30
-  ],
-  "_match_paths": [
-   21
-  ],
   "_merge": [
    20,
    16
@@ -138,9 +132,6 @@
    25,
    20
   ],
-  "awareness_out": [
-   16
-  ],
   "behind": [
    17
   ],
@@ -177,9 +168,6 @@
   ],
   "conflicts": [
    25
-  ],
-  "connect": [
-   79
   ],
   "contents": [
    18
@@ -306,9 +294,6 @@
   "pick": [
    21
   ],
-  "place": [
-   17
-  ],
   "plan": [
    16
   ],
@@ -323,17 +308,13 @@
    23
   ],
   "problems": [
-   31,
-   19
+   31
   ],
   "process_drawable": [
    20
   ],
-  "push": [
-   19
-  ],
   "push_live": [
-   19
+   16
   ],
   "read": [
    25,
@@ -401,12 +382,6 @@
   "structure": [
    16
   ],
-  "survey": [
-   34
-  ],
-  "sync": [
-   177
-  ],
   "tokenize": [
    19
   ],
@@ -441,7 +416,7 @@
   "src/fivemforge/clothing/tattoo.py": 662,
   "src/fivemforge/commands/assets.py": 546,
   "src/fivemforge/commands/clothing.py": 661,
-  "src/fivemforge/commands/serving.py": 947,
+  "src/fivemforge/commands/serving.py": 698,
   "src/fivemforge/commands/testing.py": 795,
   "src/fivemforge/commands/vehicles.py": 689,
   "src/fivemforge/commands/weapons.py": 518,
@@ -472,18 +447,15 @@
   "src/fivemforge/reach.py": 536,
   "src/fivemforge/server/backup.py": 567,
   "src/fivemforge/server/cfg.py": 563,
-  "src/fivemforge/server/connections.py": 614,
   "src/fivemforge/server/database.py": 688,
-  "src/fivemforge/server/live.py": 587,
-  "src/fivemforge/server/mailbox.py": 761,
-  "src/fivemforge/server/panel.py": 828,
-  "src/fivemforge/server/sync.py": 987,
+  "src/fivemforge/server/mailbox.py": 717,
+  "src/fivemforge/server/panel.py": 814,
   "src/fivemforge/server/txrecipe.py": 506,
   "src/fivemforge/surface.py": 540,
   "src/fivemforge/taint.py": 1991,
   "src/fivemforge/uiplay.py": 783,
   "src/fivemforge/uireport.py": 548,
-  "src/fivemforge/uishot.py": 677,
+  "src/fivemforge/uishot.py": 672,
   "src/fivemforge/vehicles/checks.py": 518,
   "src/fivemforge/vehicles/handling.py": 666,
   "src/fivemforge/vehicles/packs.py": 689

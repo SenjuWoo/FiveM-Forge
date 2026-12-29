@@ -2,7 +2,7 @@
 title: txAdmin: panel, restarts, events, recipes
 summary: Running a server under txAdmin, reacting to its restarts and heals in scripts, writing a recipe, and what cannot be automated
 group: server
-keywords: txadmin, panel, scheduled restart, recipe, txrecipe, deployer, deploy, ban, whitelist, admin menu, txhost, 40120, restart warning
+keywords: txadmin, panel, scheduled restart, recipe, txrecipe, deployer, deploy, ban, allowlist, whitelist, admin menu, txhost, 40120, restart warning
 ---
 txAdmin comes with every server build. Started without `+exec`, the server program opens txAdmin on port 40120; with `+exec server.cfg` it runs that server directly. For development the second way is simpler (`fivemforge server start`); for a server with players txAdmin adds restarts, bans, a player list and a console in the browser.
 
@@ -17,7 +17,7 @@ First start with a server folder of the forge: a person opens `http://localhost:
 
 txAdmin 8 takes them from environment variables: `TXHOST_DATA_PATH` (where `txData` lives; set it on Linux, or a build update takes the folder along), `TXHOST_TXA_PORT`, `TXHOST_FXS_PORT`, `TXHOST_INTERFACE`, `TXHOST_MAX_SLOTS`, `TXHOST_API_TOKEN` for `GET /host/status`. `TXHOST_DEFAULT_CFXKEY` and `TXHOST_DEFAULT_DBHOST`, `DBPORT`, `DBUSER`, `DBPASS`, `DBNAME` fill in the setup page. Old launch options such as `+set txAdminPort` are deprecated.
 
-`fivemforge server backup <server> --txdata <txData>` saves the admins, the settings and the player list (bans, warnings, whitelist) with the server.
+`fivemforge server backup <server> --txdata <txData>` saves the admins, the settings and the player list (bans, warnings, allowlist) with the server. The allowlist is what txAdmin called whitelist before 8.1.0; older versions and many scripts still say whitelist.
 
 ## React to restarts and heals
 

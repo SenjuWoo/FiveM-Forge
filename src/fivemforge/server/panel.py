@@ -1,7 +1,7 @@
 """Host panel activity feed (Pterodactyl and Pelican client API) as a change index for full sync scans.
 
 A panel stores file activity from its own file manager, SFTP writes and API calls. Reading the recent
-entries lets `server sync --all` fetch only files that changed since the last check instead of every
+entries lets `host sync --all` fetch only files that changed since the last check instead of every
 tracked resource file. The full list/hash scan stays the fallback (no panel, denied key, pruned log)
 and runs again periodically.
 """
@@ -242,7 +242,7 @@ def extract_paths(entries) -> list[str]:
     return sorted(out)
 
 
-def _match_paths(paths, candidates: dict[str, list[str]], *, matched_paths: set[str] | None = None) -> tuple[list[str], dict[str, str]]:
+def match(paths, candidates: dict[str, list[str]], *, matched_paths: set[str] | None = None) -> tuple[list[str], dict[str, str]]:
     """Match a batch in event order. Optionally collect every normalized event path that hit, including directories."""
     order: dict[str, int] = {}
     for raw in paths or []:
@@ -251,78 +251,64 @@ def _match_paths(paths, candidates: dict[str, list[str]], *, matched_paths: set[
             order.setdefault(path, len(order))
     if not order:
         return [], {}
-
-    # A directory event may name any contiguous run of parent segments. Probe
-    # the event index once per distinct parent, keeping only the first match
-    # for ordering. This avoids storing a descendants list for every ancestor.
-    def first_directory(parent: str) -> int:
-        first = len(order)
-        cuts = [i for i, char in enumerate(parent) if char == "/"] + [len(parent)]
-        for i, start in enumerate(cuts):
-            for end in cuts[i + 1:]:
-                directory = parent[start:end]
-                if directory in order:
-                    first = min(first, order[directory])
-                    if matched_paths is not None:
-                        matched_paths.add(directory)
-        return first
-
-    files: dict[str, list[str]] = {}
-    parents: dict[str, int] = {}
-    under: dict[int, list[str]] = {}
-    for key, options in candidates.items():
-        seen = set()
-        first = len(order)
-        for value in options or []:
-            variant = _norm_path(value)
-            if not variant or variant == "/" or variant in seen:
-                continue
-            seen.add(variant)
-            files.setdefault(variant, []).append(key)
-            parent = variant.rpartition("/")[0]
-            if parent not in parents:
-                parents[parent] = first_directory(parent)
-            first = min(first, parents[parent])
-        if first < len(order):
-            under.setdefault(first, []).append(key)
+    hit = matched_paths if matched_paths is not None else set()
+    files, under = _by_place(candidates, order, hit)
 
     # Longest complete suffix wins. All aliases at that length precede any
     # descendants of the same event, in the original candidate order.
     found: dict[str, None] = {}
     exact_path: dict[str, str] = {}
     for path, index in order.items():
-        start = 0
-        while start >= 0:
-            keys = files.get(path[start:])
-            if keys:
-                if matched_paths is not None:
-                    matched_paths.add(path)
-                for key in keys:
-                    found[key] = None
-                    # Preserve the prior preference for a longer server prefix.
-                    if key not in exact_path or len(path) - 1 > len(exact_path[key]):
-                        exact_path[key] = path
-                break
-            start = path.find("/", start + 1)
+        for key in _longest_suffix(path, files):
+            hit.add(path)
+            found[key] = None
+            # Preserve the prior preference for a longer server prefix.
+            if key not in exact_path or len(path) - 1 > len(exact_path[key]):
+                exact_path[key] = path
         for key in under.get(index, ()):
             found[key] = None
     return list(found), exact_path
 
 
-def match_paths(paths, candidates: dict[str, list[str]]) -> list[str]:
-    """Tracked candidate keys whose remote or inside path matches an activity path.
+def _longest_suffix(path: str, files: dict[str, list[str]]) -> list[str]:
+    start = 0
+    while start >= 0:
+        if keys := files.get(path[start:]):
+            return keys
+        start = path.find("/", start + 1)
+    return []
 
-    A path can carry the server data folder prefix (SFTP events use absolute server paths), the
-    remote base prefix (panel file events start at the server root) or a directory prefix from a
-    delete/rename/create-directory event. Longest file suffix wins so `a/server.lua` does not
-    capture `b/a/server.lua`; directory events take every candidate below them.
+
+def _by_place(candidates: dict[str, list[str]], order: dict[str, int], hit: set[str]) -> tuple[dict[str, list[str]], dict[int, list[str]]]:
+    """(path -> candidates with that name, event -> candidates below the folder it names).
+
+    A directory event may name any contiguous run of parent segments. The event index is asked once per
+    distinct parent, and only the first match is kept; no list of descendants for every ancestor.
     """
-    return _match_paths(paths, candidates)[0]
+    files: dict[str, list[str]] = {}
+    parents: dict[str, int] = {}
+    under: dict[int, list[str]] = {}
+    for key, options in candidates.items():
+        first = len(order)
+        for variant in dict.fromkeys(_norm_path(x) for x in options or []):
+            if not variant or variant == "/":
+                continue
+            files.setdefault(variant, []).append(key)
+            parent = variant.rpartition("/")[0]
+            if parent not in parents:
+                parents[parent] = _first_directory(parent, order, hit)
+            first = min(first, parents[parent])
+        if first < len(order):
+            under.setdefault(first, []).append(key)
+    return files, under
 
 
-def match_path_map(paths, candidates: dict[str, list[str]]) -> dict[str, str]:
-    """The raw activity file path that named each exactly matched candidate (for panel file downloads)."""
-    return _match_paths(paths, candidates)[1]
+def _first_directory(parent: str, order: dict[str, int], hit: set[str]) -> int:
+    """The earliest event that names a folder on the way to `parent`; len(order) when none does."""
+    cuts = [i for i, char in enumerate(parent) if char == "/"] + [len(parent)]
+    named = [d for i, start in enumerate(cuts) for end in cuts[i + 1:] if (d := parent[start:end]) in order]
+    hit.update(named)
+    return min((order[d] for d in named), default=len(order))
 
 
 # ---- panel HTTP ---------------------------------------------------------------------------------
@@ -561,15 +547,15 @@ def setup_steps(panel_cfg: dict | None = None) -> list[str]:
     sid = str((panel_cfg or {}).get("server") or "<id>")
     return [
         f"Open {url}/server/{sid}/activity, then Account -> API Credentials -> Create API Key; copy the Client API key (usually starts ptlc_).",
-        f"Save it hidden: fivemforge server connect --panel {url}/server/{sid}/activity --panel-key-prompt --base /resources "
+        f"Save it hidden: fivemforge host connect --panel {url}/server/{sid}/activity --panel-key-prompt --base /resources "
         f"(or set FIVEMFORGE_PANEL_KEY and add --panel-key-env FIVEMFORGE_PANEL_KEY). No SFTP user@host is needed when the key can use files/list and files/download.",
         f"The key stays in git-ignored .fivemforge/connections.json and is never printed; validate with "
         f"GET {url}/api/client/servers/{sid}/activity?per_page=1 and files/list?directory=/ using Authorization: Bearer <key>, "
-        f"or run fivemforge server connect again: panel_full_scan ready means first and periodic full scans use the panel only.",
-        "Git baseline once (server sync needs a commit and a tag for --since): git init && git add -A && "
-        "git commit -m \"baseline before panel sync\" && git tag live; then run fivemforge server sync --all --dry-run "
+        f"or run fivemforge host connect again: panel_full_scan ready means first and periodic full scans use the panel only.",
+        "Git baseline once (host sync needs a commit and a tag for --since): git init && git add -A && "
+        "git commit -m \"baseline before panel sync\" && git tag live; then run fivemforge host sync --all --dry-run "
         "(the live shared-server awareness pass), read awareness, prerequisites and coverage, and keep update archives for folders still listed as untracked packs. "
-        "SFTP is only the fallback when the panel cannot list or read files; server sync --all --no-activity forces a full read (panel files/list when the key works, else SFTP).",
+        "SFTP is only the fallback when the panel cannot list or read files; host sync --all --no-activity forces a full read (panel files/list when the key works, else SFTP).",
     ]
 
 
@@ -800,7 +786,7 @@ def save_cursor(repo: Path, key: str, state: dict) -> None:
         "ids": [str(x) for x in (state.get("ids") or []) if x],
         "full_at": str(state.get("full_at") or ""),
         "updated_at": str(state.get("updated_at") or state.get("full_at") or ""),
-        "pending": sorted({str(x) for x in (state.get("pending") or []) if x}),  # server files seen but not taken over: the next read asks for them again
+        "pending": sorted({str(x) for x in (state.get("pending") or []) if x}),  # files of the server that were seen but not settled: read again next time
         "untracked": bool(state.get("untracked")),  # the last full read compared files outside git, too
     }
     try:

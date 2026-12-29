@@ -325,9 +325,9 @@ class DevCopyAndDeployPlan(Temp):
         subprocess.run(["git", "-C", str(repo), "commit", "-m", "change"], check=True, capture_output=True)
         stage = self.dir / "stage"
         r = run("server", "deploy-plan", repo, "--since", "HEAD~1", "--out", stage, code=0)
-        self.assertTrue(r["full_restart_required"])
-        self.assertIn("resources/wh/data/edits.json", r["blocked_server_owned"])
-        self.assertIn("resources/core/server.lua", r["safe_files"])
+        self.assertEqual(r["way"], "stopped")
+        self.assertIn("resources/wh/data/edits.json", r["never_sent"])
+        self.assertIn("resources/core/server.lua", r["changed"])
         self.assertTrue((stage / "resources/core/server.lua").is_file())
         self.assertFalse((stage / "resources/wh/data/edits.json").exists())
         self.assertTrue((stage / "DEPLOY.json").is_file())

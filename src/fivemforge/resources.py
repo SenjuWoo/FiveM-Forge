@@ -362,7 +362,11 @@ def locate(target: str | Path) -> tuple[Path, list[Resource]]:
     if not found:
         raise ForgeError(f"no resource in {p}", "a resource is a folder with an fxmanifest.lua; `fivemforge new --list` shows templates",
                          next="fivemforge new --list")
-    return p, found
+    from .server.scope import without_ignored  # it builds on this module
+    counted, _ = without_ignored(p, found)
+    if not counted:
+        raise ForgeError(f"every resource in {p} lies in a folder that .fivemforge.json leaves out", 'name the folder itself, or shorten "ignore_dirs"')
+    return p, counted
 
 
 def load_order(resources: list[Resource]) -> list[Resource]:

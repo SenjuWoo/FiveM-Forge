@@ -1,0 +1,71 @@
+[
+  {
+    "id": "server-upload",
+    "title": "Upload changed files to a live or rented server",
+    "match": ["server push", "deploy plan", "sftp upload", "ftp upload", "upload my changes to the live server", "upload files to my rented server", "push my script to the server", "push changes to the server", "deploy my changes", "update the live server from git", "send the new files to the host", "which files changed since the last upload", "what do i have to upload", "release a new version to my server", "get my local changes onto the server", "rented server with only sftp and a panel", "upload my script to my hoster", "how do i get my changes on the real server", "my server is at a hoster and i changed a script", "put my new script online", "the server is rented, how do i change a file", "change a file on a hosted server", "deleted files on the server after an upload", "rehearse the upload", "test the upload before i do it", "what did i upload last week", "history of uploads", "änderungen auf den server hochladen", "script auf den gemieteten server laden", "dateien per sftp hochladen", "subir mis cambios al servidor", "subir un script al hosting"],
+    "steps": [
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge host connect user@host --base /resources", "why": "once: address, user and port from the panel of the host; `--info http://<address>:30120/dynamic.json` lets the upload wait for the stop"},
+      {"run": "fivemforge host sync --all --apply", "why": "once at the start, and whenever somebody else may have changed files there: compares, takes his changes in, sets the tag `live`"},
+      {"do": "commit what shall go up: git add <files> && git commit -m \"<what is different for a player>\""},
+      {"run": "fivemforge host plan", "why": "what goes up, and whether the server has to stop"},
+      {"run": "fivemforge host test", "why": "the upload and its way back on a copy on this PC"},
+      {"do": "a person stops the server in the panel"},
+      {"run": "fivemforge host push", "why": "looks for changes of others first, uploads, reads everything back, writes down what it did; the person types the SFTP password when it asks"},
+      {"run": "fivemforge host test ok", "why": "after the start and a try in the game; when it is wrong: fivemforge host rollback"}
+    ],
+    "guides": ["hosted-server"],
+    "ask": ["address and user of the SFTP access; the password is typed by the person, never into a chat or a command"],
+    "watch": ["ask before every upload and restart of a server with players", "files the server writes itself belong into server_owned of .fivemforge.json", "database and what players did are not part of it: fivemforge server backup, or the backup of the panel"],
+    "done": ["host push says that every file was read back, and somebody has tried the change in the game"]
+  },
+  {
+    "id": "host-rollback",
+    "title": "Take the last upload back",
+    "match": ["roll back the last upload", "undo the upload", "undo the last upload to my server", "the last update broke the server", "i uploaded something wrong", "get the old files back on the server", "go back to the version before", "revert the deployment", "back to yesterdays scripts on the hosted server", "my upload broke everything", "rollback a push", "restore the state before the upload", "letzten upload rückgängig machen", "das update hat den server kaputt gemacht", "deshacer la última subida"],
+    "steps": [
+      {"run": "fivemforge host history", "why": "every upload with its number, files and resources"},
+      {"run": "fivemforge host rollback --dry-run", "why": "what would go back"},
+      {"do": "a person stops the server in the panel"},
+      {"run": "fivemforge host rollback", "why": "the state before the last upload, byte for byte; --to <n> goes further back, 0 is before the first"},
+      {"do": "start the server; repair the change in the project, or take it out with git revert, or the next upload brings it again"}
+    ],
+    "guides": ["hosted-server#the-way-back"],
+    "watch": ["it stops when somebody changed one of the files since: fivemforge host sync first", "tables and saved data do not come back with it: that needs a backup of the database"],
+    "done": ["the answer says that every file was read back, and the server starts without the error"]
+  },
+  {
+    "id": "hosted-mailbox",
+    "title": "Change a rented server while people play, read its console, without an open port",
+    "match": ["live edit on a rented server", "sftp mailbox for hosted server", "reload a resource on a hosted server without restart", "hosted server console logs over sftp", "run lua on a rented server", "drive a rented server without an open port", "file mailbox bridge", "live push without restart", "push changes live without restarting the server", "hot reload my script on a rented server", "hot reload without restarting", "check online players on hosted server", "change convar live without restart", "take screenshot on hosted server", "update my script while players are online", "push to the server without stopping it", "read the console of my hosted server", "run sql on my hosted server", "upload without a restart", "ohne neustart hochladen", "konsole vom gemieteten server lesen", "subir sin reiniciar el servidor"],
+    "steps": [
+      {"run": "fivemforge host connect user@host --base /resources", "why": "once; everything after it needs no address"},
+      {"run": "fivemforge host mailbox init --out <folder>", "why": "writes the small resource that does the work on the server; upload it once with the server stopped and add the two lines it shows"},
+      {"run": "fivemforge host mailbox status", "why": "does it answer, who is online"},
+      {"run": "fivemforge host plan", "why": "says whether a change can go up while the server runs"},
+      {"run": "fivemforge host push --live", "why": "uploads, restarts only what changed, reads the console, puts the old files back when a resource does not start"},
+      {"run": "fivemforge capabilities host mailbox", "why": "the other operations: console, players, lua, sql, reload, screenshots"}
+    ],
+    "guides": ["hosted-server#while-people-play"],
+    "watch": ["a restart of a resource throws away what it holds in memory: started jobs, open shops", "maps, models and sounds only when nobody is online; core, database and ox_lib only with a stopped server", "ask the person before anything that changes the running server"],
+    "done": ["the resource runs, the console shows no new error, and somebody has tried it in the game"]
+  },
+  {
+    "id": "team-server",
+    "title": "Take in what others changed on the server, work on one server with several people",
+    "match": ["several developers", "multiple devs", "two developers same server", "someone else changed the server", "sync my copy with the server", "pull server changes", "resolve conflict with server", "edited on the server", "forgot to push", "server changed outside git", "sftp connection profiles", "save my sftp login", "server sync", "team server", "shared server awareness", "live shared server", "before editing a live server", "upload many files", "shared server overwrite", "my friend edits files on the server too", "the bug i fixed came back", "old version is back on the server", "a repaired bug is back after my friend uploaded", "he uploads from an old copy", "merge his changes with mine", "who changed the files on the server", "download the current files from the server", "send my friend the changes", "give my partner an update archive", "zwei leute arbeiten am gleichen server", "mein kumpel hat dateien auf dem server geändert", "mi amigo cambió archivos en el servidor"],
+    "steps": [
+      {"run": "fivemforge host connect user@host --base /resources --name <server>", "why": "once per person, with an account of his own; a panel key (--panel https://<panel>/server/<id> --panel-key-prompt) makes the look fast"},
+      {"run": "fivemforge host sync --all", "why": "what is different there and why; writes nothing"},
+      {"run": "fivemforge host sync --all --apply", "why": "takes his changes in, merges what both changed, keeps your repairs where he used an old copy"},
+      {"do": "read it with git diff, resolve files with <<<<<<< marks, fivemforge check, then commit: the upload waits for that commit"},
+      {"run": "fivemforge host push"},
+      {"run": "fivemforge host connections", "why": "the saved servers and the active one"},
+      {"run": "fivemforge host disconnect <name>", "why": "forget one that is gone"},
+      {"run": "fivemforge host pack", "why": "a numbered archive of the changes for somebody who works without git"}
+    ],
+    "guides": ["team", "hosted-server"],
+    "watch": ["nobody's copy is right just because it is on this PC: look at the server first", "packs that git ignores (maps, clothing) are only named; --include-untracked compares them", "editors in the game and the database win over config files"],
+    "done": ["host sync --all shows no server_changed, conflicts or old_copy", "the owner knows what went up"]
+  }
+]

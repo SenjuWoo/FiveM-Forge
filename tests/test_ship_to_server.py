@@ -15,7 +15,7 @@ from unittest import mock
 from support import ROOT, Temp, repository, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge.server import changes, devcopy, logs, push  # noqa: E402
+from fivemforge.server import changes, devcopy, hosted, logs, push, sftp  # noqa: E402
 from fivemforge.server.cfg import mask  # noqa: E402
 from fivemforge.util import ForgeError  # noqa: E402
 
@@ -70,8 +70,8 @@ class Sorting(Repo):
         _text(self.repo / "resources/bank/sql/a b.sql", "SELECT 1;\n")
         self.git("mv", "resources/[local]/shop/server.lua", "resources/[local]/shop/main.lua")
         r = run("server", "deploy-plan", self.repo, "--since", "working", code=0)
-        self.assertEqual(r["new_files"], ["resources/[local]/shop/main.lua", "resources/bank/fxmanifest.lua", "resources/bank/sql/a b.sql"])
-        self.assertEqual(r["deleted"], ["resources/[local]/shop/server.lua"])
+        self.assertEqual(r["new"], ["resources/[local]/shop/main.lua", "resources/bank/fxmanifest.lua", "resources/bank/sql/a b.sql"])
+        self.assertEqual(r["removed"], ["resources/[local]/shop/server.lua"])
 
     def test_server_in_a_part_of_a_repository(self):
         self.start("servers/one")
@@ -79,7 +79,7 @@ class Sorting(Repo):
         _text(self.shop / "server.lua", "return 2\n")
         self.commit()
         r = run("server", "deploy-plan", self.repo, "--since", "live", "--out", self.dir / "stage", code=0)
-        self.assertEqual(r["safe_files"], ["resources/[local]/shop/server.lua"])
+        self.assertEqual(r["changed"], ["resources/[local]/shop/server.lua"])
         self.assertEqual((self.dir / "stage/resources/[local]/shop/server.lua").read_text(), "return 2\n")
 
     def test_a_removed_resource_is_named_as_removed(self):
@@ -89,10 +89,8 @@ class Sorting(Repo):
         shutil.rmtree(self.repo / "resources/old")
         self.commit()
         r = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
-        self.assertEqual((r["deleted"], r["not_for_the_server"]), (["resources/old/fxmanifest.lua"], []))
-        self.assertIn("stop old", r["restart_commands"])
-        self.assertFalse(r["live_push_ok"])
-        self.assertTrue(r["live_push_blockers"])
+        self.assertEqual((r["removed"], r["resources"], r["way"]), (["resources/old/fxmanifest.lua"], ["old"], "stopped"))
+        self.assertNotIn("not_for_the_server", r)
 
     def test_co_dependents_validation(self):
         self.start()
@@ -107,31 +105,27 @@ class Sorting(Repo):
         self.start()
         _text(self.repo / ".fivemforge.json", '{"co_dependents": {"shop": ["my_shops"]}, "full_restart_resources": ["big_core"]}')
         self.commit("live")
-        # 1) Plain script edit -> live_push_ok=True, needs_refresh=False, needs_empty_server=False
+        # 1) A plain script
         _text(self.shop / "server.lua", "return 2\n")
         self.commit()
         p1 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
-        self.assertTrue(p1["live_push_ok"])
-        self.assertFalse(p1["needs_refresh"])
-        self.assertFalse(p1["needs_empty_server"])
-        self.assertEqual(p1["co_dependents"], ["my_shops"])
-        self.assertIn("mailbox push", p1["recommended"])
+        self.assertEqual((p1["way"], p1["restarts"]), ("live", ["shop", "my_shops"]))
+        self.assertIn("--live", p1["steps"][0])
 
-        # 2) Streamed asset -> live_push_ok=True, needs_empty_server=True
+        # 2) A streamed asset
         _text(self.shop / "stream/prop.ydr", "RSC7")
         self.commit()
         p2 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
-        self.assertTrue(p2["live_push_ok"])
-        self.assertTrue(p2["needs_empty_server"])
-        self.assertIn("0 players", p2["recommended"])
+        self.assertEqual(p2["way"], "live")
+        self.assertIn("nobody is online", p2["steps"][0])
 
-        # 3) full_restart_resources hit -> live_push_ok=False
+        # 3) A resource that takes the whole server down
         _text(self.repo / "resources/big_core/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\n")
         self.commit()
         p3 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
-        self.assertFalse(p3["live_push_ok"])
-        self.assertIn("big_core", " ".join(p3["live_push_blockers"]))
-        self.assertIn("server push", p3["recommended"])
+        self.assertEqual(p3["way"], "stopped")
+        self.assertIn("big_core", " ".join(p3["why"]))
+        self.assertIn("host push", p3["steps"][1])
 
     def test_the_stage_holds_head_and_nothing_of_an_earlier_plan(self):
         self.start()
@@ -169,14 +163,14 @@ class Sorting(Repo):
         with mock.patch.object(push, "push", return_value={"ok": True}) as p:
             run("server", "push", "a@b", "--server", self.repo, "--base", "r", "--since", "HEAD~1", "--port", 30120, code=0)
             run("server", "push", "a@b", "--server", self.repo, "--base", "r", code=0)
-        # the first push remembered the address and its typed port; the second needs no address and reuses it
-        self.assertEqual([(c.kwargs["since"], c.kwargs["port"]) for c in p.call_args_list], [("HEAD~1", 30120), ("live", 30120)])
+        # nothing typed means nothing assumed: the push finds the bookmark and the saved port itself
+        self.assertEqual([(c.kwargs["since"], c.kwargs["port"]) for c in p.call_args_list], [("HEAD~1", 30120), ("", None)])
 
 
 def _has_sftp() -> bool:
     try:
-        push._find_sftp()
-        push._find_sftp_server()
+        sftp.client()
+        sftp.test_server()
         return True
     except ForgeError:
         return False
@@ -237,13 +231,13 @@ class Rehearsal(Repo):
         for i in range(400):
             _text(self.shop / f"a{i:03d}.lua", "return 2\n")
         self.commit()
-        with mock.patch.object(push, "SLOWEST", 1e9):
+        with mock.patch.object(sftp, "SLOWEST", 1e9):
             r = self.go()
         self.assertFalse(r["ok"])
         self.assertEqual(len(r["not_on_the_server"]), 30)
         self.assertIn("NOTHING UPLOADED", r["error"])
 
-    def test_undo_says_what_stays(self):
+    def test_undo_puts_new_files_aside(self):
         self.commit("live")
         _text(self.shop / "server.lua", "return 2\n")
         _text(self.shop / "extra.lua", "return 3\n")
@@ -251,13 +245,17 @@ class Rehearsal(Repo):
         self.assertTrue(self.go()["ok"])
         r = self.go(undo=True)
         self.assertTrue(r["ok"], r)
-        self.assertEqual(r["stays_on_the_server"], ["resources/[local]/shop/extra.lua"])
+        self.assertEqual(r["removes"], ["resources/[local]/shop/extra.lua"])
+        self.assertFalse((self.there / "extra.lua").exists())
         self.assertEqual((self.there / "server.lua").read_text(), "return 1\n")
 
     def test_a_base_that_git_bash_rewrote(self):
         self.commit("live")
-        with self.assertRaisesRegex(ForgeError, "folder of this PC"):
-            self.go(base="C:/Program Files/Git/resources")
+        rewritten = "C:/Program Files/Git/resources"
+        with mock.patch.dict("os.environ", {"MSYSTEM": "MINGW64"}):
+            self.assertEqual((sftp.folder_of(rewritten), self.go(base=rewritten)["ok"]), ("/resources", True))
+        with mock.patch.dict("os.environ", {"MSYSTEM": ""}), self.assertRaisesRegex(ForgeError, "folder of this PC"):
+            self.go(base="D:/servers/resources")
 
     def test_a_base_outside_the_rehearsal_is_refused(self):
         self.commit("live")
@@ -285,23 +283,23 @@ class Waiting(unittest.TestCase):
 
     def test_any_answer_means_running(self):
         for code in (200, 429, 503):
-            self.assertIs(push._is_running(self.serve(code)), True)
+            self.assertIs(hosted.is_running(self.serve(code)), True)
 
     def test_a_server_that_takes_the_connection_and_says_nothing_runs(self):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             s.listen(5)
             url = f"http://127.0.0.1:{s.getsockname()[1]}/dynamic.json"
-            with mock.patch.object(push.urllib.request, "urlopen", side_effect=TimeoutError):
-                self.assertTrue(push._is_running(url))
+            with mock.patch.object(hosted.urllib.request, "urlopen", side_effect=TimeoutError):
+                self.assertTrue(hosted.is_running(url))
 
     def test_a_server_that_never_stops_ends_the_wait(self):
         with self.assertRaises(ForgeError):
-            push._wait_for_stop(self.serve(500), within=0.1, pause=0.05)
+            hosted.wait_for_stop(self.serve(500), within=0.1, pause=0.05)
 
     def test_an_address_without_http_is_refused_at_once(self):
         with self.assertRaises(ForgeError):
-            push._check_info("127.0.0.1:30120/dynamic.json")
+            hosted.check_info("127.0.0.1:30120/dynamic.json")
 
 
 class Clone(Temp):
@@ -390,7 +388,7 @@ class BatchManifest(Repo):
         _text(self.shop / "new.lua", "return 3\n")
         self.git("add", "-A", at=self.top)
         self.commit()
-        r = run("server", "push", "--server", self.repo, "--base", "resources", "--dry-run", code=0)
+        r = run("server", "push", "--server", self.repo, "--base", "resources", "--dry-run", "--full", code=0)
         m = r["manifest"]
         self.assertEqual((m["format"], m["root"], m["target_root"], m["count"]), ("fivemforge-push-manifest/1", "resources", "resources", 2))
         rows = {row["path"]: row for row in m["files"]}

@@ -3,16 +3,15 @@
     "id": "make-server",
     "title": "Make a new server folder that runs",
     "match": ["make me a fivem server", "create a new server", "set up a server with esx", "build a qbox server from scratch", "qbcore server base", "i want to start my own fivem server", "server template", "local test server", "dev server for testing my scripts",
-              "install fxserver", "run a fivem server on my own pc", "new roleplay server", "make a server for gta 5 enhanced", "sevrer erstellen", "start a server from zero", "blank standalone server", "ox core server", "local test server on my pc without a licence key", "i want a gang server", "we want our own server"],
+              "install fxserver", "run a fivem server on my own pc", "new roleplay server", "make a server for gta 5 enhanced", "sevrer erstellen", "start a server from zero", "blank standalone server", "ox core server", "local test server on my pc without a licence key", "i want a gang server", "we want our own server",
+              "complete server with framework jobs and a map ready to use", "server with everything set up in one go", "server mit allem drum und dran erstellen", "crear un servidor listo para usar"],
     "ask": ["Which framework: none, ox, esx, qbcore or qbox? Qbox for a new roleplay server when nothing speaks against it.", "FiveM for GTA V Legacy (default, nearly all players) or Enhanced?"],
     "steps": [
-      {"run": "fivemforge setup fxserver libs <framework>", "why": "the server program and the framework at tested versions; for Enhanced fxserver-enhanced"},
-      {"run": "fivemforge server create <folder> --framework <framework>", "why": "complete folder: server.cfg, permissions, secrets file, start order, SQL"},
-      {"run": "fivemforge server scan <folder>", "why": "the real server reads it, without a licence key"},
-      {"run": "fivemforge boot <folder> --framework <framework> --players 2", "why": "runs the scripts with players in the simulator"},
-      {"run": "fivemforge db start <folder>", "why": "only with a framework: a local database, then `fivemforge db import <folder> <sql file>`"},
+      {"run": "fivemforge setup fxserver libs mariadb <framework>", "why": "the server program, the database and the framework at tested versions; for Enhanced fxserver-enhanced"},
+      {"run": "fivemforge server create <folder> --framework <framework> --ready", "why": "everything in one line: folder, database with its tables, a job, a map, git, project file, read by the real server and started with two players in the simulator. `--resource shop:myshop` makes a resource of your choice instead of the job and the map"},
       {"do": "ask the owner to create a licence key and write it into secrets.cfg by hand", "why": "nobody can join without one, and only a person can get it"},
-      {"run": "fivemforge server start <folder>"}
+      {"run": "fivemforge dev <folder>", "why": "starts it; from then on every saved file is checked and its resource restarted"},
+      {"run": "fivemforge server admin add 1 --server <folder>", "why": "after the person has joined: 1 is the number on the server"}
     ],
     "guides": ["server", "database-server"],
     "watch": ["never ask for the key itself and never type it", "the new server is for this PC only; the guide lists what changes before players come"],
@@ -73,10 +72,12 @@
     "id": "permissions",
     "title": "Give admin rights, make groups, protect a command",
     "match": ["make me admin", "how do i become admin on my server", "add an admin", "give god permissions", "superadmin in esx", "ace permissions", "add_principal", "add_ace", "you do not have permission for this command", "command only for admins", "restrict a command to staff", "moderator group",
-              "admin commands dont work", "staff permissions", "give myself admin", "add_principal in server.cfg", "who can use which admin command"],
+              "admin commands dont work", "staff permissions", "give myself admin", "add_principal in server.cfg", "who can use which admin command",
+              "add myself as admin", "remove an admin from my server", "take admin rights away from somebody", "who is admin on my server", "mich zum admin machen", "admin rechte geben auf meinem server", "hacerme admin en mi servidor", "dar permisos de admin"],
     "steps": [
       {"run": "fivemforge live players", "why": "shows the identifiers of who is connected; without `live` the server log shows them"},
-      {"do": "add_principal identifier.fivem:<id> group.admin in permissions.cfg, plus the framework's own group from the guide"},
+      {"run": "fivemforge server admin add fivem:<id> --server <server folder>", "why": "writes the line for the framework of this server, and gives the right to the running server at once; --group mod for a moderator"},
+      {"run": "fivemforge server admin list <server folder>", "why": "who is one; `server admin remove fivem:<id>` takes it back"},
       {"run": "fivemforge check <server folder>"},
       {"run": "fivemforge server run \"test_ace group.admin command\"", "why": "asks the running server"}
     ],
@@ -165,21 +166,6 @@
     "guides": ["txadmin"],
     "watch": ["txAdmin events are server events, never RegisterNetEvent them", "a recipe: fivemforge plan \"txadmin recipe\""],
     "done": ["the handlers run in a spec, and players are saved before the program ends"]
-  },
-  {
-    "id": "live-prop-editor",
-    "title": "Place and adjust props in the game with a builder, then save the coordinates",
-    "match": ["live prop editor", "live placement editor", "live editor for props", "place a prop in game", "place props where i aim", "position a prop with the arrow keys", "edit prop coordinates in game", "save my prop placements", "try furniture in the running game", "nudge props and export coordinates", "place props with my friend on a dev server"],
-    "steps": [
-      {"run": "fivemforge live players", "why": "identify the connected builder on your local dev server"},
-      {"run": "fivemforge live place <model> --player <id>", "why": "aim at a surface or add --at X Y Z"},
-      {"run": "fivemforge live place set --rot 0 0 90 --player <id>", "why": "adjust the preview, or use arrows, Page Up/Down, Q/E and Tab in the game"},
-      {"run": "fivemforge live place confirm --player <id>", "why": "keep the prop in this local scene"},
-      {"run": "fivemforge live place list --out scene.json --player <id>", "why": "export all confirmed placements before leaving"}
-    ],
-    "guides": ["live-testing"],
-    "watch": ["Only the chosen client sees these props. Confirmed previews expire after 30 idle minutes."],
-    "done": ["the builder checked the scene in game and the saved transforms were read back"]
   },
   {
     "id": "live-place",

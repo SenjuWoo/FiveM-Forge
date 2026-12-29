@@ -1,0 +1,113 @@
+[
+ {
+  "id": "live-prop-editor",
+  "title": "Place props, peds, vehicles and zones in the running game, and get them into your files",
+  "match": [
+   "live prop editor",
+   "live placement editor",
+   "live editor for props",
+   "place a prop in game",
+   "place props where i aim",
+   "position a prop with the arrow keys",
+   "edit prop coordinates in game",
+   "save my prop placements",
+   "try furniture in the running game",
+   "nudge props and export coordinates",
+   "place props with my friend on a dev server",
+   "gizmo to move props",
+   "gizmo peds and zones",
+   "place npcs in the game and save the coords to config",
+   "draw a zone in the game for ox_target",
+   "copy coords in game to clipboard",
+   "write the placed props into my config.lua",
+   "put placed props into my ymap",
+   "object spooner for my server",
+   "hide a map prop in game",
+   "objekte im spiel platzieren und speichern",
+   "koordinaten im spiel kopieren",
+   "zone im spiel setzen",
+   "colocar objetos dentro del juego y guardarlos",
+   "copiar coordenadas en el juego",
+   "build a scene ingame and export it"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge dev <server>",
+    "why": "starts the server on this PC; the person joins it"
+   },
+   {
+    "do": "the person types /forge <model> in the chat, or /forge zone <name>: F for the mouse, the arrows for the keys, Enter keeps it",
+    "why": "/forge alone looks at things and copies coordinates"
+   },
+   {
+    "run": "fivemforge live place <model> --player <id>",
+    "why": "the same from the command line; --at X Y Z when the place is known"
+   },
+   {
+    "run": "fivemforge live place list",
+    "why": "what is confirmed; it is saved already"
+   },
+   {
+    "run": "fivemforge live place apply --to <config.lua or map.json> --name <block> --dry-run",
+    "why": "shows what would change; without --dry-run it writes between the marks forge:begin and forge:end, or into the list of a map"
+   }
+  ],
+  "guides": [
+   "placing"
+  ],
+  "watch": [
+   "only the one player sees it until a script or a map uses the list",
+   "things that always stand there belong into a map, not into a script"
+  ],
+  "done": [
+   "the file holds the list, check reports no error, and the person has seen it in the game after a restart of the resource"
+  ]
+ },
+ {
+  "id": "live-event-test",
+  "title": "Send an event to your own server as a player, with right and with wrong values",
+  "match": [
+   "test my server event like a cheater",
+   "trigger a server event as a player",
+   "send an event with wrong values",
+   "can a cheater abuse my event",
+   "fuzz my net events",
+   "test exploit on my own event",
+   "simulate a modder triggering my event",
+   "trigger event from command line on my test server",
+   "does my event check its arguments",
+   "call my server event in the running game",
+   "event mit falschen werten testen",
+   "server event als spieler auslösen",
+   "probar un evento del servidor con valores falsos"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge surface <resource>",
+    "why": "every event a client can reach, and what it checks"
+   },
+   {
+    "run": "fivemforge live event <event> --args '[\"bread\", 1]'",
+    "why": "the player's game sends it to the server on this PC; the answer holds what the server printed"
+   },
+   {
+    "run": "fivemforge live event <event> --args '[\"bread\", 1]' --hostile",
+    "why": "again with nothing, NaN, -1, far too much and twice at once"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   }
+  ],
+  "guides": [
+   "placing#send-an-event-as-a-player",
+   "security"
+  ],
+  "watch": [
+   "only for your own server on this PC",
+   "no error is no proof: look at money and items before and after"
+  ],
+  "done": [
+   "every wrong value is refused without a script error and without a gain, and a spec holds it"
+  ]
+ }
+]

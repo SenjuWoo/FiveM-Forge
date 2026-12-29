@@ -1,2 +1,2 @@
--- Marked so `server mailbox init --force` recognises a resource made by FiveM-Forge.
+-- Marked so `host mailbox init --force` recognises a resource made by FiveM-Forge.
 forge-mailbox

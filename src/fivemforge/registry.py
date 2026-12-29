@@ -31,6 +31,11 @@ from pathlib import Path
 from .prepared import prepared
 
 GROUPS = ["start", "look up", "code", "assets", "server", "ship", "forge"]
+# Old command lines go on working under their new names; the answer names the new one. A name that ends with an option gives it the next word.
+RENAMED = {
+    **{f"server {x}": f"host {x}" for x in ("push", "sync", "connect", "connections", "disconnect", "mailbox")},
+    "server deploy-plan": "host plan --server",
+}
 FOLDER = Path(__file__).resolve().parent / "commands"
 TWIN = {"--out": "--in", "--in": "--out"}   # where something goes: both words work on every command
 
@@ -212,6 +217,20 @@ def index() -> dict[str, dict]:
     """{command: {module, group, help, actions}}, made from the commands themselves whenever a file of commands/ changed: to know what
     there is, a start does not import forty modules."""
     return prepared("commands", [FOLDER, __file__], _made)
+
+
+def renamed(words: list[str]) -> tuple[list[str], str]:
+    """The call under its present name, and that name; "" when it is the present one."""
+    if words[:1] == ["capabilities"]:
+        rest, now = renamed(" ".join(words[1:]).split())
+        return (["capabilities", *rest], now) if now else (words, "")
+    new = RENAMED.get(" ".join(words[:2]), "")
+    if not new:
+        return words, ""
+    head = new.split()
+    if head[-1].startswith("--") and (len(words) < 3 or words[2].startswith("-")):
+        head.pop()
+    return [*head, *words[2:]], " ".join(head[:2])
 
 
 def load(name: str | None = None) -> Command | None:

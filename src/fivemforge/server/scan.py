@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ..resources import MANIFESTS, SKIP_DIRS, Resource, find_resources, is_resource
 from ..util import ForgeError, read_text
-from . import artifacts, cfg, is_server, logs
+from . import artifacts, cfg, is_server, logs, quote
 from .process import LOOPBACK, argv_for, run_until
 
 BASE = 'set sv_registerMulticastDns false\nsv_master1 ""\n'  # the endpoints stand on the command line
@@ -185,7 +185,9 @@ def scan(target: Path, edition: str, build: int | None = None, timeout: float = 
             if r["ended"] == "timeout" or _complete(r["lines"]):
                 break
     if r["ended"] == "timeout":
-        raise ForgeError(f"the {edition} server gave no result within {timeout:.0f} s", "\n".join(r["lines"][-8:]) or "it printed nothing")
+        raise ForgeError(f"the {edition} server gave no result within {timeout:.0f} s",
+                         "the first start after an install takes longest, because the virus scanner reads the program: run it again",
+                         next=f"fivemforge server scan {quote(root)}", last_lines=r["lines"][-8:])
     by = {x.name: x for x in found}
     small = server and cfg.slots(cfg.parse(root)) <= 8
     seen, rows = set(), []
@@ -199,7 +201,8 @@ def scan(target: Path, edition: str, build: int | None = None, timeout: float = 
             seen.add(key)
             rows.append(f)
     if not _complete(r["lines"]):
-        raise ForgeError(f"the {edition} server stopped before it read the resources", "\n".join(r["lines"][-8:]) or f"exit code {r['code']}")
+        raise ForgeError(f"the {edition} server stopped before it read the resources", "last_lines says what it printed; run it again when that is empty",
+                         exit_code=r["code"], last_lines=r["lines"][-8:])
     if server:  # the server ends at the missing licence key, before it starts a resource and looks for what that one needs
         rows += [
             {"rule": f["rule"], "level": f["level"], "at": f"{f['file']}:{f['line']}", "message": f["message"], "fix": f["fix"]}

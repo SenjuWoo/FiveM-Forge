@@ -54,6 +54,25 @@ def _ignored(profile: dict) -> list[str]:
     return [x for x in dirs if x.strip()]
 
 
+def _rel(folder: Path, server: Path) -> set[str]:
+    rel = folder.relative_to(server).as_posix() if server in folder.parents else folder.name
+    return {rel, rel.removeprefix("resources/")}
+
+
+def without_ignored(asked: Path, found: list[Resource]) -> tuple[list[Resource], list[str]]:
+    """(resources that count, names left out) by "ignore_dirs" of the project's .fivemforge.json.
+
+    A folder a person names counts, also when it lies in an ignored one: the list is for a look at the whole server.
+    """
+    asked = asked.resolve()
+    server = next((f for f in (asked, *asked.parents) if (f / ".fivemforge.json").is_file()), None)
+    ignored = _ignored(changes.profile(server)) if server else []
+    if not ignored or (asked != server and any(changes.owned(x, ignored) for x in _rel(asked, server))):
+        return found, []
+    out = {r.path: r.name for r in found if any(changes.owned(x, ignored) for x in _rel(r.path, server))}
+    return [r for r in found if r.path not in out], sorted(out.values())
+
+
 def of(path) -> Scope:
     p = Path(path)
     if not p.exists():
@@ -66,9 +85,5 @@ def of(path) -> Scope:
     profile = next((d for f in dict.fromkeys((p, server)) if (d := changes.profile(f))), {})
     ignored = _ignored(profile)
 
-    def out(r: Resource) -> bool:
-        rel = r.path.relative_to(server).as_posix() if server in r.path.parents else r.path.name
-        return any(changes.owned(x, ignored) for x in {rel, rel.removeprefix("resources/")})
-
-    found = [r for r in find_resources(root) if not out(r)]
+    found = [r for r in find_resources(root) if not any(changes.owned(x, ignored) for x in _rel(r.path, server))]
     return Scope(server, root, profile, found)

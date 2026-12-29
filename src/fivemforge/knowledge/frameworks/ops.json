@@ -405,6 +405,16 @@
    "nd": "player.setMetadata(key, value)"
   },
   {
+   "id": "player.needs",
+   "title": "Set hunger and thirst",
+   "words": "hunger thirst needs status food drink eat stress set player hungry thirsty feed",
+   "esx": "TriggerEvent('esx_status:set', src, 'hunger', 1000000)",
+   "qb": "Player.Functions.SetMetaData('hunger', 100); TriggerClientEvent('hud:client:UpdateNeeds', src, 100, Player.PlayerData.metadata.thirst)",
+   "qbx": "exports.qbx_core:SetMetadata(src, 'hunger', 100)",
+   "ox": "player.setStatus('hunger', 0)",
+   "note": "ESX: esx_status is an addon resource, a full value is 1000000, and versions before 2026 take the event on the client: TriggerClientEvent('esx_status:set', src, 'hunger', 1000000). ox_core counts the need and not what is left: 0 is full."
+  },
+  {
    "id": "perm.check",
    "title": "Is the player an admin",
    "words": "permission admin ace group staff mod check haspermission isadmin",

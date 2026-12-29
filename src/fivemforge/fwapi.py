@@ -158,6 +158,33 @@ def find_ops(text: str) -> list[tuple[float, dict]]:
     return rows
 
 
+SURE = 0.6  # share of the question an operation has to answer; below that the words it does not know are the point of it
+
+
+def covered(text: str, o: dict) -> float:
+    """How much of the question this operation answers: 'jail player' is not answered by something about players."""
+    bags, idf = _op_words()
+    rare = max(idf.values())
+    asked = {}
+    for w in words(text):
+        near = [w] if w in idf else difflib.get_close_matches(w, idf, 1, 0.8) if len(w) > 3 else []
+        asked[near[0] if near else w] = idf[near[0]] if near else rare
+    return sum(v for w, v in asked.items() if w in bags[o["id"]]) / (sum(asked.values()) or 1)
+
+
+def _unsure(text: str, question: str, rows: list[dict]) -> dict:
+    _, idf = _op_words()
+    strange = [w for w in words(question) if w not in idf and not (len(w) > 3 and difflib.get_close_matches(w, idf, 1, 0.8))]
+    return {
+        "ok": False,
+        "question": text,
+        "note": "not sure what you mean" + (f": the frameworks and libraries known here have nothing called {', '.join(strange)}" if strange else ""),
+        "closest": [{"id": o["id"], "does": o["title"]} for o in rows],
+        "next": f'fivemforge search "{question}"',
+        "or": f"when one of the closest is it: fivemforge api {rows[0]['id']}; when a script of your server does it, read its exports: fivemforge survey <server>",
+    }
+
+
 def _call(o: dict, fw: str) -> str:
     return o.get(fw) or "no call for it"
 
@@ -425,6 +452,8 @@ def answer(text: str, fw: list[str] | None = None, side: str | None = None, kind
         if side:
             rows = [(s, o) for s, o in rows if o.get("side", "server") == side] or rows
         best = [(s, o) for s, o in rows if s >= 0.5 and s >= 0.93 * rows[0][0]][: 3 if len(fws) == 1 else 2]
+        if best and max(covered(question, o) for _, o in best) < SURE:
+            return _unsure(text, question, [o for _, o in rows[:3]])
         if best:
             out["answer"] = [show_op(o, fws) for _, o in best]
             scripts = contracts.also([o["id"] for _, o in best if not fws or not o["id"].startswith("notify.")])

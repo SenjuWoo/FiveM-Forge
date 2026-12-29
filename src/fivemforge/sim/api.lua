@@ -577,31 +577,38 @@ function Sim:spawn(kind, model, pos, fields)
   return self.world:addEntity(f)
 end
 
+-- What a test looks for in a text: the words as they stand first, so that `my-script` finds itself, then a Lua pattern.
+local function found(text, wanted)
+  if not wanted or text:find(wanted, 1, true) then return true end
+  local ok, at = pcall(string.find, text, wanted)
+  return ok and at ~= nil
+end
+
 -- Every script error so far. Reading them marks them as expected; otherwise they fail the test.
 function Sim:errors(pattern)
   local out = {}
   for _, e in ipairs(self.world.errors) do
-    if not pattern or e.message:find(pattern) then e.seen = true out[#out + 1] = e.message end
+    if found(e.message, pattern) then e.seen = true out[#out + 1] = e.message end
   end
   return out
 end
 -- Reading warnings marks them as expected too: they are not reported any more.
 function Sim:warnings(pattern)
   local out = {}
-  for _, e in ipairs(self.world.warnings) do if not pattern or e.message:find(pattern) then e.seen = true out[#out + 1] = e.message end end
+  for _, e in ipairs(self.world.warnings) do if found(e.message, pattern) then e.seen = true out[#out + 1] = e.message end end
   return out
 end
 -- Names of events and commands that nothing answers to; what a test asks for here is not reported as a surprise.
 function Sim:unhandled(pattern)
   local out = {}
-  for _, e in ipairs(self.world.unhandled) do if not pattern or e.name:find(pattern) then e.seen = true out[#out + 1] = e.name end end
+  for _, e in ipairs(self.world.unhandled) do if found(e.name, pattern) then e.seen = true out[#out + 1] = e.name end end
   return out
 end
 -- Printed lines that match; with a resource only its own.
 function Sim:log(pattern, resource)
   local out = {}
   for _, l in ipairs(self.world.log) do
-    if (not pattern or l.text:find(pattern)) and (not resource or l.where:match('^[^@]+') == resource) then out[#out + 1] = l.text end
+    if found(l.text, pattern) and (not resource or l.where:match('^[^@]+') == resource) then out[#out + 1] = l.text end
   end
   return out
 end

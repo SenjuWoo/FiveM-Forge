@@ -6,7 +6,7 @@ local function read(language)
 end
 
 local texts = read('en')
-if Config.Locale ~= 'en' then
+if (Config.Locale or 'en') ~= 'en' then
     for key, text in pairs(read(Config.Locale)) do texts[key] = text end
 end
 

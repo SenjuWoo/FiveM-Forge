@@ -38,12 +38,12 @@ class EveryRecipe(Temp):
                        for k, v in (r.get("vars") or {}).items()}
             for i, c in enumerate(product(*options.values())):
                 chosen = dict(zip(options, c))
-                place = f"own/resources/[local]/{name.replace('-', '_')}_{i}" if chosen.get("framework") == "own" else f"{name}-{i}/demo"
+                place = f"own/resources/[local]/{name.replace('-', '_')}_{i}" if chosen.get("framework") == "own" else f"{name}-{i}/my-demo"
                 self.write(f"{place}/fxmanifest.lua", EMPTY)
                 jobs.append((self.dir / place, name, chosen))
             # and in a resource whose framework has a character screen that moves the player
             choices = (r.get("vars") or {}).get("framework", {}).get("choices")
-            for core, place in (("qbx_core", f"{name}-q/demo"), ("core", f"own/resources/[local]/{name.replace('-', '_')}_q")):
+            for core, place in (("qbx_core", f"{name}-q/my_demo"), ("core", f"own/resources/[local]/{name.replace('-', '_')}_q")):
                 if core != "core" or not choices or "own" in choices:
                     self.write(f"{place}/fxmanifest.lua", EMPTY + f"dependency '{core}'\n")
                     jobs.append((self.dir / place, name, {}))

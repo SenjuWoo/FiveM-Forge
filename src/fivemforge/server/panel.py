@@ -204,8 +204,8 @@ def _paths_for(event: str, props: dict) -> list[str]:
     out: list[str] = []
     directory = props.get("directory") or props.get("root")
     if event.startswith("server:sftp."):
-        _add_path(out, props.get("files"))
-        _add_path(out, props.get("file"))
+        _add_path(out, props.get("files"), directory)
+        _add_path(out, props.get("file"), directory)
         return out
     if event.startswith("server:file."):
         kind = event.split(".", 1)[1]
@@ -217,11 +217,8 @@ def _paths_for(event: str, props: dict) -> list[str]:
                 _add_path(out, f, directory)
             if not f:
                 _add_path(out, props.get("files"), directory)
-        elif kind in ("upload", "uploaded"):
+        elif kind in ("upload", "uploaded", "delete", "rename"):
             _add_path(out, props.get("file"), directory)
-            _add_path(out, props.get("files"), directory)
-        elif kind in ("delete", "rename"):
-            _add_path(out, props.get("file"))
             _add_path(out, props.get("files"), directory)
         elif kind in ("create-directory", "createfolder"):
             _add_path(out, props.get("name"), directory)
@@ -245,41 +242,71 @@ def extract_paths(entries) -> list[str]:
     return sorted(out)
 
 
-def _match_paths(paths, candidates: dict[str, list[str]]) -> tuple[list[str], dict[str, str]]:
-    variants: list[tuple[str, str]] = []
+def _match_paths(paths, candidates: dict[str, list[str]], *, matched_paths: set[str] | None = None) -> tuple[list[str], dict[str, str]]:
+    """Match a batch in event order. Optionally collect every normalized event path that hit, including directories."""
+    order: dict[str, int] = {}
+    for raw in paths or []:
+        path = _norm_path(raw)
+        if path and path != "/":
+            order.setdefault(path, len(order))
+    if not order:
+        return [], {}
+
+    # A directory event may name any contiguous run of parent segments. Probe
+    # the event index once per distinct parent, keeping only the first match
+    # for ordering. This avoids storing a descendants list for every ancestor.
+    def first_directory(parent: str) -> int:
+        first = len(order)
+        cuts = [i for i, char in enumerate(parent) if char == "/"] + [len(parent)]
+        for i, start in enumerate(cuts):
+            for end in cuts[i + 1:]:
+                directory = parent[start:end]
+                if directory in order:
+                    first = min(first, order[directory])
+                    if matched_paths is not None:
+                        matched_paths.add(directory)
+        return first
+
+    files: dict[str, list[str]] = {}
+    parents: dict[str, int] = {}
+    under: dict[int, list[str]] = {}
     for key, options in candidates.items():
         seen = set()
+        first = len(order)
         for value in options or []:
-            v = _norm_path(value).strip("/")
-            if v and v not in seen:
-                seen.add(v)
-                variants.append((v, key))
-    found: list[str] = []
+            variant = _norm_path(value)
+            if not variant or variant == "/" or variant in seen:
+                continue
+            seen.add(variant)
+            files.setdefault(variant, []).append(key)
+            parent = variant.rpartition("/")[0]
+            if parent not in parents:
+                parents[parent] = first_directory(parent)
+            first = min(first, parents[parent])
+        if first < len(order):
+            under.setdefault(first, []).append(key)
+
+    # Longest complete suffix wins. All aliases at that length precede any
+    # descendants of the same event, in the original candidate order.
+    found: dict[str, None] = {}
     exact_path: dict[str, str] = {}
-    for raw in paths or []:
-        p_raw = _norm_path(raw)
-        p = p_raw.strip("/")
-        if not p:
-            continue
-        exact: list[tuple[int, str]] = []
-        under: set[str] = set()
-        for v, key in variants:
-            if p == v or p.endswith("/" + v):
-                exact.append((len(v), key))
-            elif v.startswith(p + "/") or ("/" + v).find("/" + p + "/") >= 0:
-                under.add(key)
-        if exact:
-            longest = max(n for n, _ in exact)
-            for n, key in exact:
-                if n == longest:
-                    if key not in found:
-                        found.append(key)
-                    if key not in exact_path or len(p) > len(_norm_path(exact_path[key])):
-                        exact_path[key] = p_raw
-        for key in candidates:
-            if key in under and key not in found:
-                found.append(key)
-    return found, exact_path
+    for path, index in order.items():
+        start = 0
+        while start >= 0:
+            keys = files.get(path[start:])
+            if keys:
+                if matched_paths is not None:
+                    matched_paths.add(path)
+                for key in keys:
+                    found[key] = None
+                    # Preserve the prior preference for a longer server prefix.
+                    if key not in exact_path or len(path) - 1 > len(exact_path[key]):
+                        exact_path[key] = path
+                break
+            start = path.find("/", start + 1)
+        for key in under.get(index, ()):
+            found[key] = None
+    return list(found), exact_path
 
 
 def match_paths(paths, candidates: dict[str, list[str]]) -> list[str]:

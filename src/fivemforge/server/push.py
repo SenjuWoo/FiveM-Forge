@@ -9,6 +9,8 @@ Order:
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -27,6 +29,43 @@ from . import changes, connections
 
 STOP_WITHIN = 900  # seconds to wait for the server to stop
 SLOWEST = 40_000   # bytes a second a transfer may crawl along with before it counts as stuck
+MANIFEST_FORMAT = "fivemforge-push-manifest/1"
+
+
+def batch_manifest(root: str, entries: list[tuple[str, str, bytes]]) -> dict:
+    """One manifest for a whole multi-file push: target root, paths, sizes and sha256 per file.
+
+    `entries` is [(repo path, remote path, bytes)]. The digest covers the full sorted batch, even when
+    the returned display lists are clipped for an answer; `shown_manifest` adds that clip.
+    """
+    files = []
+    for repo_path, remote_path, data in sorted(entries, key=lambda item: item[1]):
+        files.append({"path": repo_path, "remote": remote_path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    total = sum(row["size"] for row in files)
+    canonical = {"format": MANIFEST_FORMAT, "target_root": root,
+                 "files": [[row["path"], row["remote"], row["size"], row["sha256"]] for row in files]}
+    digest = hashlib.sha256(json.dumps(canonical, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return {"format": MANIFEST_FORMAT, "id": digest[:16], "sha256": digest, "root": root, "target_root": root,
+            "count": len(files), "total_bytes": total, "paths": [row["path"] for row in files], "files": files,
+            "summary": f"{len(files)} file(s), {total} bytes -> {root} (manifest {digest[:16]})"}
+
+
+def shown_manifest(manifest: dict, most: int | None) -> dict:
+    """Clip the manifest's file lists for the default answer; count, bytes and digest stay complete.
+
+    The default answer is already compact: show at most eight manifest rows (not `most`),
+    because the push plan's own `files` list repeats the same paths. `--full` passes `None`.
+    """
+    if not most:
+        return manifest
+    shown = min(most, 8)
+    if len(manifest.get("files", [])) <= shown:
+        return manifest
+    out = dict(manifest)
+    out["files"] = manifest["files"][:shown]
+    out["paths"] = manifest["paths"][:shown]
+    out["not_shown"] = f"{len(manifest['files']) - shown} of {len(manifest['files'])} manifest files: --full"
+    return out
 
 
 def _check_info(url: str) -> None:
@@ -293,6 +332,11 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     inside = {n: n.removeprefix(ch.root) for n in files}
     far = {n: f"{base}/{rel}".replace("//", "/") if base else rel for n, rel in inside.items()}
     most = None if full else 40
+    known = [n for n in files if n not in ch.new]
+    new = changes.blobs(repo, ch.head_commit, files)
+    old = changes.blobs(repo, ch.base_commit, known)
+    want = old if undo else new
+    manifest = shown_manifest(batch_manifest(base, [(n, far[n], want[n]) for n in files]), most)
     plan = {
         "ok": True,
         "mode": "undo" if undo else "upload",
@@ -301,6 +345,7 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         **({"target": target} if target else {}),
         "files": files[:most],
         "to": far[files[0]] if files else base,
+        "manifest": manifest,
         **{k: v for k, v in ch.listed(full).items() if k not in ("safe_files", "deleted", "not_shown")},
         "resources": sorted({ch.resource[n] for n in files}),
         "total": len(files),
@@ -312,10 +357,6 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         plan["not_shown"] = "--full lists every file"
     if dry_run or not files:
         return {**plan, **({} if files else {"note": "nothing to upload"})}
-    known = [n for n in files if n not in ch.new]
-    new = changes.blobs(repo, ch.head_commit, files)
-    old = changes.blobs(repo, ch.base_commit, known)
-    want = old if undo else new
 
     if test_dir:
         srv, env = _find_sftp_server()

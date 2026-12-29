@@ -693,6 +693,11 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", u
     streamed = rules["streamed"]
     inside = {n: n.removeprefix(ch.root) for n in files}
     far = {n: f"{base}/{rel}".replace("//", "/") if base else rel for n, rel in inside.items()}
+    known = [n for n in files if n not in ch.new]
+    new = changes.blobs(repo, ch.head_commit, files)
+    old = changes.blobs(repo, ch.base_commit, known)
+    want = old if undo else new
+    manifest = push.shown_manifest(push.batch_manifest(base, [(n, far[n], want[n]) for n in files]), None if full else 40)
     needs_refresh = rules["refresh"]
     needs_empty = rules["empty"]
     spaced_local = rules["spaced"]
@@ -736,6 +741,7 @@ def plan_push(repo: Path, *, base: str, bridge_name: str, since: str = "live", u
         **({"spaced_resources": spaced_local} if spaced_local else {}),
         **({"stays_on_the_server": sorted(ch.new)[:most]} if undo and ch.new else {}),
         **({"warnings": warnings} if warnings else {}),
+        "manifest": manifest,
         "total": len(files),
     }
 

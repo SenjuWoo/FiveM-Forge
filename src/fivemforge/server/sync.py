@@ -687,6 +687,7 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
             "untracked_binary": untracked_bin[:30],
             "binary_compared": compared_bin[:30],
             "protocol": [
+                "Use whichever available route is best for the job (panel key, saved SFTP, direct address, or --test); on a shared server inspect/sync the live server first and ask before overwriting or assuming — your local copy is not automatically authoritative.",
                 "Before editing: read STATE/PLAN/owner notes and this awareness pass; check git status, recent commits, live tag vs HEAD, server state, panel activity since the cursor, and ignored/binary assets.",
                 "Live database/editor values override config files and some editors write files at runtime; never overwrite another developer's concurrent edits.",
                 "Ask before upload, restart, console or database changes; after work report what ran, what was simulated and what is local vs live, then update state.",

@@ -917,6 +917,8 @@ class PanelSync(Temp):
         self.assertEqual(aw["panel_activity"]["mode"], "full")
         self.assertTrue(aw["protocol"])
         self.assertTrue(any("override config" in line for line in aw["protocol"]))
+        self.assertIn("best", aw["protocol"][0])
+        self.assertIn("not automatically authoritative", aw["protocol"][0])
         self.assertEqual(got["dirty_files"], aw["git"]["dirty_files"])
         self.assertEqual(got["skipped_ignored"], aw["skipped_ignored"])
         self.assertEqual(got["skipped_binary"], aw["skipped_binary"])

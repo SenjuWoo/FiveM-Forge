@@ -119,11 +119,12 @@ def _build(src: Path, cxx: list[str], cc: list[str], name: str) -> dict:
     inc = [lua, lua / "libs" / "glm-binding", src / "glm", src / "lua-cmsgpack" / "src", src / "lua-rapidjson" / "src",
            src / "msgpack-c" / "include", src / "rapidjson" / "include", src / "sqlite"]
     flags = ["-O2", "-w", "-fno-sanitize=undefined"] + [f"-I{p}" for p in inc]
-    if os.uname().machine in ("x86_64", "AMD64") if hasattr(os, "uname") else True:
+    if toolchain.target().startswith("x86_64"):
         flags.append("-DGLM_FORCE_SSE2")
     defs = [f"-D{d}" for d in DEFINES]
     obj = src / "obj"
     obj.mkdir(parents=True, exist_ok=True)
+    own_cache = {"ZIG_GLOBAL_CACHE_DIR": home() / "cache" / "zig"}      # otherwise in the folder of the user, and `clean` never finds it
     jobs = [(cxx + ["-std=c++14", *flags, *defs, "-c", str(f)], f.stem) for f in
             (nat / "cfxlua_unit.cpp", nat / "cfxhost.cpp", nat / "cfxhost_db.cpp", src / "lua-rapidjson" / "src" / "lua_rapidjson.cpp")]
     jobs.append((cxx + ["-std=c++14", *flags, *defs, "-x", "c++", "-c", str(src / "lua-cmsgpack" / "src" / "lua_cmsgpack.c")], "lua_cmsgpack"))
@@ -139,7 +140,7 @@ def _build(src: Path, cxx: list[str], cc: list[str], name: str) -> dict:
         if out.is_file():
             return str(out)
         part = out.with_suffix(".part")
-        r = run_proc([*argv, "-o", part], timeout=900)
+        r = run_proc([*argv, "-o", part], timeout=900, env=own_cache)
         if r["code"] != 0:
             raise ForgeError(f"{stem} did not compile with {name}", "\n".join(tail(r["stderr"], 15)))
         part.replace(out)
@@ -150,7 +151,7 @@ def _build(src: Path, cxx: list[str], cc: list[str], name: str) -> dict:
     sim_dir().mkdir(parents=True, exist_ok=True)
     tmp = obj / exe().name
     own = (["-static"] if name == "g++" else []) if os.name == "nt" else ["-lm", "-lpthread", "-ldl"]     # gcc on Windows: without its DLLs
-    link = run_proc([*cxx, "-O2", *objects, "-o", tmp, *own], timeout=600)
+    link = run_proc([*cxx, "-O2", *objects, "-o", tmp, *own], timeout=600, env=own_cache)
     if link["code"] != 0:
         raise ForgeError("the test engine did not link", "\n".join(tail(link["stderr"], 15)))
     write_bytes(exe(), tmp.read_bytes())

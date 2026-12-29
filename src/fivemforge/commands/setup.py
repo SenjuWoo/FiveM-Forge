@@ -14,15 +14,16 @@ from ..util import ForgeError, config, home, set_config, which
 PACKS = {
     "scripts": "scripts, jobs, shops, menus and HUDs: run them and look at them on this PC, without the game",
     "assets": "also maps, interiors, vehicles, clothing, weapons and sounds",
-    "everything": "also a test server with a database, and the real code of every framework for tests",
+    "everything": "also a FiveM test server with a database, and the older browser of GTA V Enhanced",
 }
+FRAMEWORKS = ("esx", "qbcore", "qbox", "nd", "ox")      # small, and without its framework a script cannot be tested
 ASSETS = ("rage", "texconv", "blender", "ffmpeg", "stylua", "editor")
 
 
 def pack(name: str) -> list[str]:
     if name == "everything":
         return list(COMPONENTS)
-    return [c.id for c in COMPONENTS.values() if c.default or name == "assets" and c.id in ASSETS]
+    return [c.id for c in COMPONENTS.values() if c.default or c.id in FRAMEWORKS or name == "assets" and c.id in ASSETS]
 
 
 def _order(names: list[str]) -> list[Component]:

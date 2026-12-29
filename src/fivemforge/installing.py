@@ -172,7 +172,7 @@ def install(path: bool = True, skill: bool = True) -> dict:
         out["skills"] = [put_skill(d) for d in agent_folders()]
         if not out["skills"]:
             out["no_agent"] = (f"no folder of an AI agent found: copy {ROOT / 'skills' / SKILL} into its skills folder, or register the MCP server: "
-                               f"python \"{ROOT / 'forge_mcp.py'}\"")
+                               f"\"{sys.executable}\" \"{ROOT / 'forge_mcp.py'}\"")
     return out
 
 

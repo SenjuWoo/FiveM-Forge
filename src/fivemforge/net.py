@@ -82,6 +82,10 @@ def fetch_bytes(url: str, timeout: float = 60, limit: int = BIGGEST_ANSWER) -> b
     raise ForgeError(f"download failed: {url}: {last}", "check the network; the URL may have moved (see upstreams.json)")
 
 
+def _mb(size: int) -> str:
+    return f"{size / 1e6:.0f}" if size > 9.5e6 else f"{size / 1e6:.1f}"
+
+
 class Progress:
     """How far a download is, in a small file that `doctor` reads: a command that runs for minutes prints nothing meanwhile."""
 
@@ -107,7 +111,7 @@ class Progress:
         except OSError:
             pass  # nobody can read how far it is; the download itself goes on
         if say:
-            say(f"  {self.name}: {self.done / 1e6:.0f}{f' of {self.total / 1e6:.0f}' if self.total else ''} MB")
+            say(f"  {self.name}: {_mb(self.done)}{f' of {_mb(self.total)}' if self.total else ''} MB")
 
 
 def folder() -> Path:

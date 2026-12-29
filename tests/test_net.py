@@ -162,7 +162,7 @@ class Downloads(Server):
             (self.dir / "tool.zip").unlink()
 
     def test_another_content_never_arrives(self):
-        with self.assertRaisesRegex(ForgeError, "does not match its pinned SHA-256"):
+        with self.assertRaisesRegex(ForgeError, "does not match its pinned checksum"):
             download(self.url + "/tool.zip", self.dir / "tool.zip", "0" * 64)
         self.assertEqual([], [p.name for p in self.dir.iterdir() if p.is_file()])
 

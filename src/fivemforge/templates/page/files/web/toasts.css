@@ -1,0 +1,14 @@
+/* What stands over the game: messages at the top right come from kit/kit.css, the rest is here. Colours come from kit/look.css. */
+#app { display: block; pointer-events: none; }
+.top { position: absolute; left: 0; right: 0; top: 9vh; display: grid; justify-items: center; }
+.announce { display: grid; gap: var(--s1); max-width: 46rem; padding: 1.25rem 3rem; text-align: center; animation: k-in 260ms var(--ease) both; }
+.announce strong { font: var(--head, 600) 3rem/1.05 var(--display); text-transform: var(--case, none); letter-spacing: var(--track, 0); overflow-wrap: anywhere; }
+.announce p { font-size: 1.125rem; color: var(--muted); }
+.low { position: absolute; left: 0; right: 0; bottom: 9vh; display: grid; justify-items: center; gap: var(--s4); }
+.key { display: flex; align-items: center; gap: var(--s2); padding: 0.625rem 1.25rem 0.625rem 0.75rem; font-size: 1.125rem; font-weight: 600; animation: k-in 120ms var(--ease) both; }
+.key .k-kbd { min-width: 2.25rem; margin: 0; padding: 0.25rem 0.5rem; background: var(--accent); border-color: transparent; color: var(--on-accent); font-size: 1.125rem; }
+.work { display: grid; gap: var(--s3); width: 26rem; padding: 0.875rem 1.125rem 1rem; animation: k-in 160ms var(--ease) both; }
+.work strong { font-weight: 600; }
+.work .k-bar > i { transition: none; animation: fill var(--time) linear both; }
+.calm .work .k-bar > i { animation-duration: var(--time) !important; }
+@keyframes fill { from { transform: translateX(-100%); } to { transform: none; } }

@@ -1,5 +1,7 @@
-import { h, icon, keys } from "./dom.js";
-import { change, focusFirst, listen, onStep, post, settings, start, t } from "./nui.js";
+import { h, icon, keys } from "./kit/dom.js";
+import { focusFirst, listen, onStep, post, start, t } from "./kit/nui.js";
+import { empty, search, settingsForm, table, tabs, win } from "./kit/parts.js";
+import { sound } from "./kit/sound.js";
 
 const app = document.getElementById("app");
 const { languages } = await start();
@@ -8,84 +10,53 @@ let me = 0;
 let players = null; // null until the server has answered
 let slots = 0;
 let query = "";
-let sort = { by: "id", up: true };
 let section = "players";
+
+// A new section is one entry here: an icon and a function that returns its elements.
+const SECTIONS = {
+  players: { icon: "users", view: playersView },
+  settings: { icon: "settings", view: () => settingsForm(languages, draw) },
+};
 
 // ---- players ---------------------------------------------------------------------------------------------------------
 
-const count = h("div.tab-sign");
-const rows = h("tbody");
-const empty = h("div.empty");
+const count = h("span.k-chip.online");
+let list; // the table, made again when the language changes
+let shown;
 
-function heading(by) {
-  const cell = h("th", { scope: "col" }, h("button", { type: "button", onclick: () => {
-    sort = { by, up: sort.by === by ? !sort.up : true };
-    drawPlayers();
-  } }, t(`column_${by}`), icon("arrow")));
-  cell.dataset.by = by;
-  return cell;
+function playersView() {
+  list = table([
+    { id: "id", label: t("column_id") },
+    { id: "name", label: t("column_name"), show: (p) => h("span.who", null, p.name, p.id === me && h("span.k-chip", null, t("you"))) },
+    { id: "ping", label: t("column_ping"), right: true, show: (p) => h(p.ping > 150 ? "span.is-bad" : p.ping > 90 ? "span.is-warn" : "span", null, `${p.ping} ms`) },
+  ]);
+  shown = h("div.k-scroll.roster");
+  queueMicrotask(drawPlayers);
+  return h("div.k-stack.players", null,
+    h("div.k-line", null, search(t("search"), (value) => { query = value; drawPlayers(); }, query),
+      h("button.k-btn", { type: "button", onclick: () => post("refresh") }, icon("refresh"), t("refresh"))),
+    shown);
 }
-const headings = ["id", "name", "ping"].map(heading);
-const table = h("table", null, h("thead", null, h("tr", null, headings)), rows);
 
 function drawPlayers() {
   const wanted = query.trim().toLowerCase();
-  const list = (players ?? []).filter((p) => p.name.toLowerCase().includes(wanted) || String(p.id) === wanted);
-  list.sort((a, b) => (sort.by === "name" ? a.name.localeCompare(b.name) : a[sort.by] - b[sort.by]) * (sort.up ? 1 : -1));
-
-  for (const cell of headings) {
-    if (cell.dataset.by === sort.by) cell.setAttribute("aria-sort", sort.up ? "ascending" : "descending");
-    else cell.removeAttribute("aria-sort");
-  }
-  rows.replaceChildren(...list.map((p) => h(p.id === me ? "tr.me" : "tr", null,
-    h("td", null, p.id),
-    h("td.who", { data: { you: t("you") } }, p.name),
-    h(p.ping > 150 ? "td.slow" : "td", null, `${p.ping} ms`))));
+  const found = (players ?? []).filter((p) => p.name.toLowerCase().includes(wanted) || String(p.id) === wanted);
   count.textContent = players ? `${players.length} / ${slots}` : "–";
-  table.hidden = !list.length;
-  empty.hidden = !!list.length;
-  empty.replaceChildren(...(players ? [h("strong", null, t("nobody")), t("nobody_hint")] : [t("loading")]));
+  if (section !== "players") return;
+  list.set(found, me);
+  shown.replaceChildren(found.length ? list.element : players ? empty(t("nobody"), t("nobody_hint"), "user-search") : empty(t("loading"), "", "refresh"));
 }
-
-const search = h("input.input", { type: "search", placeholder: t("search"), "aria-label": t("search"), data: { first: "" }, oninput: (e) => {
-  query = e.target.value;
-  drawPlayers();
-} });
-
-const views = {
-  players: () => [
-    h("div.tools", null, search, h("button.btn", { type: "button", onclick: () => post("refresh") }, icon("refresh"), t("refresh"))),
-    h("div.roster.scroll", null, table, empty),
-  ],
-  // ---- settings ------------------------------------------------------------------------------------------------------
-  settings: () => {
-    const shown = h("output", null, `${Math.round(settings.scale * 100)} %`);
-    return [h("div.settings", null,
-      h("label.field", null, h("span", null, t("scale"), shown),
-        h("input.range", { type: "range", min: 0.8, max: 1.3, step: 0.05, value: settings.scale, "aria-label": t("scale"),
-          oninput: (e) => (shown.textContent = `${Math.round(e.target.value * 100)} %`),
-          onchange: (e) => change({ scale: Number(e.target.value) }) })),
-      h("label.switch", null, h("span", null, t("calm"), h("br"), h("span.hint", null, t("calm_hint"))),
-        h("input", { type: "checkbox", role: "switch", checked: settings.calm, onchange: (e) => change({ calm: e.target.checked }) })),
-      h("label.field", null, t("language"),
-        h("select.input", { onchange: (e) => change({ language: e.target.value }).then(draw) },
-          languages.map((l) => h("option", { value: l.id, selected: l.id === settings.language }, l.label)))))];
-  },
-};
 
 // ---- the window ------------------------------------------------------------------------------------------------------
 
+const names = () => Object.entries(SECTIONS).map(([id, s]) => ({ id, label: t(id), icon: s.icon }));
+
 function draw() {
-  headings.forEach((cell) => (cell.querySelector("button").firstChild.data = t(`column_${cell.dataset.by}`)));
-  search.placeholder = t("search");
-  drawPlayers();
-  app.replaceChildren(h("main.window", { role: "dialog", "aria-modal": "true", "aria-labelledby": "title" },
-    h("header.sign", null, count, h("h1", { id: "title" }, t("title")),
-      h("button.icon-btn.close", { type: "button", "aria-label": t("close"), onclick: () => post("close") }, icon("close"))),
-    h("div.body", null,
-      h("nav", null, Object.keys(views).map((id) => h("button", { type: "button", "aria-current": id === section && "page", onclick: () => show(id) }, t(id), icon("arrow")))),
-      h("div.view", null, views[section]())),
-    h("footer", null, keys(["Tab", t("move")], ["Enter", t("select")], ["PgDn", t("section")], ["Esc", t("close")]))));
+  app.replaceChildren(win({
+    title: t("title"), icon: "users-group", width: "62rem", height: "44rem", side: count,
+    body: h("div.k-split", null, tabs(names(), section, show, true), h("div.k-pane.view", null, SECTIONS[section].view())),
+    foot: keys(["Tab", t("move")], ["Enter", t("select")], ["PgDn", t("section")], ["Esc", t("close")]),
+  }));
 }
 
 function show(id) {
@@ -95,7 +66,7 @@ function show(id) {
 }
 
 onStep((step) => {
-  const ids = Object.keys(views);
+  const ids = Object.keys(SECTIONS);
   show(ids[(ids.indexOf(section) + step + ids.length) % ids.length]);
 });
 
@@ -103,11 +74,12 @@ listen({
   open(data) {
     me = data.me;
     players = null;
-    query = search.value = "";
+    query = "";
     section = "players";
     app.hidden = false;
     draw();
-    focusFirst();
+    sound("open");
+    (app.querySelector("input[type=search]") ?? focusFirst())?.focus?.();
   },
   players(data) {
     ({ players, slots } = data);

@@ -1,3 +1,0 @@
-{
-  "only": {"web/dom.js": "stack!=react", "web/nui.js": "page!=loading", "client/page.lua": "page!=loading"}
-}

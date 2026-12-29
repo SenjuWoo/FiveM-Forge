@@ -1,20 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-import { focusFirst, post, t } from "../nui.js";
-import { Icon, Keys, Sign, useMessages, useSettings, useStage, useStep } from "./page";
+import { useEffect, useState } from "react";
+import { post, t } from "../kit/nui.js";
+import { sound } from "../kit/sound.js";
+import { Empty, Icon, Keys, Search, Tabs, Window, useMessages, useSettings, useStage, useStep } from "./page";
 import { Settings, type Language } from "./settings";
 
 type Player = { id: number; name: string; ping: number };
 type Roster = { players: Player[]; slots: number };
 
-const SECTIONS = ["players", "settings"] as const;
-const COLUMNS = ["id", "name", "ping"] as const;
+// A new section is one entry here and one component in <App>.
+const SECTIONS = [{ id: "players", icon: "users" }, { id: "settings", icon: "settings" }] as const;
+type Section = (typeof SECTIONS)[number]["id"];
 
 export function App({ languages }: { languages: Language[] }) {
   useSettings();
   const [me, setMe] = useState<number | null>(null); // the server id of this player, null while the page is closed
   const [roster, setRoster] = useState<Roster | null>(null); // null until the server has answered
-  const [section, setSection] = useState<(typeof SECTIONS)[number]>("players");
-  const nav = useRef<HTMLElement>(null);
+  const [section, setSection] = useState<Section>("players");
   const open = me !== null;
 
   useStage(open);
@@ -23,41 +24,36 @@ export function App({ languages }: { languages: Language[] }) {
       setMe(data.me);
       setRoster(null);
       setSection("players");
+      sound("open");
     },
     players: setRoster,
     close: () => setMe(null),
   });
   useEffect(() => {
-    if (open) focusFirst();
+    if (open) document.querySelector<HTMLElement>("input[type=search]")?.focus();
   }, [open]);
 
-  const show = (index: number) => {
-    setSection(SECTIONS[index]);
-    (nav.current?.children[index] as HTMLElement | undefined)?.focus();
+  const show = (id: string) => {
+    setSection(id as Section);
+    document.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus();
   };
-  useStep((by) => show((SECTIONS.indexOf(section) + by + SECTIONS.length) % SECTIONS.length));
+  useStep((by) => {
+    const at = SECTIONS.findIndex((s) => s.id === section);
+    show(SECTIONS[(at + by + SECTIONS.length) % SECTIONS.length].id);
+  });
 
   if (!open) return null;
   return (
-    <main className="window" role="dialog" aria-modal="true" aria-labelledby="title">
-      <Sign title={t("title")}>
-        <div className="tab-sign">{roster ? `${roster.players.length} / ${roster.slots}` : "–"}</div>
-      </Sign>
-      <div className="body">
-        <nav ref={nav}>
-          {SECTIONS.map((id, index) => (
-            <button key={id} type="button" aria-current={id === section ? "page" : undefined} onClick={() => show(index)}>
-              {t(id)}
-              <Icon name="arrow" />
-            </button>
-          ))}
-        </nav>
-        <div className="view">{section === "players" ? <Players me={me} players={roster?.players ?? null} /> : <Settings languages={languages} />}</div>
+    <Window title={t("title")} icon="users-group" width="62rem" height="44rem" foot={<Keys />} side={<span className="k-chip online">{roster ? `${roster.players.length} / ${roster.slots}` : "–"}</span>}>
+      <div className="k-split">
+        <Tabs list={SECTIONS.map((s) => ({ ...s, label: t(s.id) }))} current={section} pick={show} column />
+        <div className="k-pane view">{section === "players" ? <Players me={me} players={roster?.players ?? null} /> : <Settings languages={languages} />}</div>
       </div>
-      <Keys />
-    </main>
+    </Window>
   );
 }
+
+const COLUMNS = ["id", "name", "ping"] as const;
 
 function Players({ me, players }: { me: number; players: Player[] | null }) {
   const [query, setQuery] = useState("");
@@ -68,24 +64,24 @@ function Players({ me, players }: { me: number; players: Player[] | null }) {
   list.sort((a, b) => (sort.by === "name" ? a.name.localeCompare(b.name) : a[sort.by] - b[sort.by]) * (sort.up ? 1 : -1));
 
   return (
-    <>
-      <div className="tools">
-        <input className="input" type="search" value={query} placeholder={t("search")} aria-label={t("search")} data-first="" onChange={(e) => setQuery(e.target.value)} />
-        <button className="btn" type="button" onClick={() => post("refresh")}>
+    <div className="k-stack players">
+      <div className="k-line">
+        <Search value={query} typed={setQuery} />
+        <button className="k-btn" type="button" onClick={() => post("refresh")}>
           <Icon name="refresh" />
           {t("refresh")}
         </button>
       </div>
-      <div className="roster scroll">
+      <div className="k-scroll roster">
         {list.length > 0 ? (
-          <table>
+          <table className="k-table">
             <thead>
               <tr>
                 {COLUMNS.map((by) => (
-                  <th key={by} scope="col" data-by={by} aria-sort={by !== sort.by ? undefined : sort.up ? "ascending" : "descending"}>
+                  <th key={by} className={by === "ping" ? "is-right" : undefined} scope="col" data-by={by} aria-sort={by !== sort.by ? undefined : sort.up ? "ascending" : "descending"}>
                     <button type="button" onClick={() => setSort({ by, up: sort.by === by ? !sort.up : true })}>
-                      {t(`column_${by}`)}
-                      <Icon name="arrow" />
+                      <span>{t(`column_${by}`)}</span>
+                      <Icon name="arrow-down" />
                     </button>
                   </th>
                 ))}
@@ -93,25 +89,27 @@ function Players({ me, players }: { me: number; players: Player[] | null }) {
             </thead>
             <tbody>
               {list.map((p) => (
-                <tr key={p.id} className={p.id === me ? "me" : undefined}>
+                <tr key={p.id} className={p.id === me ? "is-on" : undefined}>
                   <td>{p.id}</td>
-                  <td className="who" data-you={t("you")}>
-                    {p.name}
+                  <td>
+                    <span className="who">
+                      {p.name}
+                      {p.id === me && <span className="k-chip">{t("you")}</span>}
+                    </span>
                   </td>
-                  <td className={p.ping > 150 ? "slow" : undefined}>{p.ping} ms</td>
+                  <td className="is-right k-num">
+                    <span className={p.ping > 150 ? "is-bad" : p.ping > 90 ? "is-warn" : undefined}>{p.ping} ms</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : players ? (
-          <div className="empty">
-            <strong>{t("nobody")}</strong>
-            {t("nobody_hint")}
-          </div>
+          <Empty icon="user-search" title={t("nobody")} hint={t("nobody_hint")} />
         ) : (
-          <div className="empty">{t("loading")}</div>
+          <Empty icon="refresh" title={t("loading")} />
         )}
       </div>
-    </>
+    </div>
   );
 }

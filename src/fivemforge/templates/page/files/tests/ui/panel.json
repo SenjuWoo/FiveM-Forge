@@ -1,7 +1,10 @@
 {
   "title": "Player list and settings",
+//@if look=glass
+  "blur": true,
+//@end
   "callbacks": {
-    "ready": {"reply": {"sign": "green", "languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "ready": {"reply": {"languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"}}},
     "refresh": {"reply": {}},
     "settings": {"reply": {}},
     "close": {"reply": {}, "send": [{"action": "close"}]}
@@ -17,7 +20,7 @@
       {"id": 14, "name": "Żaneta Wójcik", "ping": 47}, {"id": 15, "name": "Дмитрий", "ping": 212}, {"id": 18, "name": "A name that somebody made as long as the game allows it to be, twice", "ping": 90},
       {"id": 21, "name": "Teo", "ping": 33}, {"id": 22, "name": "Rosalind", "ping": 55}, {"id": 25, "name": "K1ngpin", "ping": 71}, {"id": 31, "name": "Hollis", "ping": 29},
       {"id": 33, "name": "Bex", "ping": 44}, {"id": 40, "name": "Ottoline", "ping": 52}]}}},
-    {"text": {".tab-sign": "12 / 48"}},
+    {"text": {".online": "12 / 48"}},
     {"shot": "players"},
     {"click": "text=Ping"},
     {"click": "text=Ping"},
@@ -26,12 +29,13 @@
     {"see": "text=Nobody by that name"},
     {"press": "PageDown"},
     {"see": "input[type=range]"},
-    {"focused": "nav button:nth-child(2)"},
+    {"focused": "nav [data-tab=settings]"},
     {"shot": "settings"},
     {"press": "ArrowRight"},
     {"focused": "input[type=range]"},
     {"press": "ArrowRight", "times": 2},
     {"called": "settings", "with": {"scale": 1.1}},
+    {"send": {"action": "pad", "data": "down"}},
     {"send": {"action": "pad", "data": "down"}},
     {"send": {"action": "pad", "data": "accept"}},
     {"called": "settings", "with": {"calm": true}},

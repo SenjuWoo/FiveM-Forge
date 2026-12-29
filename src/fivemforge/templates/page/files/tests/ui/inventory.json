@@ -1,0 +1,47 @@
+{
+  "title": "Move, split, use and give",
+//@if look=glass
+  "blur": true,
+//@end
+  "callbacks": {
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "move": [{"reply": {}, "send": [{"action": "bags", "data": [{"id": "me", "label": "", "slots": 25, "weight": 30000, "items": [{"slot": 2, "name": "sandwich", "label": "Sandwich", "count": 2, "weight": 300, "stack": 10, "icon": "cheese", "use": true}, {"slot": 3, "name": "phone", "label": "Phone", "count": 1, "weight": 190, "stack": 1, "icon": "device-mobile", "use": true}, {"slot": 5, "name": "bandage", "label": "Bandage", "count": 12, "weight": 100, "stack": 20, "icon": "bandage", "use": true}, {"slot": 7, "name": "toolbox", "label": "Toolbox", "count": 1, "weight": 6500, "stack": 1, "icon": "tool", "text": "Heavy. Somebody scratched initials into the lid."}, {"slot": 8, "name": "cash", "label": "Banknotes", "count": 1840, "weight": 0, "stack": 100000, "icon": "cash"}, {"slot": 12, "name": "planks", "label": "Planks", "count": 9, "weight": 1500, "stack": 20, "icon": "wood"}, {"slot": 9, "name": "water", "label": "Water", "count": 3, "weight": 500, "stack": 10, "icon": "bottle", "use": true, "text": "Half a litre, still cold."}]}, {"id": "stash:crate", "label": "Crate at the pier", "slots": 30, "weight": 250000, "items": [{"slot": 1, "name": "copper", "label": "Copper wire", "count": 14, "weight": 900, "stack": 20, "icon": "plug"}, {"slot": 2, "name": "planks", "label": "Planks", "count": 20, "weight": 1500, "stack": 20, "icon": "wood"}, {"slot": 6, "name": "water", "label": "Water", "count": 4, "weight": 500, "stack": 10, "icon": "bottle", "use": true}, {"slot": 9, "name": "radio", "label": "Radio", "count": 1, "weight": 400, "stack": 1, "icon": "radio", "use": true}]}]}]}, {"reply": {}, "send": [{"action": "bags", "data": [{"id": "me", "label": "", "slots": 25, "weight": 30000, "items": [{"slot": 2, "name": "sandwich", "label": "Sandwich", "count": 2, "weight": 300, "stack": 10, "icon": "cheese", "use": true}, {"slot": 3, "name": "phone", "label": "Phone", "count": 1, "weight": 190, "stack": 1, "icon": "device-mobile", "use": true}, {"slot": 5, "name": "bandage", "label": "Bandage", "count": 12, "weight": 100, "stack": 20, "icon": "bandage", "use": true}, {"slot": 7, "name": "toolbox", "label": "Toolbox", "count": 1, "weight": 6500, "stack": 1, "icon": "tool", "text": "Heavy. Somebody scratched initials into the lid."}, {"slot": 8, "name": "cash", "label": "Banknotes", "count": 1840, "weight": 0, "stack": 100000, "icon": "cash"}, {"slot": 12, "name": "planks", "label": "Planks", "count": 9, "weight": 1500, "stack": 20, "icon": "wood"}, {"slot": 9, "name": "water", "label": "Water", "count": 3, "weight": 500, "stack": 10, "icon": "bottle", "use": true, "text": "Half a litre, still cold."}]}, {"id": "stash:crate", "label": "Crate at the pier", "slots": 30, "weight": 250000, "items": [{"slot": 1, "name": "copper", "label": "Copper wire", "count": 14, "weight": 900, "stack": 20, "icon": "plug"}, {"slot": 2, "name": "planks", "label": "Planks", "count": 20, "weight": 1500, "stack": 20, "icon": "wood"}, {"slot": 6, "name": "water", "label": "Water", "count": 4, "weight": 500, "stack": 10, "icon": "bottle", "use": true}, {"slot": 9, "name": "radio", "label": "Radio", "count": 1, "weight": 400, "stack": 1, "icon": "radio", "use": true}]}]}, {"action": "said", "data": {"text": "too_heavy", "good": false}}]}, {"reply": {}}],
+    "use": {"reply": {}},
+    "give": {"reply": {"ok": false}},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"bags": [{"id": "me", "label": "", "slots": 25, "weight": 30000, "items": [{"slot": 1, "name": "water", "label": "Water", "count": 3, "weight": 500, "stack": 10, "icon": "bottle", "use": true, "text": "Half a litre, still cold."}, {"slot": 2, "name": "sandwich", "label": "Sandwich", "count": 2, "weight": 300, "stack": 10, "icon": "cheese", "use": true}, {"slot": 3, "name": "phone", "label": "Phone", "count": 1, "weight": 190, "stack": 1, "icon": "device-mobile", "use": true}, {"slot": 5, "name": "bandage", "label": "Bandage", "count": 12, "weight": 100, "stack": 20, "icon": "bandage", "use": true}, {"slot": 7, "name": "toolbox", "label": "Toolbox", "count": 1, "weight": 6500, "stack": 1, "icon": "tool", "text": "Heavy. Somebody scratched initials into the lid."}, {"slot": 8, "name": "cash", "label": "Banknotes", "count": 1840, "weight": 0, "stack": 100000, "icon": "cash"}, {"slot": 12, "name": "planks", "label": "Planks", "count": 9, "weight": 1500, "stack": 20, "icon": "wood"}]}, {"id": "stash:crate", "label": "Crate at the pier", "slots": 30, "weight": 250000, "items": [{"slot": 1, "name": "copper", "label": "Copper wire", "count": 14, "weight": 900, "stack": 20, "icon": "plug"}, {"slot": 2, "name": "planks", "label": "Planks", "count": 20, "weight": 1500, "stack": 20, "icon": "wood"}, {"slot": 6, "name": "water", "label": "Water", "count": 4, "weight": 500, "stack": 10, "icon": "bottle", "use": true}, {"slot": 9, "name": "radio", "label": "Radio", "count": 1, "weight": 400, "stack": 1, "icon": "radio", "use": true}]}], "hotkeys": 5}}},
+    {"focused": "[data-bag=\"me\"][data-slot=\"1\"]"},
+    {"see": "text=Half a litre, still cold."},
+    {"shot": "bags"},
+    {"click": "text=Half"},
+    {"text": {".how-many output": "2"}},
+    {"click": "[data-act=use]"},
+    {"called": "use", "with": {"slot": 1}},
+    {"drag": "[data-bag=\"me\"][data-slot=\"1\"]", "to": "[data-bag=\"me\"][data-slot=\"9\"]"},
+    {"called": "move", "with": {"from": {"bag": "me", "slot": 1}, "to": {"bag": "me", "slot": 9}, "count": 3}},
+    {"see": "[data-bag=\"me\"][data-slot=\"9\"] em"},
+    {"click": "[data-bag=\"stash:crate\"][data-slot=\"2\"]"},
+    {"text": {".chosen h2": "Planks"}},
+    {"shot": "planks"},
+    {"click": "[data-act=take]"},
+    {"called": "move", "with": {"from": {"bag": "stash:crate", "slot": 2}, "to": {"bag": "me", "slot": 12}, "count": 20}},
+    {"see": "text=That is too heavy."},
+    {"click": "[data-bag=\"me\"][data-slot=\"5\"]"},
+    {"press": "Enter"},
+    {"see": ".is-held"},
+    {"press": "ArrowDown"},
+    {"press": "Enter"},
+    {"called": "move", "with": {"from": {"bag": "me", "slot": 5}, "to": {"bag": "me", "slot": 10}, "count": 12}},
+    {"click": "[data-bag=\"me\"][data-slot=\"3\"]"},
+    {"click": "[data-act=give]"},
+    {"see": "text=Nobody is close enough."},
+    {"click": "[data-bag=\"me\"][data-slot=\"2\"]"},
+    {"press": "Enter"},
+    {"press": "Escape"},
+    {"gone": ".is-held"},
+    {"not_called": "close"}
+  ]
+}

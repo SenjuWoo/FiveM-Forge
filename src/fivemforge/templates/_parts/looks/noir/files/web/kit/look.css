@@ -1,0 +1,27 @@
+/* The look `noir`: black lacquer, gold hairlines, a serif. Clubs, casino, tailor, choosing a character. */
+:root {
+  --bg: #0d0b0a; --solid: #0d0b0a; --up: #1a1613; --up2: #29221c; --side: #120f0d; --text: #f3ead9; --muted: #b3a794; --focus: #fff1cf;
+  --accent: #d9b36c; --accent-up: #e8c98a; --on-accent: #1a1206; --danger: #8f2430; --on-danger: #fff;
+  --good: #a8cfa0; --good-bg: #1d2a1b; --bad: #ef9d95; --bad-bg: #35161a; --warn: #e8c67f; --warn-bg: #32270f;
+  --display: "Gloock", Constantia, Georgia, serif; --body: "Instrument Sans", "Segoe UI", sans-serif; --num: var(--display);
+  --head: 400; --h1: 2.75rem; --r1: 0; --r2: 0; --r3: 0;
+  --edge: 1px solid #6b5631; --rule: 1px solid #332b23; --shadow: 0 2rem 6rem rgb(0 0 0 / 0.7), inset 0 0 0 0.3125rem #0d0b0a, inset 0 0 0 0.375rem #4a3b23;
+  --ctl-edge: 1px solid #3d3329; --head-gap: 1.75rem 2rem 1.25rem; --btn: 700 0.8125rem/1.2 "Instrument Sans", "Segoe UI", sans-serif; --case-btn: uppercase; --btn-track: 0.12em;
+  --tab-on: none; --tab-text: #d9b36c; --tab-line: inset 0 -0.125rem 0 #d9b36c; --stroke: 1.25; --bar-h: 0.25rem; --bar-r: 0; --badge-r: 50%; --switch-r: 0; --count-r: 0;
+  --plate: rgb(13 11 10 / 0.88); --plate-edge: 1px solid #6b5631; --art: radial-gradient(circle at 50% 40%, #33291f, #12100e 76%); --art-ink: #d9b36c;
+  --app-r: 0; --app: #0d0b0a; --app-ink: #d9b36c; --app-edge: 1px solid #6b5631; --wall: radial-gradient(90% 50% at 50% 100%, #4a3514, transparent), #0d0b0a; --wall-text: #f3ead9; --dock: rgb(23 20 18 / 0.9); --dock-r: 0;
+}
+/* The title stands in the middle between two short lines, tabs are words with a line under them. */
+.k-head { justify-content: center; text-align: center; }
+.k-head > .k-icon { display: none; }
+.k-head > .k-x { position: absolute; right: 1.25rem; top: 1.25rem; margin: 0; }
+.k-title h1 { display: flex; align-items: center; justify-content: center; gap: 1.25rem; }
+.k-title h1::before, .k-title h1::after { content: ""; width: 3rem; height: 1px; background: var(--accent); }
+.k-tab { justify-content: center; }
+.k-tabs.is-col .k-tab { justify-content: flex-start; }
+.k-tabs.is-col .k-tab[aria-current] { box-shadow: inset 0.125rem 0 0 var(--accent); background: linear-gradient(90deg, rgb(217 179 108 / 0.14), transparent); }
+.k-btn { min-height: 3rem; }
+.k-btn:not(.is-go):not(.is-stop):not(.is-quiet) { background: none; border-color: #6b5631; }
+.k-badge { background: none; border: 1px solid var(--accent); color: var(--accent); }
+.k-bar { background: #3a3027; }
+.k-tile { background: none; border-width: 1px 0 0; border-color: #6b5631; }

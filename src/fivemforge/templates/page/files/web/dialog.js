@@ -1,5 +1,7 @@
-import { h, icon } from "./dom.js";
-import { focusFirst, listen, number, post, start, t } from "./nui.js";
+import { h, icon } from "./kit/dom.js";
+import { focusFirst, listen, number, post, start, t } from "./kit/nui.js";
+import { win } from "./kit/parts.js";
+import { sound } from "./kit/sound.js";
 
 const app = document.getElementById("app");
 await start();
@@ -25,8 +27,8 @@ function problem(field, value) {
 function build(field, index) {
   const id = `field-${index}`;
   const first = index === 0 ? { first: "" } : {};
-  const error = h("span.error", { id: `${id}-error`, role: "alert", hidden: true });
-  const hint = field.hint && h("span.hint", { id: `${id}-hint` }, field.hint);
+  const error = h("span.k-error", { id: `${id}-error`, role: "alert", hidden: true });
+  const hint = field.hint && h("span.k-hint", { id: `${id}-hint` }, field.hint);
   const common = { id, data: first, "aria-describedby": `${id}-hint ${id}-error` };
   let input;
   let read = () => input.value.trim();
@@ -35,25 +37,25 @@ function build(field, index) {
   if (field.type === "switch") {
     input = h("input", { ...common, type: "checkbox", role: "switch", checked: field.value === true });
     read = () => input.checked;
-    element = h("label.switch", null, h("span", null, field.label, hint && h("br"), hint), input);
+    element = h("label.k-switch", null, h("span", null, field.label, hint && h("br"), hint), input);
   } else if (field.type === "range") {
-    const shown = h("output");
-    input = h("input.range", { ...common, type: "range", min: field.min ?? 0, max: field.max ?? 100, step: field.step ?? 1, oninput: () => (shown.textContent = number(input.valueAsNumber)) });
+    const shown = h("output.k-num");
+    input = h("input.k-range", { ...common, type: "range", min: field.min ?? 0, max: field.max ?? 100, step: field.step ?? 1, oninput: () => (shown.textContent = number(input.valueAsNumber)) });
     input.value = field.value ?? field.min ?? 0;
     shown.textContent = number(input.valueAsNumber);
     read = () => input.valueAsNumber;
-    element = h("label.field", null, h("span", null, field.label, shown), input, hint);
+    element = h("label.k-field", null, h("span", null, field.label, shown), input, hint);
   } else {
     if (field.type === "select") {
-      input = h("select.input", common, field.options.map((o) => h("option", { value: o.value, selected: o.value === field.value }, o.label)));
+      input = h("select.k-input", common, field.options.map((o) => h("option", { value: o.value, selected: o.value === field.value }, o.label)));
     } else if (field.type === "area") {
-      input = h("textarea.input.scroll", { ...common, rows: 4, maxlength: field.max, value: field.value ?? "" });
+      input = h("textarea.k-input", { ...common, rows: 4, maxlength: field.max, value: field.value ?? "" });
     } else {
       const numeric = field.type === "number";
-      input = h("input.input", { ...common, type: "text", inputmode: numeric && "decimal", maxlength: numeric ? 16 : field.max, value: field.value ?? "", autocomplete: "off", spellcheck: "false" });
+      input = h("input.k-input", { ...common, type: "text", inputmode: numeric && "decimal", maxlength: numeric ? 16 : field.max, value: field.value ?? "", autocomplete: "off", spellcheck: "false" });
       if (numeric) read = () => (input.value.trim() === "" ? null : Number(input.value.replace(",", ".")));
     }
-    element = h("label.field", null, field.label, input, hint, error);
+    element = h("label.k-field", null, h("span", null, field.label), input, hint, error);
   }
 
   const check = () => {
@@ -76,29 +78,32 @@ function form(data) {
     answer(data.kind === "confirm" ? true : Object.fromEntries(fields.map((f) => [f.name, f.read()])));
   };
   const danger = data.tone === "danger";
-  return h("form", { novalidate: true, onsubmit: submit },
-    data.text && h("p.text", { id: "text" }, data.text),
-    fields.length > 0 && h("div.fields.scroll", null, fields.map((f) => f.element)),
-    h("div.actions", null,
-      h("button.btn", { type: "button", data: danger ? { first: "" } : {}, onclick: () => post("close") }, data.no ?? t("no")), // the safe answer has the focus
-      h(danger ? "button.btn.stop" : "button.btn.go", { type: "submit", data: danger || fields.length ? {} : { first: "" } }, data.yes ?? t("yes"))));
+  return h("form.k-body.k-stack", { novalidate: true, onsubmit: submit },
+    data.text && h("p", { id: "text" }, data.text),
+    fields.length > 0 && h("div.k-stack.k-scroll", null, fields.map((f) => f.element)),
+    h("div.k-line.actions", null,
+      h("button.k-btn", { type: "button", data: danger ? { first: "" } : {}, onclick: () => post("close") }, data.no ?? t("no")), // the safe answer has the focus
+      h(danger ? "button.k-btn.is-stop" : "button.k-btn.is-go", { type: "submit", data: danger || fields.length ? {} : { first: "" } }, data.yes ?? t("yes"))));
 }
 
 function choices(data) {
-  return h("div.choices", null,
-    data.text && h("p.text", { id: "text" }, data.text),
-    h("ul.scroll", null, data.options.map((o) => h("li", null,
-      h("button", { type: "button", disabled: o.disabled, onclick: () => answer(o.value) }, h("strong", null, o.label), o.text && h("small", null, o.text), icon("arrow"))))));
+  return h("div.k-body.k-stack.choices", null,
+    data.text && h("p", { id: "text" }, data.text),
+    h("div.k-list.k-scroll", null, data.options.map((o) =>
+      h("button.k-row", { type: "button", disabled: o.disabled, title: o.disabled && (o.text ?? o.label), onclick: () => answer(o.value) },
+        o.icon && h("span.k-badge", null, icon(o.icon)), h("span.is-grow", null, h("strong", null, o.label), o.text && h("small", null, o.text)), icon("chevron-right")))));
 }
 
 listen({
   open(data) {
-    app.replaceChildren(h("main.window", { role: data.kind === "confirm" ? "alertdialog" : "dialog", "aria-modal": "true", "aria-labelledby": "title", "aria-describedby": data.text && "text", data: { tone: data.tone ?? "" } },
-      h("header.sign", null, h("h1", { id: "title" }, data.title),
-        h("button.icon-btn.close", { type: "button", "aria-label": t("close"), onclick: () => post("close") }, icon("close"))),
-      data.kind === "choose" ? choices(data) : form(data)));
+    const danger = data.tone === "danger";
+    app.replaceChildren(win({
+      title: data.title, icon: data.icon ?? (danger ? "alert-triangle" : null), width: "32rem", role: data.kind === "confirm" ? "alertdialog" : "dialog", about: data.text && "text",
+      body: data.kind === "choose" ? choices(data) : form(data),
+    }));
+    sound(danger ? "notify" : "open");
     app.hidden = false;
-    const main = app.querySelector("[data-first]") ?? app.querySelector(".choices button:not(:disabled)");
+    const main = app.querySelector("[data-first]") ?? app.querySelector(".choices .k-row:not(:disabled)");
     if (main) main.focus();
     else focusFirst();
   },

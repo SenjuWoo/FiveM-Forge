@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { focusFirst, number, post, t } from "../nui.js";
-import { Icon, Sign, useMessages, useSettings, useStage } from "./page";
+import { focusFirst, number, post, t } from "../kit/nui.js";
+import { sound } from "../kit/sound.js";
+import { Icon, Window, useMessages, useSettings, useStage } from "./page";
 
 type Value = string | number | boolean | null;
 type Field = {
@@ -15,8 +16,8 @@ type Field = {
   step?: number;
   options?: { value: string; label: string }[];
 };
-type Choice = { value: Value; label: string; text?: string; disabled?: boolean };
-type Data = { kind: "confirm" | "input" | "choose"; title: string; text?: string; yes?: string; no?: string; tone?: "danger"; fields?: Field[]; options?: Choice[] };
+type Choice = { value: Value; label: string; text?: string; icon?: string; disabled?: boolean };
+type Data = { kind: "confirm" | "input" | "choose"; title: string; text?: string; icon?: string; yes?: string; no?: string; tone?: "danger"; fields?: Field[]; options?: Choice[] };
 
 const answer = (value: unknown) => post("answer", { value });
 
@@ -27,39 +28,40 @@ export function App() {
   useMessages({ open: setData, close: () => setData(null) });
   useEffect(() => {
     if (!data) return;
-    const main = document.querySelector<HTMLElement>("[data-first]") ?? document.querySelector<HTMLElement>(".choices button:not(:disabled)");
+    sound(data.tone === "danger" ? "notify" : "open");
+    const main = document.querySelector<HTMLElement>("[data-first]") ?? document.querySelector<HTMLElement>(".choices .k-row:not(:disabled)");
     if (main) main.focus();
     else focusFirst();
   }, [data]);
 
   if (!data) return null;
   return (
-    <main className="window" role={data.kind === "confirm" ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby="title" aria-describedby={data.text ? "text" : undefined} data-tone={data.tone ?? ""}>
-      <Sign title={data.title} />
+    <Window title={data.title} icon={data.icon ?? (data.tone === "danger" ? "alert-triangle" : undefined)} width="32rem" role={data.kind === "confirm" ? "alertdialog" : "dialog"} about={data.text ? "text" : undefined}>
       {data.kind === "choose" ? <Choices data={data} /> : <Form data={data} />}
-    </main>
+    </Window>
   );
 }
 
 function Choices({ data }: { data: Data }) {
   return (
-    <div className="choices">
-      {data.text && (
-        <p className="text" id="text">
-          {data.text}
-        </p>
-      )}
-      <ul className="scroll">
+    <div className="k-body k-stack choices">
+      {data.text && <p id="text">{data.text}</p>}
+      <div className="k-list k-scroll">
         {(data.options ?? []).map((o, index) => (
-          <li key={index}>
-            <button type="button" disabled={o.disabled} onClick={() => answer(o.value)}>
+          <button key={index} className="k-row" type="button" disabled={o.disabled} title={o.disabled ? (o.text ?? o.label) : undefined} onClick={() => answer(o.value)}>
+            {o.icon && (
+              <span className="k-badge">
+                <Icon name={o.icon} />
+              </span>
+            )}
+            <span className="is-grow">
               <strong>{o.label}</strong>
               {o.text && <small>{o.text}</small>}
-              <Icon name="arrow" />
-            </button>
-          </li>
+            </span>
+            <Icon name="chevron-right" />
+          </button>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
@@ -116,25 +118,21 @@ function Form({ data }: { data: Data }) {
   };
 
   return (
-    <form noValidate onSubmit={submit}>
-      {data.text && (
-        <p className="text" id="text">
-          {data.text}
-        </p>
-      )}
+    <form className="k-body k-stack" noValidate onSubmit={submit}>
+      {data.text && <p id="text">{data.text}</p>}
       {fields.length > 0 && (
-        <div className="fields scroll">
+        <div className="k-stack k-scroll">
           {fields.map((field, i) => (
             <Control key={field.name} field={field} index={i} value={values[i]} error={errors[i]} set={(value) => set(i, value)} />
           ))}
         </div>
       )}
-      <div className="actions">
+      <div className="k-line actions">
         {/* The safe answer has the focus. */}
-        <button className="btn" type="button" data-first={danger ? "" : undefined} onClick={() => post("close")}>
+        <button className="k-btn" type="button" data-first={danger ? "" : undefined} onClick={() => post("close")}>
           {data.no ?? t("no")}
         </button>
-        <button className={danger ? "btn stop" : "btn go"} type="submit" data-first={danger || fields.length ? undefined : ""}>
+        <button className={danger ? "k-btn is-stop" : "k-btn is-go"} type="submit" data-first={danger || fields.length ? undefined : ""}>
           {data.yes ?? t("yes")}
         </button>
       </div>
@@ -146,14 +144,14 @@ function Control({ field, index, value, error, set }: { field: Field; index: num
   const id = `field-${index}`;
   const common = { id, "data-first": index === 0 ? "" : undefined, "aria-describedby": `${id}-hint ${id}-error` };
   const hint = field.hint && (
-    <span className="hint" id={`${id}-hint`}>
+    <span className="k-hint" id={`${id}-hint`}>
       {field.hint}
     </span>
   );
 
   if (field.type === "switch") {
     return (
-      <label className="switch">
+      <label className="k-switch">
         <span>
           {field.label}
           {hint && <br />}
@@ -165,21 +163,21 @@ function Control({ field, index, value, error, set }: { field: Field; index: num
   }
   if (field.type === "range") {
     return (
-      <label className="field">
+      <label className="k-field">
         <span>
           {field.label}
-          <output>{number(Number(value))}</output>
+          <output className="k-num">{number(Number(value))}</output>
         </span>
-        <input {...common} className="range" type="range" min={field.min ?? 0} max={field.max ?? 100} step={field.step ?? 1} value={Number(value)} onChange={(e) => set(e.target.valueAsNumber)} />
+        <input {...common} className="k-range" type="range" min={field.min ?? 0} max={field.max ?? 100} step={field.step ?? 1} value={Number(value)} onChange={(e) => set(e.target.valueAsNumber)} />
         {hint}
       </label>
     );
   }
 
-  const box = { ...common, className: "input", value: String(value), "aria-invalid": !!error };
+  const box = { ...common, className: "k-input", value: String(value), "aria-invalid": !!error };
   return (
-    <label className="field">
-      {field.label}
+    <label className="k-field">
+      <span>{field.label}</span>
       {field.type === "select" ? (
         <select {...box} onChange={(e) => set(e.target.value)}>
           {field.options?.map((o) => (
@@ -189,13 +187,13 @@ function Control({ field, index, value, error, set }: { field: Field; index: num
           ))}
         </select>
       ) : field.type === "area" ? (
-        <textarea {...box} className="input scroll" rows={4} maxLength={field.max} onChange={(e) => set(e.target.value)} />
+        <textarea {...box} className="k-input k-scroll" rows={4} maxLength={field.max} onChange={(e) => set(e.target.value)} />
       ) : (
         <input {...box} type="text" inputMode={field.type === "number" ? "decimal" : undefined} maxLength={field.type === "number" ? 16 : field.max} autoComplete="off" spellCheck={false}
           onChange={(e) => set(e.target.value)} />
       )}
       {hint}
-      <span className="error" id={`${id}-error`} role="alert" hidden={!error}>
+      <span className="k-error" id={`${id}-error`} role="alert" hidden={!error}>
         {error}
       </span>
     </label>

@@ -1,0 +1,15 @@
+{
+  "title": "The board while the key is held",
+  "callbacks": {
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"title": "City Online", "rows": 14, "me": 11, "columns": [{"id": "id", "label": "ID"}, {"id": "name", "label": "Name"}, {"id": "job", "label": "Job"}, {"id": "ping", "label": "Ping", "right": true}], "tiles": [{"id": "police", "label": "Police", "icon": "shield"}, {"id": "medics", "label": "Medics", "icon": "ambulance"}, {"id": "mechanics", "label": "Mechanics", "icon": "tool"}]}}},
+    {"send": {"action": "board", "data": {"players": [{"id": 3, "name": "Marlowe Quinn", "job": "Police", "ping": 24}, {"id": 7, "name": "Ines Okafor", "job": "Medics", "ping": 61}, {"id": 11, "name": "Żaneta Wójcik", "job": "Mechanic", "ping": 98}, {"id": 15, "name": "Дмитрий Орлов", "job": "Taxi", "ping": 135}, {"id": 19, "name": "Teo Lindqvist", "job": "Unemployed", "ping": 172}, {"id": 23, "name": "Rosalind Vane", "job": "Police", "ping": 209}, {"id": 27, "name": "Hollis Grant", "job": "Medics", "ping": 56}, {"id": 31, "name": "Bex Amari", "job": "Mechanic", "ping": 93}, {"id": 35, "name": "Ottoline Fair", "job": "Taxi", "ping": 130}, {"id": 39, "name": "Jun Castellano", "job": "Unemployed", "ping": 167}, {"id": 43, "name": "Priya Nair", "job": "Police", "ping": 204}, {"id": 47, "name": "A name that somebody made as long as the form allows it to be", "job": "Medics", "ping": 51}, {"id": 51, "name": "Milo Sanz", "job": "Mechanic", "ping": 88}, {"id": 55, "name": "Wren Adeyemi", "job": "Taxi", "ping": 125}, {"id": 59, "name": "Kit Sorensen", "job": "Unemployed", "ping": 162}, {"id": 63, "name": "Noor Haddad", "job": "Police", "ping": 199}, {"id": 67, "name": "Sal Moretti", "job": "Medics", "ping": 46}], "slots": 64, "tiles": {"police": 4, "medics": 3, "mechanics": 3}}}},
+    {"text": {".online": "17 / 64", ".pages": "Page 1 of 2", ".is-on": "Żaneta Wójcik"}},
+    {"shot": "board"},
+    {"send": {"action": "close"}},
+    {"gone": "main"}
+  ]
+}

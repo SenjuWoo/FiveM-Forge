@@ -1,0 +1,31 @@
+{
+  "title": "Point, go in, come back, pick",
+//@if look=glass
+  "blur": true,
+//@end
+  "callbacks": {
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "pick": {"reply": {}, "send": [{"action": "close"}]},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"items": [{"id": 1, "label": "Vehicle", "icon": "car", "items": [{"id": 2, "label": "Engine", "icon": "engine"}, {"id": 3, "label": "Lock", "icon": "lock"}, {"id": 4, "label": "Doors", "icon": "car-garage"}, {"id": 5, "label": "Lights", "icon": "bulb"}]}, {"id": 6, "label": "Gestures", "icon": "mood-happy", "items": [{"id": 7, "label": "Wave", "icon": "hand-stop"}]}, {"id": 8, "label": "Map", "icon": "map-2", "text": "The pause menu"}, {"id": 9, "label": "Hands up", "icon": "hand-stop"}, {"id": 10, "label": "Waypoint off", "icon": "map-pin", "disabled": true}, {"id": 11, "label": "Stop", "icon": "player-stop"}], "key": "F1"}}},
+    {"see": "text=Let go to pick"},
+    {"send": {"action": "point", "data": 120}},
+    {"text": {".k-hub strong": "Map"}},
+    {"shot": "wheel"},
+    {"send": {"action": "point", "data": 2}},
+    {"send": {"action": "pad", "data": "accept"}},
+    {"see": "text=Engine"},
+    {"press": "ArrowRight"},
+    {"shot": "inside"},
+    {"press": "Escape"},
+    {"see": "text=Gestures"},
+    {"press": "5"},
+    {"not_called": "pick"},
+    {"press": "3"},
+    {"called": "pick", "with": {"id": 8}},
+    {"gone": ".k-wheel"}
+  ]
+}

@@ -1,0 +1,7 @@
+/* The loading screen of the look `arcade`: insert coin. */
+.name h1 { color: var(--sign, #ffd95a); font-size: 6.5rem; text-shadow: 0 0.375rem 0 #0d0826, 0 0 2rem rgb(0 0 0 / 0.7); }
+.board, .tip, .radio { border-radius: 1.25rem; box-shadow: 0 0.375rem 0 #0d0826; }
+.board output { color: #6cf5c2; }
+.tip h2 { color: #ffd95a; }
+.lane { height: 2rem; border-radius: 1rem; }
+.lane::after { background: linear-gradient(rgb(255 255 255 / 0.35) 35%, transparent 0), #ff6cab; border-radius: 0.8rem; }

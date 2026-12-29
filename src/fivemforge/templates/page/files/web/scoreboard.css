@@ -1,0 +1,9 @@
+/* The board: tiles, then one line for each player. Colours and corners come from kit/look.css. */
+.k-stage { align-items: start; padding-top: 7vh; }
+.online { padding: 0.3rem 0.875rem; font-size: 1.125rem; }
+.duty { display: flex; align-items: center; gap: var(--s4); }
+.duty .k-icon { width: 2rem; height: 2rem; color: var(--accent); }
+.k-table td { height: 2.5rem; }
+.k-table td:first-child { width: 4.5rem; }
+.cut { display: block; max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pages { min-height: 1.4em; text-align: center; }

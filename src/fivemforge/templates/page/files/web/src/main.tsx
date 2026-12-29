@@ -1,8 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "../base.css";
 import "../{{kind}}.css";
-import { start } from "../nui.js";
+import { start } from "../kit/nui.js";
 import { App } from "./{{kind}}";
 
 if (import.meta.env.DEV) await import("./dev");

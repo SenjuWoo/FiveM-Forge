@@ -1,0 +1,25 @@
+/* The look `glass`: quiet, round, light. Like the system of a new phone; the game shines through. */
+:root {
+  --bg: rgb(22 25 33 / 0.8); --solid: #1b1e27; --up: rgb(255 255 255 / 0.1); --up2: rgb(255 255 255 / 0.18); --side: rgb(0 0 0 / 0.18); --card: rgb(255 255 255 / 0.09);
+  --text: #fff; --muted: rgb(255 255 255 / 0.84); --focus: #7cc4ff;
+  --accent: #fff; --accent-up: #e6ebf5; --on-accent: #14161b; --danger: #d4281f; --on-danger: #fff;
+  --good: #8ff5b8; --good-bg: rgb(16 78 47 / 0.85); --bad: #ffc2bd; --bad-bg: rgb(112 22 17 / 0.85); --warn: #ffe39a; --warn-bg: rgb(92 67 0 / 0.85);
+  --display: "Inter", "Segoe UI", sans-serif; --body: "Inter", "Segoe UI", sans-serif; --num: var(--display);
+  --head: 650; --h1: 1.75rem; --track: -0.02em; --r1: 0.6rem; --r2: 1rem; --r3: 2rem;
+  --edge: 1px solid rgb(255 255 255 / 0.22); --rule: 1px solid rgb(255 255 255 / 0.13); --shadow: 0 2rem 5rem rgb(0 0 0 / 0.42), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --head-gap: 1.5rem 1.75rem 1.25rem; --btn: 600 0.9375rem/1.15 "Inter", "Segoe UI", sans-serif;
+  --plate: rgb(20 23 29 / 0.74); --plate-edge: 1px solid rgb(255 255 255 / 0.16);
+  --app-r: 1.15rem; --wall: radial-gradient(120% 70% at 20% 0, #ff9a62, transparent 60%), radial-gradient(120% 80% at 100% 30%, #c03fa0, transparent 65%), #2a1b6b; --wall-text: #fff; --dock: rgb(255 255 255 / 0.22); --dock-r: 2rem;
+}
+/* Buttons are pills, tabs sit in a trough, lists are groups on a plate. */
+.k-btn, .k-input, .k-chip { border-radius: 2rem; }
+textarea.k-input { border-radius: var(--r2); }
+.k-input { padding-inline: 1.125rem; }
+.k-search .k-input { padding-left: 2.75rem; }
+.k-search .k-icon { left: 1rem; }
+.k-tabs:not(.is-col) { padding: 0.25rem; border-radius: 2rem; background: rgb(0 0 0 / 0.22); }
+.k-tabs:not(.is-col) .k-tab { min-height: 2.25rem; border-radius: 2rem; }
+.k-tab[aria-current], .k-tab[aria-selected=true] { background: rgb(255 255 255 / 0.22); }
+.k-x { border-radius: 50%; background: rgb(255 255 255 / 0.12); width: 2.25rem; height: 2.25rem; margin-right: 0; }
+.k-row { border-radius: 0.75rem; }
+.k-list.is-group { padding: 0.25rem; border-radius: var(--r2); background: var(--card); }

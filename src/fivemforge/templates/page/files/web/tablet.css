@@ -1,44 +1,22 @@
-.device { position: relative; width: 66rem; height: 43rem; padding: 1.125rem; border-radius: 1.875rem; background: #050607; box-shadow: inset 0 0 0 0.125rem #2b3036 }
-.device::before { content: ""; position: absolute; left: 0.4375rem; top: 50%; width: 0.3125rem; height: 0.3125rem; border-radius: 50%; background: #2b3036 }
-.screen { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; border-radius: 0.875rem; background: var(--road) }
-.status { display: flex; justify-content: space-between; align-items: center; min-height: 2.5rem; padding: 0 1.25rem; color: var(--dim); font-weight: 600; font-variant-numeric: tabular-nums }
-
-.home { display: grid; grid-template-columns: 1fr 1.35fr; align-items: center; flex: 1; padding: 0 4rem 2rem; gap: 2rem }
-.home time { font: 700 9rem/0.85 var(--sign-font); font-variant-numeric: tabular-nums }
-.apps { display: flex; gap: 1.5rem; justify-content: flex-end }
-.apps button { display: grid; justify-items: center; gap: 1.125rem; width: 9rem; padding: 0.75rem 0 0.5rem; border-radius: 0.75rem; font: 600 1.5rem/1 var(--sign-font); transition: transform var(--quick) }
-.apps button:hover { transform: translateY(-0.25rem) }
-/* Every app is a sign of its own kind. */
-.app-sign { position: relative; display: grid; place-items: center; width: 7.5rem; height: 7.5rem; border-radius: 0.75rem }
-.app-sign::after { content: ""; position: absolute; inset: 0.3125rem; border: 0.1875rem solid currentColor; border-radius: 0.5rem }
-.app-sign svg { width: 3.25rem; height: 3.25rem; stroke-width: 1.75 }
-.places .app-sign { background: #6f4322; color: #fff }
-.notes .app-sign { transform: rotate(45deg) scale(0.8); background: var(--amber); color: var(--ink) }
-.notes .app-sign svg { transform: rotate(-45deg) }
-.settings-app .app-sign { background: var(--paper); color: var(--ink) }
-
-.app { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0.5rem 1.25rem 1.25rem }
-.app > header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem }
-.app > header h1 { flex: 1; font: 600 2.375rem/1.1 var(--sign-font) }
-.back svg { transform: rotate(90deg) }
-
-/* Places is one big guide sign: destinations on the left, distances on the right. */
-.guide { --sign: #6f4322; flex: 1; min-height: 0; padding: 0.75rem }
-.guide ul { height: 100%; padding: 0.25rem }
-.guide li button { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 1.5rem; width: 100%; padding: 0.5rem 1rem; border-radius: 0.375rem; font: 600 2rem/1.1 var(--sign-font); text-align: left }
-.guide li button:hover { background: rgb(255 255 255 / 0.14) }
-.guide li small { grid-row: 2; font: 400 1rem/1.3 "Sofia Sans", sans-serif; color: #fbeee2 }
-.guide li span:last-child { font-variant-numeric: tabular-nums }
-.said { min-height: 1.5rem; margin-top: 0.75rem; color: var(--dim) }
-
-.notebook { display: grid; grid-template-columns: 18rem 1fr; flex: 1; min-height: 0; gap: 1.25rem }
-.notebook ul { display: grid; align-content: start; gap: 0.25rem }
-.notebook li button { width: 100%; min-height: 2.75rem; padding: 0.375rem 0.75rem; overflow: hidden; border-radius: var(--radius); font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap }
-.notebook li button:hover { background: var(--road-up) }
-.notebook li button[aria-current] { background: var(--amber); color: var(--ink) }
-.editor { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0 }
-.editor textarea { flex: 1 }
-.editor .btn { align-self: flex-end }
-
-.settings { display: grid; align-content: start; gap: 1.5rem; max-width: 28rem }
-.settings output { float: right; color: var(--dim); font-variant-numeric: tabular-nums }
+/* The tablet: a frame, a screen, a home screen with apps. Wallpaper, corners of the apps and colours come from kit/look.css. */
+.device { width: min(72rem, 100%); height: min(48rem, 100%); padding: 1.125rem; border-radius: 2.25rem; background: #0b0c0e; box-shadow: 0 0 0 0.125rem #595d64, 0 0 0 0.3125rem #1d1f23, 0 2rem 5rem rgb(0 0 0 / 0.5); animation: k-in 180ms var(--ease) both; }
+.screen { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; border-radius: 1.25rem; background: var(--solid, var(--bg)); overflow: hidden; }
+.screen.is-home { background: var(--wall); color: var(--wall-text); }
+.status { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem 0 1.5rem; font-weight: 600; }
+.status .k-x { width: 2.25rem; height: 2.25rem; margin: 0 0 0 0.25rem; color: inherit; }
+.home { display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 0 0 2rem; }
+.now { align-self: center; font-size: 8rem; font-weight: 700; line-height: 1; }
+.now time { font-family: var(--num); letter-spacing: -0.02em; }
+.is-home .status > time { visibility: hidden; }
+.apps { display: flex; gap: var(--s5); padding: 1rem 1.5rem 0.75rem; border-radius: var(--dock-r, 1rem); background: var(--dock, rgb(0 0 0 / 0.25)); }
+.app { display: grid; justify-items: center; gap: 0.375rem; width: 6rem; padding: 0; font-weight: 600; font-size: 0.9375rem; }
+.tile { display: grid; place-items: center; width: 5rem; height: 5rem; border: var(--app-edge, 0); border-radius: var(--app-r, 1.25rem); background: var(--app, var(--tile)); color: var(--app-ink, #fff); box-shadow: var(--app-shadow, none); transition: transform var(--quick) var(--ease); }
+.tile .k-icon { width: 2.5rem; height: 2.5rem; }
+.app:hover .tile { transform: translateY(-0.25rem); }
+.app:focus-visible { outline: 0; }
+.app:focus-visible .tile { outline: 0.1875rem solid #fff; outline-offset: 0.1875rem; }
+.app-view { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s4); min-height: 0; padding: 0.5rem 1.5rem 1.25rem; }
+.notebook { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--s5); min-height: 0; }
+.editor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s3); min-height: 0; }
+.editor .k-btn { justify-self: start; }
+.editor .k-scroll { margin: 0; padding: 0.625rem 0.75rem; }

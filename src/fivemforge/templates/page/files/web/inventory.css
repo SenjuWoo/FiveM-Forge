@@ -1,0 +1,12 @@
+/* The bags: the own one on the left, what lies beside you on the right, the chosen thing between them. Colours come from kit/look.css. */
+.bags { --cols: auto minmax(0, 1fr) auto; }
+.bag { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: var(--s3); }
+.bag > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); }
+.bag .k-scroll { width: 29.5rem; }
+.chosen { display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: var(--s4); align-content: start; border-right: var(--rule); }
+.chosen > .k-empty { grid-row: 1 / 6; padding-inline: 0; }
+.chosen > .k-art { width: 100%; height: 9rem; }
+.how-many { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
+.how-many .k-btn.is-quiet { min-height: 2rem; padding: 0 0.625rem; }
+.acts { --gap: var(--s2); }
+.chosen .k-said { min-height: 2.8em; }

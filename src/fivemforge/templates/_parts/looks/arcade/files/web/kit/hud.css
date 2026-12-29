@@ -1,0 +1,24 @@
+/* The HUD of the look `arcade`: thick bars, tokens, a score for the speed. */
+.vitals { gap: 0.5rem; border-radius: var(--r2); }
+.health { --c: #ff5d7a; }
+.armour { --c: #58c4ff; }
+.health .k-icon { fill: #ff5d7a; color: #ff5d7a; }
+.armour .k-icon { fill: #58c4ff; color: #58c4ff; }
+.need { width: 3rem; height: 3rem; }
+.need > i { border: 0.1875rem solid #0d0826; border-radius: 0.875rem; background: linear-gradient(0deg, #6a55e0 var(--level), #2b2160 0); box-shadow: inset 0 0.1875rem 0 rgb(255 255 255 / 0.25), 0 0.1875rem 0 #0d0826; }
+.need.low { color: #2a1f00; }
+.need.low > i { background: #ffd95a; }
+.compass { border-radius: 0.875rem; height: 2.375rem; }
+.compass::after { border-bottom-color: #ffd95a; }
+.blade { border-radius: 0.875rem; background: var(--head-bg); box-shadow: 0 0.25rem 0 #0d0826; }
+.blade strong { font-size: 1.75rem; font-weight: 500; text-shadow: 0 0.125rem 0 #0d0826; }
+.blade span { color: var(--head-muted); }
+.vehicle { grid-template-columns: auto 13rem; }
+.speed { width: 13rem; height: 7rem; border-radius: 1.25rem; box-shadow: 0 0.3rem 0 #0d0826, inset 0 0.25rem 0 rgb(255 255 255 / 0.14); }
+.speed output { font: 700 4.5rem/0.85 "Pixelify Sans", var(--num); color: #ffd95a; text-shadow: 0 0.1875rem 0 #0d0826; letter-spacing: 0; }
+.speed small { margin-top: 0.3rem; }
+.gear { left: 0.9rem; bottom: 0.7rem; min-width: 0; transform: none; color: #6cf5c2; }
+.rpm { grid-area: 2 / 2; width: auto; height: 1.25rem; margin: 0.25rem 0 0; border: 0.1875rem solid #0d0826; border-radius: 1rem; background: linear-gradient(90deg, var(--mark, #6cf5c2) var(--rpm), #33277a 0); -webkit-mask: none; mask: none; }
+.rpm.red { --mark: #ff5d7a; }
+.fuel { height: 3rem; border-radius: 0.875rem; }
+.engine { bottom: 5.4rem; }

@@ -1,0 +1,5 @@
+/* The loading screen of the look `glass`: a big quiet name and pills. */
+.k-plate { border-radius: 1.5rem; }
+.name h1 { font-weight: 700; letter-spacing: -0.045em; }
+.lane { height: 0.5rem; border: 0; border-radius: 1rem; background: rgb(255 255 255 / 0.28); }
+.lane::after { border-radius: 1rem; }

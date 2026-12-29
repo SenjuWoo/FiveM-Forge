@@ -1,0 +1,13 @@
+/* The HUD of the look `glass`: rings and pills. */
+.k-plate { border-radius: 1.25rem; }
+.vitals { padding: 0.65rem 0.9rem; }
+.need > i { border-radius: 50%; background: radial-gradient(closest-side, var(--plate) 78%, transparent 80%), conic-gradient(#fff var(--level), rgb(120 126 140 / 0.7) 0); }
+.need { width: 3rem; height: 3rem; }
+.need.low { --warnring: #ffb340; color: #ffe39a; }
+.need.low > i { background: radial-gradient(closest-side, #4d3300 78%, transparent 80%), conic-gradient(var(--warnring) var(--level), #7d5c22 0); }
+.compass { border-radius: 2rem; }
+.compass::after { bottom: auto; top: 0; width: 0.1875rem; height: 0.4rem; margin-left: -0.0938rem; border: 0; background: #fff; }
+.compass .tape { -webkit-mask: none; }
+.speed { border-radius: 50%; }
+.speed output { font-weight: 700; }
+.armour { --c: #6db6ff; }

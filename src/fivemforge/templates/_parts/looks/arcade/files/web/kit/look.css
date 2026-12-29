@@ -1,0 +1,23 @@
+/* The look `arcade`: thick ink lines, candy colours, buttons that stand out. Games, arcade halls, toy shops. */
+:root {
+  --bg: #1b1440; --solid: #1b1440; --up: #2b2160; --up2: #41348c; --side: #150f34; --text: #fff; --muted: #c9bfff; --focus: #ffd95a;
+  --accent: #ff6cab; --accent-up: #ff8fc0; --on-accent: #2a0716; --danger: #c91d37; --on-danger: #fff;
+  --good: #6cf5c2; --good-bg: #0f4540; --bad: #ffb0c2; --bad-bg: #5a1540; --warn: #ffd95a; --warn-bg: #4d3c14;
+  --display: "Pixelify Sans", "Rubik", sans-serif; --body: "Rubik", "Segoe UI", sans-serif; --num: "Rubik", "Segoe UI", sans-serif;
+  --head: 500; --h1: 2.5rem; --r1: 0.5rem; --r2: 0.875rem; --r3: 1.5rem;
+  --edge: 0.25rem solid #0d0826; --rule: 0.125rem solid #0d0826; --shadow: 0 0.6rem 0 #0d0826, 0 2rem 4rem rgb(10 0 40 / 0.5);
+  --ctl-edge: 0.1875rem solid #0d0826; --head-bg: linear-gradient(#5b48d0, #4334ab); --head-text: #fff; --head-muted: #e4deff; --go-edge: #0d0826; --go-shadow: inset 0 -0.3rem 0 rgb(0 0 0 / 0.2);
+  --btn: 600 1rem/1.15 "Rubik", "Segoe UI", sans-serif; --tab-on: #ffd95a; --tab-text: #2a1f00; --bar-h: 0.875rem; --bar-r: 1rem; --stroke: 2.25; --badge-r: 0.75rem;
+  --plate: #1b1440; --plate-edge: 0.1875rem solid #0d0826; --app-r: 1.2rem; --app-shadow: inset 0 -0.3rem 0 rgb(0 0 0 / 0.2); --wall: linear-gradient(#4a37b8, #d8407f); --wall-text: #fff; --dock: rgb(13 8 38 / 0.45); --dock-r: 1.75rem;
+}
+/* Buttons are keys: they stand on a dark edge and go down when pressed. */
+.k-btn { box-shadow: 0 0.25rem 0 #0d0826; }
+.k-btn.is-go, .k-btn.is-stop { box-shadow: 0 0.25rem 0 #0d0826, inset 0 -0.25rem 0 rgb(0 0 0 / 0.18), inset 0 0.1875rem 0 rgb(255 255 255 / 0.35); }
+.k-btn:active:not(:disabled) { transform: translateY(0.25rem); box-shadow: none; }
+.k-btn.is-quiet { box-shadow: none; }
+.k-head { box-shadow: inset 0 0.25rem 0 rgb(255 255 255 / 0.18); }
+.k-title h1 { text-shadow: 0 0.1875rem 0 #0d0826; }
+.k-bar { border: 0.125rem solid #0d0826; }
+.k-tab[aria-current], .k-tab[aria-selected=true] { border-radius: 0.75rem; }
+.k-art { background: radial-gradient(circle at 50% 40%, var(--hue, #7a68e8), transparent 78%), #33277a; }
+.k-ware strong { font-size: 0.9375rem; }

@@ -1,6 +1,6 @@
-"""Builds the React pages of the `ui` template again: python tests/build_ui_templates.py [kind ...]
+"""Builds the React pages of the `page` template again: python tests/build_ui_templates.py [kind ...]
 
-The built pages are part of the template (templates/_parts/ui-built-<kind>), so `new ui --set stack=react` works without Node.
+The built pages are part of the template (templates/_parts/ui-built-<kind>), so `new page --set stack=react` works without Node.
 Run this after a change to anything below web/; tests/test_ui.py fails while a page is older than its sources. Needs Node 22
 and the npm registry. `--update-lock` writes package-lock.json again after a version in package.json changed.
 """
@@ -20,7 +20,7 @@ from fivemforge import scaffold  # noqa: E402
 
 KINDS = ("panel", "tablet", "shop", "dialog")
 NAME, TITLE = "page", "{{title}}"
-LOCK = scaffold.TEMPLATES / "ui/files/web/package-lock.json"
+LOCK = scaffold.TEMPLATES / "page/files/web/package-lock.json"
 
 
 def part(kind: str) -> Path:
@@ -28,9 +28,9 @@ def part(kind: str) -> Path:
 
 
 def sources(kind: str) -> dict[str, bytes]:
-    """What the page is built from. dev.ts reads the scenario and the texts, which are not in the build."""
-    made, _ = scaffold.files("ui", NAME, {"kind": kind, "stack": "react", "title": TITLE})
-    return {f: data for f, data in made.items() if f.startswith("web/") and not f.startswith("web/built/")}
+    """What the page is built from. dev.ts reads the scenario and the texts, which are not in the build; the look stays outside of it."""
+    made, _ = scaffold.files("page", NAME, {"kind": kind, "stack": "react", "title": TITLE})
+    return {f: data for f, data in made.items() if f.startswith("web/") and not f.startswith("web/built/") and not (f.startswith("web/kit/") and not f.endswith(".js"))}
 
 
 def digest(kind: str) -> str:
@@ -47,7 +47,7 @@ def main() -> None:
     wanted = [a for a in sys.argv[1:] if not a.startswith("-")] or KINDS
     with tempfile.TemporaryDirectory(prefix="forge-ui-") as tmp:
         for n, kind in enumerate(wanted):
-            made, _ = scaffold.files("ui", NAME, {"kind": kind, "stack": "react", "title": TITLE})
+            made, _ = scaffold.files("page", NAME, {"kind": kind, "stack": "react", "title": TITLE})
             work = Path(tmp) / kind
             for f, data in made.items():
                 if not f.startswith("web/built/"):
@@ -63,10 +63,6 @@ def main() -> None:
             dest = part(kind)
             shutil.rmtree(dest, ignore_errors=True)
             shutil.copytree(web / "built", dest / "files/web/built")
-            fonts = scaffold.TEMPLATES / "_parts/ui-built/files/web/built/assets"  # the same for every kind
-            fonts.mkdir(parents=True, exist_ok=True)
-            for f in (dest / "files/web/built/assets").glob("*.woff2"):
-                f.replace(fonts / f.name)
             (dest / "part.json").write_text(json.dumps({"built_from": digest(kind)}, indent=2) + "\n", encoding="utf-8", newline="\n")
             print(kind, sum(f.stat().st_size for f in dest.rglob("*") if f.is_file()) // 1024, "KB")
 

@@ -8,8 +8,13 @@ The full licence texts are in `licenses/`, or beside the files where the table s
 
 | What | From | Licence | Where |
 |---|---|---|---|
-| Sofia Sans, Sofia Sans Extra Condensed | lettersoup/Sofia-Sans, through Fontsource | OFL-1.1, text beside the fonts | UI templates, `web/fonts` |
-| React, React DOM, scheduler (built page) | facebook/react | MIT, notice beside the built page | React variants of `new ui` |
+| Sofia Sans, Sofia Sans Extra Condensed | lettersoup/Sofia-Sans, through Fontsource | OFL-1.1, text beside the fonts | looks `signs` and `street`, `web/kit/fonts` |
+| Inter; JetBrains Mono | rsms/inter; JetBrains/JetBrainsMono, both through Fontsource | OFL-1.1, text beside the fonts | looks `glass`; `terminal` |
+| Gloock, Instrument Sans | duartp/gloock, Instrument/instrument-sans | OFL-1.1, text beside the fonts | look `noir` |
+| Young Serif, DM Mono, Lora (its name is reserved: the cut file is called Ledger Text) | noirblancrouge/YoungSerif, googlefonts/dm-mono, cyrealtype/Lora-Cyrillic | OFL-1.1, text beside the fonts | look `paper` |
+| Pixelify Sans, Rubik | eifetx/Pixelify-Sans, googlefonts/rubik | OFL-1.1, text beside the fonts | look `arcade` |
+| Tabler Icons (a selection, only the lines) | tabler/tabler-icons, Copyright (c) 2020-2026 Paweł Kuna | MIT, notice in every `web/kit/icons.js` | `ui icons`, pages of the kit |
+| React, React DOM, scheduler (built page) | facebook/react | MIT, notice beside the built page | React variants of `new page` |
 | Shader and vertex layout tables | Sollumz/szio, Copyright (c) 2025 Sollumz contributors | MIT | converter and Blender data |
 | Structure tables of vehicle and weapon metas | alexguirre/rage-parser-dumps | MIT | `knowledge/data/*_schema.json` |
 | Interior and entity set names | Bob74/bob74_ipl | MIT | `knowledge/data` |

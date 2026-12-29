@@ -1,0 +1,28 @@
+/* The HUD of the look `signs`: warnings are yellow diamonds, the speedometer is a speed limit, the street a green board. */
+.vital { font-size: 1.2rem; }
+.k-plate .k-bar { background: #3a4147; }
+.needs { gap: 1.25rem; min-height: 3rem; padding-left: 0.5rem; }
+.need { width: 2.125rem; height: 2.125rem; color: #fff; }
+.need > i { border-radius: 0.25rem; background: linear-gradient(-45deg, #59646c var(--level), var(--plate) 0); box-shadow: 0 0 0 0.125rem var(--plate); transform: rotate(45deg); }
+.need.low { color: #14171a; }
+.need.low > i { background: #ffb81c; }
+.need.low > i::after { content: ""; position: absolute; inset: 0.125rem; border: 0.0938rem solid #14171a; border-radius: 0.1875rem; }
+.tape span { font-size: 1.125rem; }
+.tape span.main { font-size: 1.375rem; }
+.blade { padding: 0.65rem 1.4rem 0.7rem; border-radius: 0.625rem; background: var(--head-bg); color: #fff; }
+.blade::after, .speed::after, .fuel::after { content: ""; position: absolute; inset: 0.25rem; border: 0.125rem solid currentColor; border-radius: 0.4375rem; pointer-events: none; }
+.blade strong { font-size: 1.75rem; font-weight: 650; }
+.blade span { color: #fff; font: 500 1.125rem/1.1 var(--display); }
+.vehicle { grid-template-columns: 3.5rem 9rem; }
+.speed { grid-area: 1 / 2; display: block; width: auto; height: auto; padding: 0.8125rem 0.5rem 0.4375rem; border-radius: 0.625rem; background: #f5f1e7; color: #14171a; text-align: center; }
+.speed small { display: block; margin: 0; color: inherit; font: 700 1.375rem/1 var(--display); }
+.speed output { display: block; font-size: 5.5rem; line-height: 0.92; letter-spacing: 0; }
+.gear { left: auto; right: 0.625rem; bottom: calc(100% - 0.25rem); padding: 0.3125rem 0.5rem 0.4375rem; border-radius: 0.4375rem 0.4375rem 0 0; background: var(--plate); color: var(--text); font-size: 1.5rem; transform: none; }
+.fuel { flex-direction: column; justify-content: center; gap: 0.5rem; height: auto; padding: 0.875rem 0 0.75rem; border-radius: 0.625rem; background: #1a5a9e; color: #fff; font-size: 1.75rem; }
+.fuel .k-icon { width: 1.75rem; height: 1.75rem; }
+.fuel.low { background: #ffb81c; color: #14171a; }
+.engine { left: 0.6875rem; bottom: 9.75rem; }
+.rpm { grid-area: 2 / 1 / 3 / 3; width: auto; height: 1rem; margin: 0; border-radius: 0.25rem; background: var(--plate); -webkit-mask: none; mask: none; }
+.rpm::before, .rpm::after { content: ""; position: absolute; inset: 0.3125rem 0.375rem; background: repeating-linear-gradient(90deg, currentColor 0 0.5rem, transparent 0 0.75rem); color: #59646c; }
+.rpm::after { color: var(--text); clip-path: inset(0 calc(100% - var(--rpm)) 0 0); transition: clip-path 100ms linear; }
+.rpm.red::after { color: #ff6a5e; }

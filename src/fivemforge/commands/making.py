@@ -16,16 +16,22 @@ from . import recipes
                arg("--in", dest="parent", default=".", metavar="DIR", help="where to create the folder (default: here)"),
                arg("--with", dest="modules", action="append", default=[], metavar="A,B,C",
                    help="script: make it of these modules, which fit together: fishing,skills,daily (`fivemforge recipe` lists them)"),
+               arg("--look", help="pages: what it looks like: signs, glass, noir, terminal, paper, street, arcade"),
+               arg("--kind", dest="kind_of", help="page: what kind: panel, shop, inventory, records, wheel, lock, ... (`fivemforge new page` lists them)"),
+               arg("--game", help="phone-game, arcade-game: which game"),
+               arg("--content", help="phone-app: chat, shop or dating"),
                arg("--set", action="append", default=[], metavar="K=V", help="a template option; repeat it"),
                arg("--force", action="store_true", help="write into an existing folder"),
                arg("--list", action="store_true", help="show the templates, as without arguments")],
          examples=["fivemforge new", "fivemforge new script", "fivemforge new script garage --set framework=qbox --in resources/[local]",
-                   "fivemforge new script town --with fishing,skills,daily --in resources/[local]"])
+                   "fivemforge new script town --with fishing,skills,daily --in resources/[local]",
+                   "fivemforge new page pawnshop --kind shop --look paper"])
 def new(a) -> dict:
     known = scaffold.kinds()
     if not a.kind or a.list:
         groups = {g: {k: t["summary"] for k, t in known.items() if t["group"] == g} for g in scaffold.GROUPS}
         return {"templates": {g: v for g, v in groups.items() if v}, "next": "fivemforge new <template>"}
+    a.kind = scaffold.real(a.kind)
     if a.kind not in known:
         raise ForgeError(f"no template {a.kind!r}", f"kinds: {', '.join(known)}", next="fivemforge new")
     t = known[a.kind]
@@ -39,6 +45,11 @@ def new(a) -> dict:
         return {"template": a.kind, "title": t["title"], "summary": t["summary"], "options": options,
                 "next": f"fivemforge new {a.kind} <name>" + "".join(f" --set {k}={v.get('default', '')}" for k, v in options.items())}
     given = {}
+    for k, v in (("look", a.look), ("kind", a.kind_of), ("game", a.game), ("content", a.content)):
+        if v and k not in options:
+            raise ForgeError(f"{a.kind} has no option {k!r}", f"options: {', '.join(options) or 'none'}", next=f"fivemforge new {a.kind}")
+        if v:
+            given[k] = v
     for pair in a.set:
         k, sep, v = pair.partition("=")
         if not sep:

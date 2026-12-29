@@ -1,0 +1,8 @@
+/* The loading screen of the look `street`: a poster. */
+.name { text-shadow: none; }
+.name h1 { display: inline-block; padding: 0.5rem 1.5rem 0.25rem 1.25rem; background: var(--sign, #e4ff3a); color: #101012; font-size: 8.5rem; line-height: 0.85; transform: skewX(-8deg); transform-origin: 0 100%; }
+.name p { width: fit-content; margin-top: 0; padding: 0.35rem 1rem; background: #101012; font-weight: 700; }
+.percent { width: fit-content; padding: 0.25rem 1rem; background: #101012; font-weight: 900; font-size: 2.5rem; }
+.board, .tip, .radio { border-left: 0.5rem solid var(--accent); }
+.board output, .radio strong, .tip h2 { font-weight: 900; font-size: 1.75rem; }
+.lane { height: 1.25rem; transform: skewX(-20deg); }

@@ -1,0 +1,46 @@
+{
+  "title": "Search, read, write and delete",
+//@if look=glass
+  "blur": true,
+//@end
+  "callbacks": {
+    "ready": {"reply": {"languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "list": {"reply": {"rows": [{"id": 41, "changed": 1767000000, "name": "Marlowe Quinn", "born": "1987-03-14", "phone": "555-0142", "status": "wanted"}, {"id": 38, "changed": 1766900000, "name": "Ines Okafor", "born": "1992-11-02", "phone": "555-0177", "status": "clear"}, {"id": 35, "changed": 1766600000, "name": "Żaneta Wójcik", "born": "1979-07-30", "status": "watched"}, {"id": 30, "changed": 1766100000, "name": "Teodoro Bexley-Harrington the Younger", "born": "1961-01-09", "phone": "555-0110", "status": "clear"}, {"id": 22, "changed": 1765500000, "name": "<img src=x onerror=alert(1)>", "status": "wanted"}, {"id": 19, "changed": 1765000000, "name": "Hollis Grant", "born": "2001-05-21", "phone": "555-0163", "status": "clear"}], "found": 6, "count": 2}},
+    "read": {"reply": {"id": 41, "version": 3, "changed": 1767000000, "changedBy": "R. Castellano", "values": {"name": "Marlowe Quinn", "born": "1987-03-14", "phone": "555-0142", "status": "wanted", "notes": "Seen near the docks on two nights in a row, both times in a dark green van without plates.\nDoes not talk without a lawyer."}}},
+    "write": [{"reply": {"problem": "missing", "field": "name"}}, {"reply": {"id": 42, "version": 1, "changed": 1767000000, "changedBy": "R. Castellano", "values": {"name": "Rosalind Vane", "born": "1987-03-14", "phone": "555-0142", "status": "wanted", "notes": "Seen near the docks on two nights in a row, both times in a dark green van without plates.\nDoes not talk without a lawyer."}}}],
+    "delete": {"reply": {"ok": true}},
+    "settings": {"reply": {}},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"sections": [{"id": "people", "label": "People", "icon": "users", "title": "name", "count": {"field": "status", "value": "wanted", "label": "Wanted"}, "fields": [{"id": "name", "label": "Name", "type": "text", "required": true, "max": 60, "list": true}, {"id": "born", "label": "Born", "type": "date", "list": true}, {"id": "phone", "label": "Phone", "type": "text", "max": 20, "list": true}, {"id": "status", "label": "Status", "type": "choice", "list": true, "options": [{"id": "clear", "label": "Clear", "tone": "good"}, {"id": "watched", "label": "Watched", "tone": "warn"}, {"id": "wanted", "label": "Wanted", "tone": "bad"}]}, {"id": "notes", "label": "Notes", "type": "area", "max": 2000}]}, {"id": "vehicles", "label": "Vehicles", "icon": "car", "title": "plate", "count": {"field": "status", "value": "stolen", "label": "Stolen"}, "fields": [{"id": "plate", "label": "Plate", "type": "text", "required": true, "max": 8, "list": true}]}, {"id": "cases", "label": "Cases", "icon": "folder", "title": "subject", "count": {"field": "status", "value": "open", "label": "Open cases"}, "fields": [{"id": "subject", "label": "Subject", "type": "text", "required": true, "max": 80, "list": true}]}], "counts": {"people": 2, "vehicles": 4, "cases": 11}, "me": "R. Castellano", "delete": true}}},
+    {"see": "text=Ines Okafor"},
+    {"see": "text=No file open"},
+    {"focused": "input[type=search]"},
+    {"click": "text=Marlowe Quinn"},
+    {"called": "read", "with": {"section": "people", "id": 41}},
+    {"see": "text=Seen near the docks"},
+    {"shot": "file"},
+    {"click": "[data-act=new]"},
+    {"focused": "#field-name"},
+    {"click": "[data-act=save]"},
+    {"see": "text=Fill this in."},
+    {"focused": "#field-name"},
+    {"type": "Rosalind Vane", "into": "#field-name"},
+    {"shot": "writing"},
+    {"click": "[data-act=save]"},
+    {"called": "write", "with": {"section": "people", "values": {"name": "Rosalind Vane"}}},
+    {"see": "text=Saved."},
+    {"click": "[data-act=delete]"},
+    {"see": "text=Nobody can bring it back."},
+    {"focused": ".k-ask .k-btn"},
+    {"shot": "delete"},
+    {"click": ".k-ask .is-stop"},
+    {"called": "delete", "with": {"section": "people", "id": 42}},
+    {"see": "text=No file open"},
+    {"press": "PageDown", "times": 3},
+    {"see": "input[type=range]"},
+    {"not_called": "close"}
+  ]
+}

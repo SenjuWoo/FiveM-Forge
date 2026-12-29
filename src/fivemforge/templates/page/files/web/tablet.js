@@ -1,5 +1,7 @@
-import { h, icon } from "./dom.js";
-import { change, focusFirst, listen, number, onBack, post, settings, start, t } from "./nui.js";
+import { h, icon } from "./kit/dom.js";
+import { focusFirst, listen, number, onBack, post, start, t } from "./kit/nui.js";
+import { empty, settingsForm } from "./kit/parts.js";
+import { sound } from "./kit/sound.js";
 
 const app = document.getElementById("app");
 const { languages } = await start();
@@ -8,8 +10,12 @@ let data = { clock: "", metric: true, places: [], notes: [], maxNotes: 0 };
 let open = null; // the app on screen, null for the home screen
 let note = null; // the note in the editor
 
-const clock = h("time");
-const small = h("time");
+// A new app is one entry here and one function that returns its elements.
+const APPS = [
+  { id: "places", icon: "map-pin", colour: "#1f7a4d", view: places },
+  { id: "notes", icon: "note", colour: "#b5791a", view: notes },
+  { id: "settings", icon: "settings", colour: "#4b5563", view: () => [settingsForm(languages, draw)] },
+];
 
 // ---- places ------------------------------------------------------------------------------------------------------------
 
@@ -20,14 +26,17 @@ function distance(metres) {
 }
 
 function places() {
-  const said = h("p.said", { role: "status" }, t("places_hint"));
+  const said = h("p.k-said.k-muted", { role: "status" }, t("places_hint"));
   const go = async (place) => {
     const answer = await post("waypoint", { id: place.id });
-    if (answer?.ok) said.textContent = t("waypoint_set", place.label);
+    if (!answer?.ok) return;
+    said.textContent = t("waypoint_set", place.label);
+    said.className = "k-said is-good";
+    sound("success");
   };
   return [
-    h("div.sign.guide", null, h("ul.scroll", null, data.places.map((place) => h("li", null,
-      h("button", { type: "button", onclick: () => go(place) }, h("span", null, place.label), h("small", null, place.area), h("span", null, distance(place.metres))))))),
+    h("div.k-scroll.k-list.is-group", null, data.places.map((place) =>
+      h("button.k-row", { type: "button", onclick: () => go(place) }, icon("map-pin"), h("span.is-grow", null, place.label, h("small", null, place.area)), h("span.k-num", null, distance(place.metres))))),
     said,
   ];
 }
@@ -42,15 +51,16 @@ function save() {
 
 function notes() {
   const label = (n) => n.title.trim() || t("untitled");
-  const list = h("ul.scroll");
-  const drawList = () => list.replaceChildren(...data.notes.map((n) => h("li", null,
-    h("button", { type: "button", "aria-current": n === note && "true", onclick: () => pick(n) }, label(n)))));
+  const list = h("div.k-list.k-scroll");
+  const drawList = () => list.replaceChildren(...data.notes.map((n) =>
+    h("button.k-row", { type: "button", "aria-current": n === note && "true", onclick: () => pick(n) }, h("span", null, label(n), h("small", null, n.text.split("\n")[0].slice(0, 40))))));
   const pick = (n) => {
     note = n;
     draw();
   };
 
-  const add = h("button.btn.go", { type: "button", data: { first: "" }, disabled: data.notes.length >= data.maxNotes, onclick: () => {
+  const full = data.notes.length >= data.maxNotes;
+  const add = h("button.k-btn.is-go", { type: "button", data: { first: "" }, disabled: full, title: full && t("notes_full", data.maxNotes), onclick: () => {
     data.notes.unshift({ title: "", text: "" });
     pick(data.notes[0]);
     save();
@@ -60,65 +70,41 @@ function notes() {
   drawList();
   const editor = note
     ? h("div.editor", null,
-      h("input.input", { value: note.title, maxlength: 60, placeholder: t("note_title"), "aria-label": t("note_title"), oninput: (e) => { note.title = e.target.value; drawList(); save(); } }),
-      h("textarea.input.scroll", { value: note.text, maxlength: 4000, placeholder: t("note_text"), "aria-label": t("note_text"), oninput: (e) => { note.text = e.target.value; save(); } }),
-      h("button.btn.stop", { type: "button", onclick: () => {
+      h("input.k-input", { value: note.title, maxlength: 60, placeholder: t("note_title"), "aria-label": t("note_title"), oninput: (e) => { note.title = e.target.value; drawList(); save(); } }),
+      h("textarea.k-input.k-scroll", { value: note.text, maxlength: 4000, placeholder: t("note_text"), "aria-label": t("note_text"), oninput: (e) => { note.text = e.target.value; save(); } }),
+      h("button.k-btn.is-stop", { type: "button", onclick: () => {
         data.notes.splice(data.notes.indexOf(note), 1);
         pick(data.notes[0] ?? null);
         save();
         focusFirst();
-      } }, t("delete")))
-    : h("div.empty", null, h("strong", null, t("no_notes")), t("no_notes_hint"));
-  return [
-    h("div.notebook", null, list, editor),
-    data.notes.length >= data.maxNotes && h("p.said", { role: "status" }, t("notes_full", data.maxNotes)),
-    { action: add },
-  ];
-}
-
-// ---- settings ------------------------------------------------------------------------------------------------------------
-
-function settingsView() {
-  const shown = h("output", null, `${Math.round(settings.scale * 100)} %`);
-  return [h("div.settings", null,
-    h("label.field", null, h("span", null, t("scale"), shown),
-      h("input.range", { type: "range", min: 0.8, max: 1.3, step: 0.05, value: settings.scale, "aria-label": t("scale"), data: { first: "" },
-        oninput: (e) => (shown.textContent = `${Math.round(e.target.value * 100)} %`),
-        onchange: (e) => change({ scale: Number(e.target.value) }) })),
-    h("label.switch", null, h("span", null, t("calm"), h("br"), h("span.hint", null, t("calm_hint"))),
-      h("input", { type: "checkbox", role: "switch", checked: settings.calm, onchange: (e) => change({ calm: e.target.checked }) })),
-    h("label.field", null, t("language"),
-      h("select.input", { onchange: (e) => change({ language: e.target.value }).then(draw) },
-        languages.map((l) => h("option", { value: l.id, selected: l.id === settings.language }, l.label)))))];
+      } }, icon("trash"), t("delete")))
+    : empty(t("no_notes"), t("no_notes_hint"), "note");
+  return [h("div.notebook", null, list, editor), full && h("p.k-said.is-warn", { role: "status" }, t("notes_full", data.maxNotes)), { action: add }];
 }
 
 // ---- the device ------------------------------------------------------------------------------------------------------------
 
-// A new app is one entry here and one function that returns its elements.
-const APPS = [
-  { id: "places", look: "places", icon: "pin", view: places },
-  { id: "notes", look: "notes", icon: "note", view: notes },
-  { id: "settings", look: "settings-app", icon: "gear", view: settingsView },
-];
+const clocks = [h("time.k-num"), h("time.k-num")]; // the big one at home, the small one in the status bar
 
 function home() {
-  return h("div.home", null, clock,
-    h("div.apps", null, APPS.map((a) => h(`button.${a.look}`, { type: "button", onclick: () => go(a) }, h("span.app-sign", null, icon(a.icon)), t(a.id)))));
+  return h("div.home", null, h("div.now", null, clocks[0]),
+    h("div.apps", null, APPS.map((a) => h("button.app", { type: "button", data: { app: a.id }, onclick: () => go(a) }, h("span.tile", { style: { "--tile": a.colour } }, icon(a.icon)), h("span", null, t(a.id))))));
 }
 
 function appView({ id, view }) {
   const parts = view().filter(Boolean);
   const action = parts.find((p) => p.action)?.action;
-  return h("section.app", null,
-    h("header", null, h("button.icon-btn.back", { type: "button", "aria-label": t("home"), onclick: () => go(null) }, icon("arrow")), h("h1", null, t(id)), action),
+  return h("section.app-view", null,
+    h("header.k-line", null, h("button.k-btn.is-icon.back", { type: "button", "aria-label": t("home"), onclick: () => go(null) }, icon("arrow-left")), h("h1.k-h2.is-grow", null, t(id)), action),
     ...parts.filter((p) => !p.action));
 }
 
 function draw() {
-  clock.textContent = small.textContent = data.clock;
-  app.replaceChildren(h("main.window.device", { role: "dialog", "aria-modal": "true", "aria-label": open ? t(open.id) : t("home") },
-    h("div.screen", null,
-      h("div.status", null, open ? small : h("span"), h("button.icon-btn", { type: "button", "aria-label": t("close"), onclick: () => post("close") }, icon("close"))),
+  clocks.forEach((clock) => (clock.textContent = data.clock));
+  app.replaceChildren(h("main.device", { role: "dialog", "aria-modal": "true", "aria-label": open ? t(open.id) : t("home") },
+    h(open ? "div.screen" : "div.screen.is-home", null,
+      h("div.status", null, clocks[1], h("span.k-line", null, icon("wifi"), icon("battery-3"),
+        h("button.k-x", { type: "button", "aria-label": t("close"), onclick: () => post("close") }, icon("x")))),
       open ? appView(open) : home())));
 }
 
@@ -127,7 +113,7 @@ function go(next) {
   open = next;
   note = next?.id === "notes" ? data.notes[0] ?? null : null;
   draw();
-  if (from) app.querySelector(`.${from.look}`)?.focus();
+  if (from) app.querySelector(`[data-app="${from.id}"]`)?.focus();
   else focusFirst();
 }
 
@@ -143,10 +129,12 @@ listen({
     app.hidden = false;
     open = null;
     draw();
+    sound("open");
     app.querySelector(".apps button").focus();
   },
   clock(now) {
-    clock.textContent = small.textContent = data.clock = now;
+    data.clock = now;
+    clocks.forEach((clock) => (clock.textContent = now));
   },
   close() {
     app.hidden = true;

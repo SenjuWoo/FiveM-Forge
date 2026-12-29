@@ -1,0 +1,14 @@
+{
+  "only": {
+    "web/kit/dom.js": "stack!=react&page!=css",
+    "web/kit/parts.js": "stack!=react&page!=loading,css",
+    "web/kit/sound.js": "page!=loading,css",
+    "web/kit/glass.js": "stack!=react&page!=loading,css",
+    "web/kit/nui.js": "page!=loading,css",
+    "client/page.lua": "page!=loading,own,css",
+    "web/kit/grid.js": "kind=inventory",
+    "web/kit/wheel.js": "kind=wheel",
+    "web/kit/map.js": "kind=map",
+    "web/kit/coast.js": "kind=map"
+  }
+}

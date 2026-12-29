@@ -1,0 +1,36 @@
+local sim, ann
+
+before_each(function()
+    sim = Sim.new()
+    ann = sim:join('Ann'):setCoords(100.0, -800.0, 30.0)
+    ann:nui('ready')
+    ann:command('{{ident}}')
+    sim:advance(200)
+end)
+
+describe('the map', function()
+    it('shows every place and follows the player', function()
+        local shown = ann:nuiMessages('open')[1].data
+        expect(shown.places):count(#ann:eval('{{name}}', 'return Config.Places'))
+        expect(shown.me):has({ x = 100.0, y = -800.0 })
+        ann:setCoords(150.0, -800.0, 30.0)
+        sim:advance(1500)
+        local moved = ann:nuiMessages('me')
+        expect(moved[#moved].data.x):is(150.0)
+    end)
+
+    it('sets a waypoint only for numbers', function()
+        local calls = sim:watch('SetNewWaypoint')
+        expect(ann:nui('waypoint', { x = 25.7, y = -1347.3 })):has({ ok = true })
+        expect(ann:nui('waypoint', { x = 'home' })):has({ ok = false })
+        expect(calls):count(1)
+    end)
+
+    it('gives the focus back and stops asking', function()
+        ann:nui('close')
+        expect(ann:nuiFocus()):is(false)
+        local before = #ann:nuiMessages('me')
+        sim:advance(5000)
+        expect(#ann:nuiMessages('me')):is(before)
+    end)
+end)

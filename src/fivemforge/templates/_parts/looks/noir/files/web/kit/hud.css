@@ -1,0 +1,21 @@
+/* The HUD of the look `noir`: hairlines, a dial like that of an old car. */
+.vitals { padding: 0.7rem 0.9rem; }
+.vital { font-weight: 400; font-size: 1.1rem; }
+.health { --c: var(--accent); }
+.armour { --c: #c9c2b4; }
+.needs { gap: 0.7rem; }
+.need { color: var(--accent); }
+.need > i { border: 1px solid #6b5631; border-radius: 50%; background: linear-gradient(0deg, #59431b var(--level), var(--plate) 0); }
+.need .k-icon { stroke-width: 1.5; color: #fff4dc; }
+.need.low > i { border-color: var(--bad); background: #6d1c25; }
+.compass { border-width: 0 0 1px; background: linear-gradient(90deg, transparent, var(--plate) 22% 78%, transparent); border-image: linear-gradient(90deg, transparent, #d9b36c 30% 70%, transparent) 1; }
+.tape span, .tape span.main { font-weight: 400; }
+.blade { border: 0; background: linear-gradient(90deg, transparent, var(--plate) 18% 82%, transparent); padding-inline: 4rem; }
+.blade strong { font-size: 1.7rem; }
+.speed { border: 1px solid #6b5631; box-shadow: inset 0 0 0 0.25rem #0d0b0a, inset 0 0 0 0.3125rem #4a3b23; }
+.speed output { font-weight: 400; font-size: 3.75rem; letter-spacing: 0; }
+.speed small { font: 700 0.75rem/1 var(--body); text-transform: uppercase; letter-spacing: 0.14em; }
+.gear { font-weight: 400; }
+/* A scale of fine lines; what the engine does is gold. */
+.rpm { -webkit-mask: repeating-conic-gradient(from 225deg, #000 0 0.9deg, transparent 0 5deg), radial-gradient(closest-side, transparent 84%, #000 85%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.fuel { border-radius: 0; }

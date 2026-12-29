@@ -10,8 +10,16 @@
 //@end
 //@else if kind=shop
   "live": {"lua": "player:setCoords(25.7, -1347.3, 29.5)"},
-//@else if kind=panel
+//@else if kind=panel,scoreboard&framework=standalone
   "live": {"players": 3},
+//@else if kind=records&framework=standalone
+  "live": {"lua": "player:allow('{{name}}.open')"},
+//@else if kind=records,scoreboard&framework=auto
+  "live": {"framework": "qbox", "players": 3, "lua": "player:login({ job = 'police', grade = 3, duty = true })"},
+//@else if kind=records,scoreboard&framework=own
+  "live": {"players": 3, "lua": "player:login():setJob('police', 3, true)"},
+//@else if kind=records,scoreboard
+  "live": {"framework": "{{framework}}", "players": 3, "lua": "player:login({ job = 'police', grade = 3, duty = true })"},
 //@else
   "live": true,
 //@end
@@ -19,7 +27,7 @@
 //@if kind=panel
     {"command": "{{ident}}"},
     {"see": "text=Player2"},
-    {"text": {".tab-sign": "3 / 48", ".me": "Player1"}},
+    {"text": {".online": "3 / 48", ".is-on": "Player1"}},
     {"shot": "players"},
     {"click": "text=Refresh"},
     {"called": "refresh"},
@@ -34,12 +42,12 @@
 //@else if kind=tablet
     {"command": "{{ident}}"},
     {"see": ".home"},
-    {"click": ".places"},
+    {"click": "[data-app=places]"},
     {"click": "text=City Hall"},
     {"see": "text=Waypoint set: City Hall"},
     {"shot": "places"},
     {"press": "Escape"},
-    {"click": ".notes"},
+    {"click": "[data-app=notes]"},
     {"see": "text=No notes yet"},
     {"click": "text=New note"},
     {"type": "Remember this", "into": ".editor input"},
@@ -47,19 +55,74 @@
     {"press": "Escape", "times": 2},
     {"gone": "main"},
     {"command": "{{ident}}"},
-    {"click": ".notes"},
+    {"click": "[data-app=notes]"},
     {"see": "text=Remember this"}
 //@else if kind=shop
     {"wait": 600},
     {"lua": "player:key('E')"},
     {"see": "text=Strawberry Market"},
-    {"click": ".good"},
-    {"click": ".good"},
+    {"click": ".k-ware"},
+    {"click": ".k-ware"},
     {"shot": "basket"},
     {"click": "[data-key=cash]"},
     {"see": "text=Thank you."},
     {"see": "text=Your basket is empty"},
     {"shot": "paid"}
+//@else if kind=inventory
+    {"command": "{{ident}}"},
+    {"see": "text=Sandwich"},
+    {"drag": "[data-bag=me][data-slot='1']", "to": "[data-bag=ground][data-slot='3']"},
+    {"see": "[data-bag^=drop][data-slot='3'] em"},
+    {"shot": "dropped"},
+    {"press": "Escape"},
+    {"gone": "main"}
+//@else if kind=records
+    {"command": "{{ident}}"},
+    {"see": "text=No files yet"},
+    {"click": "[data-act=new]"},
+    {"type": "Rosalind Vane", "into": "#field-name"},
+    {"click": "[data-act=save]"},
+    {"see": "text=Saved."},
+    {"shot": "saved"},
+    {"press": "Escape", "times": 2}
+//@else if kind=scoreboard
+    {"command": "+{{ident}}"},
+    {"see": ".is-on"},
+    {"text": {".online": "3 / 48"}},
+    {"shot": "board"},
+    {"command": "-{{ident}}"},
+    {"gone": "main"}
+//@else if kind=wheel
+    {"command": "{{ident}}"},
+    {"click": "text=Gestures"},
+    {"see": "text=Salute"},
+    {"shot": "gestures"},
+    {"click": "text=Wave"},
+    {"gone": ".k-wheel"}
+//@else if kind=lock
+    {"lua": "player:eval('{{name}}', \"CreateThread(function() answer = exports['{{name}}']:play('sequence', { level = 1 }) end)\")"},
+    {"see": "text=Your turn"},
+    {"shot": "sequence"},
+    {"press": "Escape"},
+    {"gone": "main"},
+    {"lua": "assert(player:eval('{{name}}', 'return answer') == false)"}
+//@else if kind=toasts
+    {"lua": "sim:broadcast('{{name}}:notify', { title = 'Garage', text = 'Your Blista is ready.', tone = 'good' })"},
+    {"see": "text=Your Blista is ready."},
+    {"lua": "player:eval('{{name}}', \"CreateThread(function() answer = exports['{{name}}']:progress({ label = 'Repairing', icon = 'tool', seconds = 2 }) end)\")"},
+    {"see": ".work"},
+    {"shot": "working"},
+    {"gone": ".work"},
+    {"lua": "assert(player:eval('{{name}}', 'return answer') == true)"}
+//@else if kind=map
+    {"command": "{{ident}}"},
+    {"see": "text=City Hall"},
+    {"shot": "city"},
+    {"click": "text=City Hall"},
+    {"click": "[data-act=go]"},
+    {"see": "text=Waypoint set: City Hall"},
+    {"press": "Escape"},
+    {"gone": "main"}
 //@else
     {"lua": "player:eval('{{name}}', \"CreateThread(function() answer = exports['{{name}}']:choose({ title = 'Garage', options = { { value = 7, label = 'Blista' }, { value = 9, label = 'Asea' } } }) end)\")"},
     {"click": "text=Asea"},

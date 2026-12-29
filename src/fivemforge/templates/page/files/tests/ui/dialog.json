@@ -1,7 +1,10 @@
 {
   "title": "Confirm, form and menu",
+//@if look=glass
+  "blur": true,
+//@end
   "callbacks": {
-    "ready": {"reply": {"sign": "green", "settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}},
     "answer": {"reply": {}, "send": [{"action": "close"}]},
     "close": {"reply": {}, "send": [{"action": "close"}]}
   },

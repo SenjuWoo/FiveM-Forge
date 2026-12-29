@@ -1,0 +1,6 @@
+{
+  "only": {
+    "web/kit/hud.css": "page=hud",
+    "web/kit/loading.css": "page=loading"
+  }
+}

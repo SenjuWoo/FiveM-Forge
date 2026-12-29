@@ -1,0 +1,29 @@
+/* The look `terminal`: a police computer, dispatch, hacking. Dense, square, one colour, letters of one width. */
+:root {
+  --bg: #071019; --solid: #071019; --up: #0e2030; --up2: #16334b; --side: #0a1825; --text: #d7ecff; --muted: #86abc9; --focus: #ffd166;
+  --accent: #4cc2ff; --accent-up: #86d6ff; --on-accent: #03121e; --danger: #c22837; --on-danger: #fff;
+  --good: #6df0b2; --good-bg: #0b3326; --bad: #ff8f96; --bad-bg: #3a1219; --warn: #ffd166; --warn-bg: #362a0a;
+  --display: "JetBrains Mono", Consolas, monospace; --body: "JetBrains Mono", Consolas, monospace; --num: var(--display);
+  --head: 700; --h1: 1.25rem; --case: uppercase; --track: 0.04em; --r1: 0; --r2: 0; --r3: 0;
+  --edge: 1px solid #27597f; --rule: 1px solid #17364c; --shadow: 0 0 0 0.25rem rgb(3 12 20 / 0.7), 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+  --ctl-edge: 1px solid #20455f; --head-bg: #0c2436; --head-gap: 0.5rem 1rem; --texture: repeating-linear-gradient(0deg, rgb(120 200 255 / 0.04) 0 1px, transparent 0 3px);
+  --btn: 600 0.9375rem/1.15 "JetBrains Mono", Consolas, monospace; --tab-on: #4cc2ff; --tab-text: #03121e; --stroke: 1.5;
+  --bar-r: 0; --bar-h: 0.625rem; --seg: repeating-linear-gradient(90deg, #000 0 0.375rem, transparent 0 0.5rem); --switch-r: 0; --count-r: 0; --badge-r: 0;
+  --plate: rgb(7 16 25 / 0.88); --plate-edge: 1px solid #27597f; --art: repeating-linear-gradient(45deg, #0e2030 0 0.5rem, #11283b 0 1rem); --art-ink: #4cc2ff;
+  --app-r: 0; --app: #0e2030; --app-ink: #4cc2ff; --app-edge: 1px solid #27597f; --wall: linear-gradient(#0a2233, #050b11); --wall-text: #d7ecff; --dock: #0e2030; --dock-r: 0;
+}
+/* A window title is a line of text, corners are brackets, everything is a little closer together. */
+.k-title { display: flex; align-items: baseline; gap: 1rem; }
+.k-title h1::before { content: "> "; color: var(--accent); }
+.k-win { width: min(calc(var(--w, 60rem) * 1.04), 100%); }
+.k-win::after { content: ""; position: absolute; inset: -0.3125rem; pointer-events: none; background:
+  linear-gradient(var(--accent), var(--accent)) 0 0 / 1.25rem 0.125rem, linear-gradient(var(--accent), var(--accent)) 0 0 / 0.125rem 1.25rem,
+  linear-gradient(var(--accent), var(--accent)) 100% 0 / 1.25rem 0.125rem, linear-gradient(var(--accent), var(--accent)) 100% 0 / 0.125rem 1.25rem,
+  linear-gradient(var(--accent), var(--accent)) 0 100% / 1.25rem 0.125rem, linear-gradient(var(--accent), var(--accent)) 0 100% / 0.125rem 1.25rem,
+  linear-gradient(var(--accent), var(--accent)) 100% 100% / 1.25rem 0.125rem, linear-gradient(var(--accent), var(--accent)) 100% 100% / 0.125rem 1.25rem;
+  background-repeat: no-repeat; }
+body { font-size: 0.9375rem; }
+.k-row { min-height: 2.75rem; }
+.k-table td { height: 2.5rem; }
+.k-btn.is-go { text-transform: uppercase; }
+.k-tile b { font-size: 1.75rem; color: var(--accent); }

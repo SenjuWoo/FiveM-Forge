@@ -1,0 +1,27 @@
+{
+  "title": "Messages, progress, hint and announcement",
+  "callbacks": {
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "announce", "data": {"title": "Storm Warning", "text": "Stay off the coast road until midnight.", "time": 60000}}},
+    {"send": {"action": "toast", "data": {"title": "Garage", "text": "Your Blista is ready.", "tone": "good", "time": 60000}}},
+    {"send": {"action": "toast", "data": {"title": "Bank", "text": "The transfer of $4,200 to a very long account name was refused.", "tone": "bad", "time": 60000}}},
+    {"send": {"action": "toast", "data": {"text": "Fuel is low.", "tone": "warn", "icon": "gas-station", "time": 60000}}},
+    {"send": {"action": "toast", "data": {"title": "Radio", "text": "Channel 4 is open.", "time": 60000}}},
+    {"send": {"action": "prompt", "data": {"key": "E", "text": "Open the shop"}}},
+    {"send": {"action": "progress", "data": {"label": "Repairing the engine", "icon": "tool", "time": 4000, "cancel": true}}},
+    {"wait": 1800},
+    {"shot": "all"},
+    {"sound": "error"},
+    {"send": {"action": "progress", "data": {"stop": true, "done": true}}},
+    {"gone": ".work"},
+    {"send": {"action": "prompt", "data": {}}},
+    {"gone": ".key"},
+    {"send": {"action": "toast", "data": {"text": "Short one.", "time": 300}}},
+    {"see": "text=Short one."},
+    {"wait": 800},
+    {"gone": "text=Short one."}
+  ]
+}

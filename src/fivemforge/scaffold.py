@@ -9,8 +9,16 @@
     "only": {"server/esx.lua": "framework=esx", "web/": "ui!=none"}       a file or folder/ that depends on a variable
     "parts": {"guard": "", "framework": "framework!=standalone"}          shared parts and when to include them ("" = always)
     "folder": "[{{name}}]"                                                the folder to make (default {{name}}): a category with several resources
-    "set": {"uses_job": "yes"}                                            fixed values, so a part leaves out what this template does not use
     "modules": ["fishing", "skills"]                                      made of recipes that fit together (modules.py); files/ lies on top
+    "look": "signs"                                                       a page of the kit: adds the option `look`, _parts/kit, the files of
+                                                                          that look and an icons.js with the icons the files name;
+                                                                          {"kind=records": "terminal", "": "signs"} for a default that depends
+    "look_for": "ui=nui"                                                  when there is a page to dress at all
+    "aka": ["ui"]                                                         other names `new` takes for it
+    "never": {"stack=react&kind=map": "why"}                              what does not go together
+    in "vars", "for": "kind=shop" says when an option matters: the tests try it only then
+    "set": {"uses_job": "yes", "uses_pay": "kind=shop"}                   fixed values, so a part leaves out what this template does not use;
+                                                                          a condition becomes yes or no
     in text files, whole lines:   --@if framework=esx,qb   ...   --@else   ...   --@end     (also //@if, #@if, <!--@if x=y-->)
     a condition is name=a,b (one of) or name!=a,b (none of); join several with & (all) or with | (any), not with both
 
@@ -25,6 +33,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from . import uiicons
 from .util import TEMPLATES, ForgeError, config, read_text, write_bytes
 
 GROUPS = ["script", "framework", "ui", "vehicle", "map", "people", "weapon", "audio", "server", "test"]
@@ -36,8 +45,28 @@ def kinds() -> dict[str, dict]:
     for f in sorted(TEMPLATES.glob("*/template.json")):
         t = json.loads(read_text(f))
         t["dir"] = f.parent
+        if "look" in t:
+            dressed(t)
         out[f.parent.name] = t
     return out
+
+
+def dressed(t: dict) -> dict:
+    """What a template or recipe with `"look"` gets on top: the option, the kit and the files of the chosen look."""
+    looks = sorted(p.name for p in (TEMPLATES / "_parts/looks").iterdir() if p.is_dir())
+    help_ = "what the page looks like: signs = road signs, glass = new phone, noir = club and casino, terminal = police computer, paper = printed, street = poster, arcade = game"
+    t["vars"] = {**(t.get("vars") or {}), "look": {"help": help_, "default": t["look"] if isinstance(t["look"], str) else t["look"][""], "choices": looks, "alike": True}}
+    cond = t.get("look_for", "")
+    if cond:
+        t["vars"]["look"]["for"] = cond
+    t["parts"] = {"kit": cond, "looks/{{look}}": cond, **(t.get("parts") or {})}
+    return t
+
+
+def real(kind: str) -> str:
+    """The template a name stands for: `ui` is `page` since 2.0."""
+    known = kinds()
+    return kind if kind in known else next((k for k, t in known.items() if kind in t.get("aka", ())), kind)
 
 
 def _truth(expr: str, values: dict) -> bool:
@@ -101,12 +130,20 @@ def values_for(kind: str, t: dict, name: str, given: dict) -> dict:
         if not choices and re.search(r"['\"\\\r\n`]", v):  # it ends up between quotes in Lua, JSON and HTML
             raise ForgeError(f"{k}={v!r} is not possible", "leave out quotes, backslashes and line breaks", next=listing)
         values[k] = v
+    if "look" not in given and isinstance(t.get("look"), dict):
+        values["look"] = next(look for cond, look in t["look"].items() if not cond or _truth(cond, values))
+    for k, v in (t.get("set") or {}).items():
+        if re.fullmatch(r"\w+=[\w,]+", v):
+            values[k] = "yes" if _truth(v, values) else "no"
+    for never, why in (t.get("never") or {}).items():
+        if _truth(never, values):
+            raise ForgeError(f"{' and '.join(f'{k}={v}' for k, v in given.items() if k in never) or never} do not go together", why, next=listing)
     return values
 
 
 def files(kind: str, name: str, given: dict | None = None) -> tuple[dict[str, bytes], dict]:
     """({relative path: content}, values) without touching the disk."""
-    known = kinds()
+    known, kind = kinds(), real(kind)
     if kind not in known:
         raise ForgeError(f"no template {kind!r}", f"kinds: {', '.join(known)}", next="fivemforge new")
     t = known[kind]
@@ -122,10 +159,12 @@ def with_parts(t: dict, values: dict, at: str = "") -> dict[str, bytes]:
     out: dict[str, bytes] = {}
     for part, cond in (t.get("parts") or {}).items():
         if not cond or _truth(cond, values):
-            folder = TEMPLATES / "_parts" / part
+            folder = TEMPLATES / "_parts" / render(part, values)
             made = folder_files(folder, json.loads(read_text(folder / "part.json")) if (folder / "part.json").is_file() else {}, values)
             out.update({at + rel: data for rel, data in made.items()})
     out.update(folder_files(t["dir"], t, values))
+    if at + "web/kit/dom.js" in out or at + "web/kit/nui.js" in out:
+        out.setdefault(at + uiicons.FILE, uiicons.used(out).encode("utf-8"))
     return out
 
 
@@ -159,6 +198,7 @@ def place(made: dict[str, bytes], dest: Path, force: bool = False) -> Path:
 
 
 def create(kind: str, name: str, parent: Path, given: dict | None = None, force: bool = False) -> dict:
+    kind = real(kind)
     made, values = files(kind, name, given)
     dest = place(made, Path(parent) / render(kinds()[kind].get("folder", "{{name}}"), values), force)
     t = kinds()[kind]

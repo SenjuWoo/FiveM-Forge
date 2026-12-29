@@ -1,0 +1,26 @@
+/* The loading screen of the look `signs`: everything hangs over the freeway, on steel. */
+#app { grid-template: "gantry gantry" auto "tip radio" 1fr "lane lane" auto / 1fr auto; padding: 2.75rem 3.5rem; gap: 1.75rem 2rem; }
+.gantry { position: relative; align-items: stretch; justify-content: center; padding-top: 2.25rem; }
+/* The lattice goes on past both sides of the 16:9 area. */
+.gantry::before { content: ""; position: absolute; top: 3.25rem; left: 50%; width: 100vw; height: 2.5rem; margin-left: -50vw; border: solid #39434b; border-width: 0.3125rem 0;
+  background: linear-gradient(45deg, transparent 46%, #39434b 46% 54%, transparent 54%) 0 0 / 2.5rem 100%, linear-gradient(-45deg, transparent 46%, #39434b 46% 54%, transparent 54%) 0 0 / 2.5rem 100%; }
+.name { min-width: 34rem; max-width: 52rem; padding: 1.5rem 2.25rem 1.625rem; border-radius: 0.875rem; background: var(--sign, #00694c); box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 0.5); text-shadow: none; }
+.name::after, .percent::after, .tip::after { content: ""; position: absolute; border: 0.125rem solid #fff; pointer-events: none; }
+.name::after { inset: 0.375rem; border-width: 0.1875rem; border-radius: 0.5625rem; }
+.name h1 { font-size: 4.25rem; line-height: 1; }
+.name p { margin-top: 0.375rem; font: 500 1.75rem/1.15 var(--display); }
+/* The exit tab on the right shoulder of the sign. */
+.percent { position: absolute; right: 1.75rem; bottom: calc(100% - 0.375rem); min-width: 7rem; padding: 0.3125rem 0.875rem 0.5rem; border-radius: 0.5rem 0.5rem 0 0; background: var(--sign, #00694c); font: 600 1.875rem/1.1 var(--display); text-align: center; }
+.percent::after { inset: 0.1875rem 0.1875rem 0.25rem; border-radius: 0.3125rem; }
+.board { position: relative; align-content: center; gap: 0; width: 31rem; padding: 1.125rem 1.5rem 1.25rem; border: 0.375rem solid #20262b; border-radius: 0.5rem; background: #0a0c0e; color: #ffb81c; font: 700 2.75rem/1.12 var(--display); letter-spacing: 0.045em; text-transform: uppercase; }
+.board output { font: inherit; }
+.board div + div { color: inherit; }
+/* Lamps instead of a printed text: a grid of dark lines over the letters. */
+.board::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0a0c0e 0.0625rem, transparent 0) 0 0 / 0.25rem 0.25rem, linear-gradient(90deg, #0a0c0e 0.0625rem, transparent 0) 0 0 / 0.25rem 0.25rem; }
+.tip { justify-self: start; align-self: end; width: 30rem; border-radius: 0.625rem; background: #1a5a9e; color: #fff; }
+.tip::after { inset: 0.25rem; border-radius: 0.4375rem; }
+.tip h2 { font-size: 1.75rem; }
+.radio { align-self: end; justify-self: end; }
+.lane { height: 1.5rem; }
+.lane::before, .lane::after { content: ""; position: absolute; inset: 0.5625rem 0.75rem; background: repeating-linear-gradient(90deg, currentColor 0 1.5rem, transparent 0 2.25rem); color: #59646c; }
+.lane::after { color: var(--text); }

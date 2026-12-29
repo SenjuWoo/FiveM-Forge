@@ -1,0 +1,31 @@
+{
+  "title": "Find a place and set the waypoint",
+//@if look=glass
+  "blur": true,
+//@end
+  "callbacks": {
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}},
+    "waypoint": {"reply": {"ok": true}},
+    "close": {"reply": {}, "send": [{"action": "close"}]}
+  },
+  "steps": [
+    {"called": "ready"},
+    {"send": {"action": "open", "data": {"places": [{"id": 1, "label": "Mission Row Police Station", "text": "Open around the clock", "category": "service", "x": 425.1, "y": -979.5}, {"id": 2, "label": "Pillbox Hill Medical Center", "text": "Emergency room", "category": "service", "x": 298.6, "y": -584.4}, {"id": 3, "label": "City Hall", "text": "Papers, licences, taxes", "category": "service", "x": -545.0, "y": -204.0}, {"id": 4, "label": "Strawberry Market", "category": "shop", "x": 25.7, "y": -1347.3}, {"id": 5, "label": "Los Santos Customs", "text": "Repairs and paint", "category": "shop", "x": -337.4, "y": -136.9}, {"id": 6, "label": "Docks", "text": "Load and unload ships", "category": "work", "x": 1010.0, "y": -3100.0}, {"id": 7, "label": "Los Santos Airport", "category": "work", "x": -1037.7, "y": -2737.9}, {"id": 8, "label": "Del Perro Pier", "text": "Ferris wheel and hot dogs", "category": "fun", "x": -1605.0, "y": -1077.7}, {"id": 9, "label": "Mount Chiliad", "text": "Take a jacket", "category": "fun", "x": 501.7, "y": 5593.9}, {"id": 10, "label": "Paleto Bay Market", "category": "shop", "x": 161.4, "y": 6640.0}, {"id": 11, "label": "Sandy Shores Sheriff", "category": "service", "x": 1853.2, "y": 3686.6}, {"id": 12, "label": "Quarry", "category": "work", "x": 2950.0, "y": 2790.0}], "categories": [{"id": "service", "label": "Services", "icon": "shield", "colour": "#4c9ffe"}, {"id": "shop", "label": "Shops", "icon": "shopping-bag", "colour": "#45b872"}, {"id": "work", "label": "Work", "icon": "briefcase", "colour": "#f5a524"}, {"id": "fun", "label": "Leisure", "icon": "beach", "colour": "#e36bb0"}], "me": {"x": 120.0, "y": -820.0, "heading": 40.0}, "metric": true}}},
+    {"see": "text=City Hall"},
+    {"shot": "city"},
+    {"type": "customs", "into": "input[type=search]"},
+    {"gone": "text=City Hall"},
+    {"click": "[data-place='5']"},
+    {"see": ".k-pin.is-on"},
+    {"click": "[data-act=go]"},
+    {"called": "waypoint", "with": {"x": -337.4, "y": -136.9}},
+    {"see": "text=Waypoint set: Los Santos Customs"},
+    {"type": "", "into": "input[type=search]"},
+    {"click": "text=Shops"},
+    {"gone": "[data-place='4']"},
+    {"click": "[aria-label='Further away']"},
+    {"click": "[aria-label='Further away']"},
+    {"click": "[aria-label='Further away']"},
+    {"shot": "county"}
+  ]
+}

@@ -711,7 +711,7 @@
       "kind": "manual",
       "source": "https://registry.npmjs.org (react, react-dom, vite, typescript, @vitejs/plugin-react, @types/react, @types/react-dom)",
       "tested": "react and react-dom 19.3.1, vite 8.4.6, typescript 7.1.2, @vitejs/plugin-react 6.4.0, @types/react 19.3.4, @types/react-dom 19.3.0",
-      "adopt": "src/fivemforge/templates/ui/files/web/package.json",
+      "adopt": "src/fivemforge/templates/page/files/web/package.json",
       "note": "After a version change: python tests/build_ui_templates.py --update-lock (needs Node 22), then test_ui_templates."
     },
     {
@@ -719,8 +719,24 @@
       "kind": "manual",
       "source": "https://www.npmjs.com/package/@fontsource/sofia-sans and @fontsource/sofia-sans-extra-condensed",
       "tested": "5.3.1",
-      "adopt": "src/fivemforge/templates/_parts/signs/files/web/fonts",
-      "note": "Six woff2 subsets (latin, latin-ext, cyrillic). Rebuild the React pages after a change."
+      "adopt": "src/fivemforge/templates/_parts/looks/signs and street, web/kit/fonts",
+      "note": "Six woff2 subsets (latin, latin-ext, cyrillic), taken as they are."
+    },
+    {
+      "id": "look-fonts",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/inter and @fontsource-variable/jetbrains-mono; https://github.com/google/fonts, folder ofl, for Gloock, Instrument Sans, Young Serif, Lora, DM Mono, Pixelify Sans and Rubik",
+      "tested": "2026-12-29",
+      "adopt": "python tests/build_kit_assets.py fonts <folder>, then test_looks",
+      "note": "Cut to Latin, extended Latin and Cyrillic. Lora reserves its name, so the cut file is called Ledger Text."
+    },
+    {
+      "id": "tabler-icons",
+      "kind": "manual",
+      "source": "https://www.npmjs.com/package/@tabler/icons",
+      "tested": "3.55.0",
+      "adopt": "python tests/build_kit_assets.py icons <package folder>, then test_looks",
+      "note": "The names in tests/fixtures/ui/icon-names.txt; nine drawings are the forge's own."
     },
     {
       "id": "script-contracts",

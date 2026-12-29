@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-_TOKEN = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|(?<=[=(,:\[!&|?{};\n])\s*/(?![/*\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[a-z]*""", re.S)
+TOKEN = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|(?<=[=(,:\[!&|?{};\n])\s*/(?![/*\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[a-z]*""", re.S)
 _PAIRS = {"(": ")", "[": "]", "{": "}"}
 
 
@@ -18,7 +18,7 @@ def _blank(text: str) -> str:
 
 
 def strip_comments(src: str) -> str:
-    return _TOKEN.sub(lambda m: _blank(m[0]) if m[0].startswith(("//", "/*")) else m[0], src)
+    return TOKEN.sub(lambda m: _blank(m[0]) if m[0].startswith(("//", "/*")) else m[0], src)
 
 
 def strip(src: str) -> str:
@@ -29,7 +29,7 @@ def strip(src: str) -> str:
         if t[0] in "\"'`":
             return t[0] + _blank(t[1:-1]) + t[-1]
         return _blank(t)
-    return _TOKEN.sub(one, src)
+    return TOKEN.sub(one, src)
 
 
 def closing(code: str, i: int) -> int:

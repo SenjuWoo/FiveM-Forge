@@ -17,6 +17,54 @@
   "any-target": [
    "CLIENT-TARGET"
   ],
+  "bd-adds-to-all": [
+   "WRITES-OTHERS"
+  ],
+  "bd-adds-to-another": [
+   "WRITES-OTHERS"
+  ],
+  "bd-console-for-all": [
+   "REMOTE-COMMAND"
+  ],
+  "bd-cs-program": [
+   "REMOTE-CODE"
+  ],
+  "bd-js-await": [
+   "REMOTE-CODE"
+  ],
+  "bd-js-console": [
+   "REMOTE-COMMAND"
+  ],
+  "bd-js-framework": [
+   "WRITES-OTHERS"
+  ],
+  "bd-js-https": [
+   "REMOTE-CODE"
+  ],
+  "bd-js-pieces": [
+   "HIDDEN-NAME"
+  ],
+  "bd-name-as-bytes": [
+   "HIDDEN-NAME"
+  ],
+  "bd-name-in-pieces": [
+   "HIDDEN-NAME"
+  ],
+  "bd-name-of-numbers": [
+   "HIDDEN-NAME"
+  ],
+  "bd-one-player": [
+   "HIDDEN-ADMIN"
+  ],
+  "bd-page-of-a-stranger": [
+   "REMOTE-PAGE"
+  ],
+  "bd-password-away": [
+   "STEALS-SECRETS"
+  ],
+  "bd-saves-script": [
+   "NET-WRITES-CODE"
+  ],
   "branch-without-wait": [
    "LOOP-NO-WAIT"
   ],

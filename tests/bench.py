@@ -1,4 +1,4 @@
-"""The benchmark of `check`: small resources with one planted bug each, and the same resources without it.
+"""The benchmark of `check`, and of `audit` in backdoors.txt: small resources with one planted bug each, and the same resources without it.
 
     python tests/bench.py              what is found, what is missed, what is said about correct code
     python tests/bench.py -k NAME      only the cases whose name contains this, with every finding
@@ -85,7 +85,7 @@ def cases(file: str = "*") -> list[Case]:
 
 def judge(chosen: list[Case], folder: Path) -> dict[str, dict[str, list[dict]]]:
     """{'wrong' or 'right': {case: findings of check}}. All resources of a version are read in one run, as on a server."""
-    from fivemforge import frameworks, lint, simrun
+    from fivemforge import audit, frameworks, lint, simrun
     from fivemforge.resources import locate
 
     out = {}
@@ -95,8 +95,11 @@ def judge(chosen: list[Case], folder: Path) -> dict[str, dict[str, list[dict]]]:
         root, found = locate(str(folder / version / "resources"))
         others, _ = simrun.with_dependencies(found, frameworks.library_dirs(None), [])
         out[version] = {case.name: [] for case in chosen}
-        for f in lint.run(found, others, "legacy", root).findings:
+        foreign = {c.name for c in chosen if c.kind == "backdoor"}  # what `audit` is for
+        for f in lint.run([r for r in found if r.name not in foreign], others, "legacy", root).findings:
             out[version][f["resource"]].append(f)
+        for name in foreign:
+            out[version][name] = [{**f, "level": "warning" if f["level"] == "medium" else "error", "message": f.get("detail", "")} for f in audit.scan(root / name).findings]
     return out
 
 

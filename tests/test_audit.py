@@ -190,6 +190,13 @@ SAMPLES = {  # rule -> (file, text); none of it does anything, and nothing of it
 
 
 class Audit(Temp):
+    def test_a_tool_that_nobody_starts(self):
+        text = "const fs = require('fs'); fs.writeFileSync(GetResourcePath('other') + '/server.lua', '');\n"
+        listed = self.resource("listed", {"server.js": text}, "server_script 'server.js'")
+        tool = self.resource("tool", {"server.js": text})
+        self.write("loose/server.js", text)
+        self.assertEqual([["high"], [], ["medium"]], [[f["level"] for f in audit.scan(p).findings] for p in (listed, tool, self.dir / "loose")])
+
     def test_every_pattern(self):
         for i, (rule, (name, text)) in enumerate(SAMPLES.items()):
             with self.subTest(rule):

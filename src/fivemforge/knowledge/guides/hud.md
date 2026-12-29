@@ -2,10 +2,10 @@
 title: HUDs: speed, health, needs, minimap
 summary: What to read, how often, where the minimap is on every screen, hiding the game's own bars, hunger and thirst of each framework, voice
 group: ui
-keywords: hud, speedometer, health bar, armor, hunger, thirst, stress, fuel, gear, rpm, compass, street name, minimap, radar, safe zone, ultrawide, DisplayRadar, SETUP_HEALTH_ARMOUR, pma-voice, proximity, seatbelt, hide hud
+keywords: hud, money hud, job hud, player id, speedometer, health bar, armor, hunger, thirst, stress, fuel, gear, rpm, compass, street name, minimap, radar, safe zone, ultrawide, DisplayRadar, SETUP_HEALTH_ARMOUR, pma-voice, proximity, seatbelt, hide hud
 runs: yes
 ---
-`fivemforge new hud <name>` writes a finished one: health, armour, needs, air, voice, compass, street, speed, gear, revs and fuel, moved and chosen by each player, in seven looks (`--look signs, glass, noir, terminal, paper, street, arcade`; `fivemforge ui wear noir --into <folder>` changes it later, `web/kit/hud.css` is its shape). This guide is for changing it, or for repairing another.
+`fivemforge new hud <name>` writes a finished one: health, armour, needs, air, voice, compass, street, job, money, player number, speed, gear, revs, fuel, belt and engine warning, moved and chosen by each player, in seven looks (`--look signs, glass, noir, terminal, paper, street, arcade`; `fivemforge ui wear noir --into <folder>` changes it later, `web/kit/hud.css` is its shape). This guide is for changing it, or for repairing another.
 
 ## One loop, only changes
 
@@ -63,6 +63,16 @@ Round before you compare: a raw speed changes in every round, whole km/h do not.
 | QBCore | event `hud:client:UpdateNeeds (hunger, thirst)`, and `metadata.hunger`, `.thirst`, `.stress` of the player data. Listen to `QBCore:Player:SetPlayerData` and to `QBCore:Client:OnPlayerUpdated (key, value)`: since May 2026 single changes come only through the second |
 | Qbox | `LocalPlayer.state.hunger`, `.thirst`, `.stress`, and the QBCore events |
 | ox_core | event `ox:statusTick` with `hunger` and `thirst`, which count **up** from 0: show `100 - value` |
+
+## Job and money
+
+| Framework | Client |
+|---|---|
+| ESX | events `esx:playerLoaded (player)`, `esx:setAccountMoney (account)` with `name` `money` or `bank`, `esx:setJob (job)` with `label` and `grade_label` |
+| QBCore, Qbox | `money.cash`, `money.bank`, `job.label`, `job.grade.name` of the player data, same two events as above; keys `money` and `job` |
+| ox_core | cash is the item `money`: event `ox_inventory:itemCount (name, count)`. Bank and job stay on the server: send them yourself |
+
+A script that starts later has missed the first event: ask once with `GetPlayerData()`. The seat belt is known only to the belt script; the template has `exports.<hud>:set('belt', false)` for it.
 
 ## Voice
 

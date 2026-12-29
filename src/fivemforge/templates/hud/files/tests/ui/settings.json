@@ -3,14 +3,14 @@
   "radar": true,
   "callbacks": {
     "ready": {"reply": {"languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"},
-      "config": {"show": {"health": "always", "armour": "needed", "hunger": "needed", "thirst": "needed", "stress": "needed", "air": "needed", "voice": "always", "vehicle": "always", "compass": "always", "street": "always"}}}},
+      "config": {"show": {"health": "always", "armour": "needed", "hunger": "needed", "thirst": "needed", "stress": "needed", "air": "needed", "voice": "always", "vehicle": "always", "compass": "always", "street": "always", "job": "always", "cash": "always", "bank": "needed", "id": "always"}}}},
     "settings": {"reply": {}},
     "close": {"reply": {}, "send": [{"action": "close"}]}
   },
   "steps": [
     {"called": "ready"},
     {"send": {"action": "hud", "data": {"visible": true, "map": {"x": "$radar.x", "y": "$radar.y", "w": "$radar.w", "h": "$radar.h"}, "edge": 0.025, "health": 100, "armour": 0, "hunger": 71, "thirst": 64, "stress": 5, "air": false,
-      "heading": 90, "talking": false, "range": 2, "radio": false, "speed": false, "street": "Vinewood Blvd", "crossing": false, "area": "Vinewood"}}},
+      "heading": 90, "talking": false, "range": 2, "radio": false, "speed": false, "street": "Vinewood Blvd", "crossing": false, "area": "Vinewood", "job": "Taxi", "grade": false, "cash": 310, "bank": 9400, "id": 7}}},
     {"send": {"action": "open", "data": {}}},
     {"see": "text=Your HUD"},
     {"shot": "settings"},

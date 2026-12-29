@@ -19,8 +19,13 @@ Config.Show = {
     vehicle = 'always',
     compass = 'always',
     street = 'always',
+    job = 'always',
+    cash = 'always',
+    bank = 'needed', -- for a moment after it changed
+    id = 'always', -- the number other players see and admins ask for
 }
 
+Config.Currency = '$%s'
 Config.Map = 'always' -- the minimap: 'always', 'vehicle' (only in a vehicle) or 'never'
 Config.HideGameBars = true -- hides the game's own health and armour bars, street and area names
 

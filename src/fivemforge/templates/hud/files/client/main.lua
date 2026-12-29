@@ -53,6 +53,12 @@ local function readBody(ped)
         set(need, Needs[need] and percent(Needs[need], 100) or false)
     end
 
+    set('id', GetPlayerServerId(PlayerId()))
+    set('cash', Person.cash and math.floor(Person.cash) or false)
+    set('bank', Person.bank and math.floor(Person.bank) or false)
+    set('job', Person.job or false)
+    set('grade', Person.grade or false)
+
     local range = LocalPlayer.state.proximity -- pma-voice
     set('range', range and range.index or false)
     set('radio', radio)
@@ -69,6 +75,7 @@ local function readRare(ped, vehicle)
     if vehicle ~= 0 then
         set('fuel', Vehicle.fuel(vehicle))
         set('broken', Vehicle.broken(vehicle))
+        set('unbelted', Vehicle.unbelted(vehicle))
     end
 
     Minimap.update(vehicle ~= 0)
@@ -100,7 +107,7 @@ end)
 
 -- ---- events, commands, exports ----------------------------------------------------------------------------------------
 
-Page.config = { show = Config.Show }
+Page.config = { show = Config.Show, currency = Config.Currency }
 
 function Page.started()
     sent = {} -- a page that was loaded again knows nothing
@@ -127,9 +134,18 @@ exports('show', function(visible)
     hidden = not visible
 end)
 
----@param need 'hunger'|'thirst'|'stress'
----@param value number? percent; nil takes it off the screen
-exports('set', function(need, value)
-    if need ~= 'hunger' and need ~= 'thirst' and need ~= 'stress' then error(('there is no need called %s'):format(need), 2) end
-    Needs[need] = value and value + 0.0
+local NEEDS = { hunger = true, thirst = true, stress = true }
+local PERSON = { cash = 'number', bank = 'number', job = 'string', grade = 'string', belt = 'boolean' }
+
+---For scripts the HUD does not know by itself. nil takes a value off the screen.
+---@param key 'hunger'|'thirst'|'stress'|'cash'|'bank'|'job'|'grade'|'belt'
+---@param value any needs in percent, money as a number, belt true or false
+exports('set', function(key, value)
+    if NEEDS[key] then
+        Needs[key] = value and value + 0.0
+    elseif PERSON[key] and (value == nil or type(value) == PERSON[key]) then
+        Person[key] = value
+    else
+        error(('cannot show %s = %s'):format(key, tostring(value)), 2)
+    end
 end)

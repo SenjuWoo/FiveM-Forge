@@ -2,7 +2,7 @@
 
 **Pages**
 - `new page <name> --set kind=<kind> --look <look>` (was `new ui`, which still works). Kinds: panel, tablet, shop, dialog, and new: inventory with drag and drop, records (police, medics, court), scoreboard, wheel, lock with five puzzles the server checks, toasts with progress bar and key hints, map of the city.
-- Seven looks that differ in shape, letters and layout: `signs`, `glass`, `noir`, `terminal`, `paper`, `street`, `arcade`. HUD, loading screen, characters, podcast, emotes, `script --set ui=nui` and the character screen of `new framework` wear them too. `ui wear <look> --into <resource>` changes a finished page, `ui --look all` shows all seven first.
+- Seven looks that differ in shape, letters and layout: `signs`, `glass`, `noir`, `terminal`, `paper`, `street`, `arcade`. The HUD also shows job, money, player number and a seat belt warning. HUD, loading screen, characters, podcast, emotes, `script --set ui=nui` and the character screen of `new framework` wear them too. `ui wear <look> --into <resource>` changes a finished page, `ui --look all` shows all seven first.
 - One kit in `web/kit`: windows, lists, forms, tables, slots, wheel, charts, questions, toasts, sounds made by code, blur of the game behind the page (`glass.js`). Mouse, keyboard and controller in every page, 720p to 4K. React pages use the same style sheets.
 - `ui icons <words>` finds line icons in English, German or Spanish, `ui icons add <name> --into <resource>` adds them. `ui map --into <resource>` puts the city map of your own game into a page. `vanilla icons <item>=<model> ... --out <folder>` makes item pictures from your own game.
 

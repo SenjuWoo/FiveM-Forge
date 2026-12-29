@@ -21,4 +21,4 @@
 .rpm { grid-area: 2 / 2; width: auto; height: 1.25rem; margin: 0.25rem 0 0; border: 0.1875rem solid #0d0826; border-radius: 1rem; background: linear-gradient(90deg, var(--mark, #6cf5c2) var(--rpm), #33277a 0); -webkit-mask: none; mask: none; }
 .rpm.red { --mark: #ff5d7a; }
 .fuel { height: 3rem; border-radius: 0.875rem; }
-.engine { bottom: 5.4rem; }
+.lamps { bottom: 5.4rem; }

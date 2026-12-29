@@ -1,13 +1,13 @@
 # {{title}}
 
-Health, armour, hunger, thirst, stress, air under water, voice range, compass, street name and a speedometer with gear, revs, fuel and an engine warning.
+Health, armour, hunger, thirst, stress, air under water, voice range, compass, street name and a speedometer with gear, revs, fuel and warnings for engine and belt; job, money and the number of the player.
 Seven looks: `fivemforge ui wear glass --into <this folder>` changes it later, `fivemforge ui <this folder> --look all --size 1920x1080` shows them all.
 
 Every player decides what to see: always, only when it matters, or never. They move the parts with the mouse, the arrow keys or a controller, and choose size, unit, language and less motion. It is kept on their PC.
 
 ## Needs
 
-Nothing. Hunger, thirst and stress come by themselves from ESX (`esx_status`), QBCore, Qbox and ox_core. The voice range comes from `pma-voice`.
+Nothing. Hunger, thirst and stress come by themselves from ESX (`esx_status`), QBCore, Qbox and ox_core, job and money from ESX, QBCore and Qbox. The voice range comes from `pma-voice`.
 
 ## Install
 
@@ -21,7 +21,8 @@ Nothing. Hunger, thirst and stress come by themselves from ESX (`esx_status`), Q
 | `/{{ident}}` | settings |
 | `/{{ident}}_hide` | hide the HUD, for pictures and films |
 | `exports['{{name}}']:show(false)` | hide it from a script, for a cutscene; `true` brings it back |
-| `exports['{{name}}']:set('hunger', 80)` | a need in percent from your own script: `hunger`, `thirst`, `stress`; `nil` removes it |
+| `exports['{{name}}']:set('hunger', 80)` | a value from your own script: `hunger`, `thirst`, `stress` in percent, `cash`, `bank`, `job`, `grade`; `nil` removes it |
+| `exports['{{name}}']:set('belt', false)` | for your belt script: shows the warning in a car, `true` takes it away |
 
 All of these work on the client.
 

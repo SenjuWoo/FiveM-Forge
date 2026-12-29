@@ -18,4 +18,4 @@
 .rpm { grid-area: 2 / 2; width: auto; height: 1rem; margin: 0; border-radius: 0; background: var(--plate); -webkit-mask: none; mask: none; box-shadow: var(--plate-shadow); }
 .rpm::after { content: ""; position: absolute; inset: 0.25rem 0.375rem; background: repeating-linear-gradient(90deg, #26221c 0 0.125rem, transparent 0 0.375rem); clip-path: inset(0 calc(100% - var(--rpm)) 0 0); transition: clip-path 100ms linear; }
 .rpm.red::after { background: repeating-linear-gradient(90deg, var(--accent) 0 0.25rem, transparent 0 0.375rem); }
-.engine { bottom: 4.5rem; }
+.lamps { bottom: 4.5rem; }

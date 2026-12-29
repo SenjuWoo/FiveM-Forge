@@ -1,7 +1,7 @@
 -- What the speedometer shows.
 Vehicle = {}
 
-local BICYCLE = 13 -- vehicle class
+local MOTORCYCLE, BICYCLE, BOAT = 8, 13, 14 -- vehicle classes
 local KMH, MPH = 3.6, 2.236936
 
 ---@param vehicle integer
@@ -33,6 +33,13 @@ end
 function Vehicle.fuel(vehicle)
     if GetVehicleClass(vehicle) == BICYCLE then return false end
     return math.floor(math.min(math.max(Config.Fuel(vehicle), 0.0), 100.0) + 0.5)
+end
+
+---@param vehicle integer
+---@return boolean only when a belt script says so: exports['{{name}}']:set('belt', false)
+function Vehicle.unbelted(vehicle)
+    local class = GetVehicleClass(vehicle)
+    return Person.belt == false and class ~= BICYCLE and class ~= MOTORCYCLE and class ~= BOAT
 end
 
 ---@param vehicle integer

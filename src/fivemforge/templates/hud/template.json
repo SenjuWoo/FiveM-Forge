@@ -1,7 +1,7 @@
 {
   "title": "HUD",
   "group": "ui",
-  "summary": "Health, armour, needs, voice, compass, street and a speedometer in seven looks, arranged by each player; works with ESX, QBCore, Qbox, ox_core or alone",
+  "summary": "Health, armour, needs, voice, compass, street, job, money and a speedometer in seven looks, arranged by each player; works with ESX, QBCore, Qbox, ox_core or alone",
   "guide": "hud",
   "parts": {
     "locale": ""

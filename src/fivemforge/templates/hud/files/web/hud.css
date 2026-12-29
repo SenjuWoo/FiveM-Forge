@@ -59,7 +59,17 @@
 .fuel { grid-area: 1 / 1; display: flex; align-items: center; gap: 0.4rem; height: 2.5rem; padding: 0 0.85rem; font: 700 1.1rem/1 var(--num); font-variant-numeric: tabular-nums; }
 .fuel .k-icon { width: 1.25rem; height: 1.25rem; }
 .fuel.low { background: var(--warn-bg); color: var(--warn); }
-.engine { position: absolute; left: 0; bottom: 3.25rem; }
+.lamps { position: absolute; left: 0; bottom: 3.25rem; display: grid; gap: 0.5rem; }
+
+/* ---- who you are: job, money, number ---- */
+.person { top: var(--rise); right: var(--side); gap: 0.4rem; justify-items: end; padding: 0.7rem 0.9rem; }
+.fact { display: flex; align-items: baseline; gap: 0.6rem; white-space: nowrap; }
+.fact strong { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; font: 700 1.15rem/1.15 var(--num); font-variant-numeric: tabular-nums; }
+.fact.job strong { font: var(--head, 700) 1.3rem/1.15 var(--display); letter-spacing: var(--track, 0); text-transform: var(--case, none); }
+.fact small { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem; color: var(--muted); }
+.fact small.more { color: var(--good); }
+.fact small.less { color: var(--bad); }
+.fact .k-icon { align-self: center; width: 1.2rem; height: 1.2rem; color: var(--muted); }
 
 /* ---- moving things ---- */
 .arranging .group { cursor: grab; outline: 0.125rem dashed var(--mark, var(--accent)); outline-offset: 0.375rem; border-radius: var(--r2); touch-action: none; }

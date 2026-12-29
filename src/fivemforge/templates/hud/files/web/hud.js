@@ -1,18 +1,25 @@
 import { h, icon } from "./kit/dom.js";
-import { change, focusFirst, listen, onBack, onStep, post, settings, start, t } from "./kit/nui.js";
+import { change, focusFirst, listen, number, onBack, onStep, post, settings, start, t } from "./kit/nui.js";
 import { win } from "./kit/parts.js";
 
 const hud = document.getElementById("hud");
 const app = document.getElementById("app");
 const { languages = [], config } = (await start()) ?? {};
 
-const SAMPLE = { health: 82, armour: 45, hunger: 64, thirst: 22, stress: 38, air: 70, range: 2, heading: 40, street: "Strawberry Ave", crossing: "", area: "Strawberry", speed: 88, unit: "km/h", gear: "3", rpm: 55, fuel: 61 };
+const SAMPLE = { health: 82, armour: 45, hunger: 64, thirst: 22, stress: 38, air: 70, range: 2, heading: 40, street: "Strawberry Ave", crossing: "", area: "Strawberry", speed: 88, unit: "km/h", gear: "3", rpm: 55, fuel: 61, job: "Mechanic", grade: "Recruit", cash: 1250, bank: 48300, id: 12 };
 /** What the client script sent last. false means: there is nothing to show. */
 const state = { visible: false, map: false };
 let arranging = false;
 
 const value = (key) => (arranging && (state[key] === undefined || state[key] === false) ? SAMPLE[key] : state[key]);
 const known = (key) => value(key) !== undefined && value(key) !== false;
+
+/** What changed a moment ago: "when it matters" shows it for that long. */
+const fresh = new Map();
+function touch(key) {
+  clearTimeout(fresh.get(key));
+  fresh.set(key, setTimeout(() => { fresh.delete(key); draw([key]); }, 6000));
+}
 
 // ---- what is shown, and when ----------------------------------------------------------------------------------------------
 
@@ -27,6 +34,10 @@ const ITEMS = {
   vehicle: { here: () => known("speed"), needed: () => true },
   compass: { here: () => known("heading"), needed: () => known("speed") },
   street: { here: () => !!value("street"), needed: () => known("speed") },
+  job: { here: () => !!value("job"), needed: () => fresh.has("job") },
+  cash: { here: () => known("cash"), needed: () => fresh.has("cash") },
+  bank: { here: () => known("bank"), needed: () => fresh.has("bank") },
+  id: { here: () => known("id"), needed: () => false },
 };
 const mode = (item) => settings.show?.[item] ?? config?.show?.[item] ?? "always";
 const shown = (item) => ITEMS[item].here() && (arranging || mode(item) === "always" || (mode(item) === "needed" && ITEMS[item].needed()));
@@ -105,8 +116,9 @@ function vehicle() {
   const level = h("span");
   const fuel = h("div.fuel.k-plate", null, icon("gas-station"), level);
   const engine = h("div.need.low.engine", null, h("i"), icon("engine"));
+  const belt = h("div.need.low.belt", null, h("i"), icon("seat-belt"));
   const rpm = h("div.rpm");
-  const root = h("div.group.vehicle", { data: { group: "vehicle" } }, engine, fuel, h("div.speed.k-plate", null, gear, unit, speed), rpm);
+  const root = h("div.group.vehicle", { data: { group: "vehicle" } }, h("div.lamps", null, belt, engine), fuel, h("div.speed.k-plate", null, gear, unit, speed), rpm);
   return { root, draw() {
     unit.textContent = value("unit");
     speed.textContent = value("speed");
@@ -115,9 +127,30 @@ function vehicle() {
     level.textContent = value("fuel");
     fuel.classList.toggle("low", value("fuel") <= 15);
     engine.hidden = !state.broken;
+    belt.hidden = !state.unbelted;
     gear.hidden = rpm.hidden = !known("gear");
     rpm.style.setProperty("--rpm", `${value("rpm")}%`);
     rpm.classList.toggle("red", value("rpm") >= 90);
+  } };
+}
+
+const FACTS = { job: "briefcase", cash: "cash", bank: "building-bank", id: "id" };
+function fact(name) {
+  const text = h("strong");
+  const small = h("small");
+  const root = h(`div.fact.${name}`, null, small, text, icon(FACTS[name]));
+  let last;
+  return { root, draw() {
+    const now = value(name);
+    const money = name === "cash" || name === "bank";
+    text.textContent = money ? (config?.currency ?? "$%s").replace("%s", number(now)) : String(now);
+    if (name === "job") small.textContent = value("grade") || "";
+    if (money && last !== undefined && now !== last && !arranging) {
+      small.textContent = `${now > last ? "+" : "\u2212"}${number(Math.abs(now - last))}`;
+      small.className = now > last ? "more" : "less";
+    }
+    small.hidden = name !== "job" && !fresh.has(name);
+    last = now;
   } };
 }
 
@@ -132,6 +165,10 @@ const parts = {
   compass: compass(),
   street: street(),
   vehicle: vehicle(),
+  job: fact("job"),
+  cash: fact("cash"),
+  bank: fact("bank"),
+  id: fact("id"),
 };
 const vitals = h("div.vitals.k-plate", null, parts.health.root, parts.armour.root);
 const needs = h("div.needs", null, ["hunger", "thirst", "stress", "air", "voice"].map((n) => parts[n].root));
@@ -139,11 +176,12 @@ const groups = {
   status: h("section.group.status", { data: { group: "status" } }, needs, vitals),
   place: h("section.group.place", { data: { group: "place" } }, parts.compass.root, parts.street.root),
   vehicle: parts.vehicle.root,
+  person: h("section.group.person.k-plate", { data: { group: "person" } }, Object.keys(FACTS).map((name) => parts[name].root)),
 };
 hud.append(...Object.values(groups));
 
 /** What has to be drawn again when a value changes. */
-const PARTS = { range: "voice", talking: "voice", radio: "voice", heading: "compass", street: "street", crossing: "street", area: "street", speed: "vehicle", unit: "vehicle", gear: "vehicle", rpm: "vehicle", fuel: "vehicle", broken: "vehicle" };
+const PARTS = { range: "voice", talking: "voice", radio: "voice", heading: "compass", street: "street", crossing: "street", area: "street", speed: "vehicle", unit: "vehicle", gear: "vehicle", rpm: "vehicle", fuel: "vehicle", broken: "vehicle", unbelted: "vehicle", grade: "job" };
 
 /** @param {Iterable<string>} [items] */
 function draw(items = Object.keys(ITEMS)) {
@@ -154,6 +192,7 @@ function draw(items = Object.keys(ITEMS)) {
     if (visible) parts[item].draw();
   }
   vitals.hidden = !shown("health") && !shown("armour");
+  groups.person.hidden = !Object.keys(FACTS).some(shown);
   needs.hidden = !["hunger", "thirst", "stress", "air", "voice"].some(shown);
 }
 
@@ -286,6 +325,7 @@ window.addEventListener("settings", () => {
 
 listen({
   hud(values) {
+    for (const key of ["job", "cash", "bank"]) if (key in values && state[key] && values[key] !== state[key]) touch(key);
     Object.assign(state, values);
     if ("map" in values || "edge" in values) place();
     if ("visible" in values || "speed" in values) draw();

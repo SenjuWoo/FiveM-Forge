@@ -13,6 +13,7 @@ client_scripts {
     'client/page.lua',
     'client/minimap.lua',
     'client/needs.lua',
+    'client/person.lua',
     'client/vehicle.lua',
     'client/main.lua',
 }

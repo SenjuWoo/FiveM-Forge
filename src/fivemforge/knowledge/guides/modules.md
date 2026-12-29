@@ -28,7 +28,7 @@ fivemforge test harbour                                                         
 | races with stake and best times | `race` |
 | levels, daily and weekly tasks | `skills`, `daily` |
 | flats to buy, with keys and storage | `housing` |
-| a pet that follows, a camera drone | `pets`, `drone` |
+| a pet that follows, a camera drone, a photo mode | `pets`, `drone`, `photo` |
 | storms, snow, a power cut | `weather` |
 | staff panel: reports, warnings, bans | `admin` |
 | where money comes from, taxes | `economy` |

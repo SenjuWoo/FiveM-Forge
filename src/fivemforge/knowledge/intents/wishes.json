@@ -84,21 +84,6 @@
   "done": ["check and test pass; how it feels is reported as to be tried in the game"]
  },
  {
-  "id": "wish-photo-mode",
-  "title": "Photo mode and free camera",
-  "match": ["photo mode", "free camera", "freecam script", "take nice screenshots of my car", "fly around with the camera", "foto modus", "freie kamera", "modo foto", "cámara libre"],
-  "steps": [
-   {"run": "fivemforge guide cameras", "why": "make a camera, move it, always give the view back"},
-   {"run": "fivemforge new script <name> --with drone --set framework=<framework>", "why": "a camera that flies, with a range and a way back: most parts of a photo mode"},
-   {"run": "fivemforge check <resource>"},
-   {"run": "fivemforge test <resource>"}
-  ],
-  "guides": ["cameras", "modules"],
-  "ask": ["how far it may go from the player: it can look into houses"],
-  "watch": ["a free camera shows what others do: keep the range small, or allow it only for some"],
-  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
- },
- {
   "id": "wish-web-numbers",
   "title": "Numbers of the server for a web page or a bot: the module web-stats",
   "match": ["web panel with statistics", "http endpoint in my resource", "show players online on my website", "rest api for my server", "json for my website", "statistik webseite", "server daten für die webseite", "panel web con estadísticas", "endpoint http"],

@@ -1,0 +1,13 @@
+{
+  "title": "Photo mode",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "A camera of its own that leaves the player and flies around him: zoom, tilt, looks such as black and white or old film, no HUD in the picture; it stops at walls and stays near",
+  "wish": "a photo mode with a free camera and filters",
+  "words": ["photo", "photo mode", "free camera", "freecam", "screenshot", "camera", "filter", "picture"],
+  "needs": ["conditions"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "nothing to call: type /photo, then take the picture with the screenshot key of Steam or Windows",
+  "watch": ["a free camera shows what others do: keep the range small", "how the looks appear is only judged in the game"]
+}

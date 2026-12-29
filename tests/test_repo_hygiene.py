@@ -111,15 +111,23 @@ class Records(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         for u in data["upstreams"]:
             self.assertLessEqual({"id", "kind", "source", "tested", "adopt", "note"}, set(u))
-            self.assertIn(u["kind"], ("github-commit", "github-release", "pypi", "manual"))
+            self.assertIn(u["kind"], ("github-commit", "github-release", "pypi", "page", "manual"))
+            if u["kind"] == "page":
+                self.assertTrue(u["ask"]["url"].startswith("https://"))
+                self.assertEqual(1, re.compile(u["ask"]["find"]).groups, u["id"])
         tested = " ".join(str(u["tested"]) for u in data["upstreams"])
-        from fivemforge import frameworks, rage, simbuild
+        from fivemforge import frameworks, rage, simbuild, toolchain
         for repo, commit in simbuild.SOURCES.values():
             self.assertIn(commit[:7], tested, repo)
         for parts in frameworks.SETS.values():
             for name, pin in parts["parts"].items():
                 self.assertIn(pin[2][:7] if pin[0] == "git" else re.search(r"/v?([\d.]+)/", pin[1])[1], tested, name)
         self.assertIn(rage.CODEWALKER[1][:7], tested)
+        by_id = {u["id"]: u["tested"] for u in data["upstreams"]}
+        for name, id in (("zig", "zig"), ("dotnet", "dotnet-sdk"), ("blender", "blender")):
+            for url, _ in toolchain.PINS[name].values():
+                self.assertIn(by_id[id], url)
+        self.assertIn(f"$pyVersion = '{by_id['python-nuget']}'", (ROOT / "Install.ps1").read_text(encoding="utf-8"))
 
     def test_records_have_the_fleet_shape(self):
         self.assertFalse((ROOT / "ROADMAP.md").exists())
@@ -173,7 +181,7 @@ class Installer(unittest.TestCase):
                 folder.mkdir(parents=True)
             for name in ("src", "skills"):
                 shutil.copytree(ROOT / name, home / name, ignore=shutil.ignore_patterns("__pycache__"))
-            for name in ("Install.ps1", "Uninstall.ps1", "fivemforge.cmd", "fivemforge"):
+            for name in ("Install.ps1", "Uninstall.ps1", "fivemforge.cmd", "fivemforge", "pyproject.toml"):
                 shutil.copy2(ROOT / name, home)
             env = {k: v for k, v in os.environ.items() if k.upper() not in ("PSMODULEPATH", "PYTHONPATH", "PYTHONSAFEPATH")}
             env.update(LOCALAPPDATA=str(local), USERPROFILE=str(user))
@@ -203,7 +211,7 @@ class Installer(unittest.TestCase):
                 folder.mkdir(parents=True)
             for name in ("src", "skills"):
                 shutil.copytree(ROOT / name, home / name, ignore=shutil.ignore_patterns("__pycache__"))
-            for name in ("Install.ps1", "Uninstall.ps1", "fivemforge.cmd", "fivemforge"):
+            for name in ("Install.ps1", "Uninstall.ps1", "fivemforge.cmd", "fivemforge", "pyproject.toml"):
                 shutil.copy2(ROOT / name, home)
             env = {k: v for k, v in os.environ.items() if k.upper() not in ("PSMODULEPATH", "PYTHONPATH", "PYTHONSAFEPATH")}
             env.update(LOCALAPPDATA=str(local), USERPROFILE=str(user))
@@ -221,10 +229,12 @@ class Installer(unittest.TestCase):
                 self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$", r.stderr)
                 self.assertTrue(skill.is_file())
             self.assertFalse((user / ".agents").exists())
-            (home / "src/start.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+            good = (home / "fivemforge.cmd").read_bytes()
+            (home / "fivemforge.cmd").write_bytes(b"@exit /b 3\r\n")
             r = ps("Install.ps1")
             self.assertNotEqual(0, r.returncode)  # an install that does not work says so
             self.assertIn("does not work", " ".join((r.stdout + r.stderr).split()))
+            (home / "fivemforge.cmd").write_bytes(good)
             r = ps("Uninstall.ps1")
             self.assertEqual(0, r.returncode, r.stdout + r.stderr)
             self.assertFalse(launcher.parent.exists() or skill.parent.exists())

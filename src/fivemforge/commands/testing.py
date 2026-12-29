@@ -16,7 +16,7 @@ from ..server.libraries import LIBRARIES
 from ..util import ForgeError, clip, dumps, fitting, read_text
 
 component("sim", "test, boot, exact syntax checks: run resources offline in FiveM's own Lua", simbuild.probe,
-          size="about 15 MB of sources, 4 MB built", default=True)(simbuild.install)
+          size="20 MB", needs=["zig"], default=True)(simbuild.install)
 
 for _name, _set in frameworks.SETS.items():
     component(_name, _set["unlocks"], lambda n=_name: frameworks.probe(n), size=_set["size"], default=_set.get("default", False))(

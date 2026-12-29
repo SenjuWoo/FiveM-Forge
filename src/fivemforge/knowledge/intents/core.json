@@ -1,0 +1,70 @@
+[
+  {
+    "id": "forge-setup",
+    "title": "Get the forge ready on this PC: the tools for a kind of work, one missing tool, personal settings",
+    "match": ["a command says something is missing", "blender is missing", "install the tools of the forge", "what works on this pc", "engine not built yet", "converter is not built", "set up fivemforge",
+              "where is my gta folder", "tell the forge where my game is", "change a setting of the forge", "install blender for the forge", "forge needs ffmpeg", "new pc nothing installed",
+              "install everything the forge needs", "i have no compiler", "no c++ compiler found", "do i need dotnet for this", "download all tools", "which tools do i need", "how big is the download of the tools", "set up the tools for making cars and clothes", "change the gta path", "where do i set my game folder",
+              "alles installieren was die forge braucht", "forge einrichten auf einem neuen pc", "instalar todo lo que necesita la herramienta"],
+    "steps": [
+      {"run": "fivemforge setup --list", "why": "three packs with their size: scripts, assets, everything, and what is here already"},
+      {"run": "fivemforge setup scripts", "why": "the test engine with its compiler, frameworks, browser, editor data; `setup assets` adds models, textures, sounds and Blender; `setup <component>` brings one"},
+      {"run": "fivemforge doctor", "why": "what works now and what is missing for other work"},
+      {"run": "fivemforge config gta=<folder>", "why": "only when the game is not found by itself; tools.<name>=<path> names a program you have"}
+    ],
+    "watch": ["a download that breaks off is continued by the same command", "everything lands in the folder of the forge, nothing is installed into Windows"],
+    "done": ["doctor names nothing the task needs under not_set_up"]
+  },
+  {
+    "id": "forge-repair",
+    "title": "The forge itself does not work: find out why and repair it",
+    "match": ["the forge does not work", "fivemforge doctor", "the term 'fivemforge' is not recognized as the name of a cmdlet", "fivemforge is not recognized as an internal or external command", "command fivemforge not found", "repair the forge", "fix my fivemforge installation", "forge broken after update",
+              "i moved the forge folder and now it does not start", "setup failed", "download failed checksum", "reinstall the tools", "fivemforge funktioniert nicht", "forge reparieren", "arreglar la instalacion de la herramienta"],
+    "steps": [
+      {"run": "fivemforge doctor --fix", "why": "repairs what it can: missing tools, broken builds, a launcher that points to a folder that moved, old copies of the agent skill"},
+      {"run": "fivemforge setup <component> --force", "why": "only when one tool still fails: built or fetched again"},
+      {"run": "fivemforge install", "why": "when the command itself is not found: start it as fivemforge.cmd in the folder of the forge; it puts the command on the PATH again"}
+    ],
+    "watch": ["a terminal that was open before the installation does not know the command: open a new one", "exit 3 is a bug of the forge: report it with the traceback"],
+    "done": ["doctor answers ok with no problems and no warnings"]
+  },
+  {
+    "id": "forge-update",
+    "title": "Get a newer version of the forge",
+    "match": ["update fivemforge", "new version of the forge", "upgrade the forge", "is there a newer fivemforge", "forge aktualisieren", "neue version von fivemforge", "actualizar fivemforge"],
+    "steps": [
+      {"run": "fivemforge --version", "why": "the version here; the newest is on https://github.com/SenjuWoo/FiveM-Forge/releases/latest"},
+      {"run": "fivemforge install", "why": "after `git pull` in the folder of the forge, or after unpacking the new zip over it: launcher and agent skill belong to the new version"},
+      {"run": "fivemforge doctor --fix", "why": "builds again what changed with the version"}
+    ],
+    "watch": ["unpack over the old folder: .forge/ inside it holds your tools, test servers and settings and stays"],
+    "done": ["the version is the new one and doctor has no warnings"]
+  },
+  {
+    "id": "forge-space",
+    "title": "Free disk space the forge uses, or remove it from the PC",
+    "match": ["the forge takes too much disk space", "clear the cache of the forge", "free up space", "delete downloaded tools", "uninstall fivemforge", "remove the forge from my pc", "how do i get rid of fivemforge",
+              "speicherplatz freigeben", "fivemforge deinstallieren", "cache leeren", "desinstalar fivemforge", "liberar espacio"],
+    "steps": [
+      {"run": "fivemforge clean", "why": "says what takes how much and what stays; deletes nothing"},
+      {"run": "fivemforge clean cache --yes", "why": "downloads and temporary files; they come back when needed"},
+      {"run": "fivemforge clean tools --yes", "why": "compilers, Blender, browser, the built parts; `fivemforge setup` brings them back"},
+      {"run": "fivemforge clean everything --yes", "why": "both, before the forge is removed"},
+      {"run": "fivemforge uninstall", "why": "only to remove it: launcher, PATH entry and agent skill. The folder is then deleted by hand"}
+    ],
+    "watch": ["test servers, their databases and your settings are never deleted by clean; they are inside the folder: copy what you want to keep before you delete it"],
+    "done": ["clean names the space that was freed"]
+  },
+  {
+    "id": "agent-host",
+    "title": "Let an AI assistant use the forge: skill, AGENTS.md or MCP server",
+    "match": ["use fivemforge in claude code", "connect the forge to cursor", "mcp server for fivemforge", "register the mcp server", "fivemforge with codex", "claude desktop fivem tools", "my ai does not know fivemforge", "fivemforge als mcp server einrichten",
+              "usar fivemforge con una ia"],
+    "steps": [
+      {"run": "fivemforge install", "why": "gives Claude Code, Codex and other agents of this user the skill; assistants with a terminal need nothing more"},
+      {"run": "fivemforge doctor --full", "why": "shows the copies of the skill, whether they fit this version, and under `mcp` what an assistant needs to start the MCP server"}
+    ],
+    "watch": ["an assistant without a terminal needs the MCP server: command python, argument <folder of the forge>/forge_mcp.py", "restart the assistant afterwards"],
+    "done": ["the assistant answers the question `what can fivemforge do` from the forge itself"]
+  }
+]

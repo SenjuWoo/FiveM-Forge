@@ -62,9 +62,25 @@ def _days(date: str) -> int:
     return y * 365 + m * 30 + d
 
 
+def _numbers(version: str) -> list[int]:
+    return [int(n) for n in re.findall(r"\d+", version)]
+
+
+def _page(pin: dict) -> dict:
+    """A page that names versions: `ask` says which page and what a version looks like there. The highest one counts; a commit is compared as it is."""
+    found = re.findall(pin["ask"]["find"], fetch_bytes(pin["ask"]["url"]).decode("utf-8", "replace"))
+    if not found:
+        raise ForgeError(f"no version on {pin['ask']['url']}", "look at the page")
+    tested = str(pin["tested"])
+    latest = found[0] if len(tested) == 40 else max(found, key=_numbers)
+    return {} if latest == tested else {"id": pin["id"], "tested": tested[:12], "latest": latest[:12]}
+
+
 def look(pin: dict) -> dict:
     """{id, tested, latest, date} for a pin that is behind, {} for a current one."""
     kind, source, tested = pin["kind"], pin["source"], str(pin["tested"])
+    if kind == "page":
+        return _page(pin)
     if kind == "pypi":
         info = json.loads(fetch_bytes(f"https://pypi.org/pypi/{source.rstrip('/').split('/')[-1]}/json"))
         latest, files = info["info"]["version"], info.get("urls") or []

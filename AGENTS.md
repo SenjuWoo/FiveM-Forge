@@ -6,7 +6,7 @@ One command, `fivemforge`, that makes, checks, tests and ships anything for Five
 
 1. `fivemforge plan "<what you want>"` routes the request: commands in order, the guide to read, the traps.
 2. Working on something that exists: `fivemforge survey <server or resource>` first.
-3. `fivemforge doctor` when a command says something is missing; `fivemforge setup <component>` installs it.
+3. `fivemforge doctor` when a command says something is missing; `fivemforge setup <component>` installs it, `doctor --fix` repairs the forge itself.
 
 `fivemforge capabilities` lists every command in one line, `fivemforge capabilities <command>` its options.
 

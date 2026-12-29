@@ -124,7 +124,7 @@ class Contract(unittest.TestCase):
             work, home = Path(td) / "work", Path(td) / "home"
             work.mkdir()
             home.mkdir()
-            jobs = [(n, extra) for n in self.names if n not in ("setup", "sync") for extra in ((), ("\u0000bad?*name",), ("no/such/path", "--limit", "x"))]
+            jobs = [(n, extra) for n in self.names if n not in ("setup", "install", "uninstall", "sync") for extra in ((), ("\u0000bad?*name",), ("no/such/path", "--limit", "x"))]
             jobs = [(n, tuple(x.replace("\u0000", "") for x in extra)) for n, extra in jobs]
             for (name, extra), r in zip(jobs, pool.map(lambda j: cli(j[0], *j[1], cwd=work, home=home, timeout=120), jobs)):
                 with self.subTest(command=name, args=extra):

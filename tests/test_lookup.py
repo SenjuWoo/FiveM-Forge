@@ -515,6 +515,14 @@ class Upstreams(unittest.TestCase):
         r = self.look(pin, commits=self.feed("new/b", ("e" * 40, "2026-12-03"), ("d" * 40, "2026-12-01")))
         self.assertEqual((r["behind"], r["moved_to"]), (1, "new/b"))
 
+    def test_a_page_that_names_versions(self):
+        pin = {"id": "x", "kind": "page", "source": "s", "tested": "1.9.0", "ask": {"url": "https://a.b/c", "find": r'"(1\.\d+\.\d+)"'}}
+        for reply, want in ((b'["1.2.0","1.10.1","1.9.0","2.0.0"]', {"id": "x", "tested": "1.9.0", "latest": "1.10.1"}), (b'["1.9.0"]', {})):
+            with mock.patch.object(upstreams, "fetch_bytes", return_value=reply):
+                self.assertEqual(want, upstreams.look(pin))
+        with mock.patch.object(upstreams, "fetch_bytes", return_value=b"moved"), self.assertRaises(ForgeError):
+            upstreams.look(pin)
+
     def test_a_failed_question_is_unknown(self):
         with mock.patch.object(upstreams, "fetch_bytes", side_effect=ForgeError("download failed", "network")):
             r = run("sync", "upstreams", code=1)

@@ -84,16 +84,5 @@
     "guides": ["lookups#how-old-is-this"],
     "watch": ["a new version that lost many rows is refused, not taken; --force overrides", "community dumps follow a game update after days or weeks"],
     "done": ["sync names what changed, or says nothing"]
-  },
-  {
-    "id": "forge-setup",
-    "title": "Get the forge ready on this PC: what is missing, installing it, personal settings",
-    "match": ["a command says something is missing", "blender is missing", "install the tools of the forge", "what works on this pc", "engine not built yet", "converter is not built", "set up fivemforge", "the forge does not work", "where is my gta folder", "tell the forge where my game is", "change a setting of the forge", "fivemforge doctor", "install blender for the forge", "forge needs ffmpeg"],
-    "steps": [
-      {"run": "fivemforge doctor", "why": "what works, what is missing, and the command that installs it"},
-      {"run": "fivemforge setup <component>", "why": "only what the task needs"},
-      {"run": "fivemforge config gta=<folder>", "why": "where the game is, when it is not found by itself; without a value it shows the settings, tools.<name>=<path> names a program"}
-    ],
-    "done": ["doctor names nothing the task needs as missing"]
   }
 ]

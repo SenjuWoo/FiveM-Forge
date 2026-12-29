@@ -9,15 +9,18 @@ ForgeError with the last lines of the traceback. Sollumz exports CodeWalker XML;
 from __future__ import annotations
 
 import json
+import os
 import re
 import tempfile
 from pathlib import Path
 
+from . import toolchain
 from .util import PKG, ForgeError, download, home, run_proc, tail, tools_dir, which, write_bytes
 
 SCRIPTS = PKG / "blender"
 SOLLUMZ = ("https://github.com/Sollumz/Sollumz/releases/download/v2.9.1/Sollumz.zip",
            "547b996073215b23f087d06a3f7f98f1353c987690bb9ba795a38a0659432e3e", "2.9.1")
+OLDEST = (4, 2, 0)      # for Sollumz 2.9; tested with 5.3.1
 MARK = "@@forge "
 
 
@@ -28,9 +31,15 @@ def profile() -> Path:
 def blender() -> str:
     exe = which("blender")
     if not exe:
-        raise ForgeError("Blender is not installed (or not on PATH)",
-                         "install Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested), or `fivemforge config tools.blender=<path to blender.exe>`")
+        raise ForgeError("Blender is not on this PC", "the forge brings it with everything it needs; or `fivemforge config tools.blender=<path of the program>`",
+                         next="fivemforge setup blender")
     return exe
+
+
+def _program(exe: str) -> str:
+    """Another Blender behind the same name starts without the add-on, so the one that was set up is remembered."""
+    s = os.stat(exe)
+    return f"{exe} {s.st_size} {int(s.st_mtime)}"
 
 
 def _env() -> dict:
@@ -39,26 +48,32 @@ def _env() -> dict:
 
 
 def probe() -> dict:
-    mark = profile() / "forge-ready"
-    if not which("blender"):
-        return {"ready": False, "fix": "install Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested), then: fivemforge setup blender"}
-    if not mark.is_file():
+    mark, exe = profile() / "forge-ready", which("blender")
+    if not exe or not mark.is_file():
         return {"ready": False, "fix": "fivemforge setup blender"}
-    version = mark.read_text(encoding="utf-8").strip()
-    if not version.endswith(f"Sollumz {SOLLUMZ[2]}"):
-        return {"ready": True, "version": version, "fix": "fivemforge setup blender"}
-    return {"ready": True, "version": version, "path": which("blender")}
+    version, _, program = mark.read_text(encoding="utf-8").strip().partition("\n")
+    stale = not version.endswith(f"Sollumz {SOLLUMZ[2]}") or program and program != _program(exe)
+    return {"ready": True, "version": version, "path": exe, **({"fix": "fivemforge setup blender"} if stale else {})}
 
 
 def _blender(*args, timeout: float = 600) -> dict:
     return run_proc([blender(), "--background", *args], timeout=timeout, env=_env())
 
 
+def _version() -> tuple[int, ...]:
+    m = re.search(r"Blender (\d+)\.(\d+)(?:\.(\d+))?", run_proc([blender(), "--version"], timeout=120)["stdout"]) if which("blender") else None
+    return tuple(int(x or 0) for x in m.groups()) if m else ()
+
+
 def install(**_) -> dict:
-    blender()
-    version = re.search(r"Blender (\d+\.\d+(?:\.\d+)?)", run_proc([blender(), "--version"], timeout=120)["stdout"])
-    if not version or tuple(int(x) for x in version[1].split(".")[:2]) < (4, 2):
-        raise ForgeError(f"Blender {version[1] if version else '?'} is too old for Sollumz", "install Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested)")
+    """Blender itself when there is none that Sollumz can use, then Sollumz."""
+    version = _version()
+    if version < OLDEST:
+        toolchain.install("blender")
+        version = _version()
+        if version < OLDEST:        # config.json names another one, and that comes first
+            raise ForgeError(f"Blender {'.'.join(map(str, version)) or '?'} at {blender()} is too old for Sollumz",
+                             "use the one the forge brought", next="fivemforge config tools.blender=")
     arc = home() / "cache" / "Sollumz-2.9.1.zip"
     download(SOLLUMZ[0], arc, SOLLUMZ[1])
     profile().mkdir(parents=True, exist_ok=True)
@@ -71,15 +86,15 @@ def install(**_) -> dict:
     check = run("install_sollumz.py", {"check": True}, need=False)  # a new process: only now are the dependencies loaded
     if not check.get("ready"):
         raise ForgeError("Sollumz is installed but its operators are missing", "fivemforge setup blender --force")
-    text = f"Blender {version[1]}, Sollumz {SOLLUMZ[2]}"
-    write_bytes(profile() / "forge-ready", text.encode())
+    text = f"Blender {'.'.join(map(str, version))}, Sollumz {SOLLUMZ[2]}"
+    write_bytes(profile() / "forge-ready", f"{text}\n{_program(blender())}".encode())
     return {"version": text}
 
 
 def run(script, args: dict | None = None, blend_file=None, timeout: float = 900, need: bool = True) -> dict:
     """Run one of blender/*.py (or any path) and return what it passed to done()."""
     if need and not (profile() / "forge-ready").is_file():
-        raise ForgeError("Blender with Sollumz is not set up yet", "about a minute; needs Blender 4.2 to 4.5 LTS (4.5.10 LTS tested with Sollumz 2.9.1; 5.x untested)", next="fivemforge setup blender")
+        raise ForgeError("Blender with Sollumz is not set up yet", "about a minute; Blender comes with it when this PC has none", next="fivemforge setup blender")
     path = Path(script) if Path(script).is_absolute() else SCRIPTS / script
     if not path.is_file():
         raise ForgeError(f"no Blender script {script}", f"scripts live in {SCRIPTS}")

@@ -112,9 +112,7 @@ Sounds come from the models on your own computer when [AssetForge](https://githu
 
 ## Install
 
-Python 3.12 or newer. Nothing else is needed to start; compilers, Blender and data are fetched or found when a command needs them.
-
-**Windows:** download the zip from the [latest release](https://github.com/SenjuWoo/FiveM-Forge/releases/latest), unpack it and run `START-HERE.bat`. Or from a shell:
+**Windows:** download the zip from the [latest release](https://github.com/SenjuWoo/FiveM-Forge/releases/latest), unpack it and double-click `START-HERE.bat`. It asks one question, what you want to make, and brings everything for it: Python when there is none, a compiler, .NET, Blender. Nothing has to be on the PC before and nothing is installed into Windows. Or from a shell:
 
 ```powershell
 git clone https://github.com/SenjuWoo/FiveM-Forge
@@ -122,15 +120,15 @@ cd FiveM-Forge
 powershell -ExecutionPolicy Bypass -File Install.ps1 -Setup
 ```
 
-**Linux, macOS:** the simulator, checks and server tools run on Linux in CI; macOS is untested.
+**Linux, macOS:** Python 3.12 or newer; the script says how to get it when it is missing. The tests run on Linux in CI. macOS runs there too, without the parts that need Windows programs or a FiveM server.
 
 ```bash
 git clone https://github.com/SenjuWoo/FiveM-Forge
 cd FiveM-Forge
-./fivemforge setup
+sh start-here.sh
 ```
 
-`fivemforge doctor` shows what works on your PC and the command that adds the rest. Tools, downloads and test servers stay in `.forge/` inside this folder. `Uninstall.ps1` removes the launcher and the agent skill.
+`fivemforge doctor` shows what works on your PC, `fivemforge doctor --fix` repairs what it can, `fivemforge setup --list` shows what can be added and how big it is. Tools, downloads and test servers stay in `.forge/` inside this folder. `fivemforge uninstall` (or `Uninstall.ps1`) removes the launcher, the PATH entry and the agent skill.
 
 ## Commands
 

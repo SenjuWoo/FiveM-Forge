@@ -12,59 +12,87 @@
     },
     {
       "id": "sim-lua",
-      "kind": "github-commit",
+      "kind": "page",
       "source": "citizenfx/lua",
       "tested": "4b086dc082da96a8e21aaa38ef7c0f4a7697f2a4",
       "adopt": "THIRD-PARTY.md",
-      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite."
+      "note": "Source of the test engine; the commit FiveM's own build uses. Change simbuild.SOURCES, then setup sim and the whole suite.",
+      "ask": {
+        "url": "https://api.github.com/repos/citizenfx/fivem/contents/vendor/lua",
+        "find": "\"sha\": *\"([0-9a-f]{40})\""
+      }
     },
     {
       "id": "sim-glm",
-      "kind": "manual",
+      "kind": "page",
       "source": "citizenfx/glm",
       "tested": "c1b4c6b60135d5c286052b4affaf5b330a057c8c",
       "adopt": "THIRD-PARTY.md",
-      "note": "Tracks citizenfx/fivem vendor/glm submodule pin (verified still c1b4c6b60135d5c286052b4affaf5b330a057c8c on master). Change simbuild.SOURCES only when FiveM updates its submodule, then setup sim and the whole suite."
+      "note": "The commit FiveM itself uses: its submodule vendor/glm. After a change there: simbuild.SOURCES, then setup sim and the whole suite.",
+      "ask": {
+        "url": "https://api.github.com/repos/citizenfx/fivem/contents/vendor/glm",
+        "find": "\"sha\": *\"([0-9a-f]{40})\""
+      }
     },
     {
       "id": "sim-lua-cmsgpack",
-      "kind": "manual",
+      "kind": "page",
       "source": "citizenfx/lua-cmsgpack",
       "tested": "f46b4a3a7f5fb9d9a05f994ae717a5bb9a3f7122",
       "adopt": "THIRD-PARTY.md",
-      "note": "Tracks citizenfx/fivem vendor/lua-cmsgpack submodule pin (verified still f46b4a3a7f5fb9d9a05f994ae717a5bb9a3f7122 on master). Change simbuild.SOURCES only when FiveM updates its submodule, then setup sim and the whole suite."
+      "note": "The commit FiveM itself uses: its submodule vendor/lua-cmsgpack. After a change there: simbuild.SOURCES, then setup sim and the whole suite.",
+      "ask": {
+        "url": "https://api.github.com/repos/citizenfx/fivem/contents/vendor/lua-cmsgpack",
+        "find": "\"sha\": *\"([0-9a-f]{40})\""
+      }
     },
     {
       "id": "sim-lua-rapidjson",
-      "kind": "manual",
+      "kind": "page",
       "source": "citizenfx/lua-rapidjson",
       "tested": "60f4dd4e3f04c64e04d74b69c1ff41397fc01e53",
       "adopt": "THIRD-PARTY.md",
-      "note": "Tracks citizenfx/fivem vendor/lua-rapidjson submodule pin (verified still 60f4dd4e3f04c64e04d74b69c1ff41397fc01e53 on master). Change simbuild.SOURCES only when FiveM updates its submodule, then setup sim and the whole suite."
+      "note": "The commit FiveM itself uses: its submodule vendor/lua-rapidjson. After a change there: simbuild.SOURCES, then setup sim and the whole suite.",
+      "ask": {
+        "url": "https://api.github.com/repos/citizenfx/fivem/contents/vendor/lua-rapidjson",
+        "find": "\"sha\": *\"([0-9a-f]{40})\""
+      }
     },
     {
       "id": "sim-msgpack-c",
-      "kind": "manual",
+      "kind": "page",
       "source": "msgpack/msgpack-c",
       "tested": "551308ae1068be1d122ec20e319fc9ead7900747",
       "adopt": "THIRD-PARTY.md",
-      "note": "Tracks citizenfx/fivem vendor/msgpack-c submodule pin (verified still 551308ae1068be1d122ec20e319fc9ead7900747 on master). Change simbuild.SOURCES only when FiveM updates its submodule, then setup sim and the whole suite."
+      "note": "The commit FiveM itself uses: its submodule vendor/msgpack-c. After a change there: simbuild.SOURCES, then setup sim and the whole suite.",
+      "ask": {
+        "url": "https://api.github.com/repos/citizenfx/fivem/contents/vendor/msgpack-c",
+        "find": "\"sha\": *\"([0-9a-f]{40})\""
+      }
     },
     {
       "id": "sim-rapidjson",
-      "kind": "manual",
+      "kind": "page",
       "source": "miloyip/rapidjson",
       "tested": "bfdcf4911047688fec49014d575433e2e5eb05be",
       "adopt": "THIRD-PARTY.md",
-      "note": "Tracks citizenfx/fivem vendor/rapidjson submodule pin (verified still bfdcf4911047688fec49014d575433e2e5eb05be on master). Change simbuild.SOURCES only when FiveM updates its submodule, then setup sim and the whole suite."
+      "note": "The commit FiveM itself uses: its submodule vendor/rapidjson. After a change there: simbuild.SOURCES, then setup sim and the whole suite.",
+      "ask": {
+        "url": "https://api.github.com/repos/citizenfx/fivem/contents/vendor/rapidjson",
+        "find": "\"sha\": *\"([0-9a-f]{40})\""
+      }
     },
     {
       "id": "sim-sqlite",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://sqlite.org/download.html",
       "tested": "3550000",
       "adopt": "THIRD-PARTY.md",
-      "note": "Amalgamation of the test engine's database; simbuild.SQLITE holds the published SHA3-256."
+      "note": "Amalgamation of the test engine's database; simbuild.SQLITE holds the published SHA3-256.",
+      "ask": {
+        "url": "https://sqlite.org/download.html",
+        "find": "sqlite-amalgamation-(\\d+)\\.zip"
+      }
     },
     {
       "id": "libs-ox_lib",
@@ -268,11 +296,51 @@
     },
     {
       "id": "zig",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://ziglang.org/download/",
-      "tested": "0.15.2",
+      "tested": "0.17.1",
       "adopt": "THIRD-PARTY.md",
-      "note": "Portable compiler for PCs without one; newer zig versions changed the C++ driver, so a new pin needs a full setup sim."
+      "note": "Portable compiler for PCs without one that works; toolchain.PINS holds a SHA-256 for every system. A new version needs a full setup sim and the suite.",
+      "ask": {
+        "url": "https://ziglang.org/download/index.json",
+        "find": "\"(\\d+\\.\\d+\\.\\d+)\": *\\{"
+      }
+    },
+    {
+      "id": "dotnet-sdk",
+      "kind": "page",
+      "source": "https://dotnet.microsoft.com/download/dotnet/10.0",
+      "tested": "10.0.405",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Builds the asset converter on PCs without an SDK; toolchain.PINS holds Microsoft's SHA-512 for every system. After a change: setup dotnet rage --force, test_assets.",
+      "ask": {
+        "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json",
+        "find": "\"latest-sdk\": *\"([\\d.]+)\""
+      }
+    },
+    {
+      "id": "blender",
+      "kind": "page",
+      "source": "https://www.blender.org/download/",
+      "tested": "5.3.1",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Portable Blender for PCs without one; toolchain.PINS holds the published SHA-256. A new series (5.4) has a folder of its own: change the address in `ask` too. It has to fit the pinned Sollumz; then setup blender --force and the tests that need it.",
+      "ask": {
+        "url": "https://download.blender.org/release/Blender5.3/",
+        "find": "blender-(5\\.3\\.\\d+)-windows-x64\\.zip"
+      }
+    },
+    {
+      "id": "python-nuget",
+      "kind": "page",
+      "source": "https://www.nuget.org/packages/python",
+      "tested": "3.14.11",
+      "adopt": "THIRD-PARTY.md",
+      "note": "The Python that Install.ps1 brings to a Windows PC without one, published by the Python Software Foundation; version and SHA-256 stand in Install.ps1. The newest patch of 3.14, the version the whole suite ran on.",
+      "ask": {
+        "url": "https://api.nuget.org/v3-flatcontainer/python/index.json",
+        "find": "\"(3\\.14\\.\\d+)\""
+      }
     },
     {
       "id": "gta-map-index",
@@ -388,19 +456,27 @@
     },
     {
       "id": "editor-citizenfx-client",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.npmjs.com/package/@citizenfx/client",
       "tested": "2.0.38784-1",
       "adopt": "edit TYPINGS in src/fivemforge/editor.py with the new SHA-256",
-      "note": "sha256 5e701b606d7fbcf72675ca758c93432f08d7e8a809e08d1e87ae3a6f073e534d"
+      "note": "sha256 5e701b606d7fbcf72675ca758c93432f08d7e8a809e08d1e87ae3a6f073e534d",
+      "ask": {
+        "url": "https://registry.npmjs.org/@citizenfx/client/latest",
+        "find": "\"version\":\"([\\d.-]+)\""
+      }
     },
     {
       "id": "editor-citizenfx-server",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.npmjs.com/package/@citizenfx/server",
       "tested": "2.0.38789-1",
       "adopt": "edit TYPINGS in src/fivemforge/editor.py with the new SHA-256",
-      "note": "sha256 6abc9e1f626afed1e59c1d00191e69317aa68f136162edb2d58aea146d77ffab"
+      "note": "sha256 6abc9e1f626afed1e59c1d00191e69317aa68f136162edb2d58aea146d77ffab",
+      "ask": {
+        "url": "https://registry.npmjs.org/@citizenfx/server/latest",
+        "find": "\"version\":\"([\\d.-]+)\""
+      }
     },
     {
       "id": "illenium-appearance",
@@ -436,75 +512,111 @@
     },
     {
       "id": "npm-esbuild",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.npmjs.com/package/esbuild",
       "tested": "0.28.2",
       "adopt": "change both files, npm run check in a fresh copy, commit dist and the new checksum in tests/test_templates.py",
-      "note": "pinned in templates/typescript package.json and package-lock.json"
+      "note": "pinned in templates/typescript package.json and package-lock.json",
+      "ask": {
+        "url": "https://registry.npmjs.org/esbuild/latest",
+        "find": "\"version\":\"([\\d.-]+)\""
+      }
     },
     {
       "id": "npm-typescript",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.npmjs.com/package/typescript",
       "tested": "7.1.2",
       "adopt": "THIRD-PARTY.md",
-      "note": "typecheck only; old tsconfig options are errors in this major version"
+      "note": "typecheck only; old tsconfig options are errors in this major version",
+      "ask": {
+        "url": "https://registry.npmjs.org/typescript/latest",
+        "find": "\"version\":\"([\\d.-]+)\""
+      }
     },
     {
       "id": "npm-types-node",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.npmjs.com/package/@types/node",
       "tested": "22.20.8",
       "adopt": "THIRD-PARTY.md",
-      "note": "stay on 22 while Legacy runs Node 22"
+      "note": "stay on 22 while Legacy runs Node 22",
+      "ask": {
+        "url": "https://registry.npmjs.org/@types/node",
+        "find": "\"(22\\.\\d+\\.\\d+)\":"
+      }
     },
     {
       "id": "npm-overextended-ox_lib",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.npmjs.com/package/@overextended/ox_lib",
       "tested": "3.43.2",
       "adopt": "THIRD-PARTY.md",
-      "note": "only in examples of the TypeScript guide, compiled once"
+      "note": "only in examples of the TypeScript guide, compiled once",
+      "ask": {
+        "url": "https://registry.npmjs.org/@overextended/ox_lib/latest",
+        "find": "\"version\":\"([\\d.-]+)\""
+      }
     },
     {
       "id": "npm-overextended-oxmysql",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.npmjs.com/package/@overextended/oxmysql",
       "tested": "2.15.0",
       "adopt": "THIRD-PARTY.md",
-      "note": "only in examples of the TypeScript guide, compiled once"
+      "note": "only in examples of the TypeScript guide, compiled once",
+      "ask": {
+        "url": "https://registry.npmjs.org/@overextended/oxmysql/latest",
+        "find": "\"version\":\"([\\d.-]+)\""
+      }
     },
     {
       "id": "nuget-citizenfx-sdk-client",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.nuget.org/packages/CitizenFX.Sdk.Client",
       "tested": "0.2.3",
       "adopt": "THIRD-PARTY.md",
-      "note": "project SDK of the Legacy client"
+      "note": "project SDK of the Legacy client",
+      "ask": {
+        "url": "https://api.nuget.org/v3-flatcontainer/citizenfx.sdk.client/index.json",
+        "find": "\"(\\d+\\.\\d+\\.\\d+)\""
+      }
     },
     {
       "id": "nuget-citizenfx-core-server",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.nuget.org/packages/CitizenFX.Core.Server",
       "tested": "1.0.38789",
       "adopt": "THIRD-PARTY.md",
-      "note": "Legacy server"
+      "note": "Legacy server",
+      "ask": {
+        "url": "https://api.nuget.org/v3-flatcontainer/citizenfx.core.server/index.json",
+        "find": "\"(\\d+\\.\\d+\\.\\d+)\""
+      }
     },
     {
       "id": "nuget-citizenfx-fivem",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.nuget.org/packages/CitizenFX.FiveM.Server and CitizenFX.FiveM.Client",
       "tested": "0.0.5-alpha",
       "adopt": "build and test the csharp template with edition=enhanced, then update guides/csharp.md",
-      "note": "Enhanced; a preview whose names still change"
+      "note": "Enhanced; a preview whose names still change",
+      "ask": {
+        "url": "https://api.nuget.org/v3-flatcontainer/citizenfx.fivem.server/index.json",
+        "find": "\"(\\d+\\.\\d+\\.\\d+(?:-alpha)?)\""
+      }
     },
     {
       "id": "nuget-mstest",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://www.nuget.org/packages/MSTest",
       "tested": "4.5.3",
       "adopt": "THIRD-PARTY.md",
-      "note": "unit tests of the csharp template"
+      "note": "unit tests of the csharp template",
+      "ask": {
+        "url": "https://api.nuget.org/v3-flatcontainer/mstest/index.json",
+        "find": "\"(\\d+\\.\\d+\\.\\d+)\""
+      }
     },
     {
       "id": "ffmpeg",
@@ -540,11 +652,15 @@
     },
     {
       "id": "fxserver-legacy",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://changelogs-live.fivem.net/api/changelog/versions/win32/server",
-      "tested": "38435 (recommended; txAdmin 8.1.2)",
+      "tested": "38435",
       "adopt": "Change build, URL and SHA-256 in PINS, then run test_server and server scan on a generated server.",
-      "note": "Pinned with SHA-256 for Windows and Linux in src/fivemforge/server/artifacts.py. Latest seen: 38790. Only Windows was run. SEEN in the same file (builds and support dates that are answered offline) changes together with PINS."
+      "note": "The recommended build, with txAdmin 8.1.2. Pinned with SHA-256 for Windows and Linux in src/fivemforge/server/artifacts.py. Latest seen: 38790. Only Windows was run. SEEN in the same file (builds and support dates that are answered offline) changes together with PINS.",
+      "ask": {
+        "url": "https://changelogs-live.fivem.net/api/changelog/versions/win32/server",
+        "find": "\"recommended\": *\"(\\d+)\""
+      }
     },
     {
       "id": "fxserver-enhanced",
@@ -552,15 +668,19 @@
       "source": "https://docs.fivem.net/docs/server-download/?platform=enhanced",
       "tested": "182",
       "adopt": "Change PINS in src/fivemforge/server/artifacts.py; record the Linux SHA-256 at the next download.",
-      "note": "Windows SHA-256 pinned; the Linux SHA-256 is None because the archive was never fetched here."
+      "note": "SHA-256 pinned for Windows and Linux; only Windows was run."
     },
     {
       "id": "mariadb",
-      "kind": "manual",
+      "kind": "page",
       "source": "https://archive.mariadb.org/mariadb-11.8.10/",
       "tested": "11.8.10",
       "adopt": "Change version and SHA-256 in src/fivemforge/server/database.py, then run test_server; the reserved words in sim/mysql.lua belong to 11.8.",
-      "note": "winx64.zip SHA-256 05d04b46763ea3dc9111bfc82dc061e0a158c682a73d31ba34b13f2653c88d17; linux-systemd-x86_64.tar.gz 15ca40274597af84fa8f89f8248b37740c5a712c003df80b4c7b32a4486e2027 (not run)."
+      "note": "winx64.zip SHA-256 05d04b46763ea3dc9111bfc82dc061e0a158c682a73d31ba34b13f2653c88d17; linux-systemd-x86_64.tar.gz 15ca40274597af84fa8f89f8248b37740c5a712c003df80b4c7b32a4486e2027 (not run).",
+      "ask": {
+        "url": "https://downloads.mariadb.org/rest-api/mariadb/11.8/",
+        "find": "\"(11\\.8\\.\\d+)\""
+      }
     },
     {
       "id": "cfx-advisories",

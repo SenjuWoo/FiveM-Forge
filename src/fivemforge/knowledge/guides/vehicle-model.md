@@ -64,7 +64,7 @@ A sculpt or scan with a million triangles is reduced, but clean topology made fo
 
 ## By hand in Blender
 
-For parts the converter does not make, use Blender with Sollumz (`fivemforge setup blender`): Blender 4.2 to 4.5 LTS (tested with 4.5.10 LTS and Sollumz 2.9.1; 5.x untested). What costs people days:
+For parts the converter does not make, use Blender with Sollumz (`fivemforge setup blender`): Blender 4.2 or newer (tested with 5.3.1 and Sollumz 2.9.1; the setup brings it when there is none). What costs people days:
 
 - Bones are found by their exact lower-case names; import a car of the game of the same kind and keep its skeleton.
 - Driver side is left, -X; front is +Y; metres; scale applied on every object.

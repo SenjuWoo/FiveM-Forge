@@ -3,9 +3,9 @@
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 src="$root/src"
 command -v cygpath >/dev/null 2>&1 && src=$(cygpath -w "$src")
-for py in "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python"; do
+for py in "$root/.forge/tools/python/python.exe" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python"; do
   [ -x "$py" ] && break
   py=
 done
 [ -n "$py" ] || { command -v python3 >/dev/null 2>&1 && ! command -v cygpath >/dev/null 2>&1 && py=python3; }
-PYTHONSAFEPATH=1 PYTHONPATH="$src" exec "${py:-python}" "$src/start.py" "$@"
+PYTHONSAFEPATH=1 PYTHONPATH="$src" exec "${py:-python}" -S "$src/start.py" "$@"

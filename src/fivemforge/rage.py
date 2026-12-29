@@ -29,6 +29,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import toolchain
 from .util import ROOT, ForgeError, config, download, github_tar, home, offline, read_text, run_proc, shell_word, tail, tools_dir, which, write_bytes
 
 CODEWALKER = ("dexyfex/CodeWalker", "485d56bec00262ed7fa472261cce7bbc6202b96e")  # no licence grant: built here, never shipped
@@ -73,13 +74,10 @@ def probe() -> dict:
 
 
 def _sdk() -> tuple[str, str]:
-    dotnet = which("dotnet")
-    if dotnet:
-        majors = [int(line.split(".")[0]) for line in run_proc([dotnet, "--list-sdks"], timeout=60)["stdout"].splitlines() if line[:1].isdigit()]
-        if majors and max(majors) >= 8:
-            return dotnet, "net10.0" if max(majors) >= 10 else f"net{max(majors)}.0"
-    raise ForgeError("the .NET SDK (8 or newer) is not installed",
-                     "install it from https://dotnet.microsoft.com/download (Windows: winget install Microsoft.DotNet.SDK.10)")
+    found = toolchain.sdk()
+    if not found:
+        raise ForgeError("the .NET SDK (8 or newer) is not on this PC", "the forge brings it, without installing it into the system", next="fivemforge setup rage")
+    return found[0], "net10.0" if found[1] >= 10 else f"net{found[1]}.0"
 
 
 def install(**_) -> dict:
@@ -93,7 +91,8 @@ def install(**_) -> dict:
     shutil.copytree(_source(), build, ignore=shutil.ignore_patterns("bin", "obj"))
     r = run_proc([dotnet, "publish", build / "rage.csproj", "-c", "Release", "-nologo", "-v", "q", "-o", _dir(),
                   f"-p:CodeWalkerCore={core}", f"-p:ForgeTfm={tfm}", *([f"-p:RestoreSources={build}"] if offline() else [])], timeout=900,
-                 env={"DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1"})
+                 env={"DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "DOTNET_CLI_USE_MSBUILD_SERVER": "0", "MSBUILDDISABLENODEREUSE": "1",
+                      "UseSharedCompilation": "false"})     # nothing of it stays in memory and keeps its folder locked
     if r["code"] != 0:
         raise ForgeError("the converter did not build", "\n".join(tail(r["stdout"] + r["stderr"], 12)))
     got = call("hash", "adder")
@@ -106,7 +105,7 @@ def install(**_) -> dict:
 def _program() -> list:
     dll = _dir() / "rage.dll"
     if not dll.is_file():
-        raise ForgeError("the asset converter is not built yet", "build it once (about 20 seconds; needs the .NET SDK)", next="fivemforge setup rage")
+        raise ForgeError("the asset converter is not built yet", "build it once (about 20 seconds)", next="fivemforge setup rage")
     return [which("dotnet") or "dotnet", dll]
 
 

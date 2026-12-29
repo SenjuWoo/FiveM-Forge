@@ -1,6 +1,6 @@
 """Downloads and archives: everything that comes from outside this PC passes here.
 
-    download(url, dest, sha)            stream to a file, continue what an earlier run began, compare the pinned SHA-256
+    download(url, dest, sha)            stream to a file, continue what an earlier run began, compare the pinned checksum
     fetch_bytes(url), fetch_json(url)   a small answer in memory
     extract(archive, dest, strip=1)     zip or tar; nothing in it can write outside of dest
     github_tar(repo, commit, dest)      a repository at one commit, compared with knowledge/checksums.json
@@ -28,7 +28,7 @@ import zlib
 from pathlib import Path
 from collections.abc import Callable
 
-from .util import KNOWLEDGE, UA, ForgeError, home, load_json, offline, replace_retry, sha256, write_bytes
+from .util import KNOWLEDGE, UA, ForgeError, home, load_json, offline, replace_retry, write_bytes
 
 CHECKSUMS = KNOWLEDGE / "checksums.json"
 GONE = (400, 401, 403, 404, 410)
@@ -153,15 +153,22 @@ def _stream(url: str, tmp: Path, timeout: float, name: str) -> None:
         raise ConnectionError(f"the connection ended after {got:,} of {length:,} bytes")
 
 
+def digest(path: Path, pin: str | None = None) -> str:
+    """The checksum of a file, made and written like the pin it is compared with."""
+    kind = pin.partition(":")[0] if pin and ":" in pin else ""
+    with open(path, "rb") as f:
+        return (kind and kind + ":") + hashlib.file_digest(f, kind or "sha256").hexdigest()
+
+
 def _fetch(url: str, tmp: Path, sha: str | None, timeout: float, name: str) -> str:
-    """The file at url in tmp, and its SHA-256. ConnectionError when four tries did not bring it."""
+    """The file at url in tmp, and its checksum in the form of the pin. ConnectionError when four tries did not bring it."""
     resumed, last = tmp.stat().st_size > 0, None
     for attempt in range(4):
         try:
-            if sha and resumed and sha256(tmp) == sha:  # only the last step was missing
+            if sha and resumed and digest(tmp, sha) == sha:  # only the last step was missing
                 return sha
             _stream(url, tmp, timeout, name)
-            got = sha256(tmp)
+            got = digest(tmp, sha)
             if not (sha and resumed and got != sha):
                 return got
             resumed = False     # the old beginning belonged to something else: once more from nothing
@@ -180,12 +187,13 @@ def _fetch(url: str, tmp: Path, sha: str | None, timeout: float, name: str) -> s
 
 
 def download(url: str, dest: Path, sha: str | None = None, timeout: float = 60) -> dict:
-    """Stream to a file beside dest, compare the pinned SHA-256, then rename into place.
+    """Stream to a file beside dest, compare the pinned checksum, then rename into place.
+    A pin is a SHA-256, or says what it is: "sha512:...", "sha3_256:...".
 
     What a broken download left behind (<name>.part) is continued by the next run, but only with a pinned checksum, which proves the
     whole. `timeout` is the longest silence of the server, not the length of the download."""
     dest = Path(dest)
-    if sha and dest.is_file() and sha256(dest) == sha:
+    if sha and dest.is_file() and digest(dest, sha) == sha:
         return {"path": str(dest), "cached": True, "sha256": sha}
     _online(url)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -198,7 +206,7 @@ def download(url: str, dest: Path, sha: str | None = None, timeout: float = 60) 
     try:
         got = _fetch(url, tmp, sha, timeout, dest.name)
         if sha and got != sha:
-            raise ForgeError(f"{url} does not match its pinned SHA-256 (got {got})",
+            raise ForgeError(f"{url} does not match its pinned checksum (got {got})",
                              "do not use this file; check the upstream release before changing the pin")
         replace_retry(tmp, dest)
         return {"path": str(dest), "cached": False, "sha256": got, "bytes": dest.stat().st_size}

@@ -36,7 +36,8 @@ PINS = {
             CDN + "01a241fc-e1f1-7c70-9946-dd8a5dd97ba9/cfx-server_win_x64.zip",
             "73f3c40ed712a2277e911fecd242c5ad72f370a854e3d4016f31d9cd0608b9dd",
         ),
-        "linux": (CDN + "01a241fc-f60a-7d1e-bf9c-09b478267a2c/cfx-server_linux_x64.tar.xz", None),
+        "linux": (CDN + "01a241fc-f60a-7d1e-bf9c-09b478267a2c/cfx-server_linux_x64.tar.xz",
+                  "5a5f0f7fb72bced9016cef497533d8978da940cfb2532217f534f4f1ebac0f4e"),
     },
 }
 # What the official lists said when the pins were made: the answer when this PC has never read them itself.

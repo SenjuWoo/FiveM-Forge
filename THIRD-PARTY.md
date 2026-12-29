@@ -31,6 +31,9 @@ GTA V, FiveM and their file formats belong to Rockstar Games and Take-Two Intera
 | msgpack-c | BSL-1.0 | test engine |
 | SQLite | public domain | database of the test engine |
 | zig | MIT | compiler on PCs without one |
+| .NET SDK | MIT; the archive for Windows also under the .NET Library License | builds the asset converter on PCs without an SDK |
+| Blender | GPL-3.0-or-later | portable copy for PCs without one; separate program |
+| Python for Windows (package `python` of nuget.org) | PSF-2.0 | runs the forge on PCs without Python 3.12 or newer |
 | FXServer, Legacy and Enhanced | Rockstar Creator Platform licence | `server` |
 | MariaDB | GPL-2.0 | `db`, optional |
 | dexyfex/CodeWalker | none; the forge builds `CodeWalker.Core` locally and never passes it on | asset converter |

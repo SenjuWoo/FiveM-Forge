@@ -10,7 +10,8 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .util import PKG, ROOT, ForgeError, download, extract, github_tar, home, is_checkout, run_proc, tail, tools_dir, which, write_bytes
+from . import toolchain
+from .util import PKG, ROOT, ForgeError, download, extract, github_tar, home, is_checkout, run_proc, tail, tools_dir, write_bytes
 
 SOURCES = {  # folder -> (repository, commit)
     "lua": ("citizenfx/lua", "4b086dc082da96a8e21aaa38ef7c0f4a7697f2a4"),
@@ -21,7 +22,7 @@ SOURCES = {  # folder -> (repository, commit)
     "rapidjson": ("miloyip/rapidjson", "bfdcf4911047688fec49014d575433e2e5eb05be"),
 }
 SQLITE = ("https://sqlite.org/2026/sqlite-amalgamation-3550000.zip",
-          "d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214")  # SHA3-256, as sqlite.org publishes it
+          "sha3_256:d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214")  # as sqlite.org publishes it
 RUNTIME_COMMIT = "7ed0acb05ce13a581b6b244ccddee724dfe4a9ea"  # citizenfx/fivem, for the two scheduler files
 RUNTIME = {"scheduler.lua": "edd102feb7db9793c88d027f742219f892a4f0fa02ea6925da4605b0deeb0677",
            "deferred.lua": "374d1d8104267a4d102df22f9a0a7d2d441a23f77142df2ee4ebdb51268de8d7"}
@@ -48,7 +49,7 @@ def exe() -> Path:
 
 def stamp() -> str:
     """Changes when our C++ or any pin changes, so an old build is noticed."""
-    h = hashlib.sha256(repr((SOURCES, SQLITE, RUNTIME_COMMIT, DEFINES, SQLITE_DEFINES)).encode())
+    h = hashlib.sha256(repr((SOURCES, (SQLITE[0], SQLITE[1].partition(":")[2]), RUNTIME_COMMIT, DEFINES, SQLITE_DEFINES)).encode())
     for f in sorted(native_dir().glob("*.cpp")):
         h.update(f.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()[:16]
@@ -65,22 +66,8 @@ def probe() -> dict:
 
 def require() -> Path:
     if not exe().is_file():
-        raise ForgeError("the test engine is not built yet", "build it once (about a minute; needs zig, clang or gcc)", next="fivemforge setup sim")
+        raise ForgeError("the test engine is not built yet", "build it once (about a minute; a compiler comes with it when this PC has none)", next="fivemforge setup sim")
     return exe()
-
-
-def compilers() -> list[tuple[list[str], list[str], str]]:
-    """(C++ command, C command, name) of every one on this PC. The first need not work: an older clang refuses the headers of a newer Visual Studio."""
-    zig, found = which("zig"), []
-    if zig:
-        found.append(([zig, "c++"], [zig, "cc"], "zig"))
-    for cxx, cc in (("clang++", "clang"), ("g++", "gcc")):
-        a, b = which(cxx), which(cc)
-        if a and b:
-            found.append(([a], [b], cxx))
-    if found:
-        return found
-    raise ForgeError("no C++ compiler found", "install one: `fivemforge setup zig` downloads the portable zig compiler", next="fivemforge setup zig")
 
 
 def _msgpack_headers(root: Path) -> None:
@@ -95,11 +82,7 @@ def _sqlite(root: Path) -> Path:
     if (dest / "sqlite3.c").is_file():
         return dest
     arc = root / "sqlite.zip"
-    download(SQLITE[0], arc)
-    got = hashlib.sha3_256(arc.read_bytes()).hexdigest()
-    if got != SQLITE[1]:
-        arc.unlink()
-        raise ForgeError(f"the SQLite download does not match its published hash ({got})", "try again later; do not use this file")
+    download(SQLITE[0], arc, SQLITE[1])
     extract(arc, dest, strip=1)
     arc.unlink()
     return dest
@@ -116,7 +99,9 @@ def sources(root: Path) -> None:
 
 
 def install(**_) -> dict:
-    able = compilers()
+    able = toolchain.compilers()
+    if not able:
+        raise ForgeError("no C++ compiler on this PC works", "the forge brings one", next="fivemforge setup zig sim")
     src = home() / "cache" / "sim-src"
     sources(src)
     failed = []

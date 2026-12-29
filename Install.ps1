@@ -4,88 +4,77 @@ param(
   [switch]$DryRun,
   [switch]$NoPath,
   [switch]$NoAgentIntegration,
-  [switch]$Setup
+  [switch]$Setup,
+  [switch]$Ask
 )
-# Installs the launcher (on the user PATH) and the agent skill. Tools and caches stay in this folder's .forge\.
-# -Test also runs the whole test suite (minutes). -NoPath leaves the user PATH alone.
-# -Setup also downloads and builds the default components (test engine, framework libraries, data).
+# Finds Python, or brings it, and hands over to src\fivemforge\begin.py, which does and says the rest.
+# -Setup also downloads the tools for scripts, -Ask asks which tools, -NoPath leaves the user PATH alone, -Test runs the whole test suite.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if (-not $root) { $root = (Get-Location).Path }
-$binDir = Join-Path $env:LOCALAPPDATA 'FiveMForge\bin'
-$launcher = Join-Path $binDir 'fivemforge.cmd'
-$shLauncher = Join-Path $binDir 'fivemforge'
-$skillSrc = Join-Path $root 'skills\fivem-forge'
-$skillTargets = @(
-  (Join-Path $env:USERPROFILE '.claude'),
-  (Join-Path $env:USERPROFILE '.agents'),
-  (Join-Path $env:LOCALAPPDATA 'hermes')
-) | Where-Object { Test-Path $_ } | ForEach-Object { Join-Path $_ 'skills' }
+$own = Join-Path $root '.forge\tools\python\python.exe'
 
-Write-Host '== FiveM-Forge install =='
-Write-Host "root: $root"
+# The official Python package of python.org for build machines: complete, signed, unpacked into this folder, nothing in the system.
+$pyVersion = '3.14.11'
+$pyUrl = "https://api.nuget.org/v3-flatcontainer/python/$pyVersion/python.$pyVersion.nupkg"
+$pySha = '8a4fa1ea5416120d30b6488ac4757cd0ccca3f132e3b7da22d696ccad30090ae'
 
-$py = Get-Command python -ErrorAction SilentlyContinue
-if (-not $py) { throw 'python not found on PATH. Install Python 3.12 or newer from https://www.python.org/downloads/, open a new shell and run this again.' }
-# Outer double, inner single quotes: Windows PowerShell 5.1 strips inner double quotes from native arguments.
-$probe = & $py.Source -c "import sys; print(getattr(sys, '_base_executable', sys.executable)); print(int(sys.version_info >= (3, 12)))"
-if ($LASTEXITCODE -ne 0 -or -not $probe) { throw "python probe failed with $($py.Source) (exit $LASTEXITCODE)" }
-if (([string]$probe[1]).Trim() -ne '1') { throw 'Python 3.12 or newer is needed' }
-$basePy = ([string]$probe[0]).Trim()
-if (-not (Test-Path -LiteralPath $basePy)) { $basePy = $py.Source }
-Write-Host "base python: $basePy"
+function Test-Python([string]$exe) {
+  # A Windows without Python has a python.exe that only opens the Store; it fails here like one that is too old.
+  # Outer double, inner single quotes: Windows PowerShell 5.1 strips inner double quotes from native arguments.
+  if (-not $exe) { return $false }
+  try { $ok = & $exe -I -c "import sys; print(int(sys.version_info >= (3, 12)))" 2>$null } catch { return $false }
+  return "$ok".Trim() -eq '1'
+}
 
-if ($DryRun) {
-  Write-Host 'Dry run: nothing will be changed.'
-  Write-Host "  venv:     $root\.venv (standard library only, no packages)"
-  Write-Host "  launcher: $launcher (added to the user PATH)"
-  if (-not $NoAgentIntegration) { foreach ($t in $skillTargets) { Write-Host "  agent skill: $t\fivem-forge" } }
+function Find-Python {
+  $names = @($own)
+  foreach ($n in 'python', 'python3') { $names += @(Get-Command $n -All -CommandType Application -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }) }
+  if (Get-Command py -CommandType Application -ErrorAction SilentlyContinue) {
+    try { $names += "$(& py -3 -I -c "import sys; print(sys.executable)" 2>$null)".Trim() } catch { }
+  }
+  foreach ($d in (Join-Path $env:LOCALAPPDATA 'Programs\Python'), $env:ProgramFiles) {
+    if ($d) { $names += @(Get-ChildItem (Join-Path $d 'Python3*\python.exe') -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | ForEach-Object { $_.FullName }) }
+  }
+  foreach ($n in $names) { if ($n -and (Test-Path -LiteralPath $n) -and (Test-Python $n)) { return $n } }
+  return $null
+}
+
+function Get-OwnPython {
+  Write-Host "This PC has no Python 3.12 or newer. Bringing Python $pyVersion from python.org's package, 16 MB, into $root\.forge ..."
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  $ProgressPreference = 'SilentlyContinue'
+  $new = Join-Path $root ('.forge\tools\python.new-' + $PID)
+  New-Item -ItemType Directory -Force -Path $new | Out-Null
+  try {
+    $zip = Join-Path $new 'python.zip'
+    try { Invoke-WebRequest -UseBasicParsing -Uri $pyUrl -OutFile $zip }
+    catch { throw "Python could not be downloaded ($($_.Exception.Message)). Install Python 3.12 or newer from https://www.python.org/downloads/ and start this again." }
+    $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+    if ($got -ne $pySha) { throw "The Python download is not the file it should be (SHA-256 $got). Do not use it; try again later." }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $new 'all'))
+    $dest = Join-Path $root '.forge\tools\python'
+    if (Test-Path -LiteralPath $dest) { Remove-Item -Recurse -Force -LiteralPath $dest }
+    Move-Item -LiteralPath (Join-Path $new 'all\tools') -Destination $dest
+  } finally { Remove-Item -Recurse -Force -LiteralPath $new -ErrorAction SilentlyContinue }
+  if (-not (Test-Python $own)) { throw 'The Python that was unpacked does not start. Install Python 3.12 or newer from https://www.python.org/downloads/ and start this again.' }
+  return $own
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $root 'src\start.py'))) { throw "The rest of FiveM-Forge is not beside this file. Unpack the whole zip into a folder first, then start it there." }
+$python = Find-Python
+if (-not $python -and $DryRun) {
+  Write-Host "Dry run: nothing will be changed. This PC has no Python 3.12 or newer: Python $pyVersion (16 MB) would be unpacked into $root\.forge first."
   return
 }
+if (-not $python) { $python = Get-OwnPython }
 
-& $basePy -m venv --without-pip (Join-Path $root '.venv')
-if ($LASTEXITCODE -ne 0) { throw 'could not create the virtual environment' }
-New-Item -ItemType Directory -Force -Path $binDir | Out-Null
-$ascii = [Text.Encoding]::ASCII
-$cmdText = "@echo off`r`ncall `"$root\fivemforge.cmd`" %*`r`nexit /b %ERRORLEVEL%`r`n"
-if ($root -match '[^\x00-\x7F]') { $cmdText = "@echo off`r`nchcp 65001 >nul`r`ncall `"$root\fivemforge.cmd`" %*`r`nexit /b %ERRORLEVEL%`r`n"; $ascii = New-Object Text.UTF8Encoding($false) }
-[IO.File]::WriteAllText($launcher, $cmdText, $ascii)
-# Git Bash cannot pass quoted arguments through a .cmd, so it gets the shell launcher.
-$shText = "#!/bin/sh`nexec sh '" + $root.Replace('\', '/').Replace("'", "'\''") + "/fivemforge' " + '"$@"' + "`n"
-[IO.File]::WriteAllText($shLauncher, $shText, (New-Object Text.UTF8Encoding($false)))
-# What was just made has to answer, called from a folder that is not this one.
-Push-Location $binDir
-try { $answer = & $launcher --version } finally { Pop-Location }
-if ($LASTEXITCODE -ne 0 -or "$answer" -notmatch '^\d+\.\d+\.\d+') { throw "the installed launcher does not work: $launcher" }
-Write-Host "launcher works: $answer"
-$userPath = [string][Environment]::GetEnvironmentVariable('Path', 'User')
-if (-not $NoPath -and ($userPath -split ';') -notcontains $binDir) {
-  [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $binDir).TrimStart(';'), 'User')
-  Write-Host "added $binDir to the user PATH (restart the shell)"
-}
-if (-not $NoAgentIntegration) {
-  if (-not $skillTargets) {
-    Write-Host "no agent skills folder found. Copy $skillSrc into your agent's skills folder, or for Hermes register the MCP server: command 'python', args '$root\forge_mcp.py' (stdio; see README.md 'For AI agents')."
-  }
-  foreach ($t in $skillTargets) {
-    $dst = Join-Path $t 'fivem-forge'
-    if (Test-Path $dst) {
-      # Back up the installed copy, then replace it: copying a folder onto an existing one nests it.
-      $bak = Join-Path $env:TEMP ('fivemforge-skill-backup-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
-      Copy-Item -Recurse -Force $dst $bak
-      Remove-Item -Recurse -Force $dst
-    }
-    New-Item -ItemType Directory -Force -Path $dst | Out-Null
-    Copy-Item -Recurse -Force (Join-Path $skillSrc '*') $dst
-    Write-Host "skill installed: $dst"
-  }
-}
-if ($Setup) {
-  & (Join-Path $root 'fivemforge.cmd') setup
-  if ($LASTEXITCODE -ne 0) { Write-Host 'some components are not ready; see: fivemforge doctor' }
-}
-if ($Test) {
-  & (Join-Path $root '.venv\Scripts\python.exe') (Join-Path $root 'tests\run_tests.py')
-  if ($LASTEXITCODE -ne 0) { throw 'installed, but tests failed' }
-}
-Write-Host 'done. Open a new shell, then: fivemforge doctor'
+$say = @('--begin')
+if ($DryRun) { $say += '--dry-run' }
+if ($NoPath) { $say += '--no-path' }
+if ($NoAgentIntegration) { $say += '--no-skill' }
+if ($Ask) { $say += '--ask' } elseif ($Setup) { $say += '--setup' }
+if ($Test) { $say += '--test' }
+& $python -X utf8 (Join-Path $root 'src\start.py') @say
+exit $LASTEXITCODE

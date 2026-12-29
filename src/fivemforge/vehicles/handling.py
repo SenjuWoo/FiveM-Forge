@@ -144,6 +144,7 @@ DRIFT_FIELDS = (
     "fAntiRollBarBiasFront",
 )
 DRIVES = {"rwd": 0.0, "fwd": 1.0, "awd": 0.5}
+WHOLE = re.compile(r"[iu]\d+")  # the schema's kinds of whole numbers: gears are a u8, monetary value a u32
 
 
 class Entry:
@@ -225,9 +226,9 @@ class Entry:
             block[key] = str(value)
         else:
             number = _number(name, value)
-            if kind in ("i32", "u32") and number != int(number):
+            if WHOLE.fullmatch(kind) and number != int(number):
                 raise ForgeError(f"{name} is a whole number, not {value}", f"{name}={round(number)}")
-            block[key] = str(int(number)) if kind in ("i32", "u32") else metas.fmt(float(number))
+            block[key] = str(int(number)) if WHOLE.fullmatch(kind) else metas.fmt(float(number))
 
     def changes(self) -> list[tuple[str, str, str]]:
         """(field, before, after) of everything that differs."""
@@ -283,7 +284,7 @@ class Entry:
                 out.append(f"SetVehicleHandlingVector(veh, '{owner}', '{field}', vector3({', '.join(value.split())}))")
             elif kind == "flags":
                 out.append(f"SetVehicleHandlingInt(veh, '{owner}', '{field}', 0x{value})")
-            elif kind in ("i32", "u32"):
+            elif WHOLE.fullmatch(kind):
                 out.append(f"SetVehicleHandlingInt(veh, '{owner}', '{field}', {value})")
         return out
 

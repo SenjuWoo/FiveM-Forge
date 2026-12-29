@@ -656,7 +656,8 @@ def split(res: Resource, dest: Path, only: list[str] = ()) -> dict:
 
 
 def _sound_for(p: Part, sound: Audio) -> Audio | None:
-    """The sound files that define this car's engine: the dat151 that knows its name, and everything with the same stem or named inside."""
+    """The sound files that define this car's engine: the dat151 that knows its name, everything with the same stem, and the wave files its
+    sound data names. A dat54 names a wave file by the hash of pack/file."""
     name = p.init.get("audioNameHash") or p.name
     want = joaat(name).to_bytes(4, "little")
     game = [f for f, path in sound.files.items() if f.endswith(".dat151.rel") and want in path.read_bytes()]
@@ -664,8 +665,22 @@ def _sound_for(p: Part, sound: Audio) -> Audio | None:
         return None
     stems = {re.sub(r"(_game|_sounds|_amp|_mix)?\.dat.*$", "", f.rsplit("/", 1)[-1]).lower() for f in game}
     mine = {f: path for f, path in sound.files.items() if any(s in f.lower() for s in stems)}
-    lines = [x for x in sound.lines if any(s in x.lower() for s in stems)]
+    data = b"".join(path.read_bytes() for f, path in mine.items() if ".dat54" in f)
+    for f, path in sound.files.items():
+        if f.endswith(".awc") and joaat("/".join(f[:-4].split("/")[-2:])).to_bytes(4, "little") in data:
+            mine[f] = path
+    lines = [x for x in sound.lines if any(s in x.lower() for s in stems) or any(f.startswith(x.split("'")[-2] + "/") for f in mine)]
     return Audio(lines, mine)
+
+
+def sounds_for(parts: list[Part], sound: Audio) -> Audio:
+    """The sounds these cars use, out of everything a pack brings."""
+    out = Audio()
+    for p in parts:
+        found = _sound_for(p, sound)
+        if found:
+            out.add(found)
+    return out
 
 
 def quoted(path) -> str:

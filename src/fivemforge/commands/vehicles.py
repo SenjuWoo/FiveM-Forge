@@ -41,6 +41,7 @@ FAMILIES = ("VEHICLE-", "STREAM-", "MANIFEST-")
         arg("--like", metavar="VEHICLE", help="new: the game vehicle whose layout, cameras, sound and handling it starts from"),
         arg("--label", metavar="TEXT", help="new: name players see"),
         arg("--make", metavar="TEXT", help="new: manufacturer players see"),
+        arg("--all-audio", action="store_true", help="new: take every sound file of a pack, not only those of its cars"),
         arg("--class", metavar="CLASS", dest="vclass", help="new: vehicle class, for example sport, super, suv, emergency"),
         arg("--spawn", action="store_true", help="new: add a server command `car <model>` for testing, admins only"),
         arg("--style", choices=list(handling.STYLES) + ["drift"], help="new, handling: move the values into the range of this kind of car"),
@@ -174,7 +175,8 @@ def _mesh_options(a) -> dict:
 def _new(a) -> dict:
     name, *rest = _need(a, 1, 2, "a name: fivemforge vehicle new viper [source]")
     wish = build.Wish(
-        a.like, a.label, a.make, a.vclass, a.edition, a.force, a.spawn, _tuning(a), _mesh_options(a), convert.picture_file(Path(a.picture), a.force) if a.picture else None
+        a.like, a.label, a.make, a.vclass, a.edition, a.force, a.spawn, _tuning(a), _mesh_options(a), convert.picture_file(Path(a.picture), a.force) if a.picture else None,
+        a.all_audio,
     )
     return build.make(name, Path(rest[0]) if rest else None, wish, Path(a.out or ".") / name.lower()) | reload.note("vehicle", edition=a.edition)
 

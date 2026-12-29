@@ -196,6 +196,14 @@ class Handling(Cars):
         self.assertNotIn("\n", after.replace("\r\n", ""))
         self.assertEqual(run("vehicle", "handling", f, "--car", "abc_two", "--set", "fMass=1650", code=0)["changed"], False)
 
+    def test_gears_are_whole_numbers(self):
+        """--style race wrote 6.0 into a field of the kind u8."""
+        folder = self.car("abc_car", own={"nInitialDriveGears=": "5"})
+        run("vehicle", "handling", folder, "--style", "race", code=0)
+        self.assertIn('<nInitialDriveGears value="6" />', (folder / "data/handling.meta").read_text("utf-8"))
+        self.assertIn("'nInitialDriveGears', 6)", dumps(run("vehicle", "handling", "asea", "--style", "race", "--live", code=0)["client_lua"]))
+        self.assertIn("whole", run("vehicle", "handling", folder, "--set", "nInitialDriveGears=5.5", code=2)["error"])
+
     def test_a_game_car_becomes_a_resource(self):
         r = run("vehicle", "handling", "sultan", "--style", "drift", "--out", self.dir / "sultan_drift", code=0)
         self.assertIn("strHandlingFlags", r["changes"])
@@ -326,6 +334,13 @@ class Checks(Cars):
             how = {**how, "drop": [d.format(name) for d in how.get("drop", ())]}
             found = self.rules(self.car(name, where=f"case{i}/resources", **how))
             self.assertIn(rule, {r for r, _ in found}, how)
+
+    def test_a_model_nothing_names_is_found(self):
+        folder = self.car("abc_car", kits=[kit("2001_abc_car_modkit", 2001, "abc_car_wing")], extra=["abc_car_wing.yft", "bus.yft", "abc_other.yft", "abc_other_hi.yft"])
+        found = [m for r, m in self.rules(folder) if "no tuning kit" in m]
+        self.assertEqual(len(found), 1)
+        self.assertIn("1 vehicle models", found[0])
+        self.assertIn("abc_other", found[0])
 
     def test_the_fix_names_the_right_word(self):
         r = run("check", self.car("abc_car", init={"layout": "LAYOUT_STANDART"}), code=1)
@@ -779,6 +794,41 @@ class Models(unittest.TestCase):
         r = run("vehicle", "siren", self.dir / "resources/abc_box", "--pattern", "triple", "--colors", "red,blue", code=0)
         self.assertEqual({k: v.split()[1] for k, v in r["lamps"].items()}, {"siren1": "red", "siren2": "blue"})
         self.assertEqual(run("vehicle", "check", self.dir / "resources/abc_box", code=0)["errors"], 0)
+
+    def test_neighbours_of_a_model_file_stay_where_they_are(self):
+        """A .yft out of a folder with many cars took every file of that folder along."""
+        folder = self.dir / "game"
+        shutil.copytree(self.car / "stream", folder)
+        for name in ("abc_cop_wing.yft", "abc_cop2.yft", "other.yft", "other.ytd", "vehshare.ytd"):
+            shutil.copy(folder / "abc_cop.yft", folder / name)
+        r = run("vehicle", "new", "abc_mine", folder / "abc_cop.yft", "--like", "police3", "--out", self.dir / "resources", code=0)
+        self.assertEqual(
+            {p.name for p in (self.dir / "resources/abc_mine/stream").rglob("*.y*")}, {"abc_mine.yft", "abc_mine_hi.yft", "abc_mine.ytd", "abc_cop_wing.yft"}
+        )
+        self.assertIn("4 other files", dumps(r["notes"]))
+
+    def test_only_the_sounds_of_the_car_come_along(self):
+        sys.path.insert(0, str(FIXTURES / "assets"))
+        from files import rpf
+
+        sounds = {
+            "viper_game.dat151.rel": b"rel" + struct.pack("<I", joaat("viper")),
+            "viper_sounds.dat54.rel": b"rel" + struct.pack("<I", joaat("dlc_street/v10")),
+            "truck_game.dat151.rel": b"rel" + struct.pack("<I", joaat("truck")),
+            "truck_sounds.dat54.rel": b"rel",
+            "sfx": {"dlc_street.rpf": rpf({"v10.awc": b"ADAT", "horn.awc": b"ADAT"})},
+        }
+        source = single_player(self.dir / "mod", self.car, sounds)
+        r = run("vehicle", "new", "srt", source, "--out", self.dir / "resources", code=0)
+        audio = self.dir / "resources/srt/audio"
+        self.assertEqual(
+            {p.relative_to(audio).as_posix() for p in audio.rglob("*") if p.is_file()},
+            {"viper_game.dat151.rel", "viper_sounds.dat54.rel", "sfx/dlc_street/v10.awc"},
+        )
+        self.assertIn("3 sound files", dumps(r["notes"]))
+        self.assertIn("'audio/sfx/dlc_street'", (self.dir / "resources/srt/fxmanifest.lua").read_text("utf-8"))
+        run("vehicle", "new", "srt", source, "--out", self.dir / "resources", "--all-audio", "--force", code=0)
+        self.assertEqual(sum(p.is_file() for p in audio.rglob("*")), 6)
 
     def test_new_with_bad_input(self):
         empty = self.dir / "empty"

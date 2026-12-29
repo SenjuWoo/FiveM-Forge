@@ -109,6 +109,7 @@ class Check:
         self.files()
         for car in self.f.cars:
             self.car(car)
+        self.nameless()
         self.weight()
         for name, entries in self.f.handling.items():
             for e in entries:
@@ -157,6 +158,28 @@ class Check:
                     f"a whole copy of the game's layout file ({len(meta.items('VehicleLayoutInfos'))} layouts)",
                     "keep only the items your car adds: the copy replaces every layout with an old version and breaks newer cars",
                 )
+
+    def nameless(self) -> None:
+        """Model files nothing in the metas names: players download them and never see them."""
+        cars = {c.name.lower() for c in self.f.cars + self.around.cars}
+        parts = {m.text_of("modelName").lower() for k in self.f.kits + self.around.kits for m in [*k.item.items("visibleMods"), *k.item.items("linkMods")]}
+        with_props = {r.name for r in self.f.resources if any(f.lower().endswith(".ytyp") for f in r.files)}
+        left: dict[str, list] = {}
+        for file, rows in self.f.stream.items():
+            name = file[:-4].removesuffix("_hi")
+            if file.endswith(".yft") and name not in cars | parts and name not in data.models() and not part_of_game(name):
+                for res, path in rows:
+                    if res.name not in with_props and any(c.res is res for c in self.f.cars):
+                        left.setdefault(res.name, [res, path, set()])[2].add(name)
+        for res, path, names in left.values():
+            some = sorted(names)
+            self.say(
+                "VEHICLE-FILES",
+                (res, path.relative_to(res.path).as_posix(), 0),
+                f"{len(some)} vehicle models that no vehicles.meta and no tuning kit names: {', '.join(some[:4])}{' ...' if len(some) > 4 else ''}",
+                "players download them for nothing: delete them, or name them in vehicles.meta (a car) or carcols.meta (a tuning part)",
+                "warning",
+            )
 
     def streamed(self, name: str) -> bool:
         return name in self.f.stream or name in self.around.stream

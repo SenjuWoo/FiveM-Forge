@@ -1,8 +1,8 @@
 """Actions of `fivemforge map`, one module each. A new file is found by itself; commands/mapping.py only collects them.
 
-    ACTIONS = {"open": "what it does, in one line of the help"}
-    ARGS = [arg("--width", type=float, help="open: ...")]     # only what mapping.py and no other module here has already
-    EXAMPLES = ["fivemforge map open 465 -1879 25 --out resources/abc_shop"]
+    ACTIONS = {"merge": "what it does, in one line of the help"}
+    ARGS = [arg("--width", type=float, help="merge: ...")]     # only what mapping.py and no other module here has already
+    EXAMPLES = ["fivemforge map merge resources/maps_a resources/maps_b --out resources/maps_joined"]
 
     def run(a) -> dict: ...                                   # a.action says which one, a.paths holds what stood behind it
 

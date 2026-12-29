@@ -10,5 +10,5 @@
   "parts": {"signs": ""},
   "globals": {"client": ["Page"]},
   "use": "Page.show({ view = 'town', data = { hello = true } })   -- client; draws web/views/town.js",
-  "watch": ["a view is web/views/<name>.js and exports open(root, data); web/views/skills.js of the module skills is a short example"]
+  "watch": ["a view is web/views/<name>.js and exports open(root, data); web/views/skills.js of the module skills is a short example", "a game in a view takes its keys from gameKeys of web/gamekeys.js, as web/views/arcade.js does"]
 }

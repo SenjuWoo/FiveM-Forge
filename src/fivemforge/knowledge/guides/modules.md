@@ -33,6 +33,7 @@ fivemforge test harbour                                                         
 | staff panel: reports, warnings, bans | `admin` |
 | where money comes from, taxes | `economy` |
 | an app in lb-phone, Quasar, yseries, gksphone or 17mov | `phone-app` |
+| games with high scores, four in a row against somebody | `arcade` |
 | who is online, how many police work | `scoreboard` |
 | numbers for a web page or a bot | `web-stats` |
 | a small game before something opens | `minigames`: lockpick, wires, code, memory, timing, rhythm, safe, slide |

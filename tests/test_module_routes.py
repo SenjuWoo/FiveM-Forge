@@ -67,7 +67,7 @@ ASKED = {
     "blitzer an der straße der strafzettel schreibt": "wish-police-tools",
     "medics can revive knocked out players": "wish-medical",
     "gangs fight for zones on the map": "wish-territory",
-    "a snake game with highscores on my phone": "wish-arcade",
+    "a snake game with highscores on my phone": "module-arcade wish-phone-game",
     "freecam to make photos": "module-photo",
     "see how many cops are online": "module-scoreboard",
     "statistics of my server on a website": "wish-web-numbers",

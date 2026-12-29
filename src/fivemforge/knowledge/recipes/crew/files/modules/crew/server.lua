@@ -101,7 +101,8 @@ RegisterCommand(Config.Crew.command, function(src)
         local what, id = tostring(picked):match('^(%a+):(%d+)$')
         local other = tonumber(id) --[[@as integer]]
         if what == 'remove' and Crew.leader(src) == src and Crew.same(src, other) then leave(other) end
-        if what == 'ask' and not crews[other] and GetPlayerName(other) and Guard.near(other, GetEntityCoords(GetPlayerPed(src)), Config.Crew.distance, GetPlayerRoutingBucket(src)) then
+        if what == 'ask' and not crews[other] and GetPlayerName(other) and Guard.near(other, GetEntityCoords(GetPlayerPed(src)), Config.Crew.distance, GetPlayerRoutingBucket(src))
+            and Guard.allow(other, 'crewAsked', 0.1, 3) then -- nobody is asked again and again
             ask(src, other)
             return window(src), locale('crew_asked', nameOf(other)), true
         end

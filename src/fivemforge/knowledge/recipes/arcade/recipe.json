@@ -1,0 +1,17 @@
+{
+  "title": "Arcade games",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Snake, falling blocks and a race through traffic on a page, with a list of the best players, and four in a row against somebody near you; from a command, at a machine, or from your own script",
+  "wish": "arcade games with high scores, and a game against another player",
+  "words": ["arcade", "game", "games", "snake", "blocks", "high score", "scores", "versus", "four in a row", "machine", "arcade machine"],
+  "page": true,
+  "needs": ["pages", "menu", "conditions", "world", "activity"],
+  "globals": {"server": ["Arcade"]},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "Arcade.play(src, 'snake')   or   Arcade.versus(src, other)   -- snake, blocks, lanes; versus is four in a row",
+  "watch": [
+    "the score of snake, blocks and lanes is counted on the player's PC. The server refuses what nobody can reach in that time, but a cheater can stay below it: give no money for it",
+    "four in a row is played on the server: nobody can cheat there"
+  ]
+}

@@ -1,0 +1,9 @@
+.arcade { width: 38rem }
+.arcade .field { position: relative; padding: 1rem }
+.arcade canvas { display: block; width: 100%; aspect-ratio: 6 / 5; border-radius: var(--radius); background: var(--road-up); outline: none }
+.arcade .end { position: absolute; inset: 1rem; display: grid; align-content: center; justify-items: center; gap: 1rem; border-radius: var(--radius); background: rgb(22 25 28 / 0.92) }
+.arcade .end h2 { font: 600 2rem/1 var(--sign-font) }
+.arcade ol { width: 20rem; padding: 0; list-style: none }
+.arcade li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.1875rem 0.5rem; font-variant-numeric: tabular-nums }
+.arcade li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.arcade li[aria-current] { border-radius: 0.25rem; background: var(--amber); color: var(--ink); font-weight: 600 }

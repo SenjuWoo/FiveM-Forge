@@ -1,6 +1,7 @@
 // The frame around every minigame: title, how it goes, time left, and what the server gets at the end.
 // A game is web/views/minigame/<name>.js and exports play(field, puzzle, api); see `Api` below for what it may use.
 import { h, keys } from "../dom.js";
+import { gameKeys } from "../gamekeys.js";
 import { post, t } from "../nui.js";
 
 /**
@@ -15,9 +16,6 @@ import { post, t } from "../nui.js";
  * @property {Set<string>} held keys that are down now
  * @property {(...pairs: [string, string][]) => void} hint the keys of the game for the line at the bottom
  */
-
-/** @type {Record<string, string>} */
-const PAD = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", accept: "Enter" };
 
 /** @param {HTMLElement} root @param {{ game: string, puzzle: any, seconds: number }} data */
 export function open(root, { game, puzzle, seconds }) {
@@ -47,26 +45,8 @@ export function open(root, { game, puzzle, seconds }) {
     closing = window.setTimeout(() => post("close"), 900);
   }
 
-  /** @type {((key: string) => void)[]} */
-  const heard = [];
-  /** @type {Set<string>} */
-  const held = new Set();
   const { signal } = end;
-  /** @param {string} key */
-  const tell = (key) => heard.forEach((fn) => fn(key));
-  windowElement.addEventListener("keydown", (event) => {
-    held.add(event.key);
-    if (!heard.length || event.key === "Escape" || event.key === "Tab") return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) tell(event.key);
-  }, { signal });
-  windowElement.addEventListener("keyup", (event) => held.delete(event.key), { signal });
-  windowElement.addEventListener("pad", (event) => {
-    if (!heard.length) return;
-    event.preventDefault();
-    tell(PAD[/** @type {CustomEvent} */ (event).detail]);
-  }, { signal });
+  const { held, tell, onKey } = gameKeys(windowElement, signal);
   field.addEventListener("click", (event) => event.target === field && !event.detail && tell("Enter"), { signal }); // the controller clicks what has the focus
   field.addEventListener("pointerdown", (event) => event.preventDefault(), { signal }); // the focus stays on the game
 
@@ -91,7 +71,7 @@ export function open(root, { game, puzzle, seconds }) {
       finish: (/** @type {any} */ answer) => done(answer, true),
       fail: () => done(null, false),
       guess: (/** @type {any} */ guess) => post("gameGuess", guess),
-      onKey: (/** @type {(key: string) => void} */ fn) => heard.push(fn),
+      onKey,
       held,
       hint: (/** @type {[string, string][]} */ ...pairs) => hints.replaceChildren(keys(...pairs, ["Esc", t("game_quit")])),
       frame,

@@ -66,21 +66,20 @@
   "done": ["check and test pass; how it feels is reported as to be tried in the game"]
  },
  {
-  "id": "wish-arcade",
-  "title": "A game on a page, in the phone or on a machine: small games exist, a whole game is a page of your own",
-  "match": ["arcade game", "arcade machine script", "game in the phone", "phone game", "snake game in fivem", "tetris in fivem", "pong against another player", "high score list", "spielhalle mit automaten", "handy spiel", "videojuego en el teléfono", "máquina arcade"],
+  "id": "wish-phone-game",
+  "title": "A game in the phone, or a game of your own on a page",
+  "match": ["game in the phone", "phone game", "mini game app for the phone", "make my own browser game for fivem", "canvas game in a page", "handy spiel", "spiel im handy", "videojuego en el teléfono"],
   "steps": [
-   {"run": "fivemforge new script <name> --with minigames,menu,activity --set framework=<framework>", "why": "eight finished small games, and a window for the scores"},
-   {"run": "fivemforge add phone-app <resource>", "why": "when it belongs into the phone"},
-   {"do": "a game of your own: web/views/<name>.js with a canvas, opened with Page.show({ view = '<name>' }); its loop stops when close() is called"},
-   {"do": "scores: the server notes when the round began and refuses a score nobody can reach in that time"},
+   {"run": "fivemforge new script <name> --with arcade --set framework=<framework>", "why": "snake, falling blocks, a race through traffic and four in a row, with lists of the best"},
+   {"run": "fivemforge add phone-app <resource>", "why": "a tile in the phone that opens it"},
+   {"do": "a game of your own: web/views/arcade/<name>.js that exports play(ctx, api), as lanes.js beside it; its name into games of modules/arcade/config.lua, into MOST of server.lua, and its texts arcade_<name> and arcade_<name>_how into locales/"},
    {"run": "fivemforge ui <resource>", "why": "a picture of the page, without the game"},
    {"run": "fivemforge check <resource>"},
    {"run": "fivemforge test <resource>"}
   ],
   "guides": ["modules", "ui", "ui-scenarios"],
-  "ask": ["which game, alone or against each other, where it is played"],
-  "watch": ["a score comes from the client and can be made up: check time and steps, or keep prizes small"],
+  "ask": ["which game, alone or against each other"],
+  "watch": ["a score counted on the PC of the player can be made up: give no money for it"],
   "done": ["check and test pass; how it feels is reported as to be tried in the game"]
  },
  {

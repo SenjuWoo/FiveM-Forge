@@ -3,7 +3,7 @@ Config = {}
 
 Config.Locale = 'en' -- a file in locales/
 Config.Accent = nil -- a colour of your own for buttons and marks, such as '#ff5a1f'; nil: the one of the look (web/kit/look.css)
---@if kind!=scoreboard,toasts
+--@if kind!=scoreboard,toasts,sign
 --@if look=glass
 Config.Blur = true -- blurs the game behind the page while it is open
 --@else

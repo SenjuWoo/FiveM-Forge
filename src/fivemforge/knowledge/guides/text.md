@@ -158,6 +158,8 @@ end)
 
 `web/panel.html` belongs into `files`. News goes in with `SendDuiMessage(dui, json.encode({ ... }))`, received like a NUI message; the page needs a moment first. To put the page **onto a prop**, replace the texture of its screen: `AddReplaceTexture(modelTxd, textureName, TXD, 'page')`, undone with `RemoveReplaceTexture`. It changes every prop with that texture, and the natives call it experimental. `fivemforge asset info <file>` shows texture names.
 
+Price lists, opening hours and posters on walls come finished: `fivemforge new page <name> --kind sign --look signs`.
+
 With ox_lib, `lib.dui:new({ url = ..., width = ..., height = ... })` does the first part.
 
 ## Own fonts

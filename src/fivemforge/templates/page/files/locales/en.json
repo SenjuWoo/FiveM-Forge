@@ -197,6 +197,11 @@
   "double_click": "Double click",
   "waypoint": "Waypoint",
 //@end
+//@if kind=sign
+  "title": "Signs",
+  "changed": "%s changed.",
+  "usage": "/%s <id> title, sub, text or note <words>, or /%s <id> reset",
+//@end
   "move": "Move",
   "select": "Select",
   "section": "Section",

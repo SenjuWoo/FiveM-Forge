@@ -25,10 +25,12 @@ client_scripts {
     'client/page.lua',
     'client/{{kind}}.lua',
 }
---@if kind=panel,shop,inventory,records,scoreboard,lock
+--@if kind=panel,shop,inventory,records,scoreboard,lock,sign
 
 server_scripts {
+--@if kind!=sign
     'server/guard.lua',
+--@end
 --@if kind=shop&framework=standalone
     'server/wallet.lua',
 --@else if kind=shop,records,scoreboard&framework=auto
@@ -61,6 +63,9 @@ files {
     'web/kit/*.css',
     'web/kit/*.js',
     'web/kit/fonts/*.woff2',
+--@if kind=sign
+    'web/pictures/*',
+--@end
 }
 --@end
 --@if kind=shop,inventory,records,scoreboard

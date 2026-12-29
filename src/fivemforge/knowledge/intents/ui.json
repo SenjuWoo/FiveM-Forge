@@ -33,7 +33,7 @@
     "steps": [
       {
         "run": "fivemforge new page <name> --kind panel --look signs --in <resources folder>",
-        "why": "kind: panel, tablet, shop, dialog, inventory, records, scoreboard, wheel, lock (picks and hacks), toasts, map. look: signs, glass, noir, terminal, paper, street, arcade. It passes check, test and ui as it is; --set stack=react for React with TypeScript, built already (panel, tablet, shop, dialog)"
+        "why": "kind: panel, tablet, shop, dialog, inventory, records, scoreboard, wheel, lock (picks and hacks), toasts, map, sign. look: signs, glass, noir, terminal, paper, street, arcade. It passes check, test and ui as it is; --set stack=react for React with TypeScript, built already (panel, tablet, shop, dialog)"
       },
       {
         "do": "change texts in locales/, one colour with Config.Accent, more at the top of web/kit/look.css, then the page and its callbacks for your purpose"
@@ -367,6 +367,64 @@
     "done": [
       "ui and test exit 0 and you have looked at every picture in look_at",
       "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-sign",
+    "title": "Signs on walls: price lists, opening hours, timetables, posters",
+    "match": [
+      "price list on a sign",
+      "sign with opening hours",
+      "sign for my shop",
+      "menu board for my restaurant",
+      "poster on a wall",
+      "timetable at the bus station",
+      "info board in the city hall",
+      "notice board that admins can change",
+      "text on a wall in the world",
+      "advertising board with changing text",
+      "wanted posters on a wall",
+      "schild mit preisen",
+      "preistafel für mein restaurant",
+      "schild mit öffnungszeiten",
+      "cartel con precios",
+      "cartel para mi tienda"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind sign --look signs --in <resources folder>",
+        "why": "three signs to change: a list, a text, a poster. look: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "write your signs into config/sign.lua; a poster is a picture in web/pictures/"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "pictures of the signs; look at them"
+      },
+      {
+        "run": "fivemforge check <resource>"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      },
+      {
+        "do": "in the game: Config.Place = true, look at a wall, /<name>_here <id>, and copy the line from the F8 console into config/sign.lua"
+      }
+    ],
+    "guides": [
+      "text#a-panel-in-the-world",
+      "ui-looks"
+    ],
+    "ask": [
+      "where the signs hang, and what stands on them"
+    ],
+    "watch": [
+      "a sign is flat: its frame or pole is a prop",
+      "for a picture on a model of the map, change the texture instead: fivemforge guide textures"
+    ],
+    "done": [
+      "check and test pass, you looked at every sign in the pictures, and the sign hangs straight on its wall in the game"
     ]
   },
   {

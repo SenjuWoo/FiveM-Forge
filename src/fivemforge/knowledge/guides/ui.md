@@ -5,7 +5,7 @@ group: ui
 keywords: nui, ui_page, SendNUIMessage, RegisterNUICallback, SetNuiFocus, SetNuiFocusKeepInput, GetParentResourceName, fetch, cb, react, vite, html, menu, tablet, cursor stuck, escape, scenario, localStorage
 runs: yes
 ---
-A page is a normal web page in a transparent frame over the game. `fivemforge new page <name> --kind panel|tablet|shop|dialog|inventory|records|scoreboard|wheel|lock|toasts|map --look <look>` starts from a finished one (`fivemforge guide ui-looks`; panel, tablet, shop and dialog also with `--set stack=react`: React, TypeScript and Vite). `new hud`, `new loading-screen`, `new phone-app`, `new phone-game` and `new arcade-game` make the others. `fivemforge ui <resource>` opens the page without the game and takes pictures.
+A page is a normal web page in a transparent frame over the game. `fivemforge new page <name> --kind panel|tablet|shop|dialog|inventory|records|scoreboard|wheel|lock|toasts|map|sign --look <look>` starts from a finished one (`fivemforge guide ui-looks`; panel, tablet, shop and dialog also with `--set stack=react`: React, TypeScript and Vite). `new hud`, `new loading-screen`, `new phone-app`, `new phone-game` and `new arcade-game` make the others. `fivemforge ui <resource>` opens the page without the game and takes pictures.
 
 ## Manifest
 

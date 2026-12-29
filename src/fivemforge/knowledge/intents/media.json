@@ -288,9 +288,10 @@
  "done": ["check passes; text that depends on players goes in as a value, not into the entry"]},
 
 {"id": "world-panel", "title": "Signs and screens in the world", "match": [
-  "dui", "screen in the world", "tv that shows a website", "tv in a house that plays youtube", "television", "scoreboard on a wall", "billboard with my picture", "price list on a sign", "web page on a prop", "replace texture of a tv", "image on a wall",
+  "dui", "screen in the world", "tv that shows a website", "tv in a house that plays youtube", "television", "scoreboard on a wall", "billboard with my picture", "web page on a prop", "replace texture of a tv", "image on a wall",
   "3d nui", "cinema screen", "many 3d texts lag", "names above players", "drawtext3d uses too much ms", "animated neon sign on a wall", "animated billboard", "moving picture on a building"],
  "steps": [
+  {"run": "fivemforge new page <name> --kind sign --look signs --in <resources folder>", "why": "for signs, price lists and posters on walls: finished, with scripts and admins changing them"},
   {"run": "fivemforge guide text#a-panel-in-the-world", "why": "a page as a picture in the world, made when somebody is near and destroyed after"},
   {"run": "fivemforge asset info <prop.ydr>", "why": "name of the texture, when the page goes onto a prop"},
   {"run": "fivemforge check <path>"},

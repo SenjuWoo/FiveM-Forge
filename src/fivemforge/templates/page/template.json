@@ -2,7 +2,7 @@
   "title": "Interface",
   "group": "ui",
   "aka": ["ui"],
-  "summary": "A finished NUI page in one of seven looks: window with sections, tablet, shop, inventory, records, scoreboard, radial menu, lock and minigames, messages, city map, dialogs",
+  "summary": "A finished NUI page in one of seven looks: window with sections, tablet, shop, inventory, records, scoreboard, radial menu, lock and minigames, messages, city map, dialogs, signs in the world",
   "guide": "ui",
   "look": {
     "kind=records": "terminal",
@@ -12,13 +12,13 @@
     "": "signs"
   },
   "vars": {
-    "kind": {"help": "panel = window with sections; tablet = device with apps; shop = store with a basket; dialog = confirm, form and menu as exports; inventory = bags with drag and drop; records = files of police, medics or a court; scoreboard = who is online while a key is held; wheel = radial menu; lock = five puzzles for doors and safes; toasts = messages, progress bar, key hints; map = the city with places", "default": "panel", "choices": ["panel", "tablet", "shop", "dialog", "inventory", "records", "scoreboard", "wheel", "lock", "toasts", "map"]},
+    "kind": {"help": "panel = window with sections; tablet = device with apps; shop = store with a basket; dialog = confirm, form and menu as exports; inventory = bags with drag and drop; records = files of police, medics or a court; scoreboard = who is online while a key is held; wheel = radial menu; lock = five puzzles for doors and safes; toasts = messages, progress bar, key hints; map = the city with places; sign = price lists, opening hours and posters on walls, changed while the server runs", "default": "panel", "choices": ["panel", "tablet", "shop", "dialog", "inventory", "records", "scoreboard", "wheel", "lock", "toasts", "map", "sign"]},
     "stack": {"help": "vanilla = plain modules, nothing to build; react = React with TypeScript and Vite, the built page is included", "default": "vanilla", "choices": ["vanilla", "react"], "for": "kind=panel,tablet,shop,dialog"},
     "framework": {"help": "shop: whose money and items it uses; records, scoreboard: whose jobs. own: a core made with `new framework`; auto finds the running one at start; standalone needs none", "default": "standalone", "choices": ["standalone", "ox", "esx", "qbcore", "qbox", "own", "auto"], "for": "kind=shop,records,scoreboard"},
     "core": {"help": "framework=own: the name of its resource", "default": "core"}
   },
   "never": {
-    "stack=react&kind=inventory,records,scoreboard,wheel,lock,toasts,map": "React comes with panel, tablet, shop and dialog; the other kinds are plain modules: --set stack=vanilla"
+    "stack=react&kind=inventory,records,scoreboard,wheel,lock,toasts,map,sign": "React comes with panel, tablet, shop and dialog; the other kinds are plain modules: --set stack=vanilla"
   },
   "set": {
     "uses_pay": "kind=shop",
@@ -113,6 +113,14 @@
     "web/map.js": "stack=vanilla&kind=map",
     "tests/map_spec.lua": "kind=map",
     "tests/ui/map.json": "kind=map",
+    "client/sign.lua": "kind=sign",
+    "config/sign.lua": "kind=sign",
+    "server/sign.lua": "kind=sign",
+    "web/sign.css": "kind=sign",
+    "web/sign.js": "stack=vanilla&kind=sign",
+    "web/pictures/": "kind=sign",
+    "tests/sign_spec.lua": "kind=sign",
+    "tests/ui/sign.json": "kind=sign",
     "dot_fivemforge.json": "kind=shop,records,scoreboard&framework=auto",
     "shared/puzzles.lua": "kind=lock",
     "web/puzzles.js": "kind=lock",

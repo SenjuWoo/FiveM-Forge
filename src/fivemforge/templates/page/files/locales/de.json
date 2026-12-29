@@ -197,6 +197,11 @@
   "double_click": "Doppelklick",
   "waypoint": "Wegmarke",
 //@end
+//@if kind=sign
+  "title": "Schilder",
+  "changed": "%s geändert.",
+  "usage": "/%s <id> title, sub, text oder note <Worte>, oder /%s <id> reset",
+//@end
   "move": "Bewegen",
   "select": "Auswählen",
   "section": "Abschnitt",

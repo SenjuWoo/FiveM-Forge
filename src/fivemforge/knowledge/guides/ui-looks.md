@@ -32,7 +32,7 @@ An own look is a copy of that file. Change what makes it different, not only col
 
 `web/kit/parts.js` has `win` (window), `tabs`, `table`, `chart`, `search`, `stepper`, `toast`, `ask` (a question before something is lost), `face`, `art` (picture of an item, or an icon), `empty`, `settingsForm`. Beside it: `grid.js` (slots to drag things between), `wheel.js`, `map.js`, `sound.js`, `glass.js`. Each file says at its head how it is called. `web/kit/nui.js` carries messages, callbacks, texts, settings, keyboard and controller: `listen`, `post`, `t`, `onBack`, `focusFirst`.
 
-A page only gets the parts its kind uses. To see one at work, make a page of that kind: `panel`, `tablet`, `shop`, `dialog`, `inventory`, `records`, `scoreboard`, `wheel`, `lock`, `toasts`, `map`.
+A page only gets the parts its kind uses. To see one at work, make a page of that kind: `panel`, `tablet`, `shop`, `dialog`, `inventory`, `records`, `scoreboard`, `wheel`, `lock`, `sign`, `toasts`, `map`.
 
 Icons: `fivemforge ui icons car` finds line icons, `fivemforge ui icons add car key --into <resource>` puts them into `web/kit/icons.js`.
 

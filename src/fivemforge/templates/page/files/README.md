@@ -18,13 +18,17 @@ A wheel of actions around the middle of the screen, with a second ring behind a 
 Five small games of skill for other scripts: a needle, pins of a lock, a code, wires, a sequence of lamps. The script waits for the answer.
 --@else if kind=toasts
 Messages at the edge of the screen for all scripts, in one look, with sounds, a counter for repeated ones, and a progress bar.
+--@else if kind=sign
+Signs on walls: price lists, opening hours, timetables and posters, which scripts and admins change while the server runs.
 --@else if kind=map
 The city as a map to drag and zoom, with places, a search, and a waypoint with one press.
 --@else
 Questions for other scripts: a confirmation, a form, a list. The script waits for the answer.
 --@end
 
+--@if kind!=sign,toasts
 It works with mouse, keyboard and controller, and closes when the player dies or opens the pause menu.
+--@end
 
 --@if kind=shop
 ## Needs
@@ -157,6 +161,23 @@ exports['{{name}}']:title('Round 3')
 One inventory on a server is enough: this one is for servers without a framework, or as the start of your own.
 
 --@end
+--@if kind=sign
+## Hang and change them
+
+1. Set `Config.Place = true` in `config/sign.lua` and restart the resource.
+2. In the game look at a wall and type `/{{ident}}_here prices`. The sign hangs there, for you only.
+3. The F8 console shows the line for `config/sign.lua`. Put it there, and set `Config.Place` back.
+
+An admin changes the words with `/{{ident}} prices title Happy hour`, and `/{{ident}} prices reset` brings back those of the config. That needs `add_ace group.admin command.{{ident}} allow` in `server.cfg`. A server script does it like this:
+
+```lua
+exports['{{name}}']:set('prices', { rows = { { 'Coffee', '$5' }, { 'Soup', 'sold out', 'bad' } }, note = false })
+exports['{{name}}']:reset('prices')
+```
+
+A poster is a picture in `web/pictures/`. Every sign that is near is one more page: three at a time are enough. A sign is flat and gives no light of its own; the frame, a pole or a lamp are props of the map.
+
+--@end
 --@if kind=map
 ## The real map
 
@@ -172,6 +193,9 @@ At first the page draws the coast. `fivemforge ui map --into <this folder>` puts
 --@else if kind=shop
 | `config/shared.lua` | the key, the language, a colour of your own |
 | `config/shop.lua` | places, goods, prices, the most of one item in one purchase, map blip |
+--@else if kind=sign
+| `config/shared.lua` | the language, a colour of your own |
+| `config/sign.lua` | the signs, from how far they are seen, how many at once, how bright at night |
 --@else if kind=dialog
 | `config/shared.lua` | the language, a colour of your own, the demo command |
 --@else

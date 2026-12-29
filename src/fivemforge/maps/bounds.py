@@ -250,7 +250,7 @@ def _polygon_box(p) -> list:
     """The eight corners of a box polygon, which stores the four corners no two of which share an edge."""
     a, b, c, d = p
     mid = geo.scale(geo.add(geo.add(a, b), geo.add(c, d)), 0.25)
-    if geo.dot(geo.sub(b, a), geo.cross(geo.sub(c, a), geo.sub(d, a))) > 0:
+    if geo.dot(geo.sub(b, a), geo.cross(geo.sub(c, a), geo.sub(d, a))) < 0:
         b, c = c, b
     far = [geo.sub(geo.scale(mid, 2), q) for q in (a, b, c, d)]
     return [a, far[3], far[2], b, far[1], c, d, far[0]]

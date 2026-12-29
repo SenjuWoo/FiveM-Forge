@@ -104,7 +104,7 @@ numStreetLights category direction falloff falloffExponent timeAndStateFlags has
 ImapLink PropInstanceList GrassInstanceList spawnType pedType group interior requiredImap timeTillPedLeaves radius start end
 posn colour flashiness intensity lightType groupId timeFlags cullingPlane shadowBlur volIntensity volSizeScale volOuterColour lightHash
 volOuterIntensity coronaSize volOuterExponent lightFadeDistance shadowFadeDistance specularFadeDistance volumetricFadeDistance shadowNearClip
-coronaZBias tangent coneOuterAngle extents projectedTextureKey""".split()
+coronaZBias tangent coneOuterAngle extents projectedTextureKey bmin bmax dataSize verts numVertsInBytes numTris""".split()
 
 
 def new(kind: str, **values) -> dict:
@@ -397,6 +397,8 @@ class _Binary:
         out = {"_type": name}
         for field, off, kind, key, element, how in rows:
             out[field] = self.filled(key, o + off) if how == "raw" else self.value(kind, o + off, key, element, how)
+            if field == "verts":  # points and corners of an occluder model, as many bytes as the field before it says
+                out[field] = self.s[self.block(struct.unpack_from("<Q", self.s, o + off)[0])[1]:][:out["dataSize"]].hex(" ").upper()
         return out
 
     def filled(self, h: int, o: int) -> str | None:

@@ -55,8 +55,11 @@ local function warnings()
 end
 local function errors()
   warnings()
+  local cause
   for i = read + 1, #w.errors do
     local e = w.errors[i]
+    -- an error inside a function of another resource arrives at the caller without its text
+    if e.message:find('%S') then cause = e.message else e.message = cause or 'the function it called raised an error' end
     if e.kind ~= 'setup' and ours(e) then
       local endless = e.message:find('RUNAWAY', 1, true)
       if endless then step.of.endless = true end

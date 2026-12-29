@@ -513,7 +513,7 @@ def _key(k) -> str:
 
 
 def written(node: dict, name: str, goods: list[str]) -> str:
-    fields = {k: v for k, v in node.items() if k != ""}
+    fields = {k: v for k, v in node.items() if k not in ("", "#")}  # `#list` is no field
     if fields:
         return "{ " + ", ".join(_key(k) + written(v, str(k), goods) for k, v in fields.items()) + " }"
     return node.get("") or (quote(goods[0]) if goods and re.search("item", name, re.I) else "'x'")

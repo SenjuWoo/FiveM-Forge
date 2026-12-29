@@ -33,6 +33,7 @@ def report(seen: dict, checked, found) -> list[dict]:
         if not res:
             continue
         message = AT.sub(lambda m: f"{m[2]}:{m[3]}" if m[1] == res else f"{m[1]}/{m[2]}:{m[3]}", x["message"])
+        message = re.sub(r"^error during NUI callback \S+: ", "", message)
         message = _with_name(re.sub(rf"^{re.escape(file)}:{line}: ", "", message) if file else message)
         rule, hostile = RULE[x["what"]], x["who"] in HOSTILE
         part = ("hostile" if hostile else re.sub(r"\d+", "#", message)) if rule in ("RUN-ERROR", "RUN-SQL") else message if rule == "RUN-WARNING" else x["way"]

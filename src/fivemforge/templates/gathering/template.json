@@ -1,0 +1,7 @@
+{
+  "title": "Fishing, hunting, mining, wood and fields",
+  "group": "script",
+  "summary": "Things to catch, dig, cut and grow, a bench to work them up, a dealer whose prices move, daily tasks and levels. Made of modules; take out what you do not want",
+  "guide": "modules",
+  "modules": ["fishing", "hunting", "mining", "forestry", "farming", "crafting", "dealer", "skills", "daily"]
+}

@@ -35,6 +35,8 @@ fivemforge test harbour                                                         
 | an app in lb-phone, Quasar, yseries, gksphone or 17mov | `phone-app` |
 | a small game before something opens | `minigames`: lockpick, wires, code, memory, timing, rhythm, safe, slide |
 
+Three choices are ready: `new heist <name>`, `new quests <name>`, `new gathering <name>`; add more with `--with`.
+
 `fivemforge recipe` lists all, `fivemforge recipe <name>` shows one with its code. What a module needs comes along by itself.
 
 ## Where to change what

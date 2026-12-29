@@ -429,6 +429,7 @@
   "steps": [
    {"run": "fivemforge recipe", "why": "every module with one line about it"},
    {"run": "fivemforge new script <name> --with <module>,<module> --set framework=<framework>", "why": "a new script out of them; what they need comes along"},
+   {"run": "fivemforge new gathering <name> --set framework=<framework>", "why": "or a ready choice: gathering, quests, heist"},
    {"run": "fivemforge add <module> <resource>", "why": "into a script you have"},
    {"run": "fivemforge recipe --in <resource>", "why": "what is inside, what you changed, what is newer; --upgrade takes the new version"},
    {"run": "fivemforge check <resource>"},

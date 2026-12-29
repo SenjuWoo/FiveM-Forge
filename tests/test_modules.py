@@ -106,6 +106,13 @@ class Together(Temp):
         self.assertIn("minigame", r["error"])
         self.assertTrue(r["next"])
 
+    def test_a_ready_choice_takes_more_modules_and_a_framework(self):
+        self.assertIn("missions", run("new", "quests", code=0)["modules"])
+        r = run("new", "quests", "town", "--in", self.dir, "--with", "pets", "--set", "framework=qbox", code=0)
+        self.assertLessEqual({"missions", "people", "pets"}, set(r["modules"]))
+        self.assertEqual(merge.record(self.dir / "town")["framework"], "qbox")
+        self.assertEqual(run("check", self.dir / "town", code=0)["findings"], [])
+
     def test_an_unknown_module_names_the_close_ones(self):
         r = run("new", "script", "town", "--in", self.dir, "--with", "fishin", code=2)
         self.assertIn("fishing", r["next"] + r["fix"])

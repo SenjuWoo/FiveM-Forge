@@ -1,0 +1,7 @@
+{
+  "title": "Robberies for a crew",
+  "group": "script",
+  "summary": "Places to rob with others: spots to loot, eight minigames, an alert for the police, crews, a dealer for the loot, levels. Made of modules; take out what you do not want",
+  "guide": "modules",
+  "modules": ["robbery", "minigames", "dispatch-alert", "crew", "dealer", "skills"]
+}

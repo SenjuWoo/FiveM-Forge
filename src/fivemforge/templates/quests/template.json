@@ -1,0 +1,7 @@
+{
+  "title": "Quests and missions",
+  "group": "script",
+  "summary": "People to talk to, missions with steps such as go, drive, fight, hold and escort, crews, daily tasks and levels. Made of modules; take out what you do not want",
+  "guide": "modules",
+  "modules": ["people", "missions", "crew", "skills", "daily"]
+}

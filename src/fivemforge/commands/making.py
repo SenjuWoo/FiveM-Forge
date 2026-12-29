@@ -32,6 +32,9 @@ def new(a) -> dict:
     options = t.get("vars") or {}
     if a.modules or "modules" in t and a.name:
         return _of_modules(a, t)
+    if "modules" in t:
+        return {"template": a.kind, "title": t["title"], "summary": t["summary"], "modules": t["modules"], "options": {"framework": modules.ADAPTER_HELP},
+                "next": f"fivemforge new {a.kind} <name> --set framework=<{'|'.join(modules.ADAPTERS)}>"}
     if not a.name:
         return {"template": a.kind, "title": t["title"], "summary": t["summary"], "options": options,
                 "next": f"fivemforge new {a.kind} <name>" + "".join(f" --set {k}={v.get('default', '')}" for k, v in options.items())}

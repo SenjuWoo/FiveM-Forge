@@ -16,7 +16,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..util import NO_WINDOW, ForgeError, clip, which
+from ..util import NO_WINDOW, ForgeError, clip, shell_word, which
 from . import changes, connections, panel, push
 
 
@@ -409,11 +409,12 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         periodic_due = periodic
         if no_activity:
             activity_mode, activity_used, activity_reason = "full", False, "--no-activity"
-        elif cursor_state is None or periodic:
+        elif cursor_state is None or periodic or include_untracked and not cursor_state["untracked"]:
             res = panel.fetch_activity(panel_cfg, full=True)
             activity_pages = int(res.get("pages") or 0)
             activity_mode, activity_used = "full", False
-            activity_reason = "first full check" if cursor_state is None else "periodic full check"
+            activity_reason = ("first full check" if cursor_state is None else "periodic full check" if periodic
+                               else "first full check with --include-untracked")
             if res.get("ok") and not res.get("gap"):
                 cursor_update = keep_same_ts(cursor_for_newest(res), cursor_state)
             elif res.get("ok") and res.get("gap"):
@@ -426,7 +427,7 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
             activity_pages = int(res.get("pages") or 0)
             if res.get("ok") and not res.get("gap"):
                 activity_entries = list(res.get("newer") or [])
-                activity_paths = panel.extract_paths(activity_entries)
+                activity_paths = sorted({*panel.extract_paths(activity_entries), *map(panel._norm_path, cursor_state["pending"])})
                 activity_mode, activity_used = "incremental", True
                 variants = variants_for(full_pool)
                 matched_list, download_map = panel._match_paths(activity_paths, variants)
@@ -439,9 +440,10 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
                         cands.append(n)
                 known_variants = variants_for(tracked_under_root)
                 raw_to_rel: dict[str, str] = {}
+                hit: set[str] = set()
+                panel._match_paths(activity_paths, known_variants, matched_paths=hit)
                 for raw in activity_paths:
-                    hit, _ = panel._match_paths([raw], known_variants)
-                    if hit:
+                    if raw in hit:
                         continue
                     rel = _to_repo_rel(raw, clean_base, ch.root)
                     if not rel or not _under_root(rel, ch.root) or rel in tracked_root_set:
@@ -549,6 +551,25 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
                 for r in included_untracked:
                     if r in inv_raw_map:
                         download_map.setdefault(r, inv_raw_map[r])
+
+    def remember(open_names: list[str]) -> None:
+        """Move the bookmark in the panel's log. What a dry run found is still to be done, so it leaves the bookmark where it is;
+        what a real run could not take over is kept beside it and read again next time."""
+        skipped = skipped_changes if activity_mode == "incremental" else []
+        state = cursor_update or (dict(cursor_state) if cursor_state and cursor_state["pending"] else None)
+        if not state or not apply and (open_names or skipped):
+            return
+        state["pending"] = [f"{clean_base}/{n.removeprefix(ch.root)}".replace("//", "/") for n in (*open_names, *skipped)]
+        state["untracked"] = include_untracked if activity_mode == "full" else bool((cursor_state or {}).get("untracked"))
+        panel.save_cursor(repo, cursor_key, state)
+
+    def again(*more: str) -> str:
+        """This call once more, ready to copy."""
+        words = ["fivemforge server sync", shell_word(cfg["name"] or cfg["target"]) if cfg["name"] or cfg["target"] else "",
+                 "" if repo in (Path.cwd(), *Path.cwd().parents) else f"--server {shell_word(repo)}", "--all" if all_files else "",
+                 "" if since == "live" else f"--since {shell_word(since)}", "--include-untracked" if include_untracked else "",
+                 "--no-activity" if no_activity else "", f"--test {shell_word(test_dir)}" if test_dir else "", *more]
+        return " ".join(w for w in words if w)
 
     def coverage_out() -> dict:
         most = None if full else 40
@@ -696,8 +717,7 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
 
     sftp_inventory_possible = bool(all_files and not inventory_known and not test_dir and cfg.get("target"))
     if not cands and not sftp_inventory_possible:
-        if cursor_update:
-            panel.save_cursor(repo, cursor_key, cursor_update)
+        remember([])
         cov = coverage_out()
         aw = awareness_out(0)
         out = {"ok": True, "mode": "sync", "since": since,
@@ -904,8 +924,8 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         "missing_on_server": missing_on_server,
     }
     counts = {k: len(v) for k, v in groups.items()}
-    if cursor_update:
-        panel.save_cursor(repo, cursor_key, cursor_update)
+    gone = [n for n in missing_on_server if ours[n] is not None]
+    remember([*conflicts, *gone] if apply else [*server_changed, *merged_clean, *conflicts, *gone])
     most = None if full else 40
     cov = coverage_out()
     aw = awareness_out(len(cands))
@@ -953,16 +973,15 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
                            else f"fivemforge server deploy-plan {repo} --since {since}")
     else:
         out["dry_run"] = True
-        if conflicts:
-            out["next"] = ("fivemforge server sync " + (cfg["name"] or cfg["target"] or "") + " --apply").replace("  ", " ") + " (adds conflict markers and server copies)"
-        elif server_changed or merged_clean:
-            out["next"] = ("fivemforge server sync " + (cfg["name"] or cfg["target"] or "") + " --apply").replace("  ", " ") + " (writes them into the work copy)"
+        if conflicts or server_changed or merged_clean:
+            out["next"] = again("--apply")
         elif local_changed or only_local:
             out["next"] = f"fivemforge server push --since {since}"
         else:
             out["next"] = "nothing to sync"
     if conflicts:
         out["exit"] = 1
-    if not apply and (server_changed or merged_clean):
-        out["note"] = "dry run: nothing written; pass --apply to write server changes and clean merges into the work copy"
+    if not apply and (server_changed or merged_clean or conflicts):
+        out["note"] = "dry run: nothing written; --apply writes server changes and clean merges into the work copy" + (
+            ", conflicts get markers and a copy of the server's file" if conflicts else "")
     return out

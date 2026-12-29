@@ -780,7 +780,9 @@ def load_cursor(repo: Path, key: str) -> dict | None:
     return {"timestamp": str(got.get("timestamp") or ""),
             "ids": [str(x) for x in (got.get("ids") or []) if x],
             "full_at": str(got.get("full_at") or ""),
-            "updated_at": str(got.get("updated_at") or "")}
+            "updated_at": str(got.get("updated_at") or ""),
+            "pending": [str(x) for x in (got.get("pending") or []) if x],
+            "untracked": bool(got.get("untracked"))}
 
 
 def save_cursor(repo: Path, key: str, state: dict) -> None:
@@ -798,6 +800,8 @@ def save_cursor(repo: Path, key: str, state: dict) -> None:
         "ids": [str(x) for x in (state.get("ids") or []) if x],
         "full_at": str(state.get("full_at") or ""),
         "updated_at": str(state.get("updated_at") or state.get("full_at") or ""),
+        "pending": sorted({str(x) for x in (state.get("pending") or []) if x}),  # server files seen but not taken over: the next read asks for them again
+        "untracked": bool(state.get("untracked")),  # the last full read compared files outside git, too
     }
     try:
         save_json(path, data, indent=1)

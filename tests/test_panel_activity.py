@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -567,7 +568,7 @@ class PanelSync(Temp):
         self.assertEqual(calls[-1][1], False)
         self.assertEqual(calls[-1][0]["timestamp"], newest["timestamp"])
         saved2 = json.loads(cursor_file.read_text(encoding="utf-8"))["cursors"]
-        self.assertEqual(list(saved2.values())[0]["timestamp"], "2026-12-28T15:10:00+00:00")
+        self.assertEqual(list(saved2.values())[0]["timestamp"], newest["timestamp"], "nothing was taken over yet")
 
         # --no-activity reads every tracked file and leaves the activity feed alone
         def boom(*args, **kwargs):
@@ -576,6 +577,56 @@ class PanelSync(Temp):
         with mock.patch.object(panel, "fetch_activity", side_effect=boom):
             forced = ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), no_activity=True)
         self.assertEqual((forced["activity"]["mode"], forced["activity"]["fetched"]), ("full", 3))
+
+    def _live(self, *entries):
+        """What a real panel answers: only what is newer than the bookmark."""
+        def feed(cfg, cursor=None, full=False):
+            start = {"timestamp": "2026-12-28T15:00:00+00:00", "ids": ["e1"]}
+            new = [] if full else [e for e in entries if cursor["timestamp"] < e["timestamp"]]
+            return {"ok": True, "entries": new, "newer": new, "pages": 1, "newest": start if full else None, "boundary": True, "gap": False, "reason": ""}
+        return mock.patch.object(panel, "fetch_activity", side_effect=feed)
+
+    def _go(self, **options):
+        return ssync.sync(self.repo, base="resources", since="live", all_files=True, test_dir=str(self.remote), **options)
+
+    def test_what_a_dry_run_shows_is_applied_by_the_command_it_names(self):
+        shop = self.remote / "resources/shop"
+        change = {"id": "e2", "event": "server:sftp.write", "properties": {"files": ["/txData/X/resources/shop/other.lua"]},
+                  "timestamp": "2026-12-28T15:10:00+00:00"}
+        with self._live(change):
+            self._go()
+            (shop / "other.lua").write_text("o = 2\n", encoding="utf-8", newline="\n")
+            for _ in range(2):  # as often as somebody looks
+                dry = self._go()
+                self.assertEqual(["resources/shop/other.lua"], dry["server_changed"])
+            words = shlex.split(dry["next"].replace("\\", "/"))
+            self.assertEqual(["fivemforge", "server", "sync"], words[:3])
+            self.assertLessEqual({"--all", "--apply", "--test"}, set(words))
+            self.assertEqual(1, run(*words[1:], "--base", "resources", code=0)["applied"])
+            self.assertEqual("o = 2\n", (self.repo / "resources/shop/other.lua").read_text(encoding="utf-8"))
+            self.assertEqual({"same": 1}, {k: v for k, v in self._go(apply=True)["counts"].items() if v}, "changed since live, so it is still compared")
+
+    def test_a_conflict_is_asked_for_again_until_it_is_gone(self):
+        entry = {"id": "e2", "event": "server:sftp.delete", "properties": {"files": ["/txData/X/resources/shop/other.lua"]},
+                 "timestamp": "2026-12-28T15:10:00+00:00"}
+        with self._live(entry):
+            self._go()
+            (self.remote / "resources/shop/other.lua").unlink()
+            for _ in range(2):
+                self.assertEqual(["resources/shop/other.lua"], self._go(apply=True)["missing_on_server"])
+            (self.remote / "resources/shop/other.lua").write_text("o = 1\n", encoding="utf-8", newline="\n")
+            self.assertEqual(["resources/shop/other.lua"], self._go(apply=True)["same"])
+            self.assertEqual({}, self._go(apply=True)["counts"], "nothing is left to ask for")
+
+    def test_files_outside_git_are_read_whole_the_first_time_they_are_asked_for(self):
+        with self._live():
+            self._go()
+            extra = self.remote / "resources/newpack/client.lua"
+            extra.parent.mkdir()
+            extra.write_text("n = 1\n", encoding="utf-8")
+            r = self._go(include_untracked=True, apply=True)
+            self.assertEqual(("full", 1), (r["activity"]["mode"], r["applied"]))
+            self.assertEqual("incremental", self._go(include_untracked=True)["activity"]["mode"])
 
     def test_missing_permission_or_pruned_log_falls_back_to_the_full_scan(self):
         with mock.patch.object(panel, "fetch_activity", return_value={"ok": False, "reason": "panel refused activity access (HTTP 403)"}):

@@ -7,7 +7,7 @@ import re
 import shlex
 from pathlib import Path
 
-from .. import frameworks, simrun, uihost, uiicons, uimap, uiplay, uireport, uishot
+from .. import frameworks, simrun, uihost, uiicons, uimap, uiplay, uireport, uishot, uisteps
 from ..registry import arg, command, component
 from ..resources import locate
 from ..util import ForgeError, home, write_text
@@ -149,7 +149,7 @@ def ui(a) -> dict:
             scenarios = [s for s in scenarios if not s.get("live")] or scenarios
     first = not scenarios
     if first:
-        scenarios = [uiplay.checked(uireport.starter(res, loading), "first-look")]
+        scenarios = [uisteps.checked(uireport.starter(res, loading), "first-look")]
     if a.record and not any(s.get("live") for s in scenarios):
         raise ForgeError("--record needs a live scenario", 'add "live": true to it, or use --command', next="fivemforge guide ui-scenarios#live")
     if a.record and len(scenarios) > 1:

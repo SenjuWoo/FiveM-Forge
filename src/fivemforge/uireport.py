@@ -9,7 +9,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import pictures, simbuild, uiplay, uishot
+from . import pictures, simbuild, uilive, uiplay, uishot, uisteps
 from .resources import Resource
 from .uishot import Reply
 from .util import ForgeError, read_text, short, write_bytes, write_text
@@ -137,7 +137,7 @@ def play(
 ) -> dict:
     by_name = {r.name: r for r in [*others, res]}
     plans = {
-        s["name"]: uiplay.live_plan(res, s["live"] if isinstance(s["live"], dict) else {}, list(libs), framework) for s in scenarios if s.get("live")
+        s["name"]: uilive.live_plan(res, s["live"] if isinstance(s["live"], dict) else {}, list(libs), framework) for s in scenarios if s.get("live")
     }
     findings, rows, sheets, lone = _Findings(len(sizes)), [], [], 0
     smallest = min(range(len(sizes)), key=lambda i: sizes[i][1])
@@ -652,14 +652,14 @@ def recorded(s: dict, p) -> dict:
         if later:
             row["send"] = [json.loads(t) for t in later]
         callbacks.setdefault(c["name"], []).append(row)
-    keep = {k: v for k, v in s.items() if k in uiplay.TOP and k not in ("live", "steps", "callbacks")}
+    keep = {k: v for k, v in s.items() if k in uisteps.TOP and k not in ("live", "steps", "callbacks")}
     return {**keep, "callbacks": {k: v[0] if len(v) == 1 or all(x == v[0] for x in v) else v for k, v in callbacks.items()}, "steps": steps}
 
 
 def load_scenarios(res: Resource, wanted: list[str]) -> list[dict]:
-    files = uiplay.scenarios_of(res)
+    files = uisteps.scenarios_of(res)
     if not wanted:
-        return [uiplay.scenario(f) for f in files]
+        return [uisteps.scenario(f) for f in files]
     out = []
     for w in wanted:
         hit = [f for f in files if w in (f.stem, f.name)] or ([Path(w)] if Path(w).is_file() else [])
@@ -669,5 +669,5 @@ def load_scenarios(res: Resource, wanted: list[str]) -> list[dict]:
                 f"there are: {', '.join(f.stem for f in files) or 'none in tests/ui'}; or give the path of a JSON file",
                 next="fivemforge guide ui-scenarios",
             )
-        out += [uiplay.scenario(f) for f in hit]
+        out += [uisteps.scenario(f) for f in hit]
     return out

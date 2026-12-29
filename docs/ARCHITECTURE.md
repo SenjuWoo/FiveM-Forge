@@ -56,7 +56,7 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/modules.py`, `merge.py`, `inside.py` | recipes that fit together: needs, order and clashes; writing them into a resource with a record; what is inside, update, removal |
 | `src/fivemforge/nativewishes.py`, `knowledge/native-wishes.txt` | natives by meaning: a wish in words leads to the natives for it |
 | `templates/_parts/kit`, `looks/<look>`, `games`, `phone` | the page kit: how parts are built (`kit.css`, `parts.js`, `nui.js`), the seven looks (only `look.css`, fonts, and the shapes of HUD and loading screen), the game kit, the bridge into phones. A template asks with `"look"`; a page takes no colour, font or corner from anywhere else, so `ui wear` can exchange them |
-| `src/fivemforge/uishot.py`, `uiplay.py`, `uireport.py`, `uihost.py`, `uiicons.py`, `uimap.py`, `ui/` | `ui`: the browser, a scenario, what it finds, the phone and the picture around a page, icons, the map of the city; `ui/clock.js` gives a page its own time for `--hz` |
+| `src/fivemforge/uishot.py`, `uiplay.py`, `uireport.py`, `uihost.py`, `uiicons.py`, `uimap.py`, `ui/` | `ui`: the browser, the steps of a scenario, the scripts behind the page, a run, what it finds, the phone and the picture around a page, icons, the map of the city; `ui/clock.js` gives a page its own time for `--hz` |
 | `src/fivemforge/guides.py`, `knowledge/` | guides, planning intents, error table, native and data tables |
 | `.forge/` (ignored by git) | built tools, downloads, framework sources, test servers, caches |
 | `research/` (ignored by git) | the sourced dossiers the knowledge was made from |

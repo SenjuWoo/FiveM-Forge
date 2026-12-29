@@ -7,7 +7,7 @@ A scenario is JSON next to the resource's tests (tests/ui/*.json):
                {"shot": "bought"}, {"press": "Escape"}, {"gone": "#shop"}]}
 
 With "live": true the messages come from the resource's own client script, running in the simulator with the server, and the
-page's callbacks go back to it: {"command": "shop"} instead of "send". `VERBS` lists every step.
+page's callbacks go back to it: {"command": "shop"} instead of "send". `uisteps.VERBS` lists every step.
 """
 
 from __future__ import annotations
@@ -16,76 +16,21 @@ import base64
 import json
 import queue
 import re
-import subprocess
-import tempfile
-import threading
 import time
-from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from . import frameworks, simbuild, simrun, uihost, uishot
+from . import uihost, uishot
 from .resources import Resource
+from .uilive import Live, radar_box
 from .uishot import Reply
-from .util import NO_WINDOW, PKG, ForgeError, dumps, load_json, short
+from .uisteps import FOCUSED, VERBS
+from .util import PKG, ForgeError, dumps, short
 
 UI = PKG / "ui"
 SIZES = [(1920, 1080), (1280, 720), (3440, 1440), (3840, 2160)]
 RATES = (60, 144, 240)
 
-VERBS = {
-    "send": "a message for the page, as SendNUIMessage sends it",
-    "command": "live: run a client command, such as the one that opens the page",
-    "lua": "live: Lua with `player` and `sim` of the test API",
-    "load": "loading screen: progress up to this fraction, `over` milliseconds",
-    "wait": "milliseconds",
-    "click": "left click on a target",
-    "hover": "mouse over a target",
-    "drag": "drag a target `by` [x, y] pixels, or `to` another target",
-    "scroll": "mouse wheel over a target, `by` pixels",
-    "type": "text, `into` a target",
-    "press": "a key: Escape, ArrowDown, Tab, Shift+Tab, a; `times`",
-    "hold": "a key, held for `over` milliseconds (500)",
-    "down": "a key goes down and stays down",
-    "up": "a key goes up again",
-    "rightclick": "right click on a target",
-    "touch": "a tap with a finger on a target",
-    "swipe": "a quick stroke over a target, `by` [x, y] pixels",
-    "pad": "a button of the controller, as Page sends it: up, down, left, right, accept, back, previous, next",
-    "play": "games of the kit: let the demo player play for so many milliseconds, at once",
-    "sound": "a sound was played since the last step that asked: click, open, close, error, success, or a file name",
-    "see": "a target, or a list, is visible",
-    "gone": "a target, or a list, is not visible",
-    "text": "{target: text it must contain}",
-    "focused": "the target has keyboard focus",
-    "called": "a callback was called, `with` these fields, `times` in total",
-    "not_called": "a callback was not called",
-    "js": "an expression in the page that must be truthy",
-    "shot": "take a picture and check the layout",
-}
-FOCUSED = ("click", "type", "press", "drag", "hover", "scroll", "hold", "down", "up", "rightclick", "touch", "swipe", "play")
 WAIT = 6000  # milliseconds a step waits for what it needs; long, because a busy PC is no reason to call a page broken
-EXTRA = {"over", "by", "to", "into", "times", "with", "within", "note"}
-PAD = ("up", "down", "left", "right", "accept", "back", "previous", "next")
-NUMBER = (int, float)
-# What a value must be: (test, words for the message). A verb that is not here takes a string; `send` and `with` take anything.
-VALUES = {
-    **dict.fromkeys(("load", "wait", "over", "times", "within", "play"), (lambda v: isinstance(v, NUMBER) and not isinstance(v, bool) and v >= 0, "a number")),
-    **dict.fromkeys(("see", "gone"), (lambda v: all(isinstance(x, str) for x in (v if isinstance(v, list) else [v])), "a target or a list of targets")),
-    **dict.fromkeys(("type", "shot"), (lambda v: isinstance(v, (str, *NUMBER)), "a text")),
-    "text": (lambda v: isinstance(v, dict) and not any(isinstance(x, (dict, list)) for x in v.values()), 'an object: {"#title": "words it must contain"}'),
-    **dict.fromkeys(("send", "with", "note"), (lambda v: True, "")),
-}
-STRING = (lambda v: isinstance(v, str), "a text")
-BY = {
-    "drag": (lambda v: isinstance(v, list) and len(v) == 2 and all(isinstance(x, NUMBER) for x in v), "two numbers, [x, y] in pixels"),
-    "scroll": (lambda v: isinstance(v, NUMBER), "a number of pixels"),
-}
-BY["swipe"] = BY["drag"]
-VALUES["pad"] = (lambda v: v in PAD, f"one of {', '.join(PAD)}")
-WORLD = {"items", "jobs", "files", "convars", "sql"}  # what Sim.new takes and JSON can hold
-LIVE = {"players", "lua", "framework", *WORLD}
-REPLY = {"reply", "after", "status", "send", "never"}
-TOP = {"title", "page", "live", "focus", "handover", "callbacks", "steps", "radar", "languages", "closes", "blur"}
 
 # FiveM's table (NUISchemeHandler.cpp). Whatever is missing there is served as text/html.
 MIME = {
@@ -124,154 +69,6 @@ MIME = {
     "bin": "application/octet-stream",
 }
 TEXT = {"html", "htm", "css", "js", "mjs", "svg"}
-
-
-def radar_box(width: int, height: int) -> dict:
-    """Fractions of the screen where the game draws the minimap at the default safe zone: always inside the centred 16:9 area."""
-    wide = min(1.0, height * 16 / 9 / width)
-    margin = 0.025
-    return {
-        "x": round((1 - wide) / 2 + wide * (margin - 0.0045), 5),
-        "y": round(1 - margin + 0.002 - 0.188888, 5),
-        "w": round(0.150 * wide, 5),
-        "h": 0.188888,
-    }
-
-
-# ---- scenario files ---------------------------------------------------------------------------------------------------
-
-
-def scenario(path: Path) -> dict:
-    try:
-        s = load_json(path)
-    except ValueError as e:
-        raise ForgeError(f"{path.name} is not valid JSON: {e}", "fix the file", next="fivemforge guide ui-scenarios") from e
-    return checked(s, path.stem)
-
-
-def checked(s: dict, name: str) -> dict:
-    where = f"scenario {name}"
-    hint = "fivemforge guide ui-scenarios"
-    if not isinstance(s, dict) or not isinstance(s.get("steps"), list):
-        raise ForgeError(f"{where} has no steps", 'a scenario is {"title": "..", "steps": [..]}', next=hint)
-    if set(s) - TOP:
-        raise ForgeError(f"{where}: unknown field {sorted(set(s) - TOP)[0]!r}", f"fields: {', '.join(sorted(TOP))}", next=hint)
-    live = s.get("live")
-    if isinstance(live, dict) and set(live) - LIVE:
-        raise ForgeError(f"{where}: unknown field {sorted(set(live) - LIVE)[0]!r} in live", f"fields: {', '.join(sorted(LIVE))}", next=hint)
-    for cb, rows in (s.get("callbacks") or {}).items():
-        for r in rows if isinstance(rows, list) else [rows]:
-            if not isinstance(r, dict) or set(r) - REPLY:
-                raise ForgeError(
-                    f"{where}: callback {cb!r} needs an object with {', '.join(sorted(REPLY))}", f'"{cb}": {{"reply": {{"ok": true}}}}', next=hint
-                )
-    for i, step in enumerate(s["steps"], 1):
-        verbs = [k for k in step if k in VERBS] if isinstance(step, dict) else []
-        if len(verbs) != 1 or set(step) - set(VERBS) - EXTRA:
-            bad = sorted(set(step) - set(VERBS) - EXTRA) if isinstance(step, dict) else []
-            raise ForgeError(
-                f"{where}, step {i}: " + (f"unknown field {bad[0]!r}" if bad else "a step has exactly one verb"),
-                f"verbs: {', '.join(VERBS)}",
-                next=hint,
-            )
-        if verbs[0] in ("drag", "swipe") and "by" not in step and not (verbs[0] == "drag" and "to" in step):
-            raise ForgeError(f"{where}, step {i}: {verbs[0]!r} needs `by`", f'{{"{verbs[0]}": "#window", "by": [120, 0]}}', next=hint)
-        for key, value in step.items():
-            fits, words = BY.get(verbs[0], STRING) if key == "by" else VALUES.get(key, STRING)
-            if not fits(value):
-                raise ForgeError(f"{where}, step {i}: {key!r} is {short(dumps(value), 60)} and has to be {words}", f"{verbs[0]}: {VERBS[verbs[0]]}", next=hint)
-        if verbs[0] in ("command", "lua") and not s.get("live"):
-            raise ForgeError(
-                f"{where}, step {i}: {verbs[0]!r} needs the resource's scripts", 'add "live": true to the scenario, or use "send"', next=hint
-            )
-    return {"name": name, "title": name.replace("_", " ").replace("-", " "), **s}
-
-
-def scenarios_of(res: Resource) -> list[Path]:
-    return sorted((res.path / "tests" / "ui").glob("*.json"))
-
-
-# ---- the resource's scripts, live ----------------------------------------------------------------------------------------
-
-
-class Live:
-    """A simulator process that stays up: sim/nui.lua."""
-
-    def __init__(self, plan: dict, page: str, size: tuple[int, int], options: dict):
-        exe = simbuild.require()
-        self.folder = tempfile.TemporaryDirectory(prefix="fivemforge-")
-        pf = simrun.write_plan({**plan, "mode": "nui", "page": page}, self.folder.name)
-        self.proc = subprocess.Popen(
-            [str(exe), "run", str(simrun.SIM / "main.lua"), str(pf)],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            creationflags=NO_WINDOW,
-        )
-        self.lines: queue.Queue = queue.Queue()
-        self.reader = threading.Thread(target=self._read, daemon=True)
-        self.reader.start()
-        self.focus, self.keep, self.blur, self.closed, self.errors, self.at = [False, False], False, False, False, [], time.monotonic()
-        w, h = size
-        box = radar_box(w, h)
-        # What the client script measures must match the screen the page is on.
-        setup = (
-            f"sim:mock('GetActiveScreenResolution', function() return nil, {w}, {h} end, 'client')\n"
-            f"sim:mock('GetScriptGfxPosition', function(x, y) return nil, {box['x']} + (x + 0.0045) * {box['w']} / 0.150, {box['y']} + (y - 0.002 + 0.188888) end, 'client')\n"
-            f"sim:mock('GetAspectRatio', function() return {w / h} end, 'client')\n"
-        )
-        self.out = self.ask({"op": "start", "players": options.get("players", 1), "setup": setup, "lua": options.get("lua"),
-                             "world": {k: v for k, v in options.items() if k in WORLD}}, 60)
-
-    def _read(self) -> None:
-        for line in self.proc.stdout:
-            self.lines.put(line)
-        self.lines.put(None)
-
-    def ask(self, request: dict, timeout: float = 30) -> dict:
-        self.proc.stdin.write((dumps(request) + "\n").encode("utf-8"))
-        self.proc.stdin.flush()
-        while True:
-            try:
-                line = self.lines.get(timeout=timeout)
-            except queue.Empty:
-                raise ForgeError(f"the simulator did not answer {request['op']!r} in {timeout:.0f} s", "a client script loops without Wait") from None
-            if line is None:
-                raise ForgeError("the simulator stopped", "run `fivemforge boot` on the resource; it shows the reason")
-            if line.startswith(b"{"):
-                break
-        r = json.loads(line)
-        self.focus, self.keep, self.closed = r.get("focus") or [False, False], bool(r.get("keep")), bool(r.get("loadingDone"))
-        self.blur = bool(r.get("blur"))
-        self.errors += r.get("errors") or []
-        if r.get("fail"):
-            raise ForgeError(f"live {request['op']}: {r['fail']}", "check the step, or the script it runs")
-        return r
-
-    def close(self) -> None:
-        try:
-            self.proc.stdin.write(b'{"op":"quit"}\n')
-            self.proc.stdin.close()
-            self.proc.wait(5)
-        except (OSError, subprocess.TimeoutExpired):
-            self.proc.kill()
-            self.proc.wait(5)
-        self.reader.join(2)
-        self.proc.stdout.close()
-        self.folder.cleanup()
-
-
-def live_plan(res: Resource, options: dict, libs: list[str], framework: str | None) -> dict:
-    from .staging import plan as planned
-    from .staging import world
-
-    _, found, plan = planned(str(res.path), libs, framework or options.get("framework"))
-    if plan["missing"]:
-        raise ForgeError(
-            f"{res.name} depends on {', '.join(plan['missing'])}, not found",
-            frameworks.missing_hint(plan["missing"]) or "pass --lib <folder that holds them>",
-        )
-    return {**world(plan, set()), "targets": {r.name: True for r in found}}  # with the convars of the server it stands in
 
 
 # ---- one scenario at one size ------------------------------------------------------------------------------------------

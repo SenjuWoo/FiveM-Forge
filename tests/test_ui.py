@@ -12,7 +12,7 @@ from unittest import mock
 from support import FIXTURES, ROOT, Temp, needs, one_browser, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import uiplay, uireport, uishot  # noqa: E402
+from fivemforge import uireport, uishot, uisteps  # noqa: E402
 from fivemforge.resources import Resource  # noqa: E402
 from fivemforge.util import ForgeError  # noqa: E402
 
@@ -48,13 +48,13 @@ class Input(Temp):
     def test_scenarios_are_checked_before_anything_runs(self):
         for steps, says in [([{"clik": "#a"}], "clik"), ([{"click": "#a", "press": "b"}], "click"), ([{"command": "x"}], "live"), ("no", "steps")]:
             with self.subTest(steps), self.assertRaises(ForgeError) as e:
-                uiplay.checked({"steps": steps}, "x")
+                uisteps.checked({"steps": steps}, "x")
             self.assertIn(says, str(e.exception) + str(e.exception.fix))
         for step, says in [({"text": ["#a", "words"]}, "an object"), ({"text": {"#a": ["b"]}}, "an object"), ({"see": {"#a": 1}}, "a list of targets"),
                            ({"wait": "500"}, "a number"), ({"click": 5}, "a text"), ({"drag": "#a"}, "needs `by`"), ({"drag": "#a", "by": 5}, "two numbers"),
                            ({"press": "Tab", "times": "2"}, "a number"), ({"type": ["a"]}, "a text"), ({"called": ["buy"]}, "a text")]:
             with self.subTest(step), self.assertRaises(ForgeError) as e:
-                uiplay.checked({"steps": [step]}, "x")
+                uisteps.checked({"steps": [step]}, "x")
             self.assertIn("step 1", str(e.exception))
             self.assertIn(says, str(e.exception))
         page = self.resource("one", {"client.lua": "", "web/index.html": "x", "tests/ui/a.json": "{,"}, "ui_page 'web/index.html'")
@@ -112,7 +112,7 @@ class Page(Temp):
             {"live": {"files": {"counter/client.lua": text}}, "steps": [{"command": "counter"}, {"click": "text=Add two"}, {"text": {"#count": "9"}}]}), encoding="utf-8")
         self.assertTrue(self.ui(copy, *SMALL)["scenarios"][0]["ok"])
         with self.assertRaises(ForgeError) as e:
-            uiplay.checked({"live": {"itmes": ["bread"]}, "steps": []}, "x")
+            uisteps.checked({"live": {"itmes": ["bread"]}, "steps": []}, "x")
         self.assertIn("itmes", str(e.exception))
         self.assertIn("items", e.exception.fix)
 
@@ -140,7 +140,7 @@ class Page(Temp):
         self.assertIn("no resource ox_target", run("ui", res, code=2)["error"])
 
     def test_a_browser_that_goes_silent_is_replaced_once(self):
-        scenario = uiplay.scenario(COUNTER / "tests/ui/live.json")
+        scenario = uisteps.scenario(COUNTER / "tests/ui/live.json")
         shot, calls = uishot.Tab.shot, []
 
         def play():

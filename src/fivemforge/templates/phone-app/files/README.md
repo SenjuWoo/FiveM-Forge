@@ -12,7 +12,7 @@ A dating app: a picture put together from parts, a deck of cards to swipe, match
 
 lb-phone, qs-smartphone, yseries, gksphone, 17mov_Phone and src-phone are found by themselves, also when they start later or restart. Without one of them `/{{ident}}` opens the app in a phone of its own.
 
-The calls follow the documentation of each phone. No phone script is part of the tests, so look at it once in yours: is the icon there, does the app open, does it close. When a phone refuses the app, F8 shows its answer. Another phone is one more entry at the top of `client/phone.lua`.
+The calls follow the documentation of each phone; the tests use stand-ins for two of them, no real phone script. So look at it once in yours: is the icon there, does the app open, does it close. When a phone refuses the app, F8 shows its answer. Another phone is one more entry at the top of `client/phone.lua`.
 
 ## Needs
 

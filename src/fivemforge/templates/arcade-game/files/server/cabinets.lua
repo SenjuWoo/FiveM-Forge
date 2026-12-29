@@ -55,12 +55,13 @@ end
 
 ---@param src integer
 local function leave(src)
+    local mine
     for id, player in pairs(seats) do
-        if player == src then
-            seats[id] = nil
-            TriggerClientEvent('{{name}}:taken', -1, id, nil)
-        end
+        if player == src then mine = id break end
     end
+    if not mine then return end
+    seats[mine] = nil
+    TriggerClientEvent('{{name}}:taken', -1, mine, nil)
 end
 
 function Games.actions.sit(src, data)

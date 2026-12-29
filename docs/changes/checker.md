@@ -13,6 +13,7 @@
 **The simulator is closer to the server**
 - Net events reach only resources that registered them; `AddEventHandler` alone does not open an event to clients. Natives raise on dead entities as the server does. State bag filters are exact. Unknown commands, chat, exports with several results, and what a script sets on peds, vehicles and players (cuffs, animations, controls, doors) are remembered.
 - For tests: `sim:mock` also supplies natives the simulator does not know; `p:list()` and `p:pick('Buy')` for `lib.showMenu`. `p:login` names an option it does not know. `test --filter` is green when the named tests are.
+- Whoever is killed with `p:damage` knows the killer and the weapon, so `baseevents` reports them.
 - `test` without specs points to `check --run`.
 
 **optimize tells numbers, no grade**
@@ -23,6 +24,7 @@
 
 **plan and guides**
 - New routes in English, German and Spanish: repair a script, undo a repair, try everything out, see what a script costs. New guide `checking`; `optimization`, `test-api` and `security` updated.
+- `explain` knows `Execution of native ... in script host failed` and `Cannot read properties of undefined`.
 
 **For developers of the forge**
-- `tests/bench.py`: planted bugs and their correct versions; `tests/fixtures/bench/score.json` may only rise. A rule hands over `edit`, `safe` and `choose` (`lint/choices.py`). `commands/testing.py` gave its parts to `staging.py`, `script_scope.py` and `observed.py`.
+- `tests/bench.py`: planted bugs and their correct versions; `tests/fixtures/bench/score.json` may only rise. A rule hands over `edit`, `safe` and `choose` (`lint/choices.py`). `flow.py`, `taint.py`, `lint/scripts.py`, `values.py`, `network.py` and `nui.py` are several files now, one subject each. `commands/testing.py` gave its parts to `staging.py`, `script_scope.py` and `observed.py`.

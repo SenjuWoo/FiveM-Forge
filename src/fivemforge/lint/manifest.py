@@ -7,11 +7,11 @@ from pathlib import PurePosixPath
 
 from .. import luaparse as lp
 from ..flow import Code
+from ..repair import above, at_end, below, close, gone, on_line
 from ..resources import COMMON_KEYS, KNOWN_KEYS, is_glob
 from ..util import read_text
-from ..repair import above, at_end, below, close, gone, on_line
 from . import checker, rule
-from .scripts import lost_names
+from .names import lost_names
 
 FX_VERSIONS = ("cerulean", "bodacious", "adamant")
 GAMES = ("gta5", "gta5enhanced", "rdr3", "common")  # gta5enhanced: Cfx.re's own maps name it next to gta5

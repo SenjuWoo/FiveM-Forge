@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from .. import luaparse as lp
-from ..flow import Code, names_called
+from ..flow import Code
+from ..flow_scripts import names_called
 from . import checker, rule
-from .network import _is_source
+from .state_bags import _is_source
 
 rule("ENH-LOOP-VAR", "error", "A for loop assigns to its control variable",
      "Lua 5.5 made the first variable of a for loop constant: the file does not compile on Enhanced (`attempt to assign to const variable`). The others may change.")

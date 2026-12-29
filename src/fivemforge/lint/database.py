@@ -9,7 +9,8 @@ import re
 
 from .. import luaparse as lp
 from .. import sqltables
-from ..flow import Code, names_called
+from ..flow import Code
+from ..flow_scripts import names_called
 from ..kinds import Kinds
 from ..repair import close, on_line, said, swap
 from ..util import read_text

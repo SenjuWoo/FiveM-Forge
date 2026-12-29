@@ -7,7 +7,8 @@ from __future__ import annotations
 import re
 
 from .. import luaparse as lp
-from ..flow import Code, function_of, key_of, names_called
+from ..flow import Code
+from ..flow_scripts import function_of, key_of, names_called
 from ..leaks import KEY_NAME, find, is_key, named
 from ..util import read_text
 from . import checker, rule

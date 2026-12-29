@@ -4,11 +4,13 @@ from __future__ import annotations
 import re
 
 from .. import luaparse as lp
-from ..flow import Code, function_of, names_called
+from ..flow import Code
+from ..flow_scripts import function_of, names_called
 from ..repair import before, indent, said, swap, under
 from . import checker, rule
 from .mistakes import bare, shown, value_of
-from .scripts import WAITS, once, scripts_of, wait_time
+from .scripts import once, scripts_of
+from .timing import WAITS, wait_time
 
 rule("TIME-UNIT", "warning", "Seconds and milliseconds are mixed up", "GetGameTimer() counts milliseconds, os.time() seconds: 30 is a blink in one, half a minute in the other.")
 rule("ONE-FRAME", "error", "What lasts one frame is asked for once",

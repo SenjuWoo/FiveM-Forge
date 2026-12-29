@@ -12,7 +12,8 @@ from __future__ import annotations
 import re
 
 from . import luaparse as lp
-from .flow import Code, names_called
+from .flow import Code
+from .flow_scripts import names_called
 from .surface import MOVES, PLACED, good_arguments, items_named, literal, place_of, sent_as, shape, written
 
 SECONDS = 60  # of this PC's time for one drive; what is left then is named

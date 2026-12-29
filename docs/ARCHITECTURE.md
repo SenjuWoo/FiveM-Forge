@@ -23,16 +23,16 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/commands/setup.py`, `toolchain.py`, `installing.py`, `begin.py` | what a PC needs: packs and components, doctor; the compiler, .NET and Blender the forge brings itself; launcher, PATH and agent skill; the installer a person sees (`Install.ps1`, `START-HERE.bat`, `start-here.sh` only find Python and start it) |
 | `.claude-plugin/`, `bin/` | the repository as a plugin and its own plugin shop, for Claude Code and Codex; `util.is_plugin` keeps the tools of such a copy in the folder of the user |
 | `forge_mcp.py`, `src/fivemforge/waiting.py` | MCP server; the process that waits for its next call with everything loaded |
-| `src/fivemforge/lint/*.py` | rules for `check`; loaded automatically |
-| `src/fivemforge/luaparse.py`, `resources.py` | CfxLua parser with scopes; manifest reader, globs, load order |
+| `src/fivemforge/lint/*.py` | rules for `check`; loaded automatically. `lint/kept.py` keeps the answer of a long run until a file changes, `lint/choices.py` the repairs a person has to pick |
+| `src/fivemforge/luaparse.py`, `luatokens.py`, `resources.py` | CfxLua parser with scopes; manifest reader, globs, load order |
 | `src/fivemforge/survey.py`, `unknown.py`, `sqltables.py`, `constants.py`, `projectmap.py` | an existing server: its config and clashes; the core, tables, settings and buckets of a framework nobody documented; SQL by grammar; what an expression can be; the map file |
 | `src/fivemforge/sim/`, `simrun.py`, `simbuild.py`, `native/` | the offline engine: Lua side, plan builder, C++ host |
-| `src/fivemforge/flow.py`, `reach.py`, `taint.py`, `surface.py` | who can call what, also through a project's own register functions; where client values go and what is proven about them (interface in the header of `taint.py`); `check` and `surface` share it |
+| `src/fivemforge/flow*.py`, `reach.py`, `taint*.py`, `surface.py` | who can call what, also through a project's own register functions; where client values go and what is proven about them (interfaces in the headers of `flow.py` and `taint.py`; a file beside them holds one part: a script, a side; values, calls, shapes); `check` and `surface` share it |
 | `src/fivemforge/staging.py`, `script_scope.py` | what a run needs around a resource (framework, libraries, server, settings); which scripts it executed |
 | `src/fivemforge/drive.py`, `observed.py` | `check --run`, `boot --drive`: every way in with good and hostile values (`sim/drive.lua`, `drive_pages.lua`), and what was seen as findings |
 | `src/fivemforge/verdict.py`, `repair.py`, `lint/rank.py` | how `check` answers: the order, `--next`, `--apply`, `--undo` |
 | `src/fivemforge/audit.py`, `auditlua.py`, `auditjs.py` | what `audit` searches for in foreign code: text of a website or a player that is run, files of others that are written, hidden names |
-| `src/fivemforge/jshtml.py`, `ownreads.py`, `stakes.py` | helpers of the rules: page values that become HTML, files a script reads itself, who gains from a state a client writes |
+| `src/fivemforge/jshtml.py`, `jsscan.py`, `ownreads.py`, `stakes.py` | helpers of the rules: page values that become HTML, files a script reads itself, who gains from a state a client writes |
 | `src/fivemforge/realrun.py`, `server/hidden.py` | server scripts in the genuine FXServer in monitor mode, no key, on a desktop of its own |
 | `src/fivemforge/probe.py`, `golden.py`, `live/` | resources that measure assets in a running game; control of a development server |
 | `src/fivemforge/server/` | builds, start and scan of a server, update, backup, migrations, txAdmin recipes, database; `server/scope.py`: the resources a server really starts, in order |

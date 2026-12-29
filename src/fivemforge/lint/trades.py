@@ -4,8 +4,9 @@ from __future__ import annotations
 import re
 
 from .. import luaparse as lp
-from ..flow import Code, names_called
-from ..taint import HAS, classify
+from ..flow import Code
+from ..flow_scripts import names_called
+from ..taint_calls import HAS, classify
 from . import checker, rule
 
 rule("TAKE-HALF", "warning", "Several things are taken one by one, and the first are lost when a later one is missing",

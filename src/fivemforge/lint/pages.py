@@ -6,11 +6,12 @@ from difflib import get_close_matches
 
 from .. import luaparse as lp
 from ..flow import Code
-from ..jshtml import broken
+from ..jsscan import broken
 from ..repair import close, on_line
 from . import checker, rule
 from .mistakes import value_of
-from .nui import SEND, PageFile, _pages, _web
+from .nui import PageFile, _pages, _web
+from .nui_script import SEND
 from .scripts import once
 
 rule("NUI-BROKEN", "error", "A script of the page does not parse", "One bracket or quote too few, and the browser runs nothing of the whole script: the page stays empty.")

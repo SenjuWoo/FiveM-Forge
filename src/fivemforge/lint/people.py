@@ -4,9 +4,10 @@ from __future__ import annotations
 import re
 
 from .. import luaparse as lp
-from ..flow import Code, names_called
+from ..flow import Code
+from ..flow_scripts import names_called
 from ..repair import said, swap, under
-from ..taint import classify
+from ..taint_calls import classify
 from . import checker, rule
 from .mistakes import bare, shown, value_of
 from .scripts import once, scripts_of

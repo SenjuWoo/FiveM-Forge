@@ -1,4 +1,4 @@
-"""Rules about values a client sends (lint/values.py): each with the bad form and correct forms that must stay silent."""
+"""Rules about values a client sends (lint/values.py and its neighbours): each with the bad form and correct forms that must stay silent."""
 import shutil
 import unittest
 

@@ -4,11 +4,14 @@ from __future__ import annotations
 import re
 
 from .. import luaparse as lp
-from ..flow import Code, names_called
-from ..taint import OPENS, PLAYER_OF, leaf_name
+from ..flow import Code
+from ..flow_scripts import names_called
+from ..taint_calls import OPENS, PLAYER_OF
+from ..taint_values import leaf_name
 from . import checker, rule
 from .network import GOOD
-from .scripts import once, traced
+from .scripts import once
+from .timing import traced
 
 rule("SHOP-ANYWHERE", "warning", "A shop without a place sells to players anywhere on the map",
      "The inventory measures the distance only when the shop has coordinates. Any client can ask for a shop by its name.")

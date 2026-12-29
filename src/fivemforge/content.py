@@ -11,6 +11,7 @@ import struct
 from pathlib import Path
 
 from . import luaparse as lp
+from .luatokens import KEYWORDS
 from .resources import Resource
 from .util import ForgeError, read_text, write_text
 
@@ -51,7 +52,7 @@ def lua(value, depth: int = 0, tab: str = "    ", key: str = "") -> str:
 def lua_key(k) -> str:
     if isinstance(k, int):
         return f"[{k}]"
-    return k if re.fullmatch(r"[A-Za-z_]\w*", k) and k not in lp.KEYWORDS else f"['{k}']"
+    return k if re.fullmatch(r"[A-Za-z_]\w*", k) and k not in KEYWORDS else f"['{k}']"
 
 
 # ---- one table in a Lua file --------------------------------------------------------------------------------------------

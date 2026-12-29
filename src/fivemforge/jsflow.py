@@ -6,7 +6,7 @@
 
 Read by patterns, not parsed. Values are followed through declarations, destructuring and loops of the handler, not into other functions;
 of a function in a condition, `if (!allowed(src)) return`, what it asks before it answers is read as well.
-The sinks have the form of taint.Sink, so the rules judge both languages alike. In doubt a value counts as checked.
+The sinks have the form of taint_calls.Sink, so the rules judge both languages alike. In doubt a value counts as checked.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from functools import lru_cache
 
 from . import luaparse as lp
 from .jslite import closing, line_of, strip
-from .taint import HAS, JOB, LIMIT, MONEY, NEAR, PERM, PLAYER_OF, Sink, classify
+from .taint_calls import HAS, JOB, LIMIT, MONEY, NEAR, PERM, PLAYER_OF, Sink, classify
 
 OPENS = {"onNet": ("event", 0), "addNetEventListener": ("event", 0), "on": ("event", 0), "onClientCallback": ("callback", 1), "RegisterCommand": ("command", 1), "addCommand": ("command", 1)}
 HEAD = re.compile(rf"(?<![.\w$])({'|'.join(OPENS)})\s*(?:<[^()\n]*>)?\s*\(\s*([\"'`])([^\"'`$\n]+)\2\s*,\s*")

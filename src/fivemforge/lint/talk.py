@@ -6,7 +6,8 @@ import re
 from functools import cache
 
 from .. import luaparse as lp
-from ..flow import Code, names_called
+from ..flow import Code
+from ..flow_scripts import names_called
 from ..kinds import Kinds
 from ..repair import after, before, respelled, said, swap
 from ..util import KNOWLEDGE, read_text

@@ -23,8 +23,12 @@ import re
 from dataclasses import dataclass, replace
 
 from . import luaparse as lp
-from .flow import ENTRY_CALLS, SYNC_CALLERS, Entry, Script, Side, function_of, names_called, params_of, way_in
-from .taint import UNKNOWN, State, Trace, V, holds, known_text
+from .flow import ENTRY_CALLS, Entry, params_of, way_in
+from .flow_scripts import Script, function_of, names_called
+from .flow_sides import SYNC_CALLERS, Side
+from .taint import Trace
+from .taint_shapes import known_text
+from .taint_values import UNKNOWN, State, V, holds
 
 STORES = {"table.insert": 1, "rawset": 2}     # calls that put argument n into the table given first
 ITEM = re.compile(r"us(?:e|able)_?items?|items?_?us(?:e|able)|useable", re.I)

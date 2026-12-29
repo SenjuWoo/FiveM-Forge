@@ -11,10 +11,12 @@ import re
 
 from . import lint
 from . import luaparse as lp
-from .flow import Code, Entry, function_of, key_of, names_called
+from .flow import Code, Entry
+from .flow_scripts import function_of, key_of, names_called
 from .lint.network import judge
 from .lint.values import judge as believed
-from .taint import CONSOLE, Sink, leaf_name
+from .taint_calls import Sink
+from .taint_values import CONSOLE, leaf_name
 
 VALUE = ("money+", "item+", "vehicle", "job")
 QUIET = ("send", "server")          # no gain in itself

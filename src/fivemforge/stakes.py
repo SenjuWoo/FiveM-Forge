@@ -11,8 +11,9 @@ from __future__ import annotations
 import re
 
 from . import luaparse as lp
-from .flow import Script, Side, function_of, names_called
-from .taint import classify
+from .flow_scripts import Script, function_of, names_called
+from .flow_sides import Side
+from .taint_calls import classify
 
 GIVES = {"money+", "item+", "job", "vehicle", "open", "exec", "teleport", "kick", "entity", "place"}
 SENDER = re.compile(r"_?(source|src|playerid|player|plysrc|playersrc)$", re.I)

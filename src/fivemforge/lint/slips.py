@@ -5,7 +5,7 @@ import re
 
 from .. import luaparse as lp
 from .. import natives
-from ..flow import function_of, names_called
+from ..flow_scripts import function_of, names_called
 from ..kinds import Kinds
 from ..repair import said, swap
 from . import checker, rule

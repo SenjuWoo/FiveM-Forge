@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from .. import luaparse as lp
 from . import checker, rule
-from .scripts import asks_edition, once, scripts_of
+from .names import asks_edition
+from .scripts import once, scripts_of
 
 rule("VOICE-MUMBLE", "warning", "Mumble natives steer the voice on FiveM for GTAV Enhanced",
      "They answer there only with `setr sv_mumble true`, a layer that lets every client listen to every channel and that Cfx.re will remove. The server's own channels replace it.")

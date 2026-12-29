@@ -16,7 +16,7 @@ out of view, ("=", v) a constant, "?" anything else.
 from __future__ import annotations
 
 from . import luaparse as lp
-from .flow import names_called
+from .flow_scripts import names_called
 
 KEEPS = {"tonumber", "math.abs", "math.floor", "math.ceil", "math.min", "math.max", "math.fmod"}  # NaN in, NaN out
 CARRY = ("x", "all", "maybe")

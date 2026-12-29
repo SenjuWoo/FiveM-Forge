@@ -5,9 +5,11 @@ from __future__ import annotations
 import re
 
 from .. import luaparse as lp
-from ..flow import Code, function_of, names_called
+from ..flow import Code
+from ..flow_scripts import function_of, names_called
 from . import checker, rule
-from .scripts import STOP, once, scripts_of
+from .scripts import once, scripts_of
+from .stopping import STOP
 
 rule(
     "FORMAT-ARGS",

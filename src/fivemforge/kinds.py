@@ -12,7 +12,8 @@ import re
 
 from . import luaparse as lp
 from . import natives
-from .flow import Script, Side, function_of, names_called, natives_named
+from .flow_scripts import Script, function_of, names_called
+from .flow_sides import Side, natives_named
 
 KINDS = ("number", "way", "share", "text", "bool", "table", "func", "vec2", "vec3", "vec4")  # way: a length between two places; share: a / b
 NUMBERS = {"number", "way", "share"}

@@ -160,7 +160,10 @@ class Shown(Temp):
     def test_an_app_inside_a_phone_and_another_place(self):
         run("new", "phone-app", "talk", "--in", self.dir, "--set", "content=chat", code=0)
         self.assertEqual(self.ui(self.dir / "talk", "chat", "--host", "lb", "--scene", "beach", *SMALL)["findings"], [])
+        self.assertEqual(self.ui(self.dir / "talk", "chat", "--host", "npwd", *SMALL)["findings"], [])
         self.assertIn("no scene", run("ui", self.dir / "talk", "--scene", "moon", code=2)["error"])
+        (self.dir / "talk/dist/web/app.js").unlink()
+        self.assertIn("the file npwd runs", run("ui", self.dir / "talk", "--host", "npwd", code=2)["error"])
 
     def test_a_page_that_counts_frames_is_found_at_240_hz(self):
         body = """<!doctype html><title>t</title><style>html, body { margin: 0; overflow: hidden } main { background: #111; color: #eee; font: 18px sans-serif }</style>

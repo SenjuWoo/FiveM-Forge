@@ -8,6 +8,7 @@ local LB = [[
     exports('open', function(id) apps[id].onOpen() end)
     exports('heard', function() return sent end)
 ]]
+local NPWD = "apps = {} exports('RegisterExternalApp', function(app) apps[#apps + 1] = app end) exports('list', function() return apps end)"
 local YSERIES = [[
     local ready, apps = false, {}
     SetTimeout(3000, function() ready = true end)
@@ -42,4 +43,22 @@ it('waits until a phone has loaded its data', function()
     expect(ann:export('yseries', 'count')):is(0)
     sim:advance(3000)
     expect(ann:export('yseries', 'count')):is(1)
+end)
+
+it('tells the server of npwd, again after a restart, and speaks to its page there', function()
+    local sim = Sim.new({ stubs = { npwd = { server = NPWD } } })
+    local ann = sim:join('Ann')
+    sim:advance(2000)
+    local apps = sim:export('npwd', 'list')
+    expect(apps):count(1)
+    expect(apps[1].resourceName):is('{{name}}')
+
+    ann:nui('ready', { inside = true })
+    sim:advance(200)
+    local heard = ann:nuiMessages(nil, '{{name}}')
+    expect(heard[#heard].inside.action):is('open')
+
+    sim:restart('npwd')
+    sim:advance(2000)
+    expect(sim:export('npwd', 'list')):count(1)
 end)

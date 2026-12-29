@@ -1,6 +1,6 @@
 ---
 title: Apps for phones
-summary: How an app gets into lb-phone, qs-smartphone, yseries, gksphone, 17mov Phone and src-phone, what is different inside a phone, and how to put your own content in
+summary: How an app gets into lb-phone, qs-smartphone, yseries, gksphone, 17mov Phone, npwd and src-phone, what is different inside a phone, and how to put your own content in
 group: ui
 keywords: phone app, custom app, lb-phone, AddCustomApp, SendCustomAppMessage, qs-smartphone, yseries, gksphone, 17mov_Phone, src-phone, npwd, iframe, componentsLoaded, dating app, tinder, chat app, store app, mobile
 ---
@@ -32,7 +32,7 @@ Take the content that is nearest to yours, change one view, run `fivemforge ui`.
 
 Where nothing is documented, the page of the resource passes messages on to its copy inside the phone (`BroadcastChannel`, in `web/kit/phone.js`).
 
-NPWD shows no pages: it loads a React component out of a script built for it (`npwd-app-template` of its makers). The forge does not make that one.
+npwd (version 4) is told on the server, `exports.npwd:RegisterExternalApp({ id, resourceName, name })`, and shows no pages: it runs `dist/web/app.js` of the resource and takes a React component from `window.__npwd_ext_<id>`. In the apps of the forge that component is a frame with the page, so nothing has to be built.
 
 ## What is different inside a phone
 
@@ -48,7 +48,7 @@ NPWD shows no pages: it loads a React component out of a script built for it (`n
 
 ```
 fivemforge ui <resource>                alone, in its own phone
-fivemforge ui <resource> --host lb      inside a phone: lb, gks, qs, yseries, 17mov, frame
+fivemforge ui <resource> --host lb      inside a phone: lb, gks, qs, yseries, 17mov, npwd, frame
 fivemforge test <resource>
 ```
 

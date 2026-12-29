@@ -2,7 +2,7 @@
   "title": "Phone App",
   "group": "ui",
   "aka": ["mobile-app"],
-  "summary": "An app for lb-phone, qs-smartphone, yseries, gksphone, 17mov Phone and src-phone, or in a phone of its own: a chat with rooms, a store that delivers, or a dating app with matches",
+  "summary": "An app for lb-phone, qs-smartphone, yseries, gksphone, 17mov Phone, npwd and src-phone, or in a phone of its own: a chat with rooms, a store that delivers, or a dating app with matches",
   "guide": "phone-apps",
   "look": {"content=shop": "signs", "": "glass"},
   "vars": {

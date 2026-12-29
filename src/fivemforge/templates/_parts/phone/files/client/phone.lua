@@ -22,7 +22,7 @@ function App.onClose(fn) closers[#closers + 1] = fn end
 -- One entry for each phone. `add` tells it about the app, `send` passes a message to the page, `remove` takes the app away.
 -- Written after the documentation of each phone; where that says nothing, the comment says so.
 ---@class Phone
----@field add fun(open: fun(), close: fun()): any, string?
+---@field add (fun(open: fun(), close: fun()): any, string?)?
 ---@field send fun(message: table)
 ---@field remove fun()?
 ---@field ready (fun(): boolean)?
@@ -69,6 +69,9 @@ local PHONES = {
             return exports['17mov_Phone']:AddApplication({ name = ID, label = Config.App.name, ui = PAGE, icon = ICON, iconBackground = Config.App.colour, resourceName = NAME })
         end,
         send = function(message) SendNUIMessage({ inside = message }) end, -- as above
+    },
+    npwd = { -- server/npwd.lua tells it about the app
+        send = function(message) SendNUIMessage({ inside = message }) end, -- the frame is ours
     },
     ['src-phone'] = {
         add = function() return exports['src-phone']:registerApp({ apiVersion = 1, id = ID, name = Config.App.name, uiPage = PAGE, icon = ICON, permissions = {} }) end,
@@ -136,7 +139,7 @@ end, false)
 ---@param name string
 local function add(name)
     local phone = PHONES[name]
-    if not phone then return end
+    if not phone or not phone.add then return end
     CreateThread(function()
         while GetResourceState(name) == 'starting' or GetResourceState(name) == 'started' and phone.ready and not phone.ready() do Wait(200) end
         if GetResourceState(name) ~= 'started' then return end

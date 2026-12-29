@@ -15,6 +15,7 @@ from .util import PKG, ForgeError
 
 UI = PKG / "ui"
 SCENES = {"street-day": "a bright street at noon", "street-night": "the same street at night", "beach": "white sand and sky, the brightest there is", "studio": "a quiet grey room"}
+NPWD_APP = "dist/web/app.js"  # npwd shows no page: it runs this file and takes a React component from window.__npwd_ext_<id>
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 
 # name: (the resource of the phone, what it is called, width and height of the app at 1080p, script in the page of the app, script in the page of the phone)
@@ -24,6 +25,7 @@ HOSTS = {
     "qs": ("qs-smartphone", "Quasar Smartphone", 366, 792, "", ""),
     "yseries": ("yseries", "YSeries", 370, 800, "", ""),
     "17mov": ("17mov_Phone", "17Movement Phone", 370, 802, "", ""),
+    "npwd": ("npwd", "NPWD", 370, 800, "", ""),
     "frame": ("some_phone", "any phone", 360, 780, "", ""),
 }
 
@@ -43,6 +45,17 @@ def scene(asked: str | None) -> tuple[str, bytes | None]:
 def host_page(host: str, name: str, url: str) -> str:
     """The page of the phone, with the app in it."""
     _, title, width, height, _, after = HOSTS[host]
+    frame = f"""<iframe name={json.dumps(name)} src={json.dumps(url)} sandbox="allow-forms allow-scripts allow-same-origin" allow="autoplay"></iframe>"""
+    if host == "npwd":  # as that phone does it, with just enough of React for a component that is one element
+        frame = f"""<script>
+window.__npwd_React = {{ createElement(type, {{ style, className, ...rest }} = {{}}) {{
+  const made = Object.assign(document.createElement(type), rest, {{ name: {json.dumps(name)}, className: className ?? '' }});
+  Object.assign(made.style, style);
+  return made;
+}} }};
+</script><script src={json.dumps("/".join(url.split("/")[:3]) + "/" + NPWD_APP)}></script><script>
+document.querySelector('.screen').append(window[Object.keys(window).find(key => key.startsWith('__npwd_ext_'))].default());
+</script>"""
     return f"""<!doctype html><meta charset="utf-8"><title>{html.escape(title)}</title>
 <style>
 html, body {{ margin: 0; height: 100%; overflow: hidden }}
@@ -50,7 +63,7 @@ html, body {{ margin: 0; height: 100%; overflow: hidden }}
 .screen {{ width: 100%; height: 100%; border-radius: 4.4vh; overflow: hidden; background: #fff }}
 iframe {{ display: block; width: 100%; height: 100%; border: 0 }}
 </style>
-<div class="body"><div class="screen"><iframe name={json.dumps(name)} src={json.dumps(url)} sandbox="allow-forms allow-scripts allow-same-origin" allow="autoplay"></iframe></div></div>
+<div class="body"><div class="screen">{frame}</div></div>
 <script>
 const app = document.querySelector('iframe');
 addEventListener('message', e => {{

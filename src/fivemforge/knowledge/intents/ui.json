@@ -1065,7 +1065,7 @@
       },
       {
         "run": "fivemforge ui <resource> --host lb",
-        "why": "the same inside a phone: lb, gks, qs, yseries, 17mov, frame"
+        "why": "the same inside a phone: lb, gks, qs, yseries, 17mov, npwd, frame"
       },
       {
         "run": "fivemforge test <resource>"

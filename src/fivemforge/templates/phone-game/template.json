@@ -2,7 +2,7 @@
   "title": "Phone Game",
   "group": "ui",
   "aka": ["mobile-game"],
-  "summary": "A complete game as an app in lb-phone, qs-smartphone, yseries, gksphone, 17mov Phone and src-phone, or in a phone of its own: eight games, records, duels with friends",
+  "summary": "A complete game as an app in lb-phone, qs-smartphone, yseries, gksphone, 17mov Phone, npwd and src-phone, or in a phone of its own: eight games, records, duels with friends",
   "guide": "games",
   "look": "arcade",
   "vars": {

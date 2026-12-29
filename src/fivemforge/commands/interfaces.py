@@ -165,6 +165,8 @@ def ui(a) -> dict:
             )
     if a.host and loading:
         raise ForgeError("a loading screen is no app of a phone", "leave --host out")
+    if a.host == "npwd" and not (res.path / uihost.NPWD_APP).is_file():
+        raise ForgeError(f"{res.name} has no {uihost.NPWD_APP}, the file npwd runs", "`fivemforge new phone-app` writes one: take it over", next="fivemforge guide phone-apps")
     if a.look and a.look != "all" and a.look not in uihost.looks():
         raise ForgeError(f"no look {a.look!r}", f"looks: {', '.join(uihost.looks())}, or all", next="fivemforge guide ui-looks")
     if a.look and not (res.path / "web/kit/look.css").is_file():

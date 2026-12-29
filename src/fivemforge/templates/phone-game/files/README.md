@@ -8,7 +8,7 @@ A game for the phone, with records for the whole server and duels: a player send
 
 ## In which phone
 
-lb-phone, qs-smartphone, yseries, gksphone, 17mov_Phone and src-phone are found by themselves, also when they start later or restart. Without one of them `/{{ident}}` opens the app in a phone of its own.
+lb-phone, qs-smartphone, yseries, gksphone, 17mov_Phone, npwd and src-phone are found by themselves, also when they start later or restart. Without one of them `/{{ident}}` opens the app in a phone of its own.
 
 The calls follow the documentation of each phone. No phone script is part of the tests, so look at it once in yours: is the icon there, does the app open, does it close. When a phone refuses the app, F8 shows its answer. Another phone is one more entry at the top of `client/phone.lua`.
 

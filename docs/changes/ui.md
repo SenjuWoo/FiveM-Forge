@@ -7,12 +7,12 @@
 - `ui icons <words>` finds line icons in English, German or Spanish, `ui icons add <name> --into <resource>` adds them. `ui map --into <resource>` puts the city map of your own game into a page. `vanilla icons <item>=<model> ... --out <folder>` makes item pictures from your own game.
 
 **Phones**
-- `new phone-app <name> --content chat|shop|dating`: one app for LB Phone, GKS Phone, Quasar Smartphone, YSeries, 17Movement and src-phone, found at start, or with a phone frame of its own when none runs.
+- `new phone-app <name> --content chat|shop|dating`: one app for LB Phone, GKS Phone, Quasar Smartphone, YSeries, 17Movement, NPWD and src-phone, found at start, or with a phone frame of its own when none runs.
 - `new phone-game <name>`: eight complete games (snake, runner, blocks, match three, cards, racing, shooter, quiz) with records the server checks, and duels by turns.
 - `new arcade-game <name>`: the same games in a machine that stands in the world and shows the running game on its screen.
 
 **Looking at pages**
-- `ui --host lb|gks|qs|yseries|17mov|frame` shows an app inside that phone, `--scene beach|studio|street-day|street-night|<your screenshot>` puts another picture behind it.
+- `ui --host lb|gks|qs|yseries|17mov|npwd|frame` shows an app inside that phone, `--scene beach|studio|street-day|street-night|<your screenshot>` puts another picture behind it.
 - `ui --hz 60,144,240` compares the same moment at each picture rate; pages that draw all the time are compared without asking. 4K is part of the default sizes.
 - New findings: letters cut off, focus rings cut off, holes in a window, contrast over a bright and a dark scene. New steps: `rightclick`, `touch`, `swipe`, `hold`, `down`, `up`, `pad`, `play`, `sound`, `drag ... to`.
 - `--edition both` plays both browsers and names what looks different.

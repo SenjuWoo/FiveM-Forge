@@ -25,6 +25,7 @@ client_scripts {
 
 server_scripts {
     'server/guard.lua',
+    'server/npwd.lua',
 --@if framework=auto
     'server/framework/*.lua',
 --@else if framework!=standalone
@@ -52,6 +53,7 @@ files {
     'web/kit/*.css',
     'web/kit/*.js',
     'web/kit/fonts/*.woff2',
+    'dist/web/app.js', -- for npwd
 }
 
 dependencies {

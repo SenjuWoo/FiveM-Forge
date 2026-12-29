@@ -19,6 +19,13 @@ fivemforge = "fivemforge.cli:main"
 [tool.ruff]
 line-length = 150
 
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "BLE", "C901", "RUF100"]
+ignore = ["B905"]           # zip() without strict=: says nothing about a bug
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15         # what is above it stands in tests/quality.json, and that list only gets shorter
+
 [tool.setuptools.dynamic]
 version = {attr = "fivemforge.__version__"}
 

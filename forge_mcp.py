@@ -50,9 +50,9 @@ def _python() -> str:
 def _start() -> subprocess.Popen:
     """A process that has loaded the forge and waits for one call (start.py --one-call)."""
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"} | {"PYTHONIOENCODING": "utf-8"}
-    own_group = {"creationflags": 0x08000000} if os.name == "nt" else {"start_new_session": True}     # CREATE_NO_WINDOW
     return subprocess.Popen([_python(), "-S", str(ROOT / "src/start.py"), "--one-call"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, **own_group)
+                            stderr=subprocess.PIPE, creationflags=0x08000000 if os.name == "nt" else 0,       # CREATE_NO_WINDOW
+                            start_new_session=os.name != "nt")
 
 
 def _kill(p: subprocess.Popen) -> None:
@@ -71,7 +71,7 @@ def _kill(p: subprocess.Popen) -> None:
 
 
 def _version() -> str:
-    return re.search(r'__version__ = "([^"]+)"', (ROOT / "src/fivemforge/__init__.py").read_text(encoding="utf-8"))[1]
+    return (ROOT / "src/fivemforge/__init__.py").read_text(encoding="utf-8").partition('__version__ = "')[2].partition('"')[0]
 
 
 class Spare:

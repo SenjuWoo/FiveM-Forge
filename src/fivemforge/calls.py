@@ -119,27 +119,16 @@ def read(c: Command, words: list[str]) -> SimpleNamespace:
         name, eq, given = word.partition("=")
         x = _find(mine, name)
         if not x:
-            other = _find(c.args, name)
-            if other:
-                raise Wrong("foreign", f"{other.names[0]} does nothing with `{c.name} {action}`, it belongs to {', '.join(c.belongs(other))}", at, other, name)
-            raise Wrong("unknown", f"{c.name}{f' {action}' if action else ''} has no option {name}", at, text=name)
+            raise _no_option(c, action, name, at)
         seen.add(x.dest)
         if x.flag:
             if eq:
                 raise Wrong("value", f"{x.names[0]} takes no value", at, x, given)
             setattr(got, x.dest, True)
             continue
-        values = [(at, given)] if eq else []
-        most = 1 if x.nargs == "?" else 10 ** 6 if x.nargs in ("+", "*") else x.nargs
-        while len(values) < most and i < len(words) and words[i] != "--" and not _is_option(words[i]):
-            values.append((i, words[i]))
-            i += 1
-        if not values or isinstance(x.nargs, int) and len(values) < x.nargs:
-            raise Wrong("missing", f"{x.names[0]} needs {x.value}" + (f": {x.nargs} values" if x.nargs not in (1, "+") else ""), at, x)
-        done = [_convert(x, text, k) for k, text in values]
-        value = done[0] if x.nargs in (1, "?") else done
+        value, i = _values(x, [(at, given)] if eq else [], words, i, at)
         setattr(got, x.dest, [*getattr(got, x.dest), value] if x.repeats and getattr(got, x.dest) else [value] if x.repeats else value)
-    if where >= 0:      # first of all words
+    if where >= 0 and c.lead:      # first of all words
         loose.pop(0)
         setattr(got, c.lead.dest, words[where])
     _loose(c, action, [x for x in mine if not x.option], loose, got)
@@ -148,6 +137,25 @@ def read(c: Command, words: list[str]) -> SimpleNamespace:
             raise Wrong("missing", f"{c.name}{f' {action}' if action else ''} needs {x.names[0]} {x.value}: {c.about(x, action)}", arg=x)
         _refuse_empty(x, getattr(got, x.dest))
     return got
+
+
+def _no_option(c: Command, action: str, name: str, at: int) -> Wrong:
+    other = _find(c.args, name)
+    if other:
+        return Wrong("foreign", f"{other.names[0]} does nothing with `{c.name} {action}`, it belongs to {', '.join(c.belongs(other))}", at, other, name)
+    return Wrong("unknown", f"{c.name}{f' {action}' if action else ''} has no option {name}", at, text=name)
+
+
+def _values(x: Arg, values: list[tuple[int, str]], words: list[str], i: int, at: int) -> tuple[object, int]:
+    """(what the option at `at` was given, where the words go on)."""
+    most = 1 if x.nargs == "?" else 10 ** 6 if x.nargs in ("+", "*") else x.nargs
+    while len(values) < most and i < len(words) and words[i] != "--" and not _is_option(words[i]):
+        values.append((i, words[i]))
+        i += 1
+    if not values or isinstance(x.nargs, int) and len(values) < x.nargs:
+        raise Wrong("missing", f"{x.names[0]} needs {x.value}" + (f": {x.nargs} values" if x.nargs not in (1, "+") else ""), at, x)
+    done = [_convert(x, text, k) for k, text in values]
+    return (done[0] if x.nargs in (1, "?") else done), i
 
 
 def _loose(c: Command, action: str, args: list[Arg], words: list[tuple[int, str]], got: SimpleNamespace) -> None:

@@ -120,7 +120,7 @@ cd FiveM-Forge
 powershell -ExecutionPolicy Bypass -File Install.ps1 -Setup
 ```
 
-**Linux, macOS:** Python 3.12 or newer; the script says how to get it when it is missing. The tests run on Linux in CI. macOS runs there too, without the parts that need Windows programs or a FiveM server.
+**Linux, macOS:** Python 3.12 or newer; the script says how to get it when it is missing. The tests run on Linux in CI. macOS is tried there as well, but nobody here has a Mac: tell us what does not work.
 
 ```bash
 git clone https://github.com/SenjuWoo/FiveM-Forge

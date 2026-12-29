@@ -1,8 +1,8 @@
-"""Run the suite: python tests/run_tests.py [-k TEXT] [--offline] [--report FILE] [module ...]
+"""Run the suite: python tests/run_tests.py [-k TEXT] [--offline] [--slow N] [--report FILE] [module ...]
 
 Every test_*.py runs in its own process, several at a time, so one slow or broken module neither holds up nor hides the
 others. Prints one line per module, the full output only of failures, and every skipped test with its reason. --offline
-forbids the forge to download anything meanwhile. Exit 1 when anything failed.
+forbids the forge to download anything meanwhile, --slow names the N slowest tests. Exit 1 when anything failed.
 
 --report writes a JSON file that nobody's pipe can shorten: the exit code, every failure with its whole output, every
 skip with its reason, and the commit with the state of the tree before and after. A tree that changed meanwhile fails the
@@ -20,10 +20,14 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# These start first: a long one that begins last keeps everybody waiting. The order comes from `--slow`; a wrong one only costs time.
+LONG = ("test_ui", "test_agent_contract", "test_recipes", "test_maps", "test_server", "test_ui_templates", "test_frameworks", "test_real", "test_plan", "test_templates",
+        "test_uidiff", "test_lint", "test_audio", "test_players", "test_anims", "test_assets", "test_clothing", "test_vehicles", "test_panel_activity",
+        "test_ship_to_server", "test_live_update")
 
 
 def one(module: str, pattern: str | None, timeout: float) -> tuple[str, int, str, float]:
-    argv = [sys.executable, "-m", "unittest", "-v", *(["-k", pattern] if pattern else []), module]
+    argv = [sys.executable, "-m", "unittest", "-v", "--durations", "15", *(["-k", pattern] if pattern else []), module]
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(HERE.parent / "src"), str(HERE)]), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     t = time.time()
     try:
@@ -45,6 +49,10 @@ def skips(module: str, out: str) -> list[str]:
     return found
 
 
+def durations(module: str, out: str) -> list[tuple[float, str]]:
+    return [(float(m[1]), f"{module} {m[2]}") for m in re.finditer(r"^(\d+\.\d+)s\s+(?:setUp\w*:? *)?(\w+) ?\(?", out.partition("Slowest test durations")[2], re.M)]
+
+
 def tree() -> dict:
     """The commit, what differs from it, and one hash over the content of every file that is tracked or could be."""
     def git(*argv):
@@ -60,15 +68,22 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("modules", nargs="*", help="test_sim, tests/test_sim.py ...; none = all")
     p.add_argument("-k", dest="pattern", help="only tests whose name contains this")
-    p.add_argument("-j", type=int, default=max(2, min(8, (os.cpu_count() or 4) // 2)), help="modules at a time")
+    p.add_argument("-j", type=int, default=max(2, min(8, os.cpu_count() or 4)), help="modules at a time")
     p.add_argument("--timeout", type=float, default=600)
     p.add_argument("--offline", action="store_true", help="no downloads during the run (FIVEM_FORGE_OFFLINE=1)")
+    p.add_argument("--needs", default="", metavar="ID,ID", help="only modules with a test that needs one of these components")
+    p.add_argument("--slow", type=int, default=0, metavar="N", help="name the N slowest tests")
     p.add_argument("--report", type=Path, help="write the whole result to this JSON file (outside the repository or ignored by it)")
     a = p.parse_args()
     if a.offline:
         os.environ["FIVEM_FORGE_OFFLINE"] = "1"
     before = tree() if a.report else None
     names = [Path(m).stem for m in a.modules] or sorted(f.stem for f in HERE.glob("test_*.py"))
+    if a.needs:
+        ids = "|".join(a.needs.split(","))
+        names = [n for n in names if re.search(rf"\b(?:needs|ready)\([^)]*[\"'](?:{ids})[\"']", (HERE / f"{n}.py").read_text(encoding="utf-8"))]
+    names.sort(key=lambda n: LONG.index(n) if n in LONG else len(LONG))
+    slow: list[tuple[float, str]] = []
     failed, reasons, rows, total, skipped, t0 = [], [], [], 0, 0, time.time()
     with ThreadPoolExecutor(a.j) as pool:
         for job in as_completed([pool.submit(one, n, a.pattern, a.timeout) for n in names]):
@@ -77,6 +92,7 @@ def main() -> int:
             skip = int((re.search(r"skipped=(\d+)", out) or [0, 0])[1])
             total, skipped = total + ran, skipped + skip
             reasons += skips(name, out)
+            slow += durations(name, out)
             if a.pattern and (code == 5 or code and "NO TESTS RAN" in out):  # -k matched nothing here
                 continue
             rows.append({"module": name, "exit": code, "tests": ran, "skipped": skip, "seconds": round(seconds, 1), **({"output": out} if code else {})})
@@ -86,6 +102,8 @@ def main() -> int:
                 print(out.strip() if len(out) < 6000 else f"[the last 6000 of {len(out)} characters; --report keeps all]\n{out.strip()[-6000:]}", flush=True)
     if reasons:
         print("\nskipped:\n" + "\n".join(sorted(reasons)))
+    if a.slow:
+        print("\nslowest:\n" + "\n".join(f"  {s:6.1f} s  {name}" for s, name in sorted(slow, reverse=True)[:a.slow]))
     print(f"\n{total} tests, {skipped} skipped, {len(failed)} failed modules{': ' + ', '.join(sorted(failed)) if failed else ''}, {time.time() - t0:.1f} s")
     code = 1 if failed or not total else 0
     if skipped != len(reasons):

@@ -6,37 +6,33 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
-      PYTHONPATH: src
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.13'
-      - run: python -m fivemforge setup sim libs esx qbcore qbox
-      - run: python tests/run_tests.py --offline
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: CI has passed on exactly this commit
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          test "$passed" -gt 0 || { echo "::error::no green CI run for $GITHUB_SHA: push the commit to main, wait for CI, then push the tag again"; exit 1; }
       - name: Archive of the tracked files, notes from the changelog
         run: |
           mkdir -p dist
           git archive --format=zip --prefix=FiveM-Forge/ -o "dist/fivem-forge-${GITHUB_REF_NAME}.zip" HEAD
           (cd dist && sha256sum *.zip > SHA256SUMS)
-          python - <<'EOF'
+          python3 - <<'EOF'
           import os, pathlib, re
           tag = os.environ["GITHUB_REF_NAME"].lstrip("v")
           text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
           m = re.search(rf"^## {re.escape(tag)}\b.*?$(.*?)(?=^## |\Z)", text, re.M | re.S)
           if not m:
               raise SystemExit(f"CHANGELOG.md has no entry for {tag}")
-          install = "\n\n## Install\n\nUnpack the zip and run `START-HERE.bat` (Windows) or `./fivemforge setup` (Linux, macOS). `SHA256SUMS` holds the checksum.\n"
+          install = "\n\n## Install\n\nUnpack the zip, then run `START-HERE.bat` (Windows) or `sh start-here.sh` (Linux, macOS). `SHA256SUMS` holds the checksum.\n"
           pathlib.Path("dist/NOTES.md").write_text(m.group(1).strip() + install, encoding="utf-8")
           EOF
-      - uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            dist/*.zip
-            dist/SHA256SUMS
-          body_path: dist/NOTES.md
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file dist/NOTES.md dist/*.zip dist/SHA256SUMS

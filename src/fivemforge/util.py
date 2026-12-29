@@ -281,11 +281,10 @@ def run_proc(argv, cwd=None, timeout: float = 600, env: dict | None = None, inpu
             raise ForgeError(f"{argv[0]} is not installed", "fivemforge doctor lists what is missing and how to get it", next="fivemforge doctor")
         argv[0] = found
     t = time.time()
-    kw = {"input": input} if input is not None else {"stdin": subprocess.DEVNULL}
     try:
         line = _for_batch(argv) if os.name == "nt" and argv[0].lower().endswith((".cmd", ".bat")) else argv
-        r = subprocess.run(line, cwd=str(cwd) if cwd else None, capture_output=True, timeout=timeout, env=e,
-                           creationflags=NO_WINDOW, **kw)
+        r = subprocess.run(line, cwd=str(cwd) if cwd else None, capture_output=True, timeout=timeout, env=e, input=input,
+                           stdin=subprocess.DEVNULL if input is None else None, creationflags=NO_WINDOW)
         code, out, err, late = r.returncode, r.stdout, r.stderr, False
     except subprocess.TimeoutExpired as x:
         code, out, err, late = None, x.stdout or b"", x.stderr or b"", True

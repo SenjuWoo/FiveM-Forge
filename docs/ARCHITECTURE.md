@@ -20,6 +20,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/registry.py`, `calls.py`, `cli.py` | commands and components with an index, so that a start loads one module; how words become a call and how a wrong one is corrected; output and exit codes |
 | `src/fivemforge/util.py`, `net.py`, `prepared.py` | shared helpers; downloads and archives; tables that are made once and read back until their sources change |
 | `src/fivemforge/commands/*.py` | thin command functions; loaded automatically |
+| `src/fivemforge/commands/setup.py`, `toolchain.py`, `installing.py`, `begin.py` | what a PC needs: packs and components, doctor; the compiler, .NET and Blender the forge brings itself; launcher, PATH and agent skill; the installer a person sees (`Install.ps1`, `START-HERE.bat`, `start-here.sh` only find Python and start it) |
+| `forge_mcp.py`, `src/fivemforge/waiting.py` | MCP server; the process that waits for its next call with everything loaded |
 | `src/fivemforge/lint/*.py` | rules for `check`; loaded automatically |
 | `src/fivemforge/luaparse.py`, `resources.py` | CfxLua parser with scopes; manifest reader, globs, load order |
 | `src/fivemforge/survey.py`, `unknown.py`, `sqltables.py`, `constants.py`, `projectmap.py` | an existing server: its config and clashes; the core, tables, settings and buckets of a framework nobody documented; SQL by grammar; what an expression can be; the map file |
@@ -101,4 +103,6 @@ FiveM for GTA V Legacy and FiveM for GTA V Enhanced are separate platforms: diff
 
 ## Tests
 
-`python tests/run_tests.py` runs every module in parallel; `-k` and module names narrow it. Tests that need an optional component skip themselves when it is absent, so CI without Blender or .NET stays green and a full checkout tests everything. A bug fix starts with the failing test.
+`python tests/run_tests.py` runs every module in parallel; `-k` and module names narrow it. Tests that need an optional component skip themselves when it is absent, so CI without Blender or .NET stays green and a full checkout tests everything. A bug fix starts with the failing test. `--slow N` names the slowest tests, `--needs rage,ffmpeg` runs the modules that need these components.
+
+`python tests/quality.py` holds the limits of the code itself: at most 15 branches in a function, 500 lines in a file, the rules of ruff named in `pyproject.toml`, nobody imports a module of `commands/`, and with `--types` pyright. `tests/quality.json` lists what was above them; it only gets shorter (`--update`).

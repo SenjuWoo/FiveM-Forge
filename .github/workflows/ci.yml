@@ -13,38 +13,116 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  PYTHONPATH: src
+
 jobs:
   tests:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ['3.10', '3.13', '3.14']
+        include:
+          - {os: ubuntu-latest, python: '3.12'}
+          - {os: ubuntu-latest, python: '3.13'}
+          - {os: ubuntu-latest, python: '3.14'}
+          - {os: ubuntu-latest, python: '3.15'}
+          - {os: windows-latest, python: '3.12'}
+          - {os: windows-latest, python: '3.15'}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    env:
-      PYTHONPATH: src
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
       - name: Test engine and framework sources
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: .forge
           key: forge-${{ matrix.os }}-${{ hashFiles('src/fivemforge/simbuild.py', 'src/fivemforge/frameworks.py', 'native/**') }}
-      - run: python -m fivemforge setup sim libs esx qbcore qbox
-      - run: python tests/run_tests.py --offline  # what the tests need was set up above, nothing else is fetched
+      - run: python -m fivemforge setup sim libs esx qbcore qbox --progress
+      - run: python tests/run_tests.py --offline --slow 15  # what the tests need was set up above, nothing else is fetched
       - run: python forge_mcp.py --check
-      - name: Installer dry run under Windows PowerShell 5.1
+
+  # Game files, sounds, textures: everything above skips these tests, because the tools are large.
+  assets:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.14'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .forge
+          key: assets-${{ hashFiles('src/fivemforge/*.py', 'src/fivemforge/server/artifacts.py', 'native/**', 'dotnet/**') }}
+          restore-keys: assets-
+      - run: python -m fivemforge setup rage texconv ffmpeg stylua gamedata sim libs esx qbcore qbox nd ox fxserver --progress
+      - run: python tests/run_tests.py --offline --slow 15 --needs rage,texconv,ffmpeg,stylua,gamedata,nd,ox,fxserver
+
+  # A person with nothing on the PC: the installer finds or brings Python, the tools come with one question answered.
+  first-time:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Windows PowerShell 5.1 without Python, compiler or .NET on the PATH
         if: runner.os == 'Windows'
-        shell: cmd
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File Install.ps1 -DryRun
+        shell: powershell
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          $env:ProgramFiles = $env:LOCALAPPDATA = $env:RUNNER_TEMP
+          powershell -NoProfile -ExecutionPolicy Bypass -File Install.ps1 -Setup -NoPath
+          if ($LASTEXITCODE) { exit 1 }
+          Set-Location $env:RUNNER_TEMP
+          foreach ($line in 'new drugs corner --set framework=qbox', 'check corner', 'test corner') {
+            & "$env:GITHUB_WORKSPACE\fivemforge.cmd" ($line -split ' ')
+            if ($LASTEXITCODE) { exit 1 }
+          }
+      - name: sh, without a compiler
+        if: runner.os != 'Windows'
+        run: |
+          sudo mv "$(command -v clang++)" "$(command -v clang++).off" 2>/dev/null || true
+          sudo mv "$(command -v g++)" "$(command -v g++).off" 2>/dev/null || true
+          sh start-here.sh --setup
+          cd "$RUNNER_TEMP"
+          for line in 'new drugs corner --set framework=qbox' 'check corner' 'test corner'; do "$HOME/.local/bin/fivemforge" $line; done
+
+  # Nobody here has a Mac: this job says what works, and does not hold up a release.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: python -m fivemforge setup sim libs esx qbcore qbox --progress
+      - run: python tests/run_tests.py --offline
+
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: 'pip install --require-hashes --only-binary :all: -r tests/requirements.txt'
+      - run: npm install --global pyright@1.1.414
+      - run: python tests/quality.py --types
 
   ci:
     if: always()
-    needs: tests
+    needs: [tests, assets, first-time, code]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.tests.result }}" = success
+      - run: test "${{ needs.tests.result }} ${{ needs.assets.result }} ${{ needs.first-time.result }} ${{ needs.code.result }}" = "success success success success"

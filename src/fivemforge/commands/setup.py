@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 import shutil
 import sys
+from collections.abc import Collection
 from pathlib import Path
 
 from .. import __version__, installing
@@ -81,7 +82,7 @@ def setup(a) -> dict:
     return bring(names, force=set(asked) & set(COMPONENTS) if a.force else set(), progress=a.progress)
 
 
-def bring(names: list[str], force: set[str] = frozenset(), progress: bool = False) -> dict:
+def bring(names: list[str], force: Collection[str] = (), progress: bool = False) -> dict:
     """Installs what is not ready or out of date, needs first."""
     from .. import net
     tell = (lambda text: print(text, file=sys.stderr, flush=True)) if progress else (lambda text: None)

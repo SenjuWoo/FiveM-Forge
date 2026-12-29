@@ -151,6 +151,8 @@ def words(res: Resource) -> set[str]:
     # the forge names things after the resource, and after a rename or a merge the .rel file still has the old name
     for name in {res.name, *[PurePosixPath(f).stem.split(".")[0].lower() for f in res.files if f.endswith(".rel")][:4]}:
         out |= {f"{name}_{w}" for w in said} | {f"{name}_{w}_take{i}" for w in said for i in range(1, 5)} | {f"{name}_sounds"}
+    from . import places, sirens
+    out |= places.names(res) | sirens.names(res)
     return out | {f"{w}_{i}" for w in said for i in range(1, 5)}
 
 
@@ -194,16 +196,19 @@ def contents(res: Resource) -> tuple[dict, list[tuple]]:
         own = stream_ids.get(key(s["container"]))
         if s["type"] == "SimpleSound" and own and bank.stream_id(s["file"]) not in own[1]:
             found.append(("AUDIO-FILE", f, 1, f"the sound {name} plays {s['file']}, which is not in the bank {own[0]}", "names of sample and sound have to match"))
+    from .sirens import SHARED
+    of_the_game = {key(s) for s in SHARED.values()}
     for name, rows, f in sets.values():
         info["sets"][name] = {"sounds": len(rows), "names": list(rows)[:20]}
         for script, child in rows.items():
-            if key(child) not in sounds:
+            if key(child) not in sounds and key(child) not in of_the_game:
                 found.append(("AUDIO-FILE", f, 1, f"{script} in the set {name} leads to {child}, which no file of this resource defines", "define the sound, or point it to one that exists", "warning"))
-    from .stations import follow
-    heard, broken = follow(res, sounds, stream_ids)
+    from . import places, stations
+    heard, broken = stations.follow(res, sounds, stream_ids)
     if heard:
         info["stations"] = heard
     found += broken
+    found += places.follow(res, set(sounds))
     for (b, n), s in samples.items():
         now = wave.stats(s)
         if now["clipped"] > 50:

@@ -24,6 +24,20 @@ class AudioRoutes(Temp):
                 self.assertIn("fivemforge audio radio new", " ".join(s.get("run", "") for s in result["steps"]), result["route"])
         self.assertEqual(run("plan", "add a song to my radio station", code=0)["route"], "radio-songs")
 
+    def test_everything_else_that_sounds(self):
+        for route, requests in {
+            "interior-sound": ("my interior has no echo", "reverb in my mlo", "nachhall in meinem mlo", "reverberacion en mi mlo", "hear the street inside my interior"),
+            "place-sound": ("birds in the park", "ocean waves sound at the beach", "a humming fridge sound in my shop", "vogelgezwitscher im park", "sonido de olas en la playa"),
+            "siren-sound": ("custom police siren sounds", "wail and yelp for my police car", "eigene sirene fuer polizeiauto", "sonido de sirena propio", "custom horn for the fire truck"),
+            "radio-speaker": ("radio in a shop", "a gta radio station in my club", "music box players can put down", "radio im laden", "radio en la tienda"),
+            "game-sound-file": ("convert awc to wav", "extract a sound from gta", "sound aus gta exportieren", "extraer un sonido del juego"),
+            "radio-talk": ("talk show from text", "dj who talks on my radio", "radiowerbung aus text", "locutor para mi emisora"),
+            "radio-icon": ("icon for my radio station", "logo on the radio wheel", "bild fuer meinen radiosender", "icono para mi emisora"),
+        }.items():
+            for request in requests:
+                with self.subTest(request):
+                    self.assertEqual(run("plan", request, code=0)["route"], route)
+
     def test_car_sound_parts_route_to_the_engine_with_a_look_at_the_car(self):
         for request in ("my car needs turbo sound and exhaust pops", "blow off valve sound on my car", "exhaust crackle for my car", "supercharger whine for my car"):
             with self.subTest(request):

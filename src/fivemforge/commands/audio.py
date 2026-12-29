@@ -19,9 +19,15 @@ ACTIONS = {
     "say": "a voice line, a laugh or a scream by a model on this computer: say \"Hands where I can see them!\" \"(laughs)\" --voice \"a tired policeman\" --out wav",
     "edit": "change or mix sounds: edit a.wav b.wav@0.8 --do \"cut 0 2; pitch -3; room hall\" --out c.wav",
     "sounds": "a resource that plays your sound files in the world for everyone near: sounds <folder or files> --out resources/shop_sounds",
-    "radio": "own stations on the radio wheel of every car: radio new resources/night_fm ./music --label \"Night FM\"; also radio add, remove, update, list",
+    "radio": "own stations on the radio wheel of every car: radio new resources/night_fm ./music --label \"Night FM\"; also radio add, talk (from a text), icon, remove, update, list",
     "gun": "own shot sounds for an add-on weapon: gun <weapon resource> <shot.wav ...>",
     "engine": "an engine sound from loops: engine <folder with idle, low, high, and any of turbo or supercharger, induction, gears, dump, pops, startup, shutdown> --out resources/v8_sound --like sultan",
+    "siren": "own siren tones for a car: siren resources/patrol slow.wav fast.wav horn.wav",
+    "room": "an interior that sounds like one: echo for each room and the way sound takes through its doors: room resources/my_mlo --like shop",
+    "zone": "sounds that belong to an area, played by the game itself: zone resources/harbour gull_1.wav waves_loop.wav --at x,y,z --size 80,60,20",
+    "emitter": "a sound at one point, always or now and then: emitter resources/shop fridge_loop.wav --at x,y,z --distance 8",
+    "play": "the lines a script needs for a sound, a station or a game sound: play RADIO_02_POP",
+    "extract": "sounds as .wav files, from a resource or from your own game: extract CHECKPOINT_PERFECT HUD_MINI_GAME_SOUNDSET --out wav",
     "car": "what a game car's sound settings are made of: car sultan; with part of a name it lists the cars that match",
     "check": "follow every sound of a resource from script to sample; a resources or server folder checks all in it",
     "scan": "measure a folder or file of loose sounds, NUI audio or .awc streams for bad levels, duplicates and clicks in loops",
@@ -40,25 +46,37 @@ ACTIONS = {
                arg("--seconds", type=float, metavar="S", help="make: length to ask a local model for, 0.5 to 30"),
                arg("--loop", action="store_true", help="make: a sound in your own words as a loop"),
                arg("--voice", default="", metavar="WORDS", help="say: how the voice sounds, for example \"calm young woman, radio dispatcher\"; kokoro: a preset such as af_heart"),
-               arg("--language", default="English", metavar="NAME", help="say: the language of the lines"),
+               arg("--language", default="English", metavar="NAME", help="say, radio talk: the language of the lines"),
                arg("--show", action="store_true", help="make: print the description of a ready sound, to change it in a .json file"),
-               arg("--distance", type=float, metavar="M", help="sounds: metres until a sound is silent (40)"),
+               arg("--distance", type=float, metavar="M", help="sounds, emitter: metres until a sound is silent (40; emitter 20)"),
+               arg("--at", metavar="X,Y,Z", help="zone, emitter: the place; a zone has its middle there"),
+               arg("--size", metavar="L,W,H", help="zone: length, width and height in metres"),
+               arg("--turn", type=float, metavar="DEGREES", help="zone: turned around its middle, as a heading"),
+               arg("--every", metavar="A-B", help="zone, emitter: seconds between two plays of a sound that is no loop, for example 20-60"),
+               arg("--hours", metavar="A-B", help="zone, emitter: only at these hours of the game, for example 21-5"),
+               arg("--name", metavar="NAME", help="zone, emitter: what the place is called; the same name replaces it"),
+               arg("--remove", action="store_true", help="zone, emitter, radio icon: take it away again"),
+               arg("--car", metavar="MODEL", help="siren: which car of a resource with several"),
                arg("--category", metavar="NAME", help=f"sounds: mixer category (scripted): {', '.join(bank.CATEGORIES)}"),
-               arg("--set", action="append", default=[], metavar="SOUND.OPTION=VALUE", dest="values", help="sounds: for one sound, for example --set bell.distance=80,bell.volume=3; "
+               arg("--set", action="append", default=[], metavar="SOUND.OPTION=VALUE", dest="values", help="room: the kind of one room, --set bar=hall; sounds: for one sound, for example --set bell.distance=80,bell.volume=3; "
                    f"options: {', '.join(packs.OPTIONS)}, category"),
-               arg("--loudness", type=float, metavar="LUFS", help="level all files are brought to; sounds -16, gun -12, engine -14, radio -10 as the game's own songs"),
+               arg("--loudness", type=float, metavar="LUFS", help="level all files are brought to; sounds -16, gun and siren -12, engine -14, zone -26 to -20, radio -10 as the game's own songs"),
+               arg("--pcm", action="store_true", help="sounds, gun, engine, siren, zone, emitter: store the samples without the game's 4-bit coding: no hiss, four times the size"),
                arg("--label", metavar="NAME", help="radio new: the name on the wheel"),
                arg("--genre", choices=list(radio.GENRES), help="radio new: what kind of music it is; the game picks stations for cars by it"),
                arg("--order", choices=list(radio.ORDERS), help="radio new: programme (everybody hears the same second, talk and adverts between the songs) or shuffle (the game picks for each car)"),
-               arg("--as", choices=list(radio.KINDS), dest="kind", help="radio new, add: what the files are, when their folder does not say it"),
-               arg("--station", metavar="NAME", help="radio add, remove: which station of a resource with several"),
+               arg("--as", choices=list(radio.KINDS), dest="kind", help="radio new, add, talk: what the files are, when their folder does not say it"),
+               arg("--station", metavar="NAME", help="radio add, talk, icon, remove: which station of a resource with several"),
+               arg("--silent", action="store_true", help="radio new: a place on the wheel without sound, for a web stream that a page plays"),
                arg("--only", action="store_true", help="radio new: hide the stations of the game, so the wheel shows only added ones"),
                arg("--weapon", metavar="WEAPON", help="gun: which weapon of a resource with several"),
-               arg("--like", metavar="NAME", help="gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose sounds you did not give it keeps (doors, horn, gearbox, turbo and exhaust parts)"),
-               arg("--full", action="store_true", help="sounds, info, scan: every sound, stream and finding"),
+               arg("--like", metavar="NAME", help="room: dry, room, shop, office, garage or hall for all rooms (default: by name and size of each); siren: game car whose engine and doors it keeps; gun: vanilla gun the other sounds come from (default: its base weapon); engine: car whose sounds you did not give it keeps (doors, horn, gearbox, turbo and exhaust parts)"),
+               arg("--full", action="store_true", help="every row of a long answer"),
                arg("--force", action="store_true", help="write into an existing folder, over edited scripts too")],
          examples=["fivemforge audio make door-knock keys --out wav", "fivemforge audio edit wav/door_knock_1.wav --do \"muffled 0.6; room hall\" --out wav/knock_far.wav", "fivemforge audio sounds ./wav --out resources/shop_sounds --distance 25", "fivemforge audio gun resources/viper shot_1.wav shot_2.wav tail.wav",
                    "fivemforge audio engine ./v8 --out resources/v8_sound --like dominator", "fivemforge audio info shot.wav",
+                   "fivemforge audio radio new resources/night_fm ./music --label \"Night FM\"", "fivemforge audio room resources/my_mlo", "fivemforge audio siren resources/patrol slow.wav fast.wav",
+                   "fivemforge audio zone resources/harbour waves_loop.wav --at -1850.2,-1248.5,8.6 --size 80,60,20", "fivemforge audio extract CHECKPOINT_PERFECT HUD_MINI_GAME_SOUNDSET --out wav",
                    "fivemforge audio scan resources/shop_sounds"],
          notes="File names carry meaning: bell.wav; step_1.wav and step_2.wav are takes of one sound; hum_loop.wav is a loop. "
                "Music, web radio and long tracks go through NUI instead: fivemforge guide audio#choose")
@@ -72,6 +90,9 @@ def audio(a) -> dict:
     if a.action == "radio":
         from ..audio import radio_action
         return radio_action.run(a)
+    if a.action in ("room", "zone", "emitter", "siren", "play", "extract"):
+        from ..audio import world_action
+        return world_action.run(a)
     if a.action == "scan":
         from ..audio.scan import scan
         if len(a.what) != 1:
@@ -356,7 +377,7 @@ def _sounds(a) -> dict:
             raise ForgeError(f"cannot read {pair!r}", "write sound.option=value, for example bell.distance=80")
         each.setdefault(bank.ident(name), {})[key.strip()] = _option(key.strip(), raw.strip())
     dest = _out(a)
-    made = packs.sounds([Path(p) for p in a.what], dest, every, each, _loudness(a, packs.LOUDNESS), a.force)
+    made = packs.sounds([Path(p) for p in a.what], dest, every, each, _loudness(a, packs.LOUDNESS), a.force, a.pcm)
     name, rows = dest.name, made.pop("sounds")
     one = next((n for n, r in rows.items() if not r["loop"]), None)
     loop = next((n for n, r in rows.items() if r["loop"]), None)
@@ -368,7 +389,7 @@ def _sounds(a) -> dict:
     if loop:
         use["a loop"] = f"local id = exports['{name}']:loopAt('{loop}', coords)  -- or loopOn('{loop}', entity); exports['{name}']:stop(id)"
     use["in a client script, only for this player"] = f"exports['{name}']:play('{one or loop}')"
-    warnings = [f"{n}: {w}" for n, r in rows.items() for w in r.pop("warnings", [])]
+    warnings = [f"{n}: {w}" for n, r in rows.items() for w in r.pop("warnings", [])] + bank.hiss(made["noise_db"], "--pcm stores it without")
     return {"resource": str(dest), "sounds": clip([{"name": n, **r} for n, r in rows.items()], 10**6 if a.full else 20,
                                                        "--full; all are in data/sounds.lua"), "banks": made["banks"],
             "server_lua": use, "listen": f"/{name} {one or loop}  -- in the game, with the ace command.{name}", **({"warnings": warnings[:12]} if warnings else {}),
@@ -381,8 +402,9 @@ def _gun(a) -> dict:
     folder, *files = a.what
     if not files:
         raise ForgeError("which sound files?", "fivemforge audio gun <weapon resource> shot_1.wav shot_2.wav [suppressed.wav] [tail.wav]")
-    made = packs.gun(Path(folder), a.weapon, [Path(f) for f in files], a.like, _loudness(a, -12.0))
-    return {**made, "next": f"fivemforge audio check {shell_word(folder)}", **reload.note("weapon"),
+    made = packs.gun(Path(folder), a.weapon, [Path(f) for f in files], a.like, _loudness(a, -12.0), a.pcm)
+    warnings = bank.hiss(made["noise_db"], "--pcm stores it without")
+    return {**made, **({"warnings": warnings} if warnings else {}), "next": f"fivemforge audio check {shell_word(folder)}", **reload.note("weapon"),
             "not_tested": "the mix with the distant echo of the base weapon has to be heard in the game"}
 
 
@@ -390,8 +412,9 @@ def _engine(a) -> dict:
     dest = _out(a)
     if not a.like:
         raise ForgeError("which car should doors, horn and gearbox come from?", "add --like with the model name of a similar game car, for example --like dominator", next="fivemforge audio car")
-    made = packs.engine([Path(p) for p in a.what], dest, a.like, _loudness(a, -14.0), a.force)
-    return {"resource": str(dest), **made, "use": {"in vehicles.meta": f"<audioNameHash>{dest.name}</audioNameHash>", "on a car that is there, in a client script": f"ForceUseAudioGameObject(vehicle, '{dest.name}')"},
+    made = packs.engine([Path(p) for p in a.what], dest, a.like, _loudness(a, -14.0), a.force, a.pcm)
+    warnings = [f"{n}: {w}" for n, r in made["sounds"].items() for w in r.pop("warnings", [])] + bank.hiss(made["noise_db"], "--pcm stores it without")
+    return {"resource": str(dest), **made, **({"warnings": warnings} if warnings else {}), "use": {"in vehicles.meta": f"<audioNameHash>{dest.name}</audioNameHash>", "on a car that is there, in a client script": f"ForceUseAudioGameObject(vehicle, '{dest.name}')"},
             "server_cfg": f"ensure {dest.name}  -- before the cars that use it", "next": [f"fivemforge audio check {shell_word(dest)}", f"fivemforge check {shell_word(dest)}"],
             **reload.note("audio"), "not_tested": "the layout is the one 61 vanilla cars use (trucks, tractors, scooters) with the fields the game's own turbo and sports cars use; read back without loss, it was not heard in the game"}
 

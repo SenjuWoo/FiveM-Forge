@@ -178,7 +178,7 @@ class Knowledge(Temp):
                 self.assertTrue(r["items"][0]["guide"].startswith(guide), r["items"][0])
 
     def test_talking_and_music_are_different_radios(self):
-        for text, route in {"police radio script with frequencies": "radio-voice", "a radio station in my club": "music-radio", "nobody hears me in voice chat": "voice-setup"}.items():
+        for text, route in {"police radio script with frequencies": "radio-voice", "a radio station in my club": "radio-speaker", "music from my own files in the club": "music-radio", "nobody hears me in voice chat": "voice-setup"}.items():
             with self.subTest(text):
                 self.assertEqual(route, run("plan", text, code=0)["route"])
 

@@ -60,9 +60,29 @@ siren1  #.#.....#.#.....  red
 siren4  ....#.#.....#.#.  blue
 ```
 
-E switches the lights. The car also needs `FLAG_EMERGENCY_SERVICE` or `FLAG_LAW_ENFORCEMENT` in vehicles.meta; the command sets it. The sound comes from the engine sound: `--like police3` in `vehicle new`, or a `police` name in `audioNameHash`.
+E switches the lights. The car also needs `FLAG_EMERGENCY_SERVICE` or `FLAG_LAW_ENFORCEMENT` in vehicles.meta; the command sets it. The sound comes from the engine sound: `--like police3` in `vehicle new`, or a `police` name in `audioNameHash`; own tones: [Siren sound](#siren-sound).
 
 Each setting has an id from 1 to 254 (one byte; a patch for more is open and not merged, citizenfx pull request 4322, seen on 2026-12-25), shared by the whole server and the game, which has 1 to 20 itself. A clash changes the lights of other cars: `fivemforge vehicle ids resources --apply`. With more than about 200 different settings let similar cars share one.
+
+## Siren sound
+
+```
+fivemforge audio siren resources/patrol slow.wav fast.wav horn.wav
+```
+
+| File | Tone |
+|---|---|
+| `slow.wav` (also `wail`) | the long one, siren key |
+| `fast.wav` (also `yelp`) | while the horn is held |
+| `warning.wav` (also `hilo`, `phaser`) | the second tone of some cars |
+| `horn.wav`, `blip.wav` | horn; a short tap |
+
+Each file is **one round** of the tone: a wail once up and down, a yelp once. The forge closes it to a loop, levels it, and leaves every tone you did not give to the game. It makes a siren set and car settings copied from the sound the car has now, and changes `audioNameHash` in `vehicles.meta` to them: engine, doors and gearbox stay. `--car` chooses the car of a resource with several, `--like police3` gives the engine when the car has a sound of another resource.
+
+- One `audioNameHash` holds engine and siren. A car with an own engine sound cannot get an own siren as well.
+- The bank is kept loaded near such a car by a small client script. Siren scripts use the tones by name: `PlaySoundFromEntity(id, 'slow', vehicle, 'patrol_siren_set', false, 0)`.
+- Delete every such car, then `ensure`; players reconnect.
+- Which key plays which tone is the game's rule for its own police cars and only shows in the game.
 
 ## Lights by script
 

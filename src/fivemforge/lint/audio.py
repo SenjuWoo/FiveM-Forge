@@ -1,7 +1,7 @@
 """Native sound: data_file lines against the files, bank names in scripts, sound ids. The logic is in audio/check.py."""
 from __future__ import annotations
 
-from ..audio import check, stations
+from ..audio import check, icon, rooms, sirens, stations
 from . import checker, rule, server_checker
 
 rule("AUDIO-DATA", "error", "a sound file is not declared the way the game looks for it",
@@ -17,7 +17,12 @@ rule("AUDIO-RADIO-NAME", "error", "a radio station cannot be told apart or found
 rule("AUDIO-RADIO-TEXT", "warning", "a radio station has no name on the wheel", "the wheel shows the text entry with the name of the station")
 rule("AUDIO-RADIO-SLOTS", "warning", "the server adds more radio stations than the game has room for", "the game has 96 places and uses most of them itself; what happens above that is not defined")
 rule("AUDIO-RADIO-SIZE", "warning", "a radio is a very large download", "every player loads the whole resource before the first join")
-RULES = ("AUDIO-DATA", "AUDIO-BANK", "AUDIO-ID", "AUDIO-DOUBLE", "AUDIO-FILE", "AUDIO-SAMPLE", "AUDIO-CRASH",
+rule("AUDIO-ROOM", "warning", "sound settings do not fit the rooms of an interior", "settings are found by the name of the interior and its rooms; a renamed room has no echo, without a message")
+rule("AUDIO-OCCLUSION", "warning", "an occlusion file belongs to no interior of this resource", "its number is made from the name and the exact place of the interior; after a move the game looks for another file")
+rule("AUDIO-SIREN", "warning", "a car asks for a siren no file here defines", "SirenSounds names a sound set; when it is missing the car has no siren")
+rule("AUDIO-PLACE", "error", "a sound zone does not reach its sounds", "list, zone, rule, sound and bank are found by name; one that is missing makes the place silent, without a message")
+rule("AUDIO-WHEEL", "warning", "a copy of the wheel graphics belongs to another build of the game", "hud.gfx is a whole display of the game; an old copy hides what an update brought or breaks it")
+RULES = ("AUDIO-WHEEL", "AUDIO-ROOM", "AUDIO-OCCLUSION", "AUDIO-SIREN", "AUDIO-PLACE", "AUDIO-DATA", "AUDIO-BANK", "AUDIO-ID", "AUDIO-DOUBLE", "AUDIO-FILE", "AUDIO-SAMPLE", "AUDIO-CRASH",
          "AUDIO-RADIO", "AUDIO-RADIO-NAME", "AUDIO-RADIO-TEXT", "AUDIO-RADIO-SLOTS", "AUDIO-RADIO-SIZE")
 
 
@@ -28,6 +33,13 @@ def audio(ctx):
     if any(r["type"] == "AUDIO_GAMEDATA" for r in check.declared(ctx.res)):
         for id, *row in stations.findings(ctx.res, "\n".join(f.text for f in ctx.lua)):
             ctx.report(id, *row)
+        for id, *row in sirens.findings(ctx.res):
+            ctx.report(id, *row)
+    old = icon.stale(ctx.res)
+    if old:
+        ctx.report("AUDIO-WHEEL", ctx.manifest.path.name, 1, f"the pictures on the radio wheel were added to files of game build {old}", "fivemforge audio radio icon <resource> <picture>.png makes them from the new ones")
+    for id, *row in rooms.findings(ctx.res):
+        ctx.report(id, *row)
 
 
 @server_checker

@@ -24,9 +24,9 @@
   "eigenen radiosender erstellen",
   "meine musik im autoradio",
   "radiosender mit werbung und moderator",
-  "emisora de radio propia",
-  "crear una emisora de radio en el coche",
-  "mi musica en la radio del coche",
+  "emisora radio propia",
+  "crear emisora radio coche",
+  "musica radio coche",
   "radio station i can pick in the car",
   "songs on the in game radio"
  ],
@@ -83,8 +83,8 @@
   "how many radio stations can i add",
   "ein lied zu meinem radiosender hinzufuegen",
   "lied aus dem radiosender entfernen",
-  "anadir canciones a mi emisora",
-  "quitar una cancion de mi emisora"
+  "anadir canciones a emisora",
+  "quitar cancion emisora"
  ],
  "steps": [
   {
@@ -115,6 +115,359 @@
  ],
  "done": [
   "the list shows the songs you want, check is clean"
+ ]
+},
+{
+ "id": "interior-sound",
+ "title": "An interior that sounds like one: echo and doors",
+ "match": [
+  "my interior has no echo",
+  "add reverb to my mlo",
+  "reverb in my interior",
+  "echo in the church",
+  "make the club sound like a hall",
+  "i hear people through the walls of my mlo",
+  "audio occlusion for my mlo",
+  "occlusion ymt",
+  "sound goes through closed doors",
+  "interior sounds hollow",
+  "room sound settings",
+  "my mlo has no sound occlusion",
+  "nachhall in meinem mlo",
+  "hall im interior",
+  "man hoert die strasse in meinem interior",
+  "stimmen gehen durch die wand",
+  "eco interior",
+  "reverberacion mlo",
+  "oye calle dentro interior",
+  "sound proof interior",
+  "i hear the street in my interior",
+  "gunshots sound wrong in my interior"
+ ],
+ "steps": [
+  {
+   "run": "fivemforge audio room <mlo resource>",
+   "why": "echo for each room by its name and size, and the file that says which way sound takes through the doors"
+  },
+  {
+   "do": "read which kind each room got; change one with --set <room>=hall, all with --like shop"
+  },
+  {
+   "run": "fivemforge check <mlo resource>"
+  },
+  {
+   "run": "fivemforge audio check <mlo resource>"
+  }
+ ],
+ "guides": [
+  "place-sounds#rooms"
+ ],
+ "ask": [
+  "the interior as a resource with .ytyp and .ymap; one that is encrypted can only be done by its maker"
+ ],
+ "watch": [
+  "again after every move of the interior: the name of the occlusion file holds its place"
+ ],
+ "done": [
+  "every room has a kind and the interior a file for its doors; the echo itself is left for the game"
+ ]
+},
+{
+ "id": "place-sound",
+ "title": "Sounds that belong to a place: birds, waves, machines, voices",
+ "match": [
+  "ambient sounds in the forest",
+  "ambience for my map",
+  "birds singing in the park",
+  "ocean waves at the beach",
+  "ambient zone",
+  "background sounds for my mlo",
+  "sound of a humming fridge in the shop",
+  "crickets at night",
+  "static emitter",
+  "machine noise in the factory",
+  "sound that always plays at one spot",
+  "wind sound on the mountain",
+  "dog barking somewhere at night",
+  "looping sound at a place",
+  "ambient sound without a script",
+  "umgebungsgeraeusche fuer den wald",
+  "vogelgezwitscher im park",
+  "geraeusch an einem ort",
+  "sonidos ambiente bosque",
+  "sonido olas playa",
+  "ruido maquina fabrica",
+  "spooky sounds in the cemetery",
+  "ambient audio zone for a custom map",
+  "sonido ambiente mapa",
+  "waterfall sound next to the river"
+ ],
+ "steps": [
+  {
+   "do": "one file for each sound; hum_loop.wav never stops, gull_1.wav and gull_2.wav are takes of one"
+  },
+  {
+   "run": "fivemforge audio make wind --out wav",
+   "why": "only when there are no files yet: fivemforge audio presets <word>"
+  },
+  {
+   "run": "fivemforge audio zone resources/<name> <files> --at <x,y,z> --size <length,width,height> --every 20-60",
+   "why": "an area; with --hours 21-5 only at night"
+  },
+  {
+   "run": "fivemforge audio emitter resources/<name> <file_loop.wav> --at <x,y,z> --distance 10",
+   "why": "one point instead"
+  },
+  {
+   "run": "fivemforge check resources/<name>"
+  },
+  {
+   "run": "fivemforge audio check resources/<name>"
+  }
+ ],
+ "guides": [
+  "place-sounds"
+ ],
+ "ask": [
+  "where: the coordinates of the middle, and how large the area is"
+ ],
+ "watch": [
+  "players restart the game once after the resource is new: game settings are read when it loads"
+ ],
+ "done": [
+  "audio check follows each place to its samples; loudness is left for the ear"
+ ]
+},
+{
+ "id": "siren-sound",
+ "title": "Own siren tones for a car",
+ "match": [
+  "custom police siren sounds",
+  "own siren sound",
+  "change the siren tone",
+  "wail and yelp for my police car",
+  "european siren sound",
+  "new horn sound for my truck",
+  "ambulance siren sound",
+  "custom horn",
+  "air horn for the fire truck",
+  "siren wav for my addon car",
+  "martinshorn",
+  "eigene sirene fuer polizeiauto",
+  "sirenenton aendern",
+  "neue hupe fuer mein auto",
+  "sonido sirena propio",
+  "cambiar sonido sirena",
+  "bocina nueva coche",
+  "replace police siren with my mp3",
+  "different siren sound per vehicle",
+  "nypd siren sound"
+ ],
+ "steps": [
+  {
+   "do": "one round of each tone as a file: slow.wav (wail), fast.wav (yelp), warning.wav, horn.wav, blip.wav; any of them may be missing"
+  },
+  {
+   "run": "fivemforge audio siren <car resource> slow.wav fast.wav horn.wav",
+   "why": "tones the car gets; the others stay the game's. --car for a resource with several, --like police3 for its engine"
+  },
+  {
+   "run": "fivemforge check <car resource>"
+  },
+  {
+   "run": "fivemforge audio check <car resource>"
+  }
+ ],
+ "guides": [
+  "sirens-liveries#siren-sound"
+ ],
+ "watch": [
+  "an own engine sound and an own siren cannot both hang on one car: both are its audioNameHash"
+ ],
+ "done": [
+  "audio check is clean; which key plays which tone is left for the game"
+ ]
+},
+{
+ "id": "radio-speaker",
+ "title": "A radio in a shop, a club or a music box",
+ "match": [
+  "radio in a shop",
+  "radio in the store",
+  "music box players can put down",
+  "boombox item with the radio stations",
+  "dj desk that switches the station",
+  "game radio station in a nightclub",
+  "gta radio at a place",
+  "own radio station in a shop",
+  "ghetto blaster",
+  "portable radio on the ground",
+  "game radio in the bar",
+  "radio im laden",
+  "radio im club",
+  "musikbox zum hinstellen",
+  "radio tienda",
+  "radio discoteca",
+  "altavoz radio",
+  "speaker with a gta radio station",
+  "radio playing in the garage",
+  "a radio station in my club"
+ ],
+ "steps": [
+  {
+   "run": "fivemforge new speakers <name> --set place=shop --set station=RADIO_02_POP --set \"at=<x,y,z>\"",
+   "why": "place=club has a desk for the DJ, place=box a music box for players"
+  },
+  {
+   "run": "fivemforge test <name>"
+  },
+  {
+   "run": "fivemforge check <name>"
+  },
+  {
+   "run": "fivemforge audio play RADIO_02_POP",
+   "why": "the lines other scripts use to start, tune and stop a speaker"
+  }
+ ],
+ "guides": [
+  "place-sounds#a-radio-at-a-place"
+ ],
+ "ask": [
+  "songs of their own? then first: fivemforge audio radio new resources/<name> <folder with music>; a web link needs fivemforge new radio <name>"
+ ],
+ "watch": [
+  "the game has one speaker for scripts: of two places close together only the nearer one plays"
+ ],
+ "done": [
+  "test and check pass; sound and distance are left for the game"
+ ]
+},
+{
+ "id": "game-sound-file",
+ "title": "A sound of the game as a file",
+ "match": [
+  "extract a sound from gta",
+  "get the pistol sound as wav",
+  "save a game sound as mp3",
+  "awc to wav",
+  "export gta sounds",
+  "openiv export audio",
+  "which file has this sound",
+  "convert awc to wav",
+  "take the siren sound out of the game files",
+  "sound aus gta exportieren",
+  "awc in wav umwandeln",
+  "extraer sonido juego",
+  "convertir awc a wav",
+  "listen to a gta sound outside the game",
+  "unpack sound bank"
+ ],
+ "steps": [
+  {
+   "run": "fivemforge data sounds <word>",
+   "why": "names a script can play: sound and set"
+  },
+  {
+   "run": "fivemforge audio extract <sound> <set> --out wav",
+   "why": "or a bank of the game by its name, an .awc, or a resource"
+  },
+  {
+   "do": "change it: fivemforge audio edit, then fivemforge audio sounds"
+  }
+ ],
+ "guides": [
+  "place-sounds#out-of-the-game"
+ ],
+ "watch": [
+  "needs GTA V on this computer and, once, fivemforge vanilla index"
+ ],
+ "done": [
+  "the .wav files lie in the folder, each with length and loudness"
+ ]
+},
+{
+ "id": "radio-talk",
+ "title": "A talk show or a DJ for the station, from text",
+ "match": [
+  "dj who talks on my radio",
+  "dj between the songs",
+  "talk show from text",
+  "write a talk show for the radio",
+  "ai host for the radio station",
+  "radio host that announces songs",
+  "generate radio adverts",
+  "spoken adverts for my server radio",
+  "news on the radio station",
+  "moderator fuer meinen radiosender",
+  "radiowerbung aus text",
+  "talkshow fuers radio schreiben",
+  "locutor emisora",
+  "anuncios emisora radio",
+  "programa hablado radio",
+  "two people talk on the radio"
+ ],
+ "steps": [
+  {
+   "do": "write the lines into show.txt, one per line: Anna (calm young woman): Good evening, Los Santos."
+  },
+  {
+   "run": "fivemforge audio radio talk <radio resource> show.txt --as talk",
+   "why": "a voice model on this computer speaks them, each speaker with an own voice; --as advert or jingle for those"
+  },
+  {
+   "run": "fivemforge audio radio list <radio resource>"
+  },
+  {
+   "run": "fivemforge check <radio resource>"
+  }
+ ],
+ "guides": [
+  "radio-stations#talk-from-text"
+ ],
+ "ask": [
+  "no voice model on this computer: recordings of your own go in with fivemforge audio radio add <resource> hello.wav --as talk"
+ ],
+ "done": [
+  "the piece stands in the programme with its length and its picture; a person has listened to it once"
+ ]
+},
+{
+ "id": "radio-icon",
+ "title": "A picture for the station on the radio wheel",
+ "match": [
+  "icon for my radio station",
+  "logo on the radio wheel",
+  "radio wheel picture",
+  "station has no icon",
+  "my radio station shows no logo",
+  "custom radio wheel icons",
+  "hud.gfx radio icon",
+  "bild fuer meinen radiosender",
+  "logo im radiorad",
+  "icono emisora",
+  "logotipo rueda radio"
+ ],
+ "steps": [
+  {
+   "run": "fivemforge audio radio icon <radio resource> logo.png",
+   "why": "adds it to a copy of the wheel graphics of your own game, or to the copy another resource of the server streams already"
+  },
+  {
+   "run": "fivemforge check resources"
+  }
+ ],
+ "guides": [
+  "radio-stations#the-picture-on-the-wheel"
+ ],
+ "ask": [
+  "a square picture; it is shown at 128 pixels, in colour"
+ ],
+ "watch": [
+  "only one resource of a server can stream hud.gfx",
+  "after a game update make it again: an old copy can break the display"
+ ],
+ "done": [
+  "the file reads back with the new picture; that the wheel shows it is left for the game"
  ]
 }
 ]

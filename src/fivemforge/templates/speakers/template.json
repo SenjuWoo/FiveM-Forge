@@ -1,0 +1,13 @@
+{
+  "title": "Speakers",
+  "group": "audio",
+  "summary": "A radio in a shop, a club with a DJ, a music box to put on the ground: speakers that play any station of the radio wheel, the same for everyone near",
+  "guide": "place-sounds#a-radio-at-a-place",
+  "vars": {
+    "place": {"help": "shop: one speaker that always plays; club: a DJ changes the station at a desk; box: players put a music box on the ground", "default": "shop", "choices": ["shop", "club", "box"]},
+    "station": {"help": "what plays first: RADIO_... of the game (fivemforge data radio-stations) or of your own radio", "default": "RADIO_02_POP"},
+    "at": {"help": "shop, club: where the speaker stands, as x,y,z", "default": "25.7, -1347.3, 29.5"}
+  },
+  "parts": {"guard": ""},
+  "next": ["fivemforge test {path}", "fivemforge check {path}"]
+}

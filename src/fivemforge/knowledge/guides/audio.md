@@ -17,6 +17,10 @@ runs: yes
 | engine of a vehicle | `guide engine-sound`, own loops with `audio engine` | the engine mixes it with the revs; turbo, induction, gears, blow-off valve, exhaust pops, startup and shutdown go in the same folder |
 | music, web radio, anything over 30 s, a volume slider | NUI: `fivemforge new radio <name>` | a page streams mp3 and ogg, can seek, fade and change volume |
 | a station on the radio wheel of every car | `fivemforge audio radio new <resource> <folder with music>`, `guide radio-stations` | the game plays it like its own stations, no page |
+| birds, waves, a machine: a sound that belongs to a place | `fivemforge audio zone`, `fivemforge audio emitter`, `guide place-sounds` | the game plays it by itself |
+| a radio in a shop, a club with a DJ, a music box | `fivemforge new speakers <name>` | a station of the game or your own, with distance and walls |
+| echo in an interior, walls that hold sound back | `fivemforge audio room <interior>` | `guide place-sounds#rooms` |
+| siren and horn of a car | `fivemforge audio siren <car> slow.wav fast.wav` | `guide sirens-liveries#siren-sound` |
 | podcasts, talk shows, audiobooks | `fivemforge new podcast <name>` | shows and episodes from files or web links; each player picks up where they stopped, speed and skipping |
 | an effect inside your own menu page | `new Audio('click.ogg')` in that page | it is there already |
 | voices through a radio or telephone | `fivemforge new radio-voice <name>`, `fivemforge guide voice` | pma-voice brings the effect on Legacy; an effect on a voice is reported to crash Enhanced clients |
@@ -32,7 +36,7 @@ RegisterCommand('beep', function()
 end, false)
 ```
 
-`-1` means nobody needs to stop it. For a loop take an id and give it back:
+`fivemforge audio play <name>` prints such lines for any sound, `fivemforge audio extract <sound> <set> --out wav` gives it to you as a file. `-1` means nobody needs to stop it. For a loop take an id and give it back:
 
 ```lua
 -- client
@@ -86,6 +90,8 @@ Rules the command keeps and hand-made resources break:
 - `data_file 'AUDIO_WAVEPACK'` names a **folder**, `'AUDIO_SOUNDDATA'` a file called `x.dat` while the file on disk is `x.dat54.rel`.
 - A bank is requested before its first sound and released afterwards. `RequestScriptAudioBank` needs several frames; ask until it answers true.
 - Two resources whose bank folders begin with the same 8 letters and hold a file of the same name take each other's sounds.
+
+The game stores sounds with 4 bits for each sample. Dark and natural sounds do not mind; whistles, cymbals and pure electronic tones get a faint hiss. The command names them under `warnings`: write the resource again with `--pcm` (no loss, four times the size), or take the highest tones away with `audio edit <file> --do "muffled 0.3"`.
 
 ## Sounds that do not exist yet
 

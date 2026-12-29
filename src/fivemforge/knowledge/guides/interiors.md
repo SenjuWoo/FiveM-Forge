@@ -101,7 +101,7 @@ exports('putInRoom', putInRoom)
 
 ## Taking a player inside
 
-Freeze, move, request collision, wait for the floor and for `IsInteriorReady`, unfreeze: `fivemforge guide collision` has the function. For an interior each group has to itself, put the players into a routing bucket on the server. The same interior then serves everybody, with entity sets still local to the client.
+Freeze, move, request collision, wait for the floor and for `IsInteriorReady`, unfreeze: `fivemforge guide collision` has the function. For an interior each group has to itself, put the players into a routing bucket on the server (`fivemforge map open <x> <y> <z> --private` makes a room with that). The same interior then serves everybody, with entity sets still local to the client.
 
 ## What is wrong
 

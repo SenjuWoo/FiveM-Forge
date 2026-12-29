@@ -505,7 +505,7 @@ class Interior(unittest.TestCase):
         self.assertEqual([f.rule for f in check.enhanced(self.files)], ["MLO-ENHANCED"])
 
     def test_every_rule_has_a_trigger(self):
-        text = Path(__file__).read_text(encoding="utf-8")
+        text = "".join(f.read_text(encoding="utf-8") for f in Path(__file__).parent.glob("test_map*.py"))
         self.assertEqual([r for r in check.RULES if f'"{r}"' not in text], [])
 
 

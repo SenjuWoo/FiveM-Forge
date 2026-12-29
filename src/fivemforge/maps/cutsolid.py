@@ -111,6 +111,10 @@ class Mesh:
         r = float(p.get("radius", 0))
         return tube(at[0], at[-1], r, p.tag != "Cylinder") if at and r > 0 else []
 
+    def shape(self, p: ET.Element) -> list[tuple]:
+        """The triangles of any polygon."""
+        return [tuple(self.points[int(p.get(k))] for k in ("v1", "v2", "v3"))] if p.tag == "Triangle" else self.skin(p)
+
     def write(self, kept: list, new: list) -> None:
         """`kept` are elements that stay as they are, `new` holds (three points, material, a point beside them that lends its colour)."""
         used: dict = {}
@@ -139,10 +143,24 @@ class Mesh:
         self.e.remove(self.polygons)
         self.e.append(out)
         self.polygons = out
+        self._materials()
         c = self.centre
         self.e.find("Vertices").text = "\n" + "\n".join(", ".join(f"{v - m:.8g}" for v, m in zip(p, c)) for p in points) + "\n"
         if self.colours:
             self.e.find("VertexColours").text = "\n" + "\n".join(colours) + "\n"
+
+    def _materials(self) -> None:
+        """A material whose last polygon went goes too: the converter writes only the ones in use, and the numbers would point beside them."""
+        items = self.e.find("Materials")
+        if items is None:
+            return
+        used = {int(p.get("m", 0)) for p in self.polygons}
+        for i, item in enumerate(list(items)):
+            if i not in used:
+                items.remove(item)
+        number = {old: new for new, old in enumerate(sorted(used))}
+        for p in self.polygons:
+            p.set("m", str(number[int(p.get("m", 0))]))
 
 
 def _cut_mesh(e: ET.Element, jobs: list[Job]) -> dict | None:
@@ -265,6 +283,35 @@ def cut(root: ET.Element, jobs: list[Job]) -> dict | None:
     return done and {**done, "area": round(done["area"], 2)}
 
 
+def drop(root: ET.Element, test) -> int:
+    """Takes away every part for which `test` says yes. It gets the skin of the part: triangles, three corners each in the space of the file.
+    Returns how many went."""
+    top = root if root.tag == "Bounds" else root.find("Bounds")
+    children = top.find("Children") if top.get("type") == "Composite" else None
+    count = 0
+    for e in list(children) if children is not None else [top]:
+        rows = _rows(e)
+        if e.get("type") in BODIES:
+            if children is not None and test([tuple(_place(p, rows) for p in t) for t in _body_skin(e)]):
+                children.remove(e)
+                count += 1
+        elif e.find("Vertices") is not None:
+            mesh = Mesh(e)
+            kept = [p for p in list(mesh.polygons) if not (skin := mesh.shape(p)) or not test([tuple(_place(q, rows) for q in t) for t in skin])]
+            if len(kept) < len(mesh.polygons):
+                count += len(mesh.polygons) - len(kept)
+                if kept:
+                    mesh.write(kept, [])
+                elif children is not None:
+                    children.remove(e)
+    return count
+
+
+def _place(p, rows) -> tuple:
+    """A point of a part, in the space of the file."""
+    return tuple(p) if rows is None else tuple(sum(p[r] * rows[0][r][i] for r in range(3)) + rows[1][i] for i in range(3))
+
+
 def skins(root: ET.Element):
     """(three corners, material number) of everything solid in the file, bodies as their skin."""
     top = root if root.tag == "Bounds" else root.find("Bounds")
@@ -272,17 +319,13 @@ def skins(root: ET.Element):
         if e.get("type") in (None, "Composite"):
             continue
         rows = _rows(e)
-
-        def place(p, rows=rows):
-            return p if rows is None else tuple(sum(p[r] * rows[0][r][i] for r in range(3)) + rows[1][i] for i in range(3))
         if e.get("type") in BODIES:
             for t in _body_skin(e):
-                yield tuple(place(p) for p in t), bounds._val(e, "MaterialIndex")
+                yield tuple(_place(p, rows) for p in t), bounds._val(e, "MaterialIndex")
         elif e.find("Vertices") is not None:
             mesh = Mesh(e)
             types = [bounds._val(m, "Type") for m in e.findall("Materials/Item")]
             for p in mesh.polygons:
                 m = int(p.get("m", 0))
-                found = [tuple(mesh.points[int(p.get(k))] for k in ("v1", "v2", "v3"))] if p.tag == "Triangle" else mesh.skin(p)
-                for t in found:
-                    yield tuple(place(q) for q in t), types[m] if m < len(types) else 0
+                for t in mesh.shape(p):
+                    yield tuple(_place(q, rows) for q in t), types[m] if m < len(types) else 0

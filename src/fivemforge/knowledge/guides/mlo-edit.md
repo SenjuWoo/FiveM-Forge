@@ -75,17 +75,11 @@ Without a portal the room behind stays black. Between two rooms name both. A doo
 
 ## Inside a building of the game
 
-The game's building has its own collision around the interior, and `map check` and `map view` cannot see it: the bay can look open and `map check` pass while a box of the vanilla `ybn` still blocks the doorway. Walk in with the game running before calling it done.
+The building around the interior has its own model, collision and occluders. `fivemforge map open` and `fivemforge map cut` change all of them: `fivemforge guide mlo-open`. When you do it by hand:
 
-- `fivemforge vanilla building <x> <y>` lists the collision files that touch the building. They come in variants: `name.ybn` is the base (often one solid box over the whole building), `hi@name.ybn` is the high-detail collision (wall panels, jambs, thin boxes across the mouth of a bay) and `ma@name.ybn` the medium one. The base and `hi@` both load: stream a modified copy under the same file name for every variant over the opening. Editing only the base leaves the `hi@` panels in the doorway.
-- `asset script` opens a `.ybn` of the game like any other file. Cut the opening in each variant, or delete the solid that blocks it.
-- Collision of the game's buildings is often made of solid primitives (`Bound Poly Box`, `Bound Poly Capsule`), not triangle meshes. `cut` takes faces away from meshes; a solid primitive whose whole box lies inside the opening is removed too, one that crosses the opening is named in the answer (`... is a solid poly_box in the way and was not cut`) and you remove or reshape it in the script: `bpy.data.objects.remove(o)`, or move its vertices. `box` on a `.ybn` of solid primitives makes a new `Bound Poly Box` beside them instead of stretching one of theirs.
-
-```python
-# open the bay in the game's building: cut the base and the hi@ copy the same way
-for name in ("dt1_15_0.ybn", "hi@dt1_15_0.ybn"):
-    cut([-1.5, -0.3, 0.0], [1.5, 0.3, 2.6], only=[name])
-```
+- `fivemforge vanilla building <x> <y>` lists the collision files that touch the building: `name.ybn`, `hi@name.ybn` with the fine wall panels, sometimes `ma@name.ybn`. All of them load. A door that was cut into one only is still closed (COL-HI).
+- Collision of the game is often made of solid shapes, boxes and capsules. `map cut` turns those that cross the opening into triangles; the `cut` of `asset script` names them and leaves them.
+- `fivemforge map cut <file> <x> <y> <z> --heading <degrees> --out <file>` opens one file, in the coordinates of the file. A `.ybn` of the game is in world coordinates.
 
 ## A new room
 

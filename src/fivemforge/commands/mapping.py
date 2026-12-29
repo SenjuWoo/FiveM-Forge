@@ -15,9 +15,9 @@ ACTIONS = {
     "mlo": "interior JSON to a complete MLO resource",
     "edit": "edit objects, rooms, portals, sets or place of an interior/map",
     "prop": "mesh (glb/fbx/obj/blend) to a streamable prop resource",
-    "check": "check ymap/ytyp/ybn files, resource or server",
+    "check": "check ymap/ytyp/ybn files, resource or server; what is changed of the game also against the game",
     "info": "rooms, portals, models, sizes; --room lists objects; --picture draws plan",
-    "view": "render pictures of a map, interior or prop (--interior, --annotate, --camera/--portal/--object)",
+    "view": "render pictures of a map, interior or prop (--interior, --annotate, --camera/--portal/--object); --world: where it stands in the city",
     "merge": "find map/.ymt clashes; merge ymaps (auto-fetches vanilla if indexed)",
     "export": "export map props as json, lua, csv or Menyoo xml",
     "refs": "script coordinates mapped to server interiors and rooms",
@@ -45,7 +45,7 @@ def _q(p) -> str:
                arg("--xml", metavar="DIR", help="build/mlo/prop/merge: keep CodeWalker XML there"),
                arg("--force", action="store_true", help="replace files the forge did not make"),
                arg("--scale", type=float, metavar="N", help="prop: scale factor"),
-               arg("--height", type=float, metavar="M", help="prop: height in metres"),
+               arg("--height", type=float, metavar="M", help="prop: height in metres; open/cut: height of the opening (2.3)"),
                arg("--turn", type=float, metavar="DEG", help="prop: turn around Z axis"),
                arg("--origin", choices=["base", "centre", "keep"], help="prop: origin (default base)"),
                arg("--collision", choices=["auto", "box", "convex", "mesh", "none"], help="prop: collision shape"),
@@ -57,18 +57,19 @@ def _q(p) -> str:
                arg("--lod", type=float, metavar="M", help="prop: LOD distance in m"),
                arg("--texture", type=int, metavar="PX", help="prop: max texture side (1024)"),
                arg("--directx", action="store_true", help="prop: normal maps are already DirectX"),
-               arg("--picture", metavar="FILE", help="info/atlas: save plan/atlas PNG"),
-               arg("--room", metavar="NAME", help="info: list room objects; view: only this room; routes: room name or index"),
-               arg("--interior", metavar="NAME", help="info/view/refs/routes/doors: select one interior by name"),
+               arg("--picture", metavar="FILE", help="info/atlas: save plan/atlas PNG; open: the wall with a red frame where the door goes"),
+               arg("--room", metavar="NAME", help="info: list room objects; view: only this room; routes: room name or index; open: size of a new room, 8x6x3"),
+               arg("--interior", metavar="NAME", help="info/view/refs/routes/doors: select one interior by name; open: an interior.json of your own"),
                arg("--annotate", action="store_true", help="info/view: stamp object #id labels"),
                arg("--refs", metavar="SERVER", help="info --picture: overlay script coords from SERVER"),
                arg("--camera", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: camera position (interior or world coords, space-separated)"),
                arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: target for --camera (interior or world coords, space-separated)"),
                arg("--portal", type=int, metavar="ID", help="view: shoot both sides of portal ID"),
                arg("--object", type=int, metavar="ID", dest="object_id", help="view: zoom onto object ID"),
+               arg("--world", action="store_true", help="view: where it stands in the city, with the buildings of your game around it"),
                arg("--size", type=int, default=960, metavar="PX", help="view: picture width (960)"),
                arg("--near", nargs="+", type=float, metavar="N", help="refs/atlas/density: filter near x y [z]"),
-               arg("--radius", type=float, metavar="M", help="refs/atlas/density: search radius (40/200)"),
+               arg("--radius", type=float, metavar="M", help="refs/atlas/density: search radius (40/200); occluders: metres around the point (5)"),
                arg("--resource", metavar="NAME", help="refs: limit to one resource"),
                arg("--limit", type=int, metavar="N", help="refs/atlas/density: max rows"),
                arg("--set", action="append", default=[], metavar="NAME", dest="sets", help="view/doors: show entity set (or all)"),
@@ -117,9 +118,10 @@ def _out(a, what: str) -> str:
 
 def finish(result: dict, out, look: str) -> dict:
     """Read back what was written and judge it with the rules everybody else's files get."""
-    from ..maps import check
-    files = check.load(check.files(out), Path(out))
-    rows = [f for f in check.check(files) if f.level != "info"]
+    from ..maps import check, judge
+    found = check.files(out)
+    files = check.load(found, Path(out))
+    rows = [f for f in [*check.check(files), *judge.everything(files, found)] if f.level != "info"]
     result["read_back"] = "no findings" if not rows else [{"rule": f.rule, "at": f.file, "message": f.message} for f in rows[:10]]
     result["ok"] = not any(f.level == "error" for f in rows)
     result["not_tested"] = "loading in the game"
@@ -143,6 +145,9 @@ def _mlo(a) -> dict:
     source, out = _file(a, "the description of an interior (json)"), _out(a, "resource folder")
     made = interior.generate(source, out, edition=a.edition or "legacy", keep_xml=a.xml, force=a.force)
     made["not_made"] = "audio occlusion (street noise inside) and navmesh (peds of scripts find no way): fivemforge guide mlo"
+    made["into_the_city"] = [f"on free ground, or instead of a house (--replace): fivemforge map place {_q(source)} <x> <y> <z> --out <resource>",
+                             f"behind a wall of the game, with a door to the street: fivemforge map open <x> <y> <z> --interior {_q(source)} --out <resource>",
+                             f"far away, by key press: fivemforge map place {_q(source)} <x> <y> <z> --instance --out <resource>"]
     return finish(made, out, f"fivemforge map view {_q(out)} --out pictures")
 
 
@@ -200,13 +205,15 @@ def _sets(paths) -> dict:
 
 
 def _check(a) -> dict:
-    from ..maps import check
+    from ..maps import check, judge
     path = _one(a, "a file, folder, resource or server")
     found = _sets([path])
     names = {h for x, _ in found.values() for h in x.names}
     rows = []
     for name, (x, res) in found.items():
-        mine = [*check.check(x), *check.missing_models(x, names), *check.sizes(check.files(res.path if res else path), res.path if res else path)]
+        root = res.path if res else path
+        on_disk = check.files(root)
+        mine = [*check.check(x), *check.missing_models(x, names), *check.sizes(on_disk, root), *judge.everything(x, on_disk)]
         if res:
             entries = res.manifest.meta.get("data_file", [])
             asked = [str(e.extra) for e in entries if e.value == "DLC_ITYP_REQUEST" and e.extra]
@@ -274,6 +281,10 @@ def _view(a) -> dict:
     from .. import vanilla
     from ..maps import view
     path, out = _one(a, "a resource, folder or ydr"), _out(a, "folder for the pictures")
+    if a.world:
+        from ..maps import scene
+        r = scene.render(path, out, camera=a.camera, look=a.look, size=max(200, min(a.size, 3840)), force=a.force)
+        return {**r, "how": "rendered in Blender from the game files and yours; light, weather and people in the game differ"}
     r = view.render(path, out, room=a.room, sets=tuple(a.sets), interior=a.interior, annotate=a.annotate,
                     camera=a.camera, look=a.look, portal=a.portal, object_id=a.object_id, size=max(200, min(a.size, 3840)), force=a.force)
     boxes = "" if "drawn_as_boxes" not in r else "blue boxes stand for props of the game, " + (

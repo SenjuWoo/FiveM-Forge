@@ -1,0 +1,82 @@
+[
+  {
+    "id": "map-open",
+    "title": "Open a building of the game: a door in its wall and an interior behind it",
+    "match": ["make a building of the city enterable", "an interior i walk into from the street", "open up a building of the game", "cut an entrance into an existing building", "add a doorway to the pawn shop building", "open a closed shop in the city", "building with an open door and a room inside", "walk into a building without a teleport", "seamless interior without a loading screen", "put an interior into a gta building", "make this house enterable", "a door in the wall of a skyscraper", "make the fake door real", "turn a locked building into a shop i can walk into", "which building can i add an interior to", "scout a building for an mlo", "speakeasy mlo with a bar in an alley", "shop interior that people can walk into", "make the warehouse accessible", "enter a building that is closed in gta", "make an abandoned building usable", "an interior inside the empty tower", "tienda en la que se puede entrar", "laden in den man reingehen kann", "ein gebaeude betretbar machen", "haus in der stadt begehbar machen", "tuer in ein gebaeude schneiden", "abrir un edificio de la ciudad", "hacer un edificio accesible con interior", "a room of its own for every player behind this door", "interior far away with a teleport at this door"],
+    "steps": [
+      {"do": "stand on the street before the wall where the door shall be, look at the wall and copy your coordinates"},
+      {"run": "fivemforge map open <x> <y> <z> --picture wall.png", "why": "building, wall and the room that fits, with a red frame where the door comes; writes nothing"},
+      {"run": "fivemforge map open <x> <y> <z> --windows 1 --out <resource>", "why": "cuts the building, its collision and its occluders in every copy and builds the room; add --instance for a room elsewhere with a key press"},
+      {"do": "edit <resource>/interior.json: rooms, walls, floor, lamps, objects", "why": "the door to the outside stays where it is"},
+      {"run": "fivemforge map open <resource>", "why": "builds it again after a change"},
+      {"run": "fivemforge map view <resource> --world --out pictures", "why": "from the street, through the door, from inside and from far away: look at every one"},
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge map merge <server>", "why": "no other map may change the same files of the game"}
+    ],
+    "guides": ["mlo-open", "mlo#the-spec"],
+    "ask": ["walk in from the street (seamless, the building is changed), or a room elsewhere with a key press (--instance; --private: everybody alone)?", "where: coordinates of somebody who stands before the wall"],
+    "watch": ["needs an installed GTA V Legacy: fivemforge vanilla index", "new interiors crash the client of FiveM for GTAV Enhanced so far; Legacy only", "a room cannot be larger than the building around it: the plan says what fits"],
+    "done": ["walked_through is true in every line, check has no findings, every picture looked at; walking in needs the game"]
+  },
+  {
+    "id": "map-cut",
+    "title": "Cut an opening, a window or a passage into a building of the game",
+    "match": ["cut a hole into a wall of the game", "make a window in a vanilla building", "a passage through a building", "drive through a wall of the city", "open a garage bay of a gta building", "remove part of a wall", "cut an opening into a ydr", "hole in a building model", "cut the collision of a building", "invisible wall in a doorway i cut", "loch in eine wand schneiden", "hacer un agujero en una pared"],
+    "steps": [
+      {"run": "fivemforge map cut <x> <y> <z> --width 3 --height 3", "why": "what would be cut, and in which files; writes nothing"},
+      {"run": "fivemforge map cut <x> <y> <z> --width 3 --height 3 --out <resource>", "why": "--sill 0.9 makes a window, --depth goes deeper; several places follow each other or stand in a json list"},
+      {"run": "fivemforge map view <resource> --world --out pictures"},
+      {"run": "fivemforge check <resource>"}
+    ],
+    "guides": ["mlo-open#only-an-opening"],
+    "ask": ["is there something to see behind the wall? Most buildings of the game are empty shells: then `map open` is the right one"],
+    "watch": ["needs an installed GTA V Legacy: fivemforge vanilla index"],
+    "done": ["walked_through is true in every line and the pictures were looked at; walking through needs the game"]
+  },
+  {
+    "id": "map-house-away",
+    "title": "Take a house of the game away, or put a building of your own in its place",
+    "match": ["remove a house of the game", "delete a house from the map", "replace a house with my mlo", "replace a gta building with my own", "my building instead of the old one", "clear a lot for my mlo", "tear down a house", "empty lot where the house stood", "the old house shows again from far away", "ein haus entfernen", "altes haus durch mein mlo ersetzen", "quitar una casa del mapa"],
+    "steps": [
+      {"run": "fivemforge map cut <x> <y> <z> --house", "why": "which house, how large, and what goes with it; writes nothing"},
+      {"run": "fivemforge map cut <x> <y> <z> --house --out <resource>", "why": "near by, from afar and its collision; the ground is closed"},
+      {"run": "fivemforge map place <interior.json> <x> <y> <z> --replace --out <resource>", "why": "instead of the line before: your building in its place"},
+      {"run": "fivemforge map view <resource> --world --out pictures"},
+      {"run": "fivemforge check <resource>"}
+    ],
+    "guides": ["mlo-open#a-house-goes"],
+    "ask": ["an empty lot, or something of your own in its place?"],
+    "watch": ["single houses up to 45 m; a block of the centre or a house with an interior of the game is refused", "needs an installed GTA V Legacy: fivemforge vanilla index"],
+    "done": ["every line of checked is true and the pictures were looked at; the view from 500 m needs the game"]
+  },
+  {
+    "id": "map-set-down",
+    "title": "Put a finished interior or a model at a place of the city",
+    "match": ["place my mlo at these coordinates", "put my interior on an empty lot", "put my bar at these coordinates", "put my shop at coords", "move an mlo to another place", "set my building down in the city", "my mlo floats above the ground", "mlo stands in the ground", "put the kiosk next to the road", "place an interior on the ground", "place my own building in the world", "mein mlo an eine stelle setzen", "poner mi mlo en estas coordenadas"],
+    "steps": [
+      {"do": "stand where the middle of it shall be and copy your coordinates"},
+      {"run": "fivemforge map place <interior.json, resource or model> <x> <y> <z> --heading <degrees>", "why": "ground, slope and what stands in the way; writes nothing. The heading is where somebody looks who walks out"},
+      {"run": "fivemforge map place <interior.json, resource or model> <x> <y> <z> --heading <degrees> --out <resource>", "why": "takes away props in the way; --replace takes a house away"},
+      {"run": "fivemforge map view <resource> --world --out pictures"},
+      {"run": "fivemforge check <resource>"},
+      {"run": "fivemforge map merge <server>"}
+    ],
+    "guides": ["mlo-open#a-building-of-your-own"],
+    "ask": ["where, and in which direction the door looks", "free ground, or a house of the game that has to go?"],
+    "watch": ["door locks, targets and stashes of a script keep the old coordinates"],
+    "done": ["every line of checked is true and the pictures were looked at; walking around it needs the game"]
+  },
+  {
+    "id": "map-occluders",
+    "title": "Things vanish while the camera turns: occluders",
+    "match": ["walls vanish when i turn the camera", "props disappear when i look around", "the interior flickers when i look to the side", "remove an occluder", "occlusion box in my mlo", "occl ymap", "furniture vanishes at some angles", "waende verschwinden wenn ich mich drehe", "las paredes desaparecen al girar la camara"],
+    "steps": [
+      {"run": "fivemforge map occluders <resource>", "why": "occluders of the game inside your interior; or <x> <y> <z> for a place"},
+      {"run": "fivemforge map occluders <resource> --out <new resource>", "why": "the maps of the game without what hides it"},
+      {"run": "fivemforge map check <resource>", "why": "if none is found: room numbers, portals and distances do the same"}
+    ],
+    "guides": ["mlo-open#what-hides-things"],
+    "watch": ["gone from a distance only, not while turning: that is lodDist, and `fivemforge map check` names it"],
+    "done": ["found is 0 for the finished resource; turning the camera inside needs the game"]
+  }
+]

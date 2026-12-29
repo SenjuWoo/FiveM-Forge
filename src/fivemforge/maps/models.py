@@ -15,7 +15,7 @@ from functools import lru_cache
 
 from .. import vanilla as game
 from ..util import KNOWLEDGE, ForgeError, joaat
-from .meta import name_hash
+from .meta import is_hash, name_hash
 
 BUILD = 3889
 KINDS = {"d": "door", "m": "movable", "p": "prop", "t": "timed", "i": "interior"}
@@ -76,6 +76,14 @@ def find(model) -> dict | None:
         return {"name": a["name"], "lo": tuple(a["lo"]), "hi": tuple(a["hi"]), "lod": round(a["lod"]),
                 "kind": KINDS[_kind(("base", "time", "mlo").index(a["kind"]), a["flags"])]} if a else None
     return {"name": row[0], "lo": row[3][:3], "hi": row[3][3:], "lod": row[2], "kind": KINDS[row[1]]}
+
+
+def title(name: str) -> str:
+    """The name of a model or map, also when the file holds only its number."""
+    if not is_hash(name):
+        return name
+    row = find(name)
+    return row["name"] if row else next((r["name"] for r in game.names(name_hash(name))), name)
 
 
 def known(model) -> bool:

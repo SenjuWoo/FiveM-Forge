@@ -24,7 +24,7 @@ from .package import Out, clean_name, only, read_spec
 from .shell import direction, edges, inside
 
 FIELDS = ("name", "at", "heading", "entrance", "inside", "height", "wall", "slab", "materials", "timecycle", "rooms", "openings", "stairs", "entity_sets", "outside",
-          "script",
+          "script", "seen", "private",
           "objects", "import", "models")
 ROOM = ("at", "size", "outline", "z", "level", "height", "wall", "walls", "floor", "ceiling", "skirting", "frame", "trim", "timecycle", "flags",
         "lights", "objects", "blocks")
@@ -121,6 +121,8 @@ class Plan:
     outside: dict | None
     door: surfaces.Look
     metal: surfaces.Look
+    seen: float = SHELL_LOD   # metres from which it is drawn
+    private: bool = False     # everybody is alone in it
 
     @staticmethod
     def side(a, b) -> str:
@@ -211,7 +213,10 @@ def parse(spec: dict, base: Path, name: str) -> Plan:
         only(given, tuple(OUTSIDE), "outside")
         outside = {k: look(v) if k in ("wall", "roof", "trim") else number(v, f"outside.{k}", 0, 5) for k, v in {**OUTSIDE, **given}.items()}
         outside["panel"] = look("paint #1d2326")
-    plan = Plan(name, wall, slab, made, [], [], look(common["glass"]), outside, look(common["door"]), look(common["metal"]))
+    plan = Plan(name, wall, slab, made, [], [], look(common["glass"]), outside, look(common["door"]), look(common["metal"]),
+                number(spec.get("seen", SHELL_LOD), "seen", 20, 500), spec.get("private") is True)
+    if plan.private and not spec.get("entrance"):
+        raise ForgeError("`private` needs an `entrance`", "[x, y, z, heading]: only who comes in with a key press can be alone there; a doorway to the street is for all")
     for n, s in enumerate(spec.get("stairs") or []):
         plan.stairs.append(_stair(s, f"stairs[{n}]", names, look, common))
     for n, o in enumerate(spec.get("openings") or []):
@@ -506,13 +511,14 @@ def _doors(plan: Plan, pack: Out, archetypes: list, own: dict, used: dict) -> li
             lo, hi, reversed_leaf = m["lo"], m["hi"], abs(m["lo"][0]) > abs(m["hi"][0])
         else:
             size = (round(o.width / count - 0.012, 3), round(o.top - o.bottom - 0.012, 3))
-            key = (size, look)
+            far = plan.seen if o.b is None else 60.0  # a door to the street is seen as long as the room behind it is
+            key = (size, look, far)
             if key not in used:
                 model = f"{plan.name}_door{len(used) + 1 if used else ''}"
                 leaf = shell.door(model, *size, look, plan.metal)
                 lo, hi, _, _ = leaf.box()
-                archetypes.append(build.archetype(model, lo, hi, 60.0, flags=DOOR_FLAGS, textures=f"{plan.name}_txd", physics=model, special=SWING))
-                own[joaat(model)] = {"name": model, "lo": lo, "hi": hi, "lod": 60.0, "kind": "door"}
+                archetypes.append(build.archetype(model, lo, hi, far, flags=DOOR_FLAGS, textures=f"{plan.name}_txd", physics=model, special=SWING))
+                own[joaat(model)] = {"name": model, "lo": lo, "hi": hi, "lod": far, "kind": "door"}
                 pack.add(f"{model}.ydr", leaf.to_xml())
                 used[key] = model
             model = used[key]
@@ -531,15 +537,20 @@ def _doors(plan: Plan, pack: Out, archetypes: list, own: dict, used: dict) -> li
 
 # ---- the resource -----------------------------------------------------------------------------------------------------------------
 
-def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool = False) -> dict:
+def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool = False, given: dict | None = None) -> dict:
+    """`given` goes over the fields of the file: `map open` decides where the interior stands."""
     spec, base = read_spec(source)
+    spec |= given or {}
     if "rooms" not in spec and "objects" in spec:
         raise ForgeError("this spec places objects and has no rooms", "fivemforge map build makes placement maps",
                          next=f"fivemforge map build {source} --out {out}")
     name = clean_name(spec.get("name") or Path(source).stem)
     plan = parse(spec, base, name)
-    at, turn = build.point(spec.get("at"), "at (where the interior stands in the world)"), float(spec.get("heading", 0))
     pack = Out(out, name, edition, keep_xml, force)
+    if given is None and any(name in pack.record().get(kind, {}) for kind in ("open", "instance", "place")):
+        raise ForgeError(f"{name} was placed by another command, which knows where it stands", "the same description, built again at its place",
+                         next=f"fivemforge map {'place' if name in pack.record().get('place', {}) else 'open'} {out}")
+    at, turn = build.point(spec.get("at"), "at (where the interior stands in the world)"), float(spec.get("heading", 0))
     own, notes, archetypes, looks = build.resource_dims(pack.root), [], [], set()
     with tempfile.TemporaryDirectory(prefix="forge-mlo-") as td:
         tmp = Path(td)
@@ -552,7 +563,7 @@ def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool
             e = build.entity(places.Item(model, pos, rot, lod=lod, flags=flags, dynamic=bool(dynamic), tint=tint, scale=scale), None, own)
             e["rotation"] = geo.stored(rot)
             if d and lod is None:
-                e["lodDist"] = float(min(max(d["lod"], 15.0), SHELL_LOD))
+                e["lodDist"] = float(min(max(d["lod"], 15.0), plan.seen))
             return e, room
 
         def stray(i, where, room):
@@ -572,13 +583,13 @@ def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool
             model = drawable.Drawable(f"{name}_{r.name}")
             model.lods["High"] = moved(part.mesh, origin)
             lo, hi, _, _ = model.box()
-            archetypes.append(build.archetype(model.name, lo, hi, SHELL_LOD, textures=f"{name}_txd"))
-            own[joaat(model.name)] = {"name": model.name, "lo": lo, "hi": hi, "lod": SHELL_LOD, "kind": "prop"}
+            archetypes.append(build.archetype(model.name, lo, hi, plan.seen, textures=f"{name}_txd"))
+            own[joaat(model.name)] = {"name": model.name, "lo": lo, "hi": hi, "lod": plan.seen, "kind": "prop"}
             pack.add(f"{model.name}.ydr", model.to_xml())
             looks |= part.mesh.looks
             triangles += part.mesh.triangles
             hits += [m for m in (part.hit, part.stairs, part.ramp) if m.triangles]
-            add(model.name, origin, geo.IDENTITY, r.index, lod=SHELL_LOD, flags=places.SHADOWS | places.STATIC)
+            add(model.name, origin, geo.IDENTITY, r.index, lod=plan.seen, flags=places.SHADOWS | places.STATIC)
         lamp_kinds: dict = {}
         for r in plan.rooms:
             for d in _lamps(r, plan):
@@ -647,7 +658,7 @@ def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool
         pack.imaps[ymap] = [name]
         pack.interiors[name] = [name]
         if spec.get("script", True) is not False:
-            _scripts(pack, plan, name, at, turn, doors, sets, Path(source).name, way_in)
+            _scripts(pack, plan, name, at, turn, doors, sets, Path(source).name, way_in, bool(given))
         done = pack.write()
     everything = [*entities, *(e for _, _, rows in sets for e, _ in rows)]
     unknown = sorted({e["archetypeName"] for e in everything if not build.dims(e["archetypeName"], own) and not models.known(e["archetypeName"])})
@@ -721,19 +732,19 @@ def _archetype(name: str, plan: Plan, entities: list, home: list, portals: list,
     ports = [meta.new("CMloPortalDef", roomFrom=a, roomTo=b, flags=flags, corners=[tuple(c) for c in corners], attachedObjects=attached)
              for _, corners, a, b, flags, attached in portals]
     made = [meta.new("CMloEntitySet", name=key, locations=[room for _, room in rows], entities=[e for e, _ in rows]) for key, _, rows in sets]
-    return meta.new("CMloArchetypeDef", name=name, assetName=name, assetType="ASSET_TYPE_ASSETLESS", lodDist=SHELL_LOD, hdTextureDist=5.0, flags=0,
+    return meta.new("CMloArchetypeDef", name=name, assetName=name, assetType="ASSET_TYPE_ASSETLESS", lodDist=plan.seen, hdTextureDist=5.0, flags=0,
                     physicsDictionary=name,
                     entities=entities, rooms=rooms, portals=ports, entitySets=made)
 
 
 def _instance(ymap: str, name: str, plan: Plan, at, turn: float, sets: list, portals: list) -> dict:
     q = geo.from_euler(0, 0, turn)
-    e = meta.new("CMloInstanceDef", archetypeName=name, flags=places.SHADOWS, position=at, rotation=geo.stored(q, mlo=True), lodDist=SHELL_LOD,
+    e = meta.new("CMloInstanceDef", archetypeName=name, flags=places.SHADOWS, position=at, rotation=geo.stored(q, mlo=True), lodDist=plan.seen,
                  guid=joaat(ymap),
                  defaultEntitySets=[key for key, on, _ in sets if on], numExitPortals=sum(1 for p in portals if p[3] == 0 and not p[4] & 2))
     points = [(*p, z) for r in plan.rooms for p in r.outline for z in (r.z, r.z + r.height)]
     lo, hi = geo.world_box(*geo.bounds(points), at, q)
-    s_lo, s_hi = geo.grow(lo, hi, SHELL_LOD)
+    s_lo, s_hi = geo.grow(lo, hi, plan.seen)
     return meta.new("CMapData", name=ymap, contentFlags=73, entities=[e], physicsDictionaries=[name], entitiesExtentsMin=lo, entitiesExtentsMax=hi,
                     streamingExtentsMin=s_lo, streamingExtentsMax=s_hi)
 
@@ -781,15 +792,17 @@ def _way_in(spec: dict, plan: Plan) -> dict:
     return {"entrance": entrance, "inside": (*spot, room.z + 1.0)}
 
 
-def data_file(plan: Plan, name: str, at, turn: float, doors: list, sets: list, source: str, way_in: dict) -> str:
+def data_file(plan: Plan, name: str, at, turn: float, doors: list, sets: list, source: str, way_in: dict, placed: bool) -> str:
     entry = next((o for o in plan.openings if o.b is None and o.kind != "window"), None)
-    rows = [f"-- Generated by fivemforge map mlo from {source}. Change that file and build again; edits here are lost.", "Interior = {",
+    rows = [f"-- Generated by fivemforge map {'open' if placed else 'mlo'} from {source}. Change that file and build again; edits here are lost.", "Interior = {",
             f"    name = '{name}',",
             f"    coords = {_vec(world_of(at, turn, way_in['inside'])[0])},"]
     if way_in["entrance"]:
         x, y, z, look = way_in["entrance"]
         rows += [f"    entrance = vec4({x:.3f}, {y:.3f}, {z + 1.0:.3f}, {look % 360:.1f}),",
                  "    teleport = true, -- a key press at the entrance takes players in, one at coords takes them out"]
+        if plan.private:
+            rows.append("    private = true, -- everybody who goes in has the interior alone (a routing bucket for each player)")
     elif entry:
         p = world_of(at, turn, (entry.at[0] + entry.normal[0] * 1.5, entry.at[1] + entry.normal[1] * 1.5, entry.bottom + 1.0))[0]
         look = math.degrees(math.atan2(entry.normal[0], -entry.normal[1])) + turn
@@ -804,8 +817,8 @@ def data_file(plan: Plan, name: str, at, turn: float, doors: list, sets: list, s
     return "\n".join([*rows, "    },", "}", ""])
 
 
-def _scripts(pack: Out, plan: Plan, name: str, at, turn: float, doors: list, sets: list, source: str, way_in: dict):
-    pack.scripts["shared/interior.lua"] = data_file(plan, name, at, turn, doors, sets, source, way_in)
+def _scripts(pack: Out, plan: Plan, name: str, at, turn: float, doors: list, sets: list, source: str, way_in: dict, placed: bool):
+    pack.scripts["shared/interior.lua"] = data_file(plan, name, at, turn, doors, sets, source, way_in, placed)
     for side in ("client", "server"):
         pack.starters[f"{side}/interior.lua"] = read_text(TEMPLATES / "mlo" / "files" / side / "interior.lua")
     pack.shared.append("shared/interior.lua")

@@ -3,7 +3,7 @@
     "id": "map-place",
     "title": "Place props, lamps or parked cars on the map",
     "match": ["prop floats above the ground", "object hangs in the air", "more trees and grass", "place props on the map", "put a bench on the map", "ymap with trees and benches", "make a ymap", "custom map for my server", "car wash map", "add objects to the world", "build a car meet spot", "decorate a place with props", "place fences and barriers", "add street lights to an area", "parked cars at a spot", "outdoor map with props", "race track with barriers", "parking lot with parked cars and barriers", "lamps and benches in the park",
-              "put a tree on the road", "put furniture into a room", "place a bench", "benches in the park", "add a ramp", "more street lights", "christmas tree", "place a crate", "crate i can place", "add a gas station", "build a gas station on the map"],
+              "put a tree on the road", "put furniture into a room", "place a bench", "benches in the park", "add a ramp", "more street lights", "christmas tree", "place a crate", "crate i can place", "add a gas station", "build a gas station on the map", "make a skatepark", "skate park with ramps"],
     "steps": [
       {"run": "fivemforge vanilla at <x> <y>", "why": "ground height, props and doors of the game at the place"},
       {"run": "fivemforge new map <name>", "why": "a small market to change, with every field in use"},
@@ -35,12 +35,12 @@
   {
     "id": "map-remove",
     "title": "Take props or buildings of the game away",
-    "match": ["remove a prop from the map", "remove a building from the map", "delete gta props", "hide a world object", "get rid of the fence at", "remove trees from an area", "delete a wall of the game", "vanilla prop is in the way", "clear a lot for my mlo",
+    "match": ["remove a prop from the map", "remove a building from the map", "delete gta props", "hide a world object", "get rid of the fence at", "remove trees from an area", "delete a wall of the game", "vanilla prop is in the way",
               "remove a tree", "remove a wall", "take a fence away", "delete a street lamp"],
     "steps": [
       {"run": "fivemforge vanilla at <x> <y> <z> <words>", "why": "model, exact position, the ymap that holds it and its far model"},
       {"do": "a few props: `remove` in map.json with model, position and a small radius"},
-      {"do": "a building or many props: take out the ymap that holds them (`fivemforge vanilla find <ymap>` gives the command), name it under `vanilla` too"},
+      {"do": "many props: add `\"vanilla\": \"auto\"` to map.json, and the forge edits every ymap of the game that places them; a whole house: `fivemforge map cut <x> <y> <z> --house`"},
       {"run": "fivemforge map build <map.json> --out <resource>"},
       {"run": "fivemforge map merge <server>", "why": "nobody else may edit the same ymap"}
     ],
@@ -51,7 +51,7 @@
   {
     "id": "mlo-build",
     "title": "Build an interior (MLO)",
-    "match": ["biker club house", "add a new hospital", "new police station", "own bank building", "make a custom mlo", "add an interior to my server", "which building can i add an interior to", "see what a place looks like", "scout a building for an mlo", "build a house interior", "custom shop interior", "create a bar with rooms", "make a police station interior", "interior with stairs and doors", "mlo from scratch", "make rooms and portals", "apartment interior", "underground bunker mlo", "nightclub interior", "entity sets for my mlo", "garage interior", "custom interior for my server", "police mlo with working doors", "speakeasy mlo with a bar in an alley", "interior with an entrance and an office", "hospital mlo with elevators", "gang hideout mlo with a neon sign", "gas station interior with a counter and shelves", "shop interior that people can walk into"],
+    "match": ["biker club house", "add a new hospital", "new police station", "own bank building", "make a custom mlo", "add an interior to my server", "see what a place looks like", "build a house interior", "custom shop interior", "create a bar with rooms", "make a police station interior", "interior with stairs and doors", "mlo from scratch", "make rooms and portals", "apartment interior", "underground bunker mlo", "nightclub interior", "entity sets for my mlo", "garage interior", "custom interior for my server", "police mlo with working doors", "interior with an entrance and an office", "hospital mlo with elevators", "gang hideout mlo with a neon sign", "gas station interior with a counter and shelves"],
     "steps": [
       {"run": "fivemforge data interiors <words>", "why": "the game may have it already"},
       {"run": "fivemforge vanilla building <x> <y> --server <server>", "why": "merged-block check, collision, occluders and starter interior fit"},
@@ -66,13 +66,13 @@
     ],
     "guides": ["mlo#order-of-work", "mlo#the-spec"],
     "ask": ["where it stands, and whether the building outside exists already", "which rooms, and what happens in them"],
-    "watch": ["new interiors crash the client of FiveM for GTAV Enhanced so far; Legacy only", "the building of the game that stands there has to go: `fivemforge plan \"remove a building from the map\"`"],
+    "watch": ["new interiors crash the client of FiveM for GTAV Enhanced so far; Legacy only", "a building of the game around it: `fivemforge map open` puts the rooms behind its wall, `fivemforge map place --replace` puts yours in its place"],
     "done": ["no findings, every picture looked at; walking through it needs the game"]
   },
   {
     "id": "mlo-change",
     "title": "Change an interior (MLO) that exists, also a foreign one",
-    "match": ["edit an existing mlo", "change an mlo i already have", "add a room to an mlo i already have", "put new furniture into an existing mlo", "change the walls of my mlo", "move a prop in our interior", "remove a prop from my mlo", "add a door to an existing interior", "cut a doorway into a wall of the mlo", "make a room of the mlo bigger", "replace the desk in the police station mlo", "edit the ytyp of an mlo", "redecorate the interior we bought", "change the light in one room of our mlo", "add an entity set to an existing mlo", "move the whole mlo to another place", "rework the hospital mlo on our server", "swap props in an mlo"],
+    "match": ["edit an existing mlo", "change an mlo i already have", "add a room to an mlo i already have", "put new furniture into an existing mlo", "change the walls of my mlo", "move a prop in our interior", "remove a prop from my mlo", "add a door to an existing interior", "cut a doorway into a wall of the mlo", "make a room of the mlo bigger", "replace the desk in the police station mlo", "edit the ytyp of an mlo", "redecorate the interior we bought", "change the light in one room of our mlo", "add an entity set to an existing mlo", "rework the hospital mlo on our server", "swap props in an mlo"],
     "steps": [
       {"run": "fivemforge map info <resource> --picture plan.png --annotate", "why": "rooms, portals, sets, #id markers; add --interior <name> or --refs <server>"},
       {"run": "fivemforge map info <resource> --room <name>", "why": "every object of a room with number, place and world coordinates"},
@@ -93,8 +93,9 @@
   {
     "id": "mlo-fix",
     "title": "Find out what is wrong with an interior or map",
-    "match": ["my mlo is invisible", "i fall through the floor of my mlo", "falling through the map", "walls see through from one side in my interior", "no light inside my interior", "interior is black", "map is not loading", "ymap not showing up", "invisible wall at my mlo", "mlo flickers", "interior disappears when i look around", "crash near my interior", "portals are broken", "check my map for errors", "rain inside my interior", "no collision in my map", "half of my map is missing in the game", "props of my map are missing ingame", "my mlo is dark inside", "i can see through the ceiling of my interior", "holes in the floor of my interior", "people walk through the wall", "walk through walls", "i can walk through the wall", "my mlo is laggy", "mlo causes lag"],
+    "match": ["my mlo is invisible", "i fall through the floor of my mlo", "falling through the map", "walls see through from one side in my interior", "no light inside my interior", "interior is black", "map is not loading", "ymap not showing up", "invisible wall at my mlo", "mlo flickers", "interior disappears when i look around", "crash near my interior", "portals are broken", "check my map for errors", "rain inside my interior", "no collision in my map", "half of my map is missing in the game", "props of my map are missing ingame", "my mlo is dark inside", "i can see through the ceiling of my interior", "holes in the floor of my interior", "people walk through the wall", "walk through walls", "i can walk through the wall", "my mlo is laggy", "mlo causes lag", "the building disappears when i walk away", "my building vanishes from a distance"],
     "steps": [
+      {"run": "fivemforge data interior-problems <what you see>", "why": "cause and repair by what one sees"},
       {"run": "fivemforge map check <resource>", "why": "names, portals, room numbers, flags, extents, manifest lines"},
       {"run": "fivemforge map routes <resource>", "why": "checks interior room and portal connectivity, unreachable rooms and dead ends"},
       {"run": "fivemforge map info <resource> --picture plan.png", "why": "rooms, portals and collision as they are in the files"},
@@ -175,7 +176,7 @@
   {
     "id": "interior-use",
     "title": "Use, change or teleport into an interior of the game",
-    "match": ["cayo perico", "load cayo perico", "casino interior", "teleport into an apartment", "use a gta interior", "load an ipl", "activate entity set", "enter a building", "open the casino interior", "change the style of an interior", "elevator between floors", "bob74 ipl", "interior coords", "room key of an interior", "north yankton", "use an existing interior", "other wall colour in a garage of the game", "change the look of the bennys garage",
+    "match": ["cayo perico", "load cayo perico", "casino interior", "teleport into an apartment", "use a gta interior", "load an ipl", "activate entity set", "enter a building", "open the casino interior", "change the style of an interior", "bob74 ipl", "interior coords", "room key of an interior", "north yankton", "use an existing interior", "other wall colour in a garage of the game", "change the look of the bennys garage",
               "casino interior", "penthouse interior", "open the bunker", "enter the police station", "teleport into the bank", "teleport into a building"],
     "steps": [
       {"run": "fivemforge data interiors <words>", "why": "position, IPLs, entity sets"},

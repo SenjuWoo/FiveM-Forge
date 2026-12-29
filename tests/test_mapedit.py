@@ -140,7 +140,7 @@ class Reshape(Edit):
         (self.dir / "annex.py").write_text(
             'cut([1.5, 4.8, 0], [2.6, 5.2, 2.2])\n'
             'look, solid = files["abc_house_living.ydr"], files["abc_house.ybn"]\n'
-            'for lo, hi in ([1, 5, -0.1], [4, 8, 0]), ([0.9, 5.1, 0], [1, 8, 2.5]), ([4, 5.1, 0], [4.1, 8, 2.5]), ([0.9, 8, 0], [4.1, 8.1, 2.5]):\n'
+            'for lo, hi in ([1, 5, -0.1], [4, 8, 0]), ([0.9, 5.1, 0], [1, 8, 2.5]), ([4, 5.1, 0], [4.1, 8, 2.5]), ([0.9, 8, 0], [4.1, 8.1, 2.5]), ([0.9, 5, 2.5], [4.1, 8.1, 2.6]):\n'
             '    box(look, lo, hi)\n'
             '    box(solid, lo, hi, 0, room=4)\n', encoding="utf-8")
         stream = [self.house / "stream" / n for n in ("abc_house_living.ydr", "abc_house_ext.ydr", "abc_house.ybn")]

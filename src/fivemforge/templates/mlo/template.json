@@ -3,5 +3,5 @@
   "group": "map",
   "summary": "A bar with hall, stairs, office, wc and store, described in interior.json; `map mlo` builds rooms, portals, collision and textures from it. With door locks and entity sets run by the server",
   "guide": "mlo",
-  "next": ["edit {path}/interior.json: name, at (world position), rooms, openings", "fivemforge map mlo {path}/interior.json --out {path}", "fivemforge map info {path} --picture plan.png", "fivemforge map view {path} --out pictures", "fivemforge check {path}", "fivemforge test {path}"]
+  "next": ["edit {path}/interior.json: name, at (world position), rooms, openings", "fivemforge map mlo {path}/interior.json --out {path}", "fivemforge map info {path} --picture plan.png", "fivemforge map view {path} --out pictures", "into the city: fivemforge map place {path}/interior.json <x> <y> <z> (--instance: far away, by key press), or behind a wall of the game: fivemforge map open <x> <y> <z> --interior {path}/interior.json", "fivemforge check {path}", "fivemforge test {path}"]
 }

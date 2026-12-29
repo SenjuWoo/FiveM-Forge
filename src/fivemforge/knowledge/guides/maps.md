@@ -12,7 +12,8 @@ Files were built with the forge, read back and compared with the game's own. Not
 |---|---|---|
 | Props, lamps, parked cars outdoors | a placement map (ymap) | `fivemforge map build` |
 | Props that a script gives, moves or takes away | no map: the server creates the objects | `fivemforge new prop`, `fivemforge guide props` |
-| A room to walk into, with its own light and doors | an interior (MLO) | `fivemforge map mlo`, `fivemforge guide mlo` |
+| A building of the game to walk into from the street | an opening and an interior behind it | `fivemforge map open`, `fivemforge guide mlo-open` |
+| A room to walk into, with its own light and doors | an interior (MLO) | `fivemforge map mlo`, `fivemforge guide mlo`; `fivemforge map place` puts it into the city |
 | An interior the game already has | nothing to build: switch it on | `fivemforge data interiors <words>`, `fivemforge guide interiors` |
 | Variants of one interior (stock, damage, christmas) | entity sets inside the MLO | `entity_sets` in the spec |
 | A part of the world that is there or not | an IPL: a ymap with flag 1 (scripted), `RequestIpl` and `RemoveIpl` on each client | for the game's own IPLs |
@@ -82,7 +83,7 @@ Rotation is in degrees as `GetEntityRotation(entity, 2)` gives it. The builder t
 | `remove` in the spec | a few small props | a client script with `CreateModelHide`; collision that is part of the ground stays, and so does the far model |
 | `remove` plus `"vanilla": "auto"` | many props, large ones | the forge finds every ymap of your installed game that places them, takes it out and streams it without them; it conflicts with every other resource that edits the same file |
 
-`fivemforge vanilla at <x> <y> <z> <words>` names the model, its exact position, the ymap and the far model. Many maps have newer copies with a prefix (`hei_`, `lr_`, `apa_` ...), and the game uses the newest: `fivemforge data map-twins`. `"auto"` changes them all; `map check` names what is missing (MAP-TWIN). An entity that has a parent keeps its far model in the parent map: remove it there too, or it stays visible from a distance.
+`fivemforge vanilla at <x> <y> <z> <words>` names the model, its exact position, the ymap and the far model. Many maps have newer copies with a prefix (`hei_`, `lr_`, `apa_` ...), and the game uses the newest: `fivemforge data map-twins`. `"auto"` changes them all; `map check` names what is missing (MAP-TWIN). An entity that has a parent keeps its far model in the parent map: remove it there too, or it stays visible from a distance (MAP-FAR). A whole house, with its far models, its collision and the ground under it: `fivemforge map cut <x> <y> <z> --house`.
 
 ## Several maps on one server
 

@@ -17,80 +17,7 @@ from pathlib import Path
 from .. import budgets, rage
 from ..util import ForgeError, joaat, read_text
 from . import bounds, geo, meta, models, twins
-
-RULES = {
-    "MAP-READ": ("error", "A map file cannot be read", "The game skips it or crashes on it."),
-    "MAP-FIELD": ("error", "The XML of a map has an unknown field or value",
-                  "Converters do not complain: the field gets its default, a collision flag list with one wrong name becomes empty."),
-    "YTYP-NAME": ("info", "The name inside a ytyp with props differs from its file name",
-                  "Tools write both equal. Prop packs with two names are in use, so look here only when the props of this file do not appear."),
-    "MAP-NAME": ("error", "The name inside the ytyp of an interior differs from its file name",
-                 "The game finds the file by the one and registers the other."),
-    "YMAP-NAME": ("info", "The name inside a ymap differs from its file name",
-                  "Renamed maps are in use and load: the file name counts. Look here only when nothing of this map appears."),
-    "MAP-ROTATION": ("error", "A rotation that is no unit quaternion", "The model appears stretched or not at all."),
-    "MAP-EXTENTS": ("error", "Entities lie outside the streaming extents of their ymap",
-                    "They appear late or never, because the map is loaded by that box."),
-    "MAP-HIERARCHY": ("error", "A LOD link between entities points nowhere", "The game reads an entity that does not exist."),
-    "MAP-ORPHAN": ("info", "An entity without a parent is marked as if it had one",
-                   "No game file does this; published maps do, and show their props. LODTYPES_DEPTH_ORPHANHD is the level for it."),
-    "MAP-CONTENT": ("warning", "contentFlags do not match what is in the ymap", "The game uses them to decide when to load the map."),
-    "MAP-MODEL": ("warning", "A placed model that is neither in the game nor on this server", "Nothing appears and nothing is logged."),
-    "MAP-DOUBLE": ("info", "The same model twice at the same spot", "It costs twice, flickers, and doors in it cannot be controlled."),
-    "MAP-MANIFEST": ("error", "The manifest lacks a line that maps need",
-                     "Without this_is_a_map new maps and collision are not registered; without DLC_ITYP_REQUEST "
-                     "or an entry in _manifest.ymf the models of a ytyp do not exist."),
-    "MAP-PROXY": ("warning", "INTERIOR_PROXY_ORDER_FILE is obsolete",
-                  "OneSync names interiors by location. Wrong lists cause odd crashes; Cfx advises to ship none."),
-    "MAP-TWIN": ("warning", "A game map is changed that has a newer copy with a prefix (hei_, lr_, apa_ ...)",
-                 "The game uses the newest copy. FiveM adds a streamed older one to it, it does not take its place."),
-    "MAP-SIZE": ("warning", "A streamed file is too large", "The server warns above 16 MiB of memory: it stutters on every load. Near 48 models go missing and clients crash."),
-    "MLO-LIMBO": ("error", "Room 0 of an interior is not limbo", "Room 0 stands for the outside. A real room there is never drawn right."),
-    "MLO-ROOM": ("error", "Entities of an interior belong to no room, or to several", "They are invisible or flicker."),
-    "MLO-INDEX": ("error", "An index in an interior points at nothing", "The game crashes or drops the interior."),
-    "MLO-PORTAL": ("error", "A portal that cannot work", "Rooms behind it stay black, or are drawn from one side only."),
-    "MLO-PORTALCOUNT": ("warning", "portalCount of a room is wrong", "The game's own files always hold the real number."),
-    "MLO-EXITS": ("info", "numExitPortals of an interior is not the number of portals to the outside",
-                  "The game's own files always hold it. Many published interiors leave 0 and still work."),
-    "MLO-SET": ("error", "locations and entities of an entity set differ in number", "The game reads behind the end of the list."),
-    "MLO-UNREACHED": ("info", "A room without any portal", "It is only drawn while the camera is inside it, and its lights leak."),
-    "MLO-INSTANCE": ("error", "An interior is placed wrongly", "A ymap holds one interior and says so with 8 in contentFlags."),
-    "MLO-COLLISION": ("error", "Collision and rooms of an interior do not match",
-                      "The room number in the floor tells the game in which room somebody stands. Without collision players fall through."),
-    "MLO-FLOOR": ("warning", "A room or a doorway of an interior without a floor",
-                  "Players fall, or count as outside and see the room disappear. Of 435 rooms of the game two have no floor with their number, of 267 "
-                  "doorways one has a hole between two floors."),
-    "MLO-BUDGET": ("info", "An interior is heavier than nearly all of the game's own", "Frame rate and memory in it will suffer."),
-    "MLO-ENHANCED": ("warning", "A new interior in a resource crashes the Enhanced client",
-                     "Reproduced by several people and open: github.com/citizenfx/rfc/discussions/457. Replacing an interior the game has works, and "
-                     "so does the shell as a prop."),
-    "COL-ROOT": ("error", "A collision file whose root is no composite", "The game expects a composite in every map ybn."),
-    "COL-FLAGS": ("error", "A collision part with no flags", "Nothing collides with it."),
-    "COL-SIZE": ("info", "One collision mesh is very large",
-                 "Every contact near it is tested against far more triangles than in the game's own files."),
-}
-
-
-@dataclass
-class Finding:
-    rule: str
-    file: str
-    message: str
-    fix: str = ""
-
-    @property
-    def level(self) -> str:
-        return RULES[self.rule][0]
-
-
-def _some(rows, n: int = 4) -> str:
-    rows = [str(r) for r in rows]
-    return ", ".join(rows[:n]) + (f" and {len(rows) - n} more" if len(rows) > n else "")
-
-
-def _at(p) -> str:
-    return "[" + ", ".join(f"{c:.1f}" for c in p[:3]) + "]"
-
+from .findings import RULES, SUNK, Finding, some, spot  # noqa: F401  RULES is read as check.RULES
 
 # ---- one file ------------------------------------------------------------------------------------------------------------
 
@@ -106,16 +33,13 @@ def entities(m: dict, rel: str) -> list[Finding]:
     seen = Counter((e["archetypeName"], tuple(round(c, 2) for c in e["position"]), tuple(round(c, 2) for c in e["rotation"])) for e in m["entities"])
     twice = [k for k, n in seen.items() if n > 1]
     if twice:
-        out.append(Finding("MAP-DOUBLE", rel, f"{len(twice)} entities exist twice: {_some(f'{n} at {_at(p)}' for n, p, _ in twice)}",
+        out.append(Finding("MAP-DOUBLE", rel, f"{len(twice)} entities exist twice: {some(f'{n} at {spot(p)}' for n, p, _ in twice)}",
                            "delete one of each"))
     return out
 
 
 def problems(m: dict, rel: str) -> list[Finding]:
     return [Finding("MAP-FIELD", rel, f"{p['at']}: {p['message']}", p.get("fix", "")) for p in m.get("_problems", [])[:20]]
-
-
-SUNK = -500.0  # editors put what they cannot delete far below the map
 
 
 def _same_name(inside: str, stem: str) -> bool:
@@ -136,7 +60,7 @@ def ymap(m: dict, rel: str, stem: str) -> list[Finding]:
     alone = [e for e in m["entities"] if e["lodLevel"] == "LODTYPES_DEPTH_HD" and e["parentIndex"] < 0]
     if alone:
         out.append(Finding("MAP-ORPHAN", rel,
-                           f"{len(alone)} entities are LODTYPES_DEPTH_HD without a parent: {_some(sorted({e['archetypeName'] for e in alone}))}",
+                           f"{len(alone)} entities are LODTYPES_DEPTH_HD without a parent: {some(sorted({e['archetypeName'] for e in alone}))}",
                            "LODTYPES_DEPTH_ORPHANHD is the level of an entity without a parent"))
     lo, hi = m["streamingExtentsMin"], m["streamingExtentsMax"]
     away = [e for e in m["entities"] if e["position"][2] > SUNK
@@ -144,7 +68,7 @@ def ymap(m: dict, rel: str, stem: str) -> list[Finding]:
     if away:
         out.append(Finding("MAP-EXTENTS", rel,
                            f"{len(away)} of {n} entities are outside the box in which the map is loaded, e.g. {away[0]['archetypeName']} at "
-                           f"{_at(away[0]['position'])}",
+                           f"{spot(away[0]['position'])}",
                            "calculate the extents again (CodeWalker: Calculate Extents; `map build` does it)"))
     instances = [e for e in m["entities"] if e["_type"] == "CMloInstanceDef"]
     if len(instances) > 1:
@@ -187,14 +111,14 @@ def interior(a: dict, rel: str) -> list[Finding]:
             if p[key] >= len(rooms):
                 wrong.append(f"portal {i} has {key} {p[key]}")
     if wrong:
-        add("MLO-INDEX", f"{_some(wrong)}; there are {n} entities and {len(rooms)} rooms", "entities, rooms and portals count from 0")
+        add("MLO-INDEX", f"{some(wrong)}; there are {n} entities and {len(rooms)} rooms", "entities, rooms and portals count from 0")
     lost = [i for i in range(n) if i not in homes]
     if lost:
-        add("MLO-ROOM", f"{len(lost)} of {n} entities are in no room and on no portal: {_some(a['entities'][i]['archetypeName'] for i in lost)}",
+        add("MLO-ROOM", f"{len(lost)} of {n} entities are in no room and on no portal: {some(a['entities'][i]['archetypeName'] for i in lost)}",
             "put their index into attachedObjects of the room they stand in; doors and glass go on their portal")
     double = [i for i, h in homes.items() if i < n and len({x for x in h if x.startswith("room")}) > 1]
     if double:
-        add("MLO-ROOM", f"{len(double)} entities are in several rooms, e.g. {a['entities'][double[0]]['archetypeName']} in {_some(homes[double[0]])}",
+        add("MLO-ROOM", f"{len(double)} entities are in several rooms, e.g. {a['entities'][double[0]]['archetypeName']} in {some(homes[double[0]])}",
             "keep one room; an entity in a doorway goes on the portal")
     for i, p in enumerate(portals):
         for text, fix in portal(p, rooms):
@@ -202,17 +126,17 @@ def interior(a: dict, rel: str) -> list[Finding]:
     touching = Counter(x for p in portals for x in {p["roomFrom"], p["roomTo"]})
     off = [f"{r['name']} says {r['portalCount']}, has {touching[i]}" for i, r in enumerate(rooms) if r["portalCount"] != touching[i]]
     if off:
-        add("MLO-PORTALCOUNT", f"portalCount: {_some(off)}", "the number of portals that name the room in roomFrom or roomTo")
+        add("MLO-PORTALCOUNT", f"portalCount: {some(off)}", "the number of portals that name the room in roomFrom or roomTo")
     alone = [r["name"] for i, r in enumerate(rooms) if i and not touching[i]]
     if alone and portals:
-        add("MLO-UNREACHED", f"no portal leads to {_some(alone)}", "every doorway, window and stair opening needs a portal")
+        add("MLO-UNREACHED", f"no portal leads to {some(alone)}", "every doorway, window and stair opening needs a portal")
     for s in a["entitySets"]:
         if len(s["locations"]) != len(s["entities"]):
             add("MLO-SET", f"set {s['name']} has {len(s['entities'])} entities and {len(s['locations'])} locations",
                 "one location per entity: the index of its room")
         bad = [x for x in s["locations"] if (x & 0x7FFFFFFF) >= (len(portals) if x & 0x80000000 else len(rooms))]
         if bad:
-            add("MLO-INDEX", f"set {s['name']} points at room or portal {_some(b & 0x7FFFFFFF for b in bad)}",
+            add("MLO-INDEX", f"set {s['name']} points at room or portal {some(b & 0x7FFFFFFF for b in bad)}",
                 "a location is a room index, or a portal index with bit 31 set")
         out += [Finding(f.rule, f.file, f"{name}, set {s['name']}: {f.message}", f.fix) for f in entities(s, rel)]
     unique = len({e["archetypeName"] for e in a["entities"]})
@@ -305,7 +229,7 @@ def floors(a: dict, b: dict, rel: str) -> list[Finding]:
     out, carried = [], {f[3] for f in flat}
     bare = [r["name"] for i, r in enumerate(rooms) if i and i not in carried]
     if bare and carried - {0}:
-        out.append(Finding("MLO-FLOOR", rel, f"{a['name']}: no floor carries the number of {_some(bare)}",
+        out.append(Finding("MLO-FLOOR", rel, f"{a['name']}: no floor carries the number of {some(bare)}",
                            "give the floor material of each room the index of the room; is there a floor at all?"))
 
     def under(x, y, z) -> bool:
@@ -328,7 +252,7 @@ def floors(a: dict, b: dict, rel: str) -> list[Finding]:
         if steps[0] and steps[4] and not all(steps):
             holes.append(f"portal {i} ({_room(rooms, portal_['roomFrom'])} to {_room(rooms, portal_['roomTo'])})")
     if holes:
-        out.append(Finding("MLO-FLOOR", rel, f"{a['name']}: the floor has a hole in the doorway of {_some(holes)}",
+        out.append(Finding("MLO-FLOOR", rel, f"{a['name']}: the floor has a hole in the doorway of {some(holes)}",
                            "let the floors of both rooms meet in the middle of the wall"))
     return out
 
@@ -475,7 +399,7 @@ def missing_models(files: Loaded, elsewhere: set) -> list[Finding]:
         one, times = len(names) == 1, sum(n for _, n in places)
         what = f"{names[0]} is" if one else f"{len(names)} models are"
         where = (f", placed {times} times" if times > len(names) else "") + (f" in {len(places)} files" if len(places) > 1 else "")
-        rest = "" if one else f": {_some(names, 6)}"
+        rest = "" if one else f": {some(names, 6)}"
         if here:
             text = f"{what} streamed here, but no ytyp defines {'it' if one else 'them'}{where}{rest}"
             fix = f"add {'it' if one else 'them'} to a ytyp of this resource, with bounding box and LOD distance"
@@ -519,7 +443,7 @@ def manifest(files: Loaded, says_map: bool, item_types: list[str], proxies: bool
     fresh = [s for s in files.types if s not in requested and not models.vanilla("ytyp", s) and not files.listed(s)]
     if fresh:
         out.append(Finding("MAP-MANIFEST", "fxmanifest.lua",
-                           f"{_some(f'{s}.ytyp' for s in fresh)} is not requested, so its models do not exist in the game",
+                           f"{some(f'{s}.ytyp' for s in fresh)} is not requested, so its models do not exist in the game",
                            "\n".join(f"data_file 'DLC_ITYP_REQUEST' '{files.rel(files.types[s][0])}'" for s in fresh[:6])))
     if not says_map and (files.maps or files.bounds):
         what = next(iter(files.maps or files.bounds))
@@ -531,7 +455,7 @@ def manifest(files: Loaded, says_map: bool, item_types: list[str], proxies: bool
         old = twins.missing(ext, store)
         if old:
             first, newer = next(iter(old.items()))
-            what = f"{first}.{ext}" if len(old) == 1 else f"{len(old)} maps ({_some((f'{s}.{ext}' for s in old), 3)})"
+            what = f"{first}.{ext}" if len(old) == 1 else f"{len(old)} maps ({some((f'{s}.{ext}' for s in old), 3)})"
             out.append(Finding("MAP-TWIN", files.rel(store[first][0]),
                                f"the game has a newer copy of {what}, {newer[-1]}.{ext}, and keeps it: what was removed here still stands there, what was moved is "
                                f"there twice",

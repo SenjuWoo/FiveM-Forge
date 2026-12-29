@@ -1,8 +1,8 @@
 """Pictures of a map or interior from its game files: Sollumz imports the drawables, this places them and finds the cameras.
 
-args: folder with *.ydr.xml, textures (folder with *.dds), models {name: null | [lo, hi] | {points, faces}} (null = in the folder, a box = drawn as a box),
+args: folder with *.ydr.xml, textures (folder with *.dds), models {name: null | [lo, hi] | {points, faces, colour}} (null = in the folder, a box = drawn as a box),
 entities [[name, [x, y, z], [x, y, z, w], [scale xy, scale z]]], rooms [[name, lo, hi]], levels [[name, floor, cut]] (from above, with everything over the cut
-taken away), frame [lo, hi] (what they show), around (bool: three more views per room), outside (bool), out, width, height
+taken away), swing {number of an entity: rotation} (doors as they stand in the cameras with "open"), frame [lo, hi] (what the levels show), around (bool: three more views per room), outside (bool), out, width, height
 """
 import math
 from pathlib import Path
@@ -124,7 +124,20 @@ plain = grey.copy()
 plain.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.6, 0.58, 0.54, 1)
 framed = grey.copy()
 framed.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.75, 0.05, 0.5, 1)
+
+
+def painted(colour):
+    """A mark: its colour whatever the light is."""
+    mat = bpy.data.materials.new("mark")
+    mat.use_nodes = True
+    glow = mat.node_tree.nodes.new("ShaderNodeEmission")
+    glow.inputs["Color"].default_value = (*colour, 1)
+    mat.node_tree.links.new(glow.outputs[0], next(n for n in mat.node_tree.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    return mat
+
+
 points, lights = [], 0
+swings = []  # (mesh, its place with the door shut, and open)
 of_entity: dict[int, list] = {}  # number in args["entities"]: its meshes
 for number, (name, pos, (x, y, z, w), *more) in enumerate(args["entities"]):
     flat, up = more[0] if more else (1, 1)
@@ -135,9 +148,12 @@ for number, (name, pos, (x, y, z, w), *more) in enumerate(args["entities"]):
         scene.collection.objects.link(o)
         if o.type == "MESH":
             of_entity.setdefault(number, []).append(o)
+            if str(number) in args.get("swing", {}):
+                x, y, z, w = args["swing"][str(number)]
+                swings.append((o, o.matrix_world.copy(), Matrix.Translation(pos) @ Quaternion((w, x, y, z)).to_matrix().to_4x4() @ m))
             box = args["models"][name]
             if box is not None and not data.materials:
-                data.materials.append(grey if isinstance(box, list) else framed if "frame" in box else plain)
+                data.materials.append(grey if isinstance(box, list) else framed if "frame" in box else painted(box["colour"]) if "colour" in box else plain)
             points += [o.matrix_world @ Vector(c) for c in o.bound_box]
         else:
             lights += 1
@@ -340,6 +356,13 @@ def best_corner(lo, hi):
 made, blind, hidden = [], [], []
 annotate_labels = args["labels"] if args.get("annotate") and args.get("labels") else None
 for cam_spec in args.get("cameras") or ():
+    for thing, shut, wide in swings:
+        thing.matrix_world = wide if cam_spec.get("open") else shut
+    if swings:
+        bpy.context.view_layer.update()
+        graph = bpy.context.evaluated_depsgraph_get()
+    if "eyes" in cam_spec:  # the first place that sees it
+        cam_spec["eye"] = next((e for e in cam_spec["eyes"] if sees(Vector(e), Vector(cam_spec["target"]), ())), cam_spec["eyes"][-1])
     if "object" in cam_spec:
         own = of_entity.get(cam_spec["object"])
         spot = best_side(own, cam_spec.get("room"), cam_spec["fov"]) if own else None
@@ -377,11 +400,11 @@ if points:
     mid = (lo + hi) / 2
 for name, floor, cut in args["levels"] if points else ():
     a, b = map(Vector, args["frame"])
-    camera.data.type = "ORTHO"
-    camera.data.ortho_scale = max(b.x - a.x, (b.y - a.y) * args["width"] / args["height"]) * 1.04
+    wide, high = args["width"], args["height"]  # the scale is what the longer side of the picture shows
+    scale = max((b.x - a.x) / wide, (b.y - a.y) / high) * max(wide, high) * 1.04
     middle = (a + b) / 2
     camera.data.clip_start, camera.data.clip_end = hi.z + 10 - cut, hi.z + 10 - floor + 1
-    made.append({"view": name, "file": shoot(name, (middle.x, middle.y, hi.z + 10), (middle.x, middle.y + 0.0001, floor), 50, 1.0, 0.8)})
+    made.append({"view": name, "file": shoot(name, (middle.x, middle.y, hi.z + 10), (middle.x, middle.y + 0.0001, floor), 50, 1.0, 0.8, ortho=scale)})
     camera.data.type, camera.data.clip_start, camera.data.clip_end = "PERSP", 0.02, 5000
 if args["outside"] and points:
     corners = [Vector((x, y, z)) - mid for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]

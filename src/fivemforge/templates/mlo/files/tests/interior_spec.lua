@@ -104,6 +104,33 @@ it('lets players in and out only where the door is', function()
     expect(#(player:coords() - vector3(entrance.x, entrance.y, entrance.z))):below(3.0)
 end)
 
+it('gives everybody the interior alone when it is private', function()
+    if not sim:eval('{{name}}', 'return Interior.private == true') then return end
+    local entrance = sim:eval('{{name}}', 'return Interior.entrance')
+    local function bucket() return player:entity().bucket end
+    local function enter()
+        player:setCoords(entrance.x, entrance.y, entrance.z)
+        sim:advance(1000)
+        player:press(38)
+        sim:advance(1000)
+        expect(bucket()).never:is(0)
+    end
+
+    enter()
+    player:press(38)
+    sim:advance(1000)
+    expect(bucket()):is(0)
+
+    enter() -- a respawn at the hospital
+    player:setCoords(entrance.x + 500.0, entrance.y, entrance.z)
+    sim:advance(20000)
+    expect(bucket()):is(0)
+
+    enter()
+    sim:stop('{{name}}')
+    expect(bucket()):is(0)
+end)
+
 it('takes its doors out of the game when it stops', function()
     local removed = sim:watch('RemoveDoorFromSystem')
     local count = leaves()

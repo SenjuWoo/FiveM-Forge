@@ -18,6 +18,7 @@ from . import carve, geo, meta
 
 QUARTER = 4
 UNIT = 16384
+SLIVER = 0.01  # square metres: less of a triangle than this in a volume comes from rounding
 CORNERS = 256
 SMALLEST = 1.0   # metres; a thinner piece hides nothing and only costs
 SPARE = 0.25     # one step of the format
@@ -136,7 +137,7 @@ def _hit_triangles(m: dict, volumes: list) -> list[int]:
     boxes = [v.box() for v in volumes]
     if not any(all(m["bmin"][k] <= b[1][k] and m["bmax"][k] >= b[0][k] for k in range(3)) for b in boxes):
         return []
-    return [i for i, t in enumerate(triangles(m)) if any(carve.subtract(list(t), v)[1] for v in volumes)]
+    return [i for i, t in enumerate(triangles(m)) if any((part := carve.subtract(list(t), v)[1]) and carve.area(part) > SLIVER for v in volumes)]
 
 
 def found(m: dict, volumes: list) -> tuple[list[int], list[int]]:

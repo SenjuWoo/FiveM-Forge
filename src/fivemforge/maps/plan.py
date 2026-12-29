@@ -54,7 +54,7 @@ def interior(a: dict, full: bool = False, size: int = 4200) -> dict:
                                "to": name[p["roomTo"]] if p["roomTo"] < len(rooms) else p["roomTo"],
                                "size": [round(wide, 2), round(high, 2)], "at": _r(geo.scale(geo.add(geo.add(c[0], c[1]), geo.add(c[2], c[3])), 0.25)),
                                "flags": p["flags"],
-                               **({"holds": [a["entities"][x]["archetypeName"] for x in p["attachedObjects"] if x < len(a["entities"])]}
+                               **({"holds": [models.title(a["entities"][x]["archetypeName"]) for x in p["attachedObjects"] if x < len(a["entities"])]}
                                   if p["attachedObjects"] else {})})
     out["portals"] = _few(out["portals"], full, 24, size * 3 // 5)
     if a["entitySets"]:
@@ -67,7 +67,7 @@ def interior(a: dict, full: bool = False, size: int = 4200) -> dict:
 
 
 def ymap(m: dict, full: bool = False) -> dict:
-    count = Counter(e["archetypeName"] for e in m["entities"])
+    count = Counter(models.title(e["archetypeName"]) for e in m["entities"])
     out = {"name": m["name"], "entities": len(m["entities"]),
            "middle": _r(geo.scale(geo.add(m["entitiesExtentsMin"], m["entitiesExtentsMax"]), 0.5), 1),
            "size": _r(geo.sub(m["entitiesExtentsMax"], m["entitiesExtentsMin"]), 1), "flags": m["flags"], "contentFlags": m["contentFlags"],
@@ -78,7 +78,7 @@ def ymap(m: dict, full: bool = False) -> dict:
         if m[key]:
             out[label] = len(m[key])
     if m["parent"]:
-        out["parent"] = m["parent"]
+        out["parent"] = models.title(m["parent"])
     for e in m["entities"]:
         if e["_type"] == "CMloInstanceDef":
             out["interior"] = {"name": e["archetypeName"], "at": _r(e["position"], 3),

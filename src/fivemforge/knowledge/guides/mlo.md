@@ -13,7 +13,8 @@ keywords: mlo, interior, room, portal, shell, custom interior, house, shop, buil
 3. `fivemforge map info <name> --picture plan.png`: check the layout.
 4. `fivemforge map view <name> --out pictures`: one picture per room, each storey from above without its ceiling, the house from outside. Look at every one. After `fivemforge vanilla index` the props of the installed game are in them, else blue boxes. `--room bar` turns round in one room.
 5. `fivemforge check <name>` and `fivemforge test <name>`.
-6. On the server: `/<name> in`, walk through every door, look back through every opening, `/<name> set <set> on`.
+6. Into the city: `fivemforge map place <name>/interior.json <x> <y> <z> --out <resource>` puts it on the ground, `fivemforge map open` behind a wall of the game: `fivemforge guide mlo-open`.
+7. On the server: `/<name> in`, walk through every door, look back through every opening, `/<name> set <set> on`.
 
 ## The spec
 
@@ -54,6 +55,8 @@ Plan coordinates are metres on the floor plan, x to the east, y to the north. `a
 | object, more | `heading` or `rot` [pitch, roll, yaw], `room`, `lod`, `tint`, `scale`, `dynamic` (can be pushed), `static` (a door leaf that stays put) |
 | `outside` | `{"wall", "roof", "trim", "base", "parapet"}`, or `false` when it goes into an existing building or below ground |
 | `entrance`, `inside` | without a doorway to the street: the place [x, y, z, heading] in the world where a key press takes players in, and the spot [x, y] of the plan where they arrive |
+| `private` | true: with an `entrance`, everybody who goes in has the interior alone (a routing bucket per player, set by the server) |
+| `seen` | metres from which the interior is drawn, 20 to 500 (120); `map open` sets it so that the open door is never empty |
 | `models` | your own meshes as props, as in `fivemforge guide props` |
 
 Heights in a room (objects, lights, blocks) count from the floor of that room, on every storey. Top-level `objects` and entity sets name their `room`, or count from the zero of the plan. What ends up outside its room is listed in `notes`.

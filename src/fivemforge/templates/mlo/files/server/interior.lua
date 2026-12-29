@@ -39,6 +39,52 @@ exports('setDoorLocked', setDoorLocked)
 exports('setEntitySet', setEntitySet)
 exports('isDoorLocked', function(door) return locked[door] end)
 
+local letIn, letOut
+do
+    local ALONE <const> = 45000    -- plus the server id: the routing bucket of a player who has the interior alone
+    local LEFT <const> = 80.0      -- metres: who is further away left in another way, by a respawn or an admin
+    local before, since = {}, {}   -- where a player was, and when he went in
+
+    ---@param player integer
+    function letIn(player)
+        if Interior.private and not before[player] then
+            before[player], since[player] = GetPlayerRoutingBucket(player), GetGameTimer()
+            SetRoutingBucketPopulationEnabled(ALONE + player, false)
+            SetPlayerRoutingBucket(player, ALONE + player)
+        end
+        TriggerClientEvent(Interior.name .. ':go', player, true)
+    end
+
+    local function back(player)
+        -- a script that moved him to another bucket in the meantime knows better
+        if GetPlayerRoutingBucket(player) == ALONE + player then SetPlayerRoutingBucket(player, before[player]) end
+        before[player], since[player] = nil, nil
+    end
+
+    ---@param player integer
+    function letOut(player)
+        if before[player] then back(player) end
+        TriggerClientEvent(Interior.name .. ':go', player, false)
+    end
+
+    if Interior.private then
+        AddEventHandler('playerDropped', function() before[source], since[source] = nil, nil end)
+        AddEventHandler('onResourceStop', function(resource)
+            if resource ~= GetCurrentResourceName() then return end
+            for player in pairs(before) do back(player) end
+        end)
+        CreateThread(function()
+            while true do
+                Wait(3000)
+                for player in pairs(before) do
+                    local away = #(GetEntityCoords(GetPlayerPed(player)) - Interior.coords)
+                    if away > LEFT and GetGameTimer() - since[player] > 15000 then back(player) end -- loading takes up to 10 seconds
+                end
+            end
+        end)
+    end
+end
+
 if Interior.teleport then
     local REACH <const> = 3.0
     local open = true
@@ -49,9 +95,9 @@ if Interior.teleport then
     RegisterNetEvent(Interior.name .. ':use', function()
         local here = GetEntityCoords(GetPlayerPed(source))
         if #(here - Interior.coords) < REACH then
-            TriggerClientEvent(Interior.name .. ':go', source, false)
+            letOut(source)
         elseif open and #(here - Interior.entrance.xyz) < REACH then
-            TriggerClientEvent(Interior.name .. ':go', source, true)
+            letIn(source)
         end
     end)
 end
@@ -66,7 +112,7 @@ RegisterCommand(Interior.name, function(source, args)
         done = (value == 'on' or value == 'off') and setEntitySet(target, value == 'on')
     elseif (action == 'in' or action == 'out') and source > 0 then
         done = action == 'in' or Interior.entrance ~= nil
-        if done then TriggerClientEvent(Interior.name .. ':go', source, action == 'in') end
+        if done and action == 'in' then letIn(source) elseif done then letOut(source) end
     end
     if done then return end
 

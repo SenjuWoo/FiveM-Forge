@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 
 from ..util import ForgeError
 from . import carve, geo
+from .meta import name_hash
 
 LEVELS = ("High", "Medium", "Low", "VeryLow")
 MOST = 65535          # vertices an index of a model can name
@@ -199,7 +200,7 @@ def _drawables(root: ET.Element, only: str | None):
         yield root
         return
     for item in root.findall("Item"):
-        if only is None or (item.findtext("Name") or "").strip().lower().split(".#")[0] == only.lower():
+        if only is None or name_hash((item.findtext("Name") or "").strip().lower().split(".#")[0]) == name_hash(only):
             yield item
 
 
@@ -237,6 +238,37 @@ def cut(root: ET.Element, jobs: list[Job], only: str | None = None) -> dict | No
     if not levels and not solid:
         return None
     return {"triangles": sum(levels.values()), "area": round(area, 2), "levels": levels, **({"solid": solid} if solid else {})}
+
+
+def drop(root: ET.Element, test, only: str | None = None) -> int:
+    """Takes whole triangles away for which `test` says yes; it gets the three corners in the space of the file. Every detail level keeps at
+    least one point, because the format knows no empty model. Returns how many went from the finest level that lost any."""
+    from . import cutsolid
+    counts = {}
+    for drawable in _drawables(root, only):
+        for level in LEVELS:
+            parts, emptied = parts_of(drawable, level), []
+            for p in parts:
+                kept = [t for t in p.triangles if not test([p.rows[i][:3] for i in t])]
+                if len(kept) == len(p.triangles):
+                    continue
+                counts[level] = counts.get(level, 0) + len(p.triangles) - len(kept)
+                first = p.rows[p.triangles[0][0]]
+                p.triangles = [tuple(p.rows[i] for i in t) for t in kept]
+                if not kept:
+                    emptied.append((p, first))
+                else:
+                    p.write()
+            for p, first in emptied:
+                if len(emptied) == len(parts) and p is emptied[-1][0]:
+                    p.triangles = [(first, first, first)]
+                    p.write()
+                else:
+                    _remove(drawable, level, p.element)
+        bounds = drawable.find("Bounds")
+        if bounds is not None and cutsolid.drop(bounds, lambda skin: sum(map(test, skin)) * 2 > len(skin)):
+            counts.setdefault("solid", 1)
+    return next(iter(counts.values()), 0)
 
 
 def _remove(drawable: ET.Element, level: str, geometry: ET.Element) -> None:

@@ -39,7 +39,7 @@ def copies(kind: str, name: str, there: Callable[[str], bool] | None = None) -> 
     return [n for p in ("", *prefixes()) if there(n := join(p, plain))]
 
 
-def newest(kind: str, names) -> list[str]:
+def newest(names) -> list[str]:
     """These names without the ones a newer copy takes the place of."""
     every = set(names)
     order = ("", *prefixes())

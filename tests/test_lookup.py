@@ -327,7 +327,7 @@ class Search(unittest.TestCase):
 
     def test_finds_across_kinds_with_a_command_to_open(self):
         hits = self.hits("door lock")
-        self.assertIn("fivemforge native GetVehicleDoorLockStatus", [h["open"] for h in hits[:4]])
+        self.assertIn("fivemforge native SetVehicleDoorsLocked", [h["open"] for h in hits[:4]])
         self.assertIn("lock-states", [h["title"] for h in hits])
         self.assertTrue(all(h["open"].startswith("fivemforge ") for h in hits))
         self.assertEqual(len({h["open"] for h in hits}), len(hits))

@@ -17,6 +17,7 @@ import math
 import re
 from pathlib import Path
 
+from . import nativewishes
 from .prepared import prepared
 from .util import KNOWLEDGE, ForgeError, data_dir, fetch_bytes, joaat, load_json, save_json, short, write_bytes
 
@@ -426,9 +427,11 @@ def find(text: str) -> tuple[list[dict], str | None]:
 
 
 def search(text: str, side: str | None = None) -> list[dict]:
-    """Natives by words, best first: those USES names, then a word counts most in the name, less in an old name, least in the text."""
+    """Natives by words, best first: those that knowledge/native-wishes.txt or USES name for this wish, then a word counts most in the
+    name, less in an old name, least in the text."""
     by = index()["by_lua"]
-    first = [r for rx, names in USES if rx.search(text) for n in names for r in by.get(n, []) if not side or side in r["s"]]
+    wished = [*nativewishes.find(text), *(n for rx, names in USES if rx.search(text) for n in names)]
+    first = [r for n in dict.fromkeys(wished) for r in by.get(n, []) if not side or side in r["s"]]
     asked = [w for w in dict.fromkeys(words(text)) if w not in FILLER]
     if not asked:
         return first

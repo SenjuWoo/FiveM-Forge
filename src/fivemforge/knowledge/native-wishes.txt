@@ -1,0 +1,264 @@
+# What people want to do, and the natives for it, the most important one first. `native "<words>"` looks here before it compares names.
+# A line: wish; the same in other words | natives. tests/test_native_wishes.py checks that every name exists.
+push a player away; shove somebody; knock a ped back; throw an entity through the air; launch a car | ApplyForceToEntity ApplyForceToEntityCenterOfMass SetEntityVelocity
+make a ped fall over; ragdoll; trip a player; stumble; somebody falls to the floor | SetPedToRagdoll SetPedCanRagdoll IsPedRagdoll
+create a rope between two things; tow with a rope; tie with a cable; winch | AddRope AttachEntitiesToRope RopeLoadTextures DeleteRope
+show a web page on a texture; open a web page as texture; a video on a tv screen; website on a prop; cinema screen | CreateDui CreateRuntimeTextureFromDuiHandle AddReplaceTexture DestroyDui
+draw a race checkpoint; ring on the road to drive through | CreateCheckpoint SetCheckpointCylinderHeight DeleteCheckpoint
+play a screen effect; drunk screen; flash the whole screen; death effect on the screen | AnimpostfxPlay AnimpostfxStop AnimpostfxIsRunning
+make a ped look at something; turn the head to a player; eyes follow me | TaskLookAtEntity TaskLookAtCoord TaskClearLookAt
+attach a prop to the hand; hold a phone; put a box into somebody's hands; carry an object | AttachEntityToEntity GetPedBoneIndex DetachEntity
+carry another player on the shoulder; drag a player with me | AttachEntityToEntity DetachEntity
+zoom the camera; change the field of view | SetCamFov GetCamFov
+let an npc attack somebody; make a ped fight a player; enemy shoots at me | TaskCombatPed SetPedCombatAttributes SetPedRelationshipGroupHash
+let an npc drive somewhere; ped drives a car to a place; taxi driver goes to a point | TaskVehicleDriveToCoord TaskVehicleDriveToCoordLongrange SetDriverAbility
+let an npc drive around without a goal; cruise around | TaskVehicleDriveWander
+let an npc walk to a place; send a ped somewhere on foot | TaskGoStraightToCoord TaskFollowNavMeshToCoord TaskGoToCoordAnyMeans
+let a ped follow a player; dog follows its owner; companion walks behind me | TaskFollowToOffsetOfEntity TaskGoToEntity
+make a ped run away; npc flees | TaskSmartFleePed SetPedFleeAttributes TaskReactAndFleePed
+make a ped walk around; npc strolls | TaskWanderStandard TaskWanderInArea
+make somebody invisible; hide an entity; ghost | SetEntityVisible SetEntityAlpha NetworkSetEntityInvisibleToNetwork
+make something half see-through; transparent vehicle | SetEntityAlpha ResetEntityAlpha
+cause an explosion; blow something up at a place; bomb | AddExplosion AddOwnedExplosion NetworkExplodeVehicle
+find the height of the ground; ground z under a point; put something on the ground | GetGroundZFor_3dCoord PlaceObjectOnGroundProperly
+start a cutscene; play a scene of the game | StartCutscene RequestCutscene HasCutsceneLoaded
+heat vision; thermal camera; see through smoke | SetSeethrough
+night vision | SetNightvision
+teleport a player; move somebody to another place; set the position | SetEntityCoords SetEntityHeading RequestCollisionAtCoord
+where is a player; get the position; coordinates of an entity | GetEntityCoords GetEntityHeading
+which way does somebody look; direction in front of me; forward | GetEntityForwardVector GetEntityHeading
+place in front of a player; spot behind a car | GetOffsetFromEntityInWorldCoords
+distance between two places | GetDistanceBetweenCoords GetEntityCoords
+freeze a player; stop somebody from moving; hold a car in place | FreezeEntityPosition
+heal a player; give life back; fill health | SetEntityHealth GetEntityMaxHealth
+how much life has somebody; read health | GetEntityHealth GetPedArmour
+bulletproof vest; give armour | SetPedArmour GetPedArmour SetPlayerMaxArmour
+revive a dead player; bring somebody back to life; resurrect | NetworkResurrectLocalPlayer SetEntityHealth ClearPedBloodDamage
+is somebody dead; check whether a player died | IsEntityDead IsPedDeadOrDying IsPedFatallyInjured
+who killed me; what weapon killed a ped; cause of death | GetPedSourceOfDeath GetPedCauseOfDeath
+which bone was hit; headshot; where was a ped hit | GetPedLastDamageBone
+god mode; make a player invincible; nobody can hurt him | SetEntityInvincible SetPlayerInvincible SetEntityProofs
+never get tired; endless stamina; restore stamina | RestorePlayerStamina ResetPlayerStamina
+run faster; speed boost for a player | SetRunSprintMultiplierForPlayer SetPedMoveRateOverride
+swim faster | SetSwimMultiplierForPlayer
+jump higher; super jump | SetSuperJumpThisFrame
+breathe longer under water; diving time | SetPedMaxTimeUnderwater SetEnableScuba GetPlayerUnderwaterTimeRemaining
+change the way a ped walks; limp; drunk walk; walking style | SetPedMovementClipset RequestAnimSet ResetPedMovementClipset
+crouch; stealth walk; sneak | SetPedMovementClipset SetPedStealthMovement RequestAnimSet
+hands up; surrender | TaskHandsUp TaskPlayAnim
+put handcuffs on a player; cuffed hands | SetEnableHandcuffs TaskPlayAnim DisableControlAction
+play an animation; dance; emote | TaskPlayAnim RequestAnimDict HasAnimDictLoaded
+stop an animation; cancel what a ped does | ClearPedTasks ClearPedTasksImmediately StopAnimTask
+is an animation playing | IsEntityPlayingAnim
+smoke, lean or sit like people of the game; scenario | TaskStartScenarioInPlace TaskStartScenarioAtPosition IsPedUsingAnyScenario
+two people in one animation; synchronised animation | NetworkCreateSynchronisedScene NetworkAddPedToSynchronisedScene NetworkStartSynchronisedScene
+sit on a chair | TaskStartScenarioAtPosition TaskPlayAnimAdvanced
+change the face of a ped; facial expression; mood | SetFacialIdleAnimOverride PlayFacialAnim ClearFacialIdleAnimOverride
+ped waves; greet | TaskPlayAnim RequestAnimDict HasAnimDictLoaded
+let a ped say something; ambient voice line | PlayPedAmbientSpeechNative PlayPedAmbientSpeechWithVoiceNative
+climb a ladder | TaskClimbLadder
+climb over a wall; vault | TaskClimb
+parachute jump; give a parachute | GiveWeaponToPed TaskParachute SetPlayerParachuteTintIndex
+spawn a vehicle; create a car | CreateVehicle CreateVehicleServerSetter RequestModel HasModelLoaded
+spawn a ped; create an npc | CreatePed RequestModel SetBlockingOfNonTemporaryEvents
+spawn an object; create a prop | CreateObject CreateObjectNoOffset RequestModel PlaceObjectOnGroundProperly
+delete a car; remove an entity; despawn | DeleteEntity DoesEntityExist NetworkRequestControlOfEntity
+does an entity still exist | DoesEntityExist
+is there room to spawn; parking spot is free; something stands there | IsPositionOccupied IsAnyVehicleNearPoint
+all cars around; every ped near me; list of objects | GetGamePool
+nearest car; closest vehicle | GetClosestVehicle GetGamePool
+nearest prop of a kind; find an atm near me; closest object | GetClosestObjectOfType DoesObjectOfTypeExistAtCoords
+which players are near; list of players around | GetActivePlayers GetPlayerPed GetEntityCoords
+what am I looking at; entity under the crosshair; aim at something | StartShapeTestLosProbe GetShapeTestResult GetEntityPlayerIsFreeAimingAt
+ray cast from the camera; raycast; line of sight; is a wall between | StartShapeTestLosProbe GetShapeTestResult HasEntityClearLosToEntity
+world position on the screen; draw text over a head; 3d text | GetScreenCoordFromWorldCoord SetDrawOrigin EndTextCommandDisplayText
+draw text on the screen | BeginTextCommandDisplayText AddTextComponentSubstringPlayerName EndTextCommandDisplayText
+draw a marker; circle on the ground; arrow over a place | DrawMarker
+draw a line or a box in the world; line between two points; laser | DrawLine DrawBox DrawPoly
+draw a picture on the screen; sprite; image from a texture | DrawSprite RequestStreamedTextureDict HasStreamedTextureDictLoaded
+draw a rectangle on the screen | DrawRect
+hint in the corner; press e text; help message | BeginTextCommandDisplayHelp AddTextComponentSubstringPlayerName EndTextCommandDisplayHelp
+notification above the minimap; message of the game | BeginTextCommandThefeedPost AddTextComponentSubstringPlayerName EndTextCommandThefeedPostTicker
+portrait of a ped; mugshot in a notification | RegisterPedheadshot IsPedheadshotReady GetPedheadshotTxdString
+big message in the middle; mission passed banner; scaleform | RequestScaleformMovie BeginScaleformMovieMethod DrawScaleformMovieFullscreen
+ask for text with the keyboard of the game; text input | DisplayOnscreenKeyboard UpdateOnscreenKeyboard GetOnscreenKeyboardResult
+fade the screen to black; loading fade | DoScreenFadeOut DoScreenFadeIn IsScreenFadedOut
+colour filter over the picture; black and white; timecycle | SetTimecycleModifier SetTimecycleModifierStrength ClearTimecycleModifier
+shake the camera; earthquake | ShakeGameplayCam ShakeCam StopGameplayCamShaking
+make a camera; look from another place; security camera | CreateCamWithParams SetCamActive RenderScriptCams DestroyCam
+camera follows a ped; point a camera at something | PointCamAtEntity AttachCamToEntity PointCamAtCoord
+move smoothly from one camera to another | SetCamActiveWithInterp
+load the world around a far camera; blurry world after a camera | SetFocusPosAndVel ClearFocus
+first person view; force the view | SetFollowPedCamViewMode GetFollowPedCamViewMode
+which way does the camera look; camera rotation | GetGameplayCamRot GetGameplayCamCoord GetFinalRenderedCamCoord
+blip on the map; mark a place on the map | AddBlipForCoord SetBlipSprite SetBlipColour BeginTextCommandSetBlipName
+blip that follows a player or a car; blip on a moving vehicle or ped | AddBlipForEntity
+red circle on the map; area on the map; zone | AddBlipForRadius AddBlipForArea SetBlipAlpha
+blinking blip | SetBlipFlashes SetBlipFlashInterval
+gps route to a place; show the way; navigation line | SetBlipRoute SetNewWaypoint SetBlipRouteColour
+set a waypoint; where is the marker of the player on the map | SetNewWaypoint GetFirstBlipInfoId GetBlipInfoIdCoord IsWaypointActive
+remove a blip | RemoveBlip DoesBlipExist
+hide the minimap; no radar | DisplayRadar IsRadarHidden
+round minimap; move the minimap | SetMinimapComponentPosition SetMinimapClipType
+zoom the minimap; bigger radar | SetRadarZoom SetBigmapActive
+hide the money or weapon icon of the game; parts of the hud | HideHudComponentThisFrame DisplayHud
+name of the street; which road am I on; zone name | GetStreetNameAtCoord GetStreetNameFromHashKey GetNameOfZone
+nearest road; spawn on the street; road node | GetClosestVehicleNodeWithHeading GetClosestVehicleNode
+nearest pavement; safe place for a ped | GetSafeCoordForPed
+speed of a car; how fast does something move | GetEntitySpeed
+fastest speed of a car; top speed; limit the speed; speed limiter | SetVehicleMaxSpeed SetEntityMaxSpeed GetVehicleEstimatedMaxSpeed
+more engine power; make a car faster; torque; boost | ModifyVehicleTopSpeed SetVehicleCheatPowerIncrease ModifyVehicleTopSpeed
+handling of a car; grip; mass; change handling while playing; handling live | SetVehicleHandlingFloat GetVehicleHandlingFloat SetVehicleHandlingVector
+drift; less grip on the tyres | SetVehicleReduceGrip SetDriftTyresEnabled SetVehicleHandlingFloat
+engine on or off; start the motor | SetVehicleEngineOn GetIsVehicleEngineRunning
+car does not start; hotwire | SetVehicleNeedsToBeHotwired SetVehicleEngineOn
+fuel level; petrol tank; read fuel | GetVehicleFuelLevel SetVehicleFuelLevel
+repair a car; fix a vehicle | SetVehicleFixed SetVehicleDeformationFixed SetVehicleEngineHealth
+how broken is a car; engine damage; body damage | GetVehicleEngineHealth GetVehicleBodyHealth
+wash a car; dirt level; clean vehicle | SetVehicleDirtLevel GetVehicleDirtLevel WashDecalsFromVehicle
+lock the doors of a car; locked vehicle; unlock | SetVehicleDoorsLocked GetVehicleDoorLockStatus
+open the door of a car; trunk; hood; boot | SetVehicleDoorOpen SetVehicleDoorShut GetVehicleDoorAngleRatio
+break a door off | SetVehicleDoorBroken
+open the window of a car; roll down | RollDownWindow RollUpWindow
+smash a window | SmashVehicleWindow IsVehicleWindowIntact
+burst a tyre; flat tyre; puncture | SetVehicleTyreBurst IsVehicleTyreBurst SetVehicleTyreFixed
+tyres that cannot burst; bulletproof tyres | SetVehicleTyresCanBurst
+number plate; licence plate of a car | SetVehicleNumberPlateText GetVehicleNumberPlateText SetVehicleNumberPlateTextIndex
+colour of a car; paint a vehicle; own rgb paint | SetVehicleColours SetVehicleCustomPrimaryColour SetVehicleExtraColours SetVehicleModColor_1
+tune a car; upgrades; spoiler; engine mod | SetVehicleModKit SetVehicleMod GetNumVehicleMods ToggleVehicleMod
+neon under a car; neon lights on and off | SetVehicleNeonLightEnabled SetVehicleNeonLightsColour
+xenon lights; colour of the headlights | ToggleVehicleMod SetVehicleXenonLightsColor
+lights of a car on; headlights | SetVehicleLights GetVehicleLightsState SetVehicleFullbeam
+indicators; blinker; turn signal; hazard lights | SetVehicleIndicatorLights GetVehicleIndicatorLights
+siren of a police car; blue lights without sound | SetVehicleSiren IsVehicleSirenOn SetVehicleHasMutedSirens
+horn of a car; honk | StartVehicleHorn IsHornActive
+alarm of a car | SetVehicleAlarm StartVehicleAlarm
+livery of a car; stickers; wrap | SetVehicleLivery GetVehicleLiveryCount SetVehicleMod
+extras of a car; roof rack; light bar on or off | SetVehicleExtra DoesExtraExist IsVehicleExtraTurnedOn
+window tint | SetVehicleWindowTint
+sound of another engine; engine sound | ForceUseAudioGameObject
+put a player into a car; warp into the seat; passenger seat | SetPedIntoVehicle TaskWarpPedIntoVehicle
+let a ped get into a car; enter a vehicle | TaskEnterVehicle
+get out of a car; throw a player out of a vehicle | TaskLeaveVehicle TaskLeaveAnyVehicle
+change seats in a car; shuffle | TaskShuffleToNextVehicleSeat SetPedIntoVehicle
+is a player in a car; which car does somebody sit in | IsPedInAnyVehicle GetVehiclePedIsIn
+last car a player drove | GetVehiclePedIsIn GetPlayersLastVehicle
+who sits at the wheel; driver of a car; who is driving; is a seat free | GetPedInVehicleSeat IsVehicleSeatFree
+how many seats has a car | GetVehicleModelNumberOfSeats GetVehicleMaxNumberOfPassengers
+car stands on its roof; flip a car back; flip a car over | IsVehicleStuckOnRoof SetVehicleOnGroundProperly
+is a car on all wheels; is it in the air | IsVehicleOnAllWheels IsEntityInAir
+gear of a car; rpm; revs | GetVehicleCurrentRpm GetVehicleCurrentGear
+brake; hand brake; stop a car hard | SetVehicleHandbrake SetVehicleBrake TaskVehicleTempAction
+attach a trailer; hook up a trailer | AttachVehicleToTrailer DetachVehicleFromTrailer GetVehicleTrailerVehicle
+tow truck; load a car onto a flatbed | AttachEntityToEntity AttachVehicleToTowTruck DetachVehicleFromTowTruck
+lift with a helicopter; cargobob hook | CreatePickUpRopeForCargobob AttachVehicleToCargobob
+landing gear of a plane | ControlLandingGear GetLandingGearState
+autopilot; plane flies to a place; helicopter lands | TaskPlaneMission TaskHeliMission
+anchor a boat | SetBoatAnchor SetBoatRemainsAnchoredWhilePlayerIsDriver CanAnchorBoatHere
+make a train; stop a train | CreateMissionTrain SetTrainCruiseSpeed SetTrainSpeed DeleteMissionTrain
+seat belt; fly through the windscreen | SetFlyThroughWindscreenParams SetPedConfigFlag
+class of a car; is it a sports car | GetVehicleClass GetVehicleClassFromName
+name of a car model; display name; label | GetDisplayNameFromVehicleModel GetFilenameForAudioConversation GetMakeNameFromVehicleModel
+is a model a car, a bike or a plane | IsThisModelACar IsThisModelABike IsThisModelAPlane GetVehicleType
+does a model exist; check a spawn name | IsModelInCdimage IsModelValid IsModelAVehicle
+size of a model; how big is a prop | GetModelDimensions
+give a weapon; give somebody a gun | GiveWeaponToPed SetCurrentPedWeapon
+take a weapon away; remove all guns | RemoveWeaponFromPed RemoveAllPedWeapons
+which weapon does a player hold; weapon in the hand of a ped | GetSelectedPedWeapon GetCurrentPedWeapon
+ammunition; bullets in the magazine; refill ammo | SetPedAmmo GetAmmoInPedWeapon GetAmmoInClip SetAmmoInClip
+endless ammunition; no reload | SetPedInfiniteAmmo SetPedInfiniteAmmoClip
+attachments for a weapon; silencer; scope; flashlight | GiveWeaponComponentToPed HasPedGotWeaponComponent RemoveWeaponComponentFromPed
+skin of a weapon; weapon tint | SetPedWeaponTintIndex GetPedWeaponTintIndex
+less damage; how hard a weapon or fist hits | SetWeaponDamageModifier SetPlayerMeleeWeaponDamageModifier SetPlayerWeaponDamageModifier
+less recoil; recoil of a weapon | SetWeaponRecoilShakeAmplitude GetWeaponRecoilShakeAmplitude SetGameplayCamRelativePitch
+forbid shooting; safe zone without weapons; nobody can fire | DisablePlayerFiring SetPlayerCanDoDriveBy SetCanAttackFriendly
+no shooting out of a car; drive by | SetPlayerCanDoDriveBy
+does somebody shoot; gunshot detected | IsPedShooting IsPedShootingInArea
+is a player aiming | IsPlayerFreeAiming IsPedAimingFromCover GetEntityPlayerIsFreeAimingAt
+shoot a bullet from a place; turret; trap fires | ShootSingleBulletBetweenCoords
+throw a grenade; smoke; tear gas | AddExplosion TaskThrowProjectile
+start a fire; burn a ped; put a fire out | StartScriptFire StartEntityFire StopFireInRange StopEntityFire
+hide the crosshair; no reticle | HideHudComponentThisFrame
+friendly fire; players can hurt each other; pvp on | NetworkSetFriendlyFireOption SetCanAttackFriendly
+teams; peds do not attack each other; relationship between groups | AddRelationshipGroup SetRelationshipBetweenGroups SetPedRelationshipGroupHash
+no police; wanted level off; stars | SetMaxWantedLevel SetPlayerWantedLevel ClearPlayerWantedLevel
+no police cars and ambulances of the game; dispatch off | EnableDispatchService
+fewer people and cars; traffic density; empty city | SetPedDensityMultiplierThisFrame SetVehicleDensityMultiplierThisFrame SetRandomVehicleDensityMultiplierThisFrame SetParkedVehicleDensityMultiplierThisFrame
+no traffic in one area; remove cars from a road | SetRoadsInArea ClearAreaOfVehicles AddScenarioBlockingArea
+clear a place of everything; tidy up an area | ClearArea ClearAreaOfPeds ClearAreaOfVehicles
+clothes of a ped; change the jacket; shoes | SetPedComponentVariation GetPedDrawableVariation GetNumberOfPedDrawableVariations
+hat, glasses, watch; put a hat on a ped; put on a prop | SetPedPropIndex ClearPedProp GetPedPropIndex
+hair colour; beard; make-up | SetPedHairTint SetPedHeadOverlay SetPedHeadOverlayColor
+face of a character; parents; nose and chin | SetPedHeadBlendData SetPedFaceFeature
+eye colour | SetPedEyeColor GetPedEyeColor
+tattoos | AddPedDecorationFromHashes ClearPedDecorations
+change the player model; become an animal or another person; skin | SetPlayerModel RequestModel
+is a ped a man or a woman; gender | IsPedMale
+blood on clothes; clean a ped; wounds | ClearPedBloodDamage ApplyPedDamagePack
+wet clothes | SetPedWetnessHeight ClearPedWetness
+set the time; clock of the game; day and night | NetworkOverrideClockTime GetClockHours GetClockMinutes PauseClock
+set the weather; rain; snow | SetWeatherTypeNowPersist SetWeatherTypeOvertimePersist SetOverrideWeather
+snow on the ground | ForceSnowPass SetForceVehicleTrails SetForcePedFootstepsTracks
+power cut; blackout; all lights of the city off | SetArtificialLightsState SetArtificialLightsStateAffectsVehicles
+light in the dark; lamp without a prop; spotlight | DrawLightWithRange DrawSpotLight
+lightning | ForceLightningFlash
+wind | SetWind SetWindSpeed SetWindDirection
+waves of the sea; calm water | SetDeepOceanScaler WaterOverrideSetStrength
+is somebody in water; swimming; under water | IsEntityInWater IsPedSwimming IsPedSwimmingUnderWater
+is there water at a place; height of the water | TestProbeAgainstWater GetWaterHeight GetWaterHeightNoWaves
+smoke, sparks and other particles; particle effect | RequestNamedPtfxAsset UseParticleFxAsset StartParticleFxLoopedOnEntity StartNetworkedParticleFxNonLoopedAtCoord
+fireworks | RequestNamedPtfxAsset UseParticleFxAsset StartParticleFxNonLoopedAtCoord
+play a sound; click sound of the menu | PlaySoundFrontend GetSoundId ReleaseSoundId
+sound from a place or a car; sound at a place; 3d sound | PlaySoundFromCoord PlaySoundFromEntity
+stop a sound | StopSound ReleaseSoundId
+radio station of a car; turn the radio off | SetVehRadioStation SetVehicleRadioEnabled GetPlayerRadioStationName
+no radio wheel | SetUserRadioControlEnabled DisableControlAction
+load a map part of the game; ipl; interior missing | RequestIpl RemoveIpl IsIplActive
+furniture of an interior; entity set; decoration in an apartment | ActivateInteriorEntitySet DeactivateInteriorEntitySet RefreshInterior
+am I inside a building; which interior; which room | GetInteriorFromEntity GetInteriorAtCoords GetRoomKeyFromEntity
+lock a door of a building; keep a door closed; door system | AddDoorToSystem DoorSystemSetDoorState DoorSystemSetOpenRatio
+hide a prop of the map; remove an object of the world | CreateModelHide RemoveModelHide
+swap one model for another | CreateModelSwap RemoveModelSwap
+replace a texture; own picture on a billboard | CreateRuntimeTxd CreateRuntimeTextureFromImage AddReplaceTexture
+move an object slowly; slide a gate; lift | SlideObject SetEntityCoordsNoOffset SetEntityRotation
+rotate an object; tilt something | SetEntityRotation GetEntityRotation SetEntityHeading
+collision off; walk through something; no collision between two | SetEntityCollision SetEntityNoCollisionEntity
+gravity; float; low gravity | SetEntityHasGravity SetGravityLevel
+outline around an object; highlight | SetEntityDrawOutline SetEntityDrawOutlineColor
+is a key pressed; press e; button | IsControlJustPressed IsControlPressed RegisterKeyMapping
+block a key; disable controls; no jumping | DisableControlAction DisableAllControlActions IsDisabledControlJustPressed
+let players choose a key; players change the key of a command; key binding in the settings | RegisterKeyMapping RegisterCommand
+vibration of the controller; rumble | SetPadShake StopPadShake
+controller or keyboard; what does somebody play with | IsUsingKeyboard
+open a page; show a menu with html; mouse cursor | SetNuiFocus SendNuiMessage SetNuiFocusKeepInput RegisterNuiCallback
+is the pause menu open | IsPauseMenuActive SetPauseMenuActive
+turn off the pause menu or map key | DisableControlAction SetPauseMenuActive ActivateFrontendMenu
+player talks; voice activity; microphone | NetworkIsPlayerTalking MumbleIsPlayerTalking
+voice range; how far can I be heard | MumbleSetTalkerProximity NetworkSetTalkerProximity
+radio or call channel for voice | MumbleSetVoiceTarget MumbleAddVoiceTargetChannel MumbleSetVoiceChannel
+private copy of the world; instance; dimension for a player | SetPlayerRoutingBucket SetEntityRoutingBucket GetPlayerRoutingBucket
+nobody may create entities; entity lockdown | SetRoutingBucketEntityLockdownMode SetRoutingBucketPopulationEnabled
+kick a player | DropPlayer
+name of a player; how many are online | GetPlayerName GetNumPlayerIndices
+licence, steam or discord of a player; identifiers | GetPlayerIdentifierByType GetNumPlayerIdentifiers GetPlayerIdentifier
+ping of a player | GetPlayerPing GetPlayerLastMsg
+may a player do this; is he admin; permission; ace | IsPlayerAceAllowed IsPrincipalAceAllowed
+save something without a database; remember a setting | SetResourceKvp GetResourceKvpString DeleteResourceKvp
+read a setting of server.cfg; convar | GetConvar GetConvarInt
+is another script running; state of a resource | GetResourceState GetNumResources
+read or write a file of a resource | LoadResourceFile SaveResourceFile
+server id of a player; client id to server id | GetPlayerServerId GetPlayerFromServerId
+network id of an entity; same entity on all computers | NetworkGetNetworkIdFromEntity NetworkGetEntityFromNetworkId NetworkDoesNetworkIdExist
+who controls an entity; take control of a car | NetworkRequestControlOfEntity NetworkHasControlOfEntity NetworkGetEntityOwner
+keep an entity when its owner leaves; stop the game from deleting it | SetEntityOrphanMode SetEntityAsMissionEntity
+let the game remove something later; no longer needed | SetEntityAsNoLongerNeeded SetModelAsNoLongerNeeded
+value on an entity that all players see; state bag; decor | EnsureEntityStateBag SetStateBagValue DecorSetInt
+slow motion | SetTimeScale
+how many frames; time since the last frame | GetFrameTime GetFrameCount
+time in milliseconds; timer | GetGameTimer
+size of the screen; resolution | GetActualScreenResolution GetAspectRatio GetSafeZoneSize
+language of the game of a player | GetCurrentLanguage
+text of the game in the player's language; gxt entry | GetFilenameForAudioConversation AddTextEntry
+type of the ground; which surface | GetVehicleWheelSurfaceMaterial GetLastMaterialHitByEntity
+animal; is this ped an animal or human | GetPedType IsPedHuman
+drop an item on the ground that can be picked up; pickup | CreateAmbientPickup CreatePickup HasPickupBeenCollected

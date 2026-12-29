@@ -1,0 +1,20 @@
+{"table": "interior-rules", "title": "how interiors and maps have to be built, as the files of the game are", "group": "world", "aliases": "mlo-rules map-rules", "source": "files of the game, Sollumz and CodeWalker", "note": "the room flags and the last two rows are habits of the files of the game and of tools, not limits", "columns": ["about", "rule", "checked_by"], "rows": [
+["portal", "four corners in one plane around the opening, in the middle of the wall, also in windows; portals do not overlap", "MLO-PORTAL"],
+["portal direction", "(corner 1 - corner 0) x (corner 2 - corner 0) points from roomFrom to roomTo; roomTo 0 is the outside, roomFrom is never 0. Repair: reverse the corners or swap the rooms, never both", "MLO-PORTAL"],
+["portal with a door", "flag 64, and every leaf of the door attached to the portal", "MLO-ROOM"],
+["rooms", "room 0 is limbo, the outside; at most 31 more, because the collision has five bits for the number", "MLO-LIMBO"],
+["room flags", "96 with windows or a door to the street, 111 closed, 367 below ground are the usual ones", ""],
+["object in an interior", "in exactly one room, one portal or one entity set; lodLevel LODTYPES_DEPTH_ORPHANHD", "MLO-ROOM"],
+["ymap of an interior", "one interior, contentFlags with 8 in it (usually 73), extents around everything", "MLO-INSTANCE"],
+["rotation", "an object in a ymap or an interior holds the inverse quaternion, the instance of an interior the direct one", "MAP-ROTATION"],
+["collision", "both flag lists on every part; the file is called like physicsDictionary of the archetype", "COL-FLAGS"],
+["collision of the game", "name.ybn, hi@name.ybn and ma@name.ybn are one wall in several finenesses: change all of them", "COL-HI"],
+["far models", "parentIndex with flag 8 counts in the parent map; childLodDist is the lodDist of the children, the parent is seen farther; numChildren is the true count", "MAP-FAR"],
+["parent maps", "an object other maps point to by its number is never deleted, it is put far below the ground", "MAP-HIERARCHY"],
+["occluders", "a solid shape no player sees that hides what is behind it: none may stand in a room or in front of its door", "MAP-OCCLUDER"],
+["occluder box", "iCenter, iLength, iWidth, iHeight in quarter metres; iCosZ and iSinZ times 16384; the length runs along (sin, cos)", "MAP-OCCLUDER"],
+["occluder model", "at most 256 corners; flag 1 hides only water", ""],
+["far lights", "a lodlights map and its distlodlights parent belong together, street lights first: a lamp that was removed keeps its glow until both are edited", ""],
+["paths for peds", "one navmesh file per 150 x 150 m from -6000: navmesh[X*3][Y*3].ynv, area number X + Y * 100", ""],
+["names of parts", "_strm_ near things, _long_ from 150 m, _critical_ big ones, _milo_ an interior; tools write up to 512 objects into one part", ""]
+]}

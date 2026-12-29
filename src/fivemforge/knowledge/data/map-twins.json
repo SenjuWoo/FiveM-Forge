@@ -1,0 +1,7 @@
+{"table": "map-twins", "title": "newer copies the game has of its own map files, by prefix", "group": "world", "aliases": "twins map-prefixes hei-files", "build": "Legacy 3889", "source": "file names of the game and github.com/citizenfx/fivem, gta-streaming-five/src/LoadStreamingFile.cpp, read 2026-12-29", "note": "Packs of the game bring newer copies of its map files: the old name with a prefix. An edit counts only when every copy has it. FiveM keeps a streamed file switched on although the game has a newer copy, unless a copy with a prefix is streamed as well. ymaps and ybns: how many have a twin without the prefix. Which copy is shown where hei_ and a later prefix both exist was not looked at in the game: the later pack is taken for it", "columns": ["prefix", "pack", "ymaps", "ybns", "where"], "rows": [
+["hei_", "mpheist", 3510, 1146, "nearly the whole map"],
+["lr_", "mplowrider", 592, 191, "scentral_01, indust_01, country_04, country_06"],
+["apa_", "mpapartment", 584, 84, "Vinewood Hills, Del Perro and other blocks with apartments"],
+["bkr_", "mpbiker", 145, 4, "indust_01"],
+["vw_", "mpvinewood", 198, 0, "only lamps seen from afar (lodlights), on the whole map"]
+]}

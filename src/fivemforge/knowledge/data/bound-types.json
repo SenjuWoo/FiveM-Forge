@@ -1,0 +1,16 @@
+{"table": "bound-types", "title": "shapes in a collision file and what `map cut` does with them", "group": "world", "aliases": "collision-shapes ybn-shapes", "source": "CodeWalker and files of the game", "note": "34 of 60 collision files of the game hold solid shapes: a doorway that only loses its triangles stays shut", "columns": ["value", "name", "level", "cut"], "rows": [
+[0, "Sphere", "part", "becomes triangles"],
+[1, "Capsule", "part", "becomes triangles"],
+[3, "Box", "part", "becomes triangles"],
+[4, "Geometry", "part", "cut"],
+[8, "GeometryBVH", "part", "cut"],
+[10, "Composite", "holds the parts", "each part"],
+[12, "Disc", "part", "becomes triangles"],
+[13, "Cylinder", "part", "becomes triangles"],
+[15, "Cloth", "part", "left alone"],
+[0, "Triangle", "polygon of a mesh", "cut"],
+[1, "Sphere", "polygon of a mesh", "becomes triangles"],
+[2, "Capsule", "polygon of a mesh", "becomes triangles"],
+[3, "Box", "polygon of a mesh", "becomes triangles"],
+[4, "Cylinder", "polygon of a mesh", "becomes triangles"]
+]}

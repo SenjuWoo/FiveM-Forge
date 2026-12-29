@@ -1,0 +1,5 @@
+{"table": "light-types", "title": "kinds of light in a model: point, spot, capsule", "group": "world", "source": "Sollumz 2.9.1", "columns": ["value", "name", "use"], "rows": [
+[1, "point", "shines to all sides: bulbs"],
+[2, "spot", "a cone with a direction: ceiling lamps, the cheapest with shadows"],
+[4, "capsule", "a line that shines: neon tubes"]
+]}

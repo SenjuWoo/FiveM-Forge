@@ -1,0 +1,9 @@
+{"table": "interior-budgets", "title": "what the 391 interiors of the game use: triangles, objects and lights per interior and per room", "group": "world", "aliases": "room-budgets mlo-budgets", "build": "Legacy 3889", "source": "measured from the installed game", "note": "`fivemforge map check` mentions a room above nine in ten", "columns": ["per", "what", "half", "three_in_four", "nine_in_ten", "99_in_100"], "rows": [
+["interior", "triangles", 75000, 214000, 379000, 1290000],
+["interior", "lights", 36, 107, 293, 1039],
+["interior", "lights with shadow", 11, 29, 59, 247],
+["room", "triangles", 22000, 49000, 108000, 371000],
+["room", "objects", 23, 52, 101, 276],
+["room", "lights", 14, 34, 72, 281],
+["room", "lights with shadow", 4, 10, 18, 49]
+]}

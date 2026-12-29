@@ -1,0 +1,117 @@
+[
+ {
+  "id": "wish-casino",
+  "title": "Games of chance: no finished module, built from parts",
+  "match": ["casino script with blackjack", "blackjack", "slot machine", "roulette table", "poker game", "dice game with bets", "wheel of fortune", "casino games for players", "kasino script", "glücksspiel", "spielautomat", "juego de casino", "ruleta y blackjack"],
+  "steps": [
+   {"run": "fivemforge survey <server>", "why": "a resource that does this may already run: then change that one, two of them fight"},
+   {"run": "fivemforge new script <name> --with menu,reward,conditions,cooldown --set framework=<framework>", "why": "the window, stake and prize, who may play"},
+   {"do": "server/main.lua: Reward.take the stake first, draw cards or numbers with math.random on the server, show the round with Menu.show, then Reward.give the prize"},
+   {"do": "keep an open round with SetResourceKvp and give the stake back after a restart, as the module missions does with its deposit"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "security"],
+  "ask": ["which game, smallest and highest stake, how much of the stakes comes back on average"],
+  "watch": ["a card or number the client knows before the round ends can be read by a cheater: send only what the player may see"],
+  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
+ },
+ {
+  "id": "wish-police-tools",
+  "title": "Evidence, speed cameras, handcuffs, fines: no finished module, built from parts",
+  "match": ["evidence and forensics script", "speed camera", "police radar", "handcuff a player", "search a suspect", "fingerprints and blood drops", "police fines", "plate reader", "police computer", "beweise sammeln für die polizei", "blitzer script", "handschellen", "radar de velocidad", "esposar a un jugador"],
+  "steps": [
+   {"run": "fivemforge survey <server>", "why": "a resource that does this may already run: then change that one, two of them fight"},
+   {"run": "fivemforge api \"send an alert to the police\"", "why": "how the alert script of the server is called"},
+   {"run": "fivemforge new script <name> --with work,menu,conditions,reward,dispatch-alert --set framework=<framework>", "why": "work at a place, windows, only officers on duty, fines, alerts"},
+   {"do": "speed camera: the server looks at GetEntitySpeed of the vehicles near its places and takes the fine with Reward.take. Evidence: the server keeps kind, place and time, and an officer picks it up with Work.run"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "security", "contracts"],
+  "ask": ["which of these things first", "which police job and which records system the server has"],
+  "watch": ["a state such as cuffed belongs on the server and has to survive leaving and coming back"],
+  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
+ },
+ {
+  "id": "wish-medical",
+  "title": "Injuries, revive, hospital: look at the framework first",
+  "match": ["medical system", "ambulance job", "injuries and bleeding", "revive players as a medic", "hospital beds with check in", "players are knocked out first", "death screen with a timer", "krankenhaus script", "sanitäter job", "verletzungen und wiederbeleben", "sistema médico", "trabajo de ambulancia"],
+  "steps": [
+   {"run": "fivemforge survey <server>", "why": "a resource that does this may already run: then change that one, two of them fight"},
+   {"run": "fivemforge api \"revive a player\"", "why": "the call of the medic script that belongs to the framework"},
+   {"run": "fivemforge new script <name> --with work,menu,conditions,reward,dispatch-alert --set framework=<framework>", "why": "for what is missing: treat somebody at a place, a bill, an alert to the medics"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "frameworks"],
+  "ask": ["which script handles death on the server now"],
+  "watch": ["only one script may handle death and waking up: two of them revive a player twice or not at all"],
+  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
+ },
+ {
+  "id": "wish-territory",
+  "title": "Gang areas and wars: no finished module, built from parts",
+  "match": ["turf war system for gangs", "gang war", "turf war", "capture zones", "gang territories", "influence in an area", "territories that pay money", "gebiete für gangs erobern", "gangkrieg", "revierkampf", "guerra de bandas", "territorios de pandillas"],
+  "steps": [
+   {"run": "fivemforge survey <server>", "why": "a resource that does this may already run: then change that one, two of them fight"},
+   {"run": "fivemforge new script <name> --with crew,activity,conditions,menu,reward,cooldown --set framework=<framework>", "why": "groups, what players do, who may, windows, income"},
+   {"do": "server/main.lua: areas as circles; influence for each group from Activity.on for players inside, kept with SetResourceKvp, with a limit for each hour; income with Reward.give"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "world"],
+  "ask": ["which groups: gangs of the framework or free crews", "what brings influence, and when an area can be attacked"],
+  "watch": ["influence counts only what the server saw itself, never a number of a client"],
+  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
+ },
+ {
+  "id": "wish-arcade",
+  "title": "A game on a page, in the phone or on a machine: small games exist, a whole game is a page of your own",
+  "match": ["arcade game", "arcade machine script", "game in the phone", "phone game", "snake game in fivem", "tetris in fivem", "pong against another player", "high score list", "spielhalle mit automaten", "handy spiel", "videojuego en el teléfono", "máquina arcade"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with minigames,menu,activity --set framework=<framework>", "why": "eight finished small games, and a window for the scores"},
+   {"run": "fivemforge add phone-app <resource>", "why": "when it belongs into the phone"},
+   {"do": "a game of your own: web/views/<name>.js with a canvas, opened with Page.show({ view = '<name>' }); its loop stops when close() is called"},
+   {"do": "scores: the server notes when the round began and refuses a score nobody can reach in that time"},
+   {"run": "fivemforge ui <resource>", "why": "a picture of the page, without the game"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "ui", "ui-scenarios"],
+  "ask": ["which game, alone or against each other, where it is played"],
+  "watch": ["a score comes from the client and can be made up: check time and steps, or keep prizes small"],
+  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
+ },
+ {
+  "id": "wish-photo-mode",
+  "title": "Photo mode and free camera",
+  "match": ["photo mode", "free camera", "freecam script", "take nice screenshots of my car", "fly around with the camera", "foto modus", "freie kamera", "modo foto", "cámara libre"],
+  "steps": [
+   {"run": "fivemforge guide cameras", "why": "make a camera, move it, always give the view back"},
+   {"run": "fivemforge new script <name> --with drone --set framework=<framework>", "why": "a camera that flies, with a range and a way back: most parts of a photo mode"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["cameras", "modules"],
+  "ask": ["how far it may go from the player: it can look into houses"],
+  "watch": ["a free camera shows what others do: keep the range small, or allow it only for some"],
+  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
+ },
+ {
+  "id": "wish-web-numbers",
+  "title": "Numbers of the server for a web page or a bot",
+  "match": ["web panel with statistics", "http endpoint in my resource", "show players online on my website", "rest api for my server", "json for my website", "statistik webseite", "server daten für die webseite", "panel web con estadísticas", "endpoint http"],
+  "steps": [
+   {"run": "fivemforge native SetHttpHandler", "why": "the server answers under http://<address>:<port>/<resource>/"},
+   {"run": "fivemforge new script <name> --with economy,activity --set framework=<framework>", "why": "what players do and where the money goes, counted already"},
+   {"do": "server/main.lua: SetHttpHandler, compare a token from GetConvar with a header, answer numbers only"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["security", "discord"],
+  "ask": ["who reads it, and whether a public page may show it"],
+  "watch": ["no licence, address, character name or place of a player in an answer"],
+  "done": ["check and test pass; how it feels is reported as to be tried in the game"]
+ }
+]

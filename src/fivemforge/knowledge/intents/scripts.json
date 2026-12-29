@@ -12,12 +12,11 @@
    "lua script template",
    "boilerplate resource",
    "give players a reward at a location",
-   "daily reward script",
    "script with a cooldown",
    "i need a script for my rp server",
    "coding a script from scratch",
-   "simple script example", "casino script with blackjack", "gym script where players train strength", "bounty system", "wash dirty money at a laundromat", "money laundering script", "car wash script", "lottery script", "turf war system for gangs", "bus stop and train ticket script", "paintball arena script", "vending machine script", "court and lawyer script", "voting script for a mayor", "an idea for a script nobody has made", "bowling or darts minigame for a bar", "parking ticket system", "fuel script with electric chargers", "storage unit rental script", "evidence and forensics script", "fire department script", "prison system with work", "wedding script", "treasure hunt with a metal detector", "scuba diving script", "news reporter script", "recycling script", "hospital beds with check in", "business script where players own a shop",
-              "gang war", "turf war", "capture zones", "capture the flag", "deathmatch", "battle royale", "gun game", "pvp arena", "slot machine", "blackjack", "prison system", "send a player to jail", "marriage system", "lottery", "drop money on death", "loot a dead player", "kill feed", "police radar", "speed camera", "metal detector", "lose items when dead", "hide in a trunk", "treasure hunt"
+   "simple script example", "gym script where players train strength", "bounty system", "wash dirty money at a laundromat", "money laundering script", "car wash script", "lottery script", "bus stop and train ticket script", "paintball arena script", "vending machine script", "court and lawyer script", "voting script for a mayor", "an idea for a script nobody has made", "bowling or darts minigame for a bar", "parking ticket system", "fuel script with electric chargers", "storage unit rental script", "fire department script", "prison system with work", "wedding script", "treasure hunt with a metal detector", "scuba diving script", "news reporter script", "recycling script", "business script where players own a shop",
+              "capture the flag", "deathmatch", "battle royale", "gun game", "pvp arena", "prison system", "send a player to jail", "marriage system", "lottery", "drop money on death", "loot a dead player", "kill feed", "metal detector", "lose items when dead", "hide in a trunk", "treasure hunt"
   ],
   "steps": [
    {
@@ -128,7 +127,6 @@
    "black market script",
    "shop with limited stock",
    "sell items to an npc shop",
-   "pawn shop",
    "weapon shop with license",
    "shop script with basket",
    "shop that restocks",
@@ -306,12 +304,10 @@
   "title": "Gathering, processing and crafting",
   "match": [
    "crafting script",
-   "mining job",
    "crafting bench",
    "weed farm",
    "process drugs lab",
    "gather and process items",
-   "fishing script",
    "farming plants that grow",
    "wood cutting and selling",
    "smelt ore into bars",
@@ -325,8 +321,7 @@
    "lumberjack",
    "farming",
    "cooking",
-   "fishing",
-   "smelt ore"
+   "fishing"
   ],
   "steps": [
    {
@@ -841,7 +836,6 @@
    "skill check",
    "minigame before opening the door",
    "skillbar",
-   "safe cracking game",
    "circle minigame",
    "thermite minigame",
    "players skip the minigame",

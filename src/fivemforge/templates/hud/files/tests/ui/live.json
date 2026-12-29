@@ -10,7 +10,7 @@
     {"shot": "driving"},
     {"command": "{{ident}}"},
     {"see": "text=Your HUD"},
-    {"click": "text=Move the signs"},
+    {"click": "text=Move the parts"},
     {"press": "ArrowUp", "times": 3},
     {"called": "settings"},
     {"press": "Escape"},

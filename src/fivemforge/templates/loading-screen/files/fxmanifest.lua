@@ -20,6 +20,8 @@ files {
     'web/highway.svg',
     'web/*.css',
     'web/*.js',
-    'web/fonts/*.woff2',
+    'web/kit/*.css',
+    'web/kit/*.js',
+    'web/kit/fonts/*.woff2',
     'web/music/*',
 }

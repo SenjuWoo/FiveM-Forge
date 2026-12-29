@@ -22,5 +22,7 @@ files {
     'web/*.css',
     'web/*.js',
     'web/audio/*',
-    'web/fonts/*.woff2',
+    'web/kit/*.css',
+    'web/kit/*.js',
+    'web/kit/fonts/*.woff2',
 }

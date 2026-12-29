@@ -3,6 +3,13 @@
   "group": "audio",
   "summary": "Your own podcast player: shows and their episodes from files or web links, with resume, speed, skipping and playing the next one",
   "guide": "audio",
-  "parts": {"signs": "", "locale": ""},
-  "next": ["fivemforge test {path}", "fivemforge ui {path}", "fivemforge check {path}"]
+  "parts": {
+    "locale": ""
+  },
+  "next": [
+    "fivemforge test {path}",
+    "fivemforge ui {path}",
+    "fivemforge check {path}"
+  ],
+  "look": "signs"
 }

@@ -1,9 +1,9 @@
 # {{title}}
 
 Health, armour, hunger, thirst, stress, air under water, voice range, compass, street name and a speedometer with gear, revs, fuel and an engine warning.
-It looks like road signs: warnings are yellow diamonds, the speedometer is a speed-limit sign.
+Seven looks: `fivemforge ui wear glass --into <this folder>` changes it later, `fivemforge ui <this folder> --look all --size 1920x1080` shows them all.
 
-Every player decides what to see: always, only when it matters, or never. They move the signs with the mouse, the arrow keys or a controller, and choose size, unit, language and less motion. It is kept on their PC.
+Every player decides what to see: always, only when it matters, or never. They move the parts with the mouse, the arrow keys or a controller, and choose size, unit, language and less motion. It is kept on their PC.
 
 ## Needs
 
@@ -33,10 +33,10 @@ All of these work on the client.
 | `Config.Map` | the minimap: always, only in vehicles, or never |
 | `Config.HideGameBars` | hides the health and armour bars, street and area names of the game |
 | `Config.Fuel` | where the fuel comes from, if your fuel script does not use the game's own fuel level |
-| `Config.Sign` | the colour of the street sign and of the settings window |
+| `Config.Accent` | one colour of your own instead of the one of the look |
 | `Config.Locale` | the language until a player chooses one; another language is one more file in `locales/` |
 
-Colours, sizes and fonts are at the top of `web/base.css`.
+Colours and fonts are at the top of `web/kit/look.css`, the shape of the speedometer and the needs is in `web/kit/hud.css`, places and sizes in `web/hud.css`.
 
 ## How it stays cheap
 

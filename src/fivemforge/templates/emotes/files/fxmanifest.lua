@@ -45,6 +45,8 @@ files {
     'locales/*.json',
 --@if menu=nui
     'web/*',
+    'web/kit/*.css',
+    'web/kit/fonts/*.woff2',
 --@end
 }
 

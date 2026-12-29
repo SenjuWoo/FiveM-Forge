@@ -1,8 +1,18 @@
 {
   "title": "HUD",
   "group": "ui",
-  "summary": "Health, armour, needs, voice, compass, street and a speedometer, arranged by each player; works with ESX, QBCore, Qbox, ox_core or alone",
+  "summary": "Health, armour, needs, voice, compass, street and a speedometer in seven looks, arranged by each player; works with ESX, QBCore, Qbox, ox_core or alone",
   "guide": "hud",
-  "parts": {"signs": "", "locale": ""},
-  "next": ["fivemforge ui {path}", "fivemforge check {path} --edition both", "fivemforge test {path}"]
+  "parts": {
+    "locale": ""
+  },
+  "next": [
+    "fivemforge ui {path}",
+    "fivemforge check {path} --edition both",
+    "fivemforge test {path}"
+  ],
+  "set": {
+    "page": "hud"
+  },
+  "look": "signs"
 }

@@ -1,7 +1,7 @@
 {
   "title": "Shows, episodes, resume, speed, skipping and the next one",
   "callbacks": {
-    "ready": {"reply": {"sign": "green", "languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}],
+    "ready": {"reply": {"languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}],
       "settings": {"scale": 1, "calm": false, "language": "en", "volume": 0.8, "speed": 1},
       "config": {"shows": [
         {"id": "mornings", "title": "Morning Drive", "author": "Los Santos Local", "episodes": [

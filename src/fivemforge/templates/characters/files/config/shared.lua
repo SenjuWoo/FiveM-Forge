@@ -3,7 +3,7 @@ Config = {}
 
 Config.Locale = 'en' -- a file in locales/
 Config.Languages = { { id = 'en', label = 'English' }, { id = 'de', label = 'Deutsch' } }
-Config.Sign = 'green' -- the colour of the signs: green, blue, brown or black (web/base.css)
+Config.Accent = nil -- a colour of your own for buttons and marks, such as '#ff5a1f'; nil: the one of the look (web/kit/look.css)
 
 --@if framework=qbox
 -- The number of characters and the starter items are in qbx_core/config.

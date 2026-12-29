@@ -1,7 +1,7 @@
 Config = {}
 
 Config.Locale = 'en' -- a file in locales/
-Config.Sign = 'green' -- the colour of the signs: green, blue, brown or black (web/base.css)
+Config.Accent = nil -- a colour of your own for buttons and marks, such as '#ff5a1f'; nil: the one of the look (web/kit/look.css)
 Config.Languages = { -- what a player can choose: file name in locales/ and the name to show
     { id = 'en', label = 'English' },
     { id = 'de', label = 'Deutsch' },

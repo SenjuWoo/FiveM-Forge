@@ -1,6 +1,6 @@
 // The player: shows and episodes from the client script, one audio element, and the place of each episode kept by the script.
-import { h, keys } from "./dom.js";
-import { change, focusFirst, listen, onStep, post, settings, start, t } from "./nui.js";
+import { h, icon, keys } from "./kit/dom.js";
+import { change, focusFirst, listen, onStep, post, settings, start, t } from "./kit/nui.js";
 
 const app = document.getElementById("app");
 const loaded = (await start()) ?? {};
@@ -54,24 +54,24 @@ function found(showId, epId) {
 // ---- the page -----------------------------------------------------------------------------------------------------
 
 const nowTitle = h("div.now-title", null, t("none"));
-const seek = h("input.range.seek", { type: "range", min: 0, max: 0, step: 0.1, value: 0, "aria-label": t("seek"), disabled: true });
+const seek = h("input.k-range.seek", { type: "range", min: 0, max: 0, step: 0.1, value: 0, "aria-label": t("seek"), disabled: true });
 const times = h("span.times", null, "0:00 / 0:00");
-const playBtn = h("button.btn.go.play", { type: "button", "aria-label": t("play") }, t("play"));
-const prevBtn = h("button.btn.prev", { type: "button", "aria-label": t("previous"), title: t("previous") }, t("prev"));
-const backBtn = h("button.btn.back", { type: "button", "aria-label": t("back"), title: t("back") }, t("back_short"));
-const forwardBtn = h("button.btn.forward", { type: "button", "aria-label": t("forward"), title: t("forward") }, t("forward_short"));
-const nextBtn = h("button.btn.next", { type: "button", "aria-label": t("next"), title: t("next") }, t("next_short"));
-const speedSelect = h("select.input.speed", { "aria-label": t("speed") }, ["0.75", "1", "1.25", "1.5", "2"].map((value) => h("option", { value }, `${value}×`)));
+const playBtn = h("button.k-btn.is-go.play", { type: "button", "aria-label": t("play") }, t("play"));
+const prevBtn = h("button.k-btn.prev", { type: "button", "aria-label": t("previous"), title: t("previous") }, t("prev"));
+const backBtn = h("button.k-btn.back", { type: "button", "aria-label": t("back"), title: t("back") }, t("back_short"));
+const forwardBtn = h("button.k-btn.forward", { type: "button", "aria-label": t("forward"), title: t("forward") }, t("forward_short"));
+const nextBtn = h("button.k-btn.next", { type: "button", "aria-label": t("next"), title: t("next") }, t("next_short"));
+const speedSelect = h("select.k-input.speed", { "aria-label": t("speed") }, ["0.75", "1", "1.25", "1.5", "2"].map((value) => h("option", { value }, `${value}×`)));
 speedSelect.value = String(rate(settings.speed ?? 1));
-const volume = h("input.range.volume", { type: "range", min: 0, max: 1, step: 0.05, value: clamp01(settings.volume), "aria-label": t("volume") });
+const volume = h("input.k-range.volume", { type: "range", min: 0, max: 1, step: 0.05, value: clamp01(settings.volume), "aria-label": t("volume") });
 
-const showList = h("ul.show-list");
-const episodeList = h("ul.episode-list");
-const episodeTitle = h("h2.pod-title.list-title", null, t("episodes"));
-const showsLabel = h("h2.pod-title", null, t("shows"));
+const showList = h("ul.show-list.k-scroll");
+const episodeList = h("ul.episode-list.k-scroll");
+const episodeTitle = h("h2.k-h3.list-title", null, t("episodes"));
+const showsLabel = h("h2.k-h3", null, t("shows"));
 
 const player = h("footer.player", null,
-  h("div.now", null, h("span.now-label", null, t("now")), nowTitle),
+  h("div.now", null, h("span.k-h3", null, t("now")), nowTitle),
   h("div.timeline", null, seek, times),
   h("div.controls", null,
     prevBtn, backBtn, playBtn, forwardBtn, nextBtn,
@@ -79,8 +79,8 @@ const player = h("footer.player", null,
     h("label", null, t("volume"), volume),
     keys(["Esc", t("close")], ["PgUp", t("previous")], ["PgDn", t("next")])));
 
-const win = h("section.window.podcast", { "aria-label": t("title") },
-  h("header.pod-head", null, h("div.sign", null, h("h1", null, t("title")))),
+const win = h("section.k-win.podcast", { "aria-label": t("title") },
+  h("header.k-head", null, icon("microphone"), h("div.k-title", null, h("h1", null, t("title"))), h("button.k-x", { type: "button", "aria-label": t("close"), onclick: () => post("close") }, icon("x"))),
   h("div.pod-body", null,
     h("nav.pod-shows", { "aria-label": t("shows") }, showsLabel, showList),
     h("section.pod-list", { "aria-label": t("episodes") }, episodeTitle, episodeList)),
@@ -122,7 +122,7 @@ function drawEpisodes(show) {
 
 let currentShow = shows.find((show) => show.id === last?.show) ?? shows[0] ?? null;
 if (!shows.length) {
-  episodeList.replaceChildren(h("li", null, h("div.empty", null, h("strong", null, t("empty")), h("span", null, t("empty_hint")))));
+  episodeList.replaceChildren(h("li", null, h("div.k-empty", null, h("strong", null, t("empty")), h("span", null, t("empty_hint")))));
 }
 
 // ---- the audio -----------------------------------------------------------------------------------------------------

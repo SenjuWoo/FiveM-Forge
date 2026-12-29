@@ -3,6 +3,8 @@
   "group": "script",
   "summary": "Start here for most jobs: points on the map, a server action with guards, cooldown and reward, locales, tests",
   "guide": "quality",
+  "look": "glass",
+  "look_for": "ui=nui",
   "vars": {
     "framework": {"help": "own: a core made with `new framework`; whose money, items and characters it uses; auto finds the running one at start", "default": "standalone", "choices": ["standalone", "ox", "esx", "qbcore", "qbox", "own", "auto"]},
     "core": {"help": "framework=own: the name of its resource", "default": "core"},
@@ -11,7 +13,7 @@
     "example": {"help": "minimal = one instant action; full adds a search time with cancel, blips, an admin command, an export and an event", "default": "minimal", "choices": ["minimal", "full"]},
     "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
   },
-  "set": {"uses_money": "yes", "uses_items": "yes"},
+  "set": {"page": "css", "uses_money": "yes", "uses_items": "yes"},
   "parts": {
     "guard": "",
     "framework": "framework!=standalone",

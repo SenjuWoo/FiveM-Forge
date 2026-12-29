@@ -3,20 +3,29 @@
   <head>
     <meta charset="utf-8">
     <title>{{title}}</title>
+    <link rel="stylesheet" href="kit/fonts.css">
+    <link rel="stylesheet" href="kit/kit.css">
+    <link rel="stylesheet" href="kit/look.css">
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <main id="panel" role="dialog" aria-labelledby="title" hidden>
-      <h1 id="title"></h1>
-      <p id="message" role="status"></p>
+    <div class="k-stage">
+      <main id="panel" class="k-win" role="dialog" aria-labelledby="title" hidden>
+        <header class="k-head">
+          <div class="k-title"><h1 id="title"></h1></div>
+        </header>
+        <div class="k-body k-stack">
+          <p id="message" role="status"></p>
 <!--@if example=full-->
-      <div id="progress" hidden><div id="bar"></div></div>
+          <div id="progress" class="k-bar" hidden><i id="bar"></i></div>
 <!--@end-->
-      <footer>
-        <button id="close" type="button"></button>
-        <button id="use" type="button" class="primary"></button>
-      </footer>
-    </main>
+          <div class="k-line">
+            <button id="close" class="k-btn" type="button"></button>
+            <button id="use" class="k-btn is-go" type="button"></button>
+          </div>
+        </div>
+      </main>
+    </div>
     <script src="app.js"></script>
   </body>
 </html>

@@ -4,6 +4,8 @@
   "folder": "[{{name}}]",
   "summary": "Your own core: login, characters, money with a ledger, jobs, statuses, owned vehicles, public API, and an example job on top",
   "guide": "framework-design",
+  "look": "noir",
+  "set": {"page": "css"},
   "vars": {},
   "parts": {"migrations": ""},
   "next": ["fivemforge check {path}", "fivemforge test {path}", "read {name}/README.md: the lines for server.cfg", "with ox_inventory: fivemforge server add <server> ox_inventory puts the bridge in its place"]

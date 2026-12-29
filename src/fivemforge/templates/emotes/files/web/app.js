@@ -6,8 +6,11 @@ const list = $("list");
 const rows = []; // { node, group, words }
 let chosen = null;
 
+// FiveM defines the function in the page itself, not in a page inside a page.
+const resource = window.GetParentResourceName?.() ?? location.hostname.replace(/^cfx-nui-/, "");
+
 async function post(name, body = {}) {
-  const response = await fetch(`https://${GetParentResourceName()}/${name}`, {
+  const response = await fetch(`https://${resource}/${name}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -40,12 +43,14 @@ function filter() {
 function addGroup(title, entries) {
   const section = document.createElement("section");
   const heading = document.createElement("h2");
+    heading.className = "k-h3";
   heading.textContent = title;
   section.append(heading);
   for (const { action, id, label, hint } of entries) {
     const node = document.createElement("div");
     node.id = `row-${rows.length}`;
     node.role = "option";
+    node.className = "k-row";
     node.dataset.action = action;
     node.dataset.id = id;
     const name = document.createElement("span");
@@ -109,6 +114,7 @@ post("ready").then(({ emotes, walks, command, texts }) => {
   addGroup(texts.walks, styles.map(({ id, label }) => ({ action: "walk", id, label, hint: `/walk ${id}`.trim() })));
   const nothing = document.createElement("p");
   nothing.id = "nothing";
+  nothing.className = "k-empty";
   nothing.textContent = texts.nothing;
   nothing.hidden = true;
   list.append(nothing);

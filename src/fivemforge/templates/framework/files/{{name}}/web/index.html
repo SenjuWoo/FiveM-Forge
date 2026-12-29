@@ -1,48 +1,53 @@
 <!doctype html>
 <html lang="en">
-<head>
+  <head>
     <meta charset="utf-8">
     <title>{{title}}</title>
+    <link rel="stylesheet" href="kit/fonts.css">
+    <link rel="stylesheet" href="kit/kit.css">
+    <link rel="stylesheet" href="kit/look.css">
     <link rel="stylesheet" href="style.css">
-</head>
-<body>
+  </head>
+  <body>
     <main id="app" hidden>
-        <h1 data-text="title"></h1>
+      <header class="k-head">
+        <div class="k-title"><h1 data-text="title"></h1></div>
+      </header>
 
-        <section id="choose">
-            <ul id="characters"></ul>
-            <div id="actions" class="actions">
-                <button id="play" class="primary" data-text="play"></button>
-                <button id="delete" class="quiet" data-text="delete"></button>
-            </div>
-        </section>
+      <section id="choose" class="k-stack">
+        <ul id="characters" class="k-stack k-scroll"></ul>
+        <div id="actions" class="k-line">
+          <button id="delete" class="k-btn" data-text="delete"></button>
+          <button id="play" class="k-btn is-go is-grow" data-text="play"></button>
+        </div>
+      </section>
 
-        <form id="create" autocomplete="off" hidden>
-            <label><span data-text="first_name"></span><input name="firstName" required></label>
-            <label><span data-text="last_name"></span><input name="lastName" required></label>
-            <label><span data-text="birth_date"></span><input name="birthDate" type="date" required></label>
-            <fieldset>
-                <legend data-text="gender"></legend>
-                <label><input type="radio" name="gender" value="male" checked><span data-text="male"></span></label>
-                <label><input type="radio" name="gender" value="female"><span data-text="female"></span></label>
-            </fieldset>
-            <div class="actions">
-                <button class="primary" data-text="create"></button>
-                <button type="button" id="back" class="quiet" data-text="cancel"></button>
-            </div>
-        </form>
+      <form id="create" class="k-stack" autocomplete="off" hidden>
+        <label class="k-field"><span data-text="first_name"></span><input class="k-input" name="firstName" required></label>
+        <label class="k-field"><span data-text="last_name"></span><input class="k-input" name="lastName" required></label>
+        <label class="k-field"><span data-text="birth_date"></span><input class="k-input" name="birthDate" type="date" required></label>
+        <fieldset>
+          <legend data-text="gender"></legend>
+          <label><input type="radio" name="gender" value="male" checked><span data-text="male"></span></label>
+          <label><input type="radio" name="gender" value="female"><span data-text="female"></span></label>
+        </fieldset>
+        <div class="k-line">
+          <button type="button" id="back" class="k-btn" data-text="cancel"></button>
+          <button class="k-btn is-go is-grow" data-text="create"></button>
+        </div>
+      </form>
 
-        <p id="problem" role="alert"></p>
+      <p id="problem" class="k-error" role="alert"></p>
     </main>
 
-    <dialog id="confirm">
-        <p id="question"></p>
-        <div class="actions">
-            <button id="yes" class="danger" data-text="delete"></button>
-            <button id="no" class="quiet" data-text="cancel"></button>
-        </div>
+    <dialog id="confirm" class="k-ask">
+      <p id="question"></p>
+      <div class="k-line">
+        <button id="no" class="k-btn" data-text="cancel"></button>
+        <button id="yes" class="k-btn is-stop" data-text="delete"></button>
+      </div>
     </dialog>
 
     <script src="app.js"></script>
-</body>
+  </body>
 </html>

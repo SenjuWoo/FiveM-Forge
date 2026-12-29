@@ -1,5 +1,5 @@
-import { h, icon } from "./dom.js";
-import { back, focusFirst, listen, onBack, post, settings, start, t } from "./nui.js";
+import { h, icon } from "./kit/dom.js";
+import { back, focusFirst, listen, onBack, post, settings, start, t } from "./kit/nui.js";
 
 const app = document.getElementById("app");
 await start();
@@ -8,7 +8,7 @@ let data = {}; // what the client script sent with `open`
 let selected = null;
 let leave = null; // what Escape does in the current view
 
-const problem = h("p.error", { role: "alert" });
+const problem = h("p.k-error", { role: "alert" });
 
 /** Asks the client script. The page takes no second click while it waits; nothing comes back when it worked. */
 async function ask(name, value) {
@@ -26,11 +26,11 @@ async function ask(name, value) {
 function show(title, onLeave, ...children) {
   leave = onLeave;
   problem.textContent = "";
-  app.replaceChildren(h("header.sign", null, h("h1", null, t(title))), ...children.filter(Boolean), problem);
+  app.replaceChildren(h("header.k-head", null, h("div.k-title", null, h("h1", null, t(title)))), ...children.filter(Boolean), problem);
   focusFirst();
 }
 
-const button = (kind, text, onclick, props = {}) => h(`button.btn${kind}`, { type: "button", onclick, ...props }, t(text));
+const button = (kind, text, onclick, props = {}) => h(`button.k-btn${kind}`, { type: "button", onclick, ...props }, t(text));
 
 // ---- the list --------------------------------------------------------------------------------------------------------
 
@@ -52,7 +52,7 @@ function choose() {
 
   const drawActions = () => {
     actions.replaceChildren(...(selected ? [
-      button(".go", "play", () => ask("play", { id: selected.id }), { data: { first: "" } }),
+      button(".is-go", "play", () => ask("play", { id: selected.id }), { data: { first: "" } }),
       data.canDelete && button("", "delete", remove),
     ].filter(Boolean) : []));
   };
@@ -60,7 +60,7 @@ function choose() {
     leave = drawAgain;
     actions.replaceChildren(
       button("", "keep", drawAgain, { data: { first: "" } }), // the safe answer has the focus
-      button(".stop.go", "delete_yes", () => ask("delete", { id: selected.id })));
+      button(".is-stop", "delete_yes", () => ask("delete", { id: selected.id })));
     question.textContent = t("delete_ask", selected.name);
     actions.firstElementChild.focus();
   };
@@ -84,11 +84,11 @@ function choose() {
   });
   drawActions();
   show("title", null,
-    h("ul.people.scroll", null, people.map((card) => h("li", null, card)),
+    h("ul.people.k-scroll", null, people.map((card) => h("li", null, card)),
       data.slots > data.characters.length && h("li", null, h("button.new", { type: "button", onclick: create }, icon("plus"), t("new")))),
     question,
     actions,
-    data.problem === "error_list" && h("div.actions", null, button(".go", "again", () => ask("reload"))));
+    data.problem === "error_list" && h("div.actions", null, button(".is-go", "again", () => ask("reload"))));
   if (data.problem) problem.textContent = t(data.problem);
 }
 
@@ -96,7 +96,7 @@ function choose() {
 
 function create() {
   const { nameLength, birthYears } = data;
-  const field = (name, props) => h("label.field", null, t(name), h("input.input", { name, required: true, autocomplete: "off", spellcheck: "false", ...props }));
+  const field = (name, props) => h("label.k-field", null, h("span", null, t(name)), h("input.k-input", { name, required: true, autocomplete: "off", spellcheck: "false", ...props }));
   const text = { type: "text", minlength: nameLength.Min, maxlength: nameLength.Max };
   const body = (gender, checked) => h("label", null, h("input", { type: "radio", name: "gender", value: gender, checked, onchange: () => post("preview", { gender }) }), h("span", null, t(gender)));
 
@@ -114,14 +114,14 @@ function create() {
     field("birth_date", { type: "date", min: `${birthYears.Min}-01-01`, max: `${birthYears.Max}-12-31` }),
     data.nationality && field("nationality", text),
     h("fieldset", null, h("legend", null, t("gender")), body("male", true), body("female", false)),
-    h("div.actions", null, h("button.btn.go", { type: "submit" }, t("create")), button("", "cancel", back))));
+    h("div.actions", null, h("button.k-btn.is-go", { type: "submit" }, t("create")), button("", "cancel", back))));
   post("preview", { gender: "male" });
 }
 
 // ---- where to --------------------------------------------------------------------------------------------------------
 
 function place() {
-  show("title_place", null, h("ul.places.scroll", null, data.places.map(({ key, label }) =>
+  show("title_place", null, h("ul.places.k-scroll", null, data.places.map(({ key, label }) =>
     h("li", null, h("button", { type: "button", onclick: () => ask("place", { key }) }, label ?? t("last_place"))))));
 }
 

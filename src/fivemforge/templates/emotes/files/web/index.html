@@ -3,14 +3,23 @@
   <head>
     <meta charset="utf-8">
     <title>{{title}}</title>
+    <link rel="stylesheet" href="kit/fonts.css">
+    <link rel="stylesheet" href="kit/kit.css">
+    <link rel="stylesheet" href="kit/look.css">
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <main id="menu" role="dialog" aria-labelledby="title" hidden>
-      <h1 id="title"></h1>
-      <input id="search" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="list">
-      <div id="list" role="listbox" aria-labelledby="title"></div>
-    </main>
+    <div class="k-stage is-right">
+      <main id="menu" class="k-win" role="dialog" aria-labelledby="title" hidden>
+        <header class="k-head">
+          <div class="k-title"><h1 id="title"></h1></div>
+        </header>
+        <div class="body">
+          <input id="search" class="k-input" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="list">
+          <div id="list" class="k-scroll" role="listbox" aria-labelledby="title"></div>
+        </div>
+      </main>
+    </div>
     <script src="app.js"></script>
   </body>
 </html>

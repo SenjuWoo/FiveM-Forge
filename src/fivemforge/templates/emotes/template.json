@@ -3,6 +3,9 @@
   "group": "script",
   "summary": "Emotes with props everybody sees, emotes for two that the other one has to accept, walking styles and a menu; or a pack for rpemotes",
   "guide": "animations",
+  "look": "glass",
+  "look_for": "format=own&menu=nui",
+  "set": {"page": "css"},
   "vars": {
     "format": {"help": "own = a complete emote resource, rpemotes = only the emotes, registered in a running rpemotes-reborn", "default": "own", "choices": ["own", "rpemotes"]},
     "menu": {"help": "own: nui = its own page with search, ox = ox_lib menus", "default": "nui", "choices": ["nui", "ox"]},

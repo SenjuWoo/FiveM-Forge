@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { h, icon } from "./dom.js";
+import { h, icon } from "./kit/dom.js";
 
 /** What server.lua handed over: { name, online, slots }. Empty when the page is opened in a browser. */
 const guest = window.nuiHandoverData ?? {};
@@ -12,16 +12,16 @@ const texts = await fetch(`../locales/${language}.json`).then((r) => r.json());
 const t = (key, ...values) => values.reduce((text, value) => text.replace("%s", String(value)), texts[key]);
 document.documentElement.lang = language;
 
-// ---- the signs --------------------------------------------------------------------------------------------------------------
+// ---- the parts --------------------------------------------------------------------------------------------------------------
 
-const percent = h("div.tab-sign");
+const percent = h("div.percent");
 const distance = h("output");
 const phase = h("div", null, h("span", null, t("phase_start")));
-const lane = h("div.lane", { role: "progressbar", "aria-label": t("loading"), "aria-valuemin": 0, "aria-valuemax": 100 });
+const lane = h("div.lane.k-plate", { role: "progressbar", "aria-label": t("loading"), "aria-valuemin": 0, "aria-valuemax": 100 });
 const tip = h("p");
 
 let done = 0;
-/** @param {number} fraction 0 to 1; the game sometimes goes back a little, the sign does not */
+/** @param {number} fraction 0 to 1; the game sometimes goes back a little, the number does not */
 function progress(fraction) {
   done = Math.max(done, Math.min(fraction, 1));
   const now = Math.round(done * 100);
@@ -54,13 +54,13 @@ const audio = new Audio();
 let track = 0;
 
 const title = h("strong");
-const toggle = h("button.icon-btn", { type: "button", onclick: () => play(audio.paused) });
+const toggle = h("button.k-x", { type: "button", onclick: () => play(audio.paused) });
 
 /** @param {boolean} on */
 function play(on) {
   if (on) audio.play().catch(() => play(false)); // a browser wants a click first, the game does not
   else audio.pause();
-  toggle.replaceChildren(icon(on ? "pause" : "play"));
+  toggle.replaceChildren(icon(on ? "player-pause" : "player-play"));
   toggle.setAttribute("aria-label", t(on ? "pause" : "play"));
   keep({ paused: !on });
 }
@@ -84,9 +84,9 @@ function radio() {
   audio.loop = CONFIG.tracks.length === 1;
   audio.addEventListener("ended", () => (choose(track + 1), play(true)));
   choose(0);
-  return h("section.radio", { "aria-label": t("music") }, toggle,
-    CONFIG.tracks.length > 1 && h("button.icon-btn", { type: "button", "aria-label": t("next"), onclick: () => (choose(track + 1), play(true)) }, icon("next")), title,
-    h("label", null, h("input.range", { type: "range", min: 0, max: 1, step: 0.05, value: saved.volume, "aria-label": t("volume"), oninput: (e) => keep({ volume: Number(e.target.value) }) })));
+  return h("section.radio.k-plate", { "aria-label": t("music") }, toggle,
+    CONFIG.tracks.length > 1 && h("button.k-x", { type: "button", "aria-label": t("next"), onclick: () => (choose(track + 1), play(true)) }, icon("player-track-next")), title,
+    h("label", null, h("input.k-range", { type: "range", min: 0, max: 1, step: 0.05, value: saved.volume, "aria-label": t("volume"), oninput: (e) => keep({ volume: Number(e.target.value) }) })));
 }
 
 // ---- the picture ------------------------------------------------------------------------------------------------------------
@@ -122,12 +122,12 @@ const lines = [
   guest.slots && t("online", guest.online, guest.slots),
   CONFIG.contact,
 ].filter(Boolean);
-document.documentElement.dataset.sign = CONFIG.sign;
+if (CONFIG.colour) document.documentElement.style.setProperty("--sign", CONFIG.colour);
 document.getElementById("app").append(
   h("header.gantry", null,
-    h("div.sign.name", null, percent, h("h1", null, CONFIG.name), lines.map((line) => h("p", null, line))),
-    h("div.board", null, h("div", null, h("span", null, CONFIG.city), distance), phase)),
-  h("aside.sign.tip", { data: { sign: "blue" } }, h("h2", null, t("tip")), tip),
+    h("div.name", null, percent, h("h1", null, CONFIG.name), lines.map((line) => h("p", null, line))),
+    h("div.board.k-plate", null, h("div", null, h("span", null, CONFIG.city), distance), phase)),
+  h("aside.tip.k-plate", null, h("h2", null, t("tip")), tip),
   radio() ?? "",
   lane,
   h("div.curtain"),

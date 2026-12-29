@@ -2,7 +2,7 @@
   "title": "Every slot taken, long names, German",
   "closes": false,
   "callbacks": {
-    "ready": {"reply": {"sign": "green", "settings": {"scale": 1, "calm": false, "language": "de"}}},
+    "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "de"}}},
     "preview": {"reply": {}},
     "play": {"reply": {}},
     "place": {"reply": {"error": "error_refused"}}

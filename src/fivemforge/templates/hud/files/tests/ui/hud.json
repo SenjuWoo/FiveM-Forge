@@ -3,7 +3,7 @@
   "focus": false,
   "radar": true,
   "callbacks": {
-    "ready": {"reply": {"sign": "green", "languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"},
+    "ready": {"reply": {"languages": [{"id": "en", "label": "English"}, {"id": "de", "label": "Deutsch"}], "settings": {"scale": 1, "calm": false, "language": "en"},
       "config": {"show": {"health": "always", "armour": "needed", "hunger": "needed", "thirst": "needed", "stress": "needed", "air": "needed", "voice": "always", "vehicle": "always", "compass": "always", "street": "always"}}}},
     "settings": {"reply": {}},
     "close": {"reply": {}, "send": [{"action": "close"}]}

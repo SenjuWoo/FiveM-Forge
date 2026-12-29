@@ -1,9 +1,16 @@
 {
   "title": "Loading screen",
   "group": "ui",
-  "summary": "A freeway at night: distance and percent on road signs, welcome by name, tips, music with volume, closes itself when the player stands in the city",
+  "summary": "The road into the city at night, in seven looks: how far it still is, welcome by name, tips, music with volume; closes itself when the player stands in the city",
   "guide": "loading-screen",
-  "set": {"page": "loading"},
-  "parts": {"signs": ""},
-  "next": ["fivemforge ui {path}", "fivemforge check {path} --edition both", "fivemforge test {path}"]
+  "set": {
+    "page": "loading"
+  },
+  "parts": {},
+  "next": [
+    "fivemforge ui {path}",
+    "fivemforge check {path} --edition both",
+    "fivemforge test {path}"
+  ],
+  "look": "signs"
 }

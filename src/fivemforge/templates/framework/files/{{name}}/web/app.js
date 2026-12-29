@@ -5,7 +5,9 @@ let texts = {}, slots = 0, characters = [], selected = null;
 
 const text = (key, value) => (texts[key] || key).replace('%s', value ?? '');
 
-const tell = (name, data) => fetch(`https://${GetParentResourceName()}/${name}`, { method: 'POST', body: JSON.stringify(data ?? null) });
+// FiveM defines the function in the page itself, not in a page inside a page.
+const resource = window.GetParentResourceName?.() ?? location.hostname.replace(/^cfx-nui-/, '');
+const tell = (name, data) => fetch(`https://${resource}/${name}`, { method: 'POST', body: JSON.stringify(data ?? null) });
 const preview = (gender) => tell('preview', gender);
 
 /** Asks the client script. One question at a time: a second click finds the page inert. */
@@ -23,14 +25,14 @@ async function ask(name, data) {
 
 function select(character) {
     selected = character;
-    for (const card of document.querySelectorAll('.card[data-id]')) card.setAttribute('aria-pressed', card.dataset.id === character?.id);
+    for (const card of document.querySelectorAll('.k-card[data-id]')) card.setAttribute('aria-pressed', card.dataset.id === character?.id);
     $('actions').hidden = !character;
     if (character) preview(character.gender);
 }
 
 function card(character) {
     const button = document.createElement('button');
-    button.className = 'card';
+    button.className = 'k-card';
     if (character) {
         const played = character.lastPlayed ? text('last_played', new Date(character.lastPlayed * 1000).toLocaleDateString()) : text('never_played');
         const name = document.createElement('b'), about = document.createElement('small');

@@ -4,8 +4,11 @@ const message = $("message");
 const useButton = $("use");
 let texts = {};
 
+// FiveM defines the function in the page itself, not in a page inside a page.
+const resource = window.GetParentResourceName?.() ?? location.hostname.replace(/^cfx-nui-/, "");
+
 async function post(name, body = {}) {
-  const response = await fetch(`https://${GetParentResourceName()}/${name}`, {
+  const response = await fetch(`https://${resource}/${name}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -15,7 +18,7 @@ async function post(name, body = {}) {
 
 function say(text, tone = "") {
   message.textContent = text; // textContent, never innerHTML: names can come from players
-  message.className = tone;
+  message.className = tone ? `is-${tone}` : "k-muted";
 }
 //@if example=full
 

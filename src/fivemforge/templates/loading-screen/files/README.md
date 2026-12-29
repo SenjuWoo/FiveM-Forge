@@ -1,6 +1,8 @@
 # {{title}}
 
-A freeway at night. The big sign shows your server, the message board how far it still is to the city and what the game is doing, the blue sign gives tips. Music plays, with a pause button and a volume that is remembered. When the player stands in the city, the screen fades out by itself.
+A freeway at night, in seven looks: `fivemforge ui wear noir --into <this folder>` changes it.
+
+The look `signs` hangs it over the road. The big sign shows your server, the message board how far it still is to the city and what the game is doing, the blue sign gives tips. Music plays, with a pause button and a volume that is remembered. When the player stands in the city, the screen fades out by itself.
 
 ## Install
 
@@ -12,7 +14,7 @@ A freeway at night. The big sign shows your server, the message board how far it
 
 | What | Where |
 |---|---|
-| Name, contact, city, colour of the sign, start volume | `web/config.js` |
+| Name, contact, city, a colour of your own, start volume | `web/config.js` |
 | Tips and all other texts | `locales/`; a new language is one more file and its name under `languages` in `web/config.js` |
 | Background | a picture or video in `web/`, its name in `web/config.js` and in `files` of `fxmanifest.lua` |
 | Music | files in `web/music/`, named under `tracks` in `web/config.js`; with more than one a button for the next track appears |

@@ -26,7 +26,7 @@ async function inMemory(url) {
 function report(url, reason) {
   if (reported.has(url)) return;
   reported.add(url);
-  fetch(`https://${window["GetParentResourceName"]()}/failed`, {
+  fetch(`https://${window["GetParentResourceName"]?.() ?? location.hostname.replace(/^cfx-nui-/, "")}/failed`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url, reason }),

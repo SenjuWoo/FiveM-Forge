@@ -59,6 +59,8 @@ files {
 --@if ui=nui
     'web/index.html',
     'web/style.css',
+    'web/kit/*.css',
+    'web/kit/fonts/*.woff2',
     'web/app.js',
 --@end
 }

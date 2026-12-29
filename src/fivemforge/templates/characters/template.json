@@ -4,9 +4,15 @@
   "summary": "Character selection, creation, look and choice of the spawn point: on its own table without a framework, or in place of the built-in screen of QBCore and Qbox (ox_lib, oxmysql)",
   "guide": "characters",
   "vars": {
-    "framework": {"help": "standalone keeps characters in its own table; qbcore replaces qb-multicharacter, qbox the screen inside qbx_core. ESX and ox_core keep theirs: guide characters", "default": "standalone", "choices": ["standalone", "qbcore", "qbox"]}
+    "framework": {
+      "help": "standalone keeps characters in its own table; qbcore replaces qb-multicharacter, qbox the screen inside qbx_core. ESX and ox_core keep theirs: guide characters",
+      "default": "standalone",
+      "choices": ["standalone", "qbcore", "qbox"]
+    }
   },
-  "parts": {"signs": "", "guard": "framework!=qbox"},
+  "parts": {
+    "guard": "framework!=qbox"
+  },
   "only": {
     "server/input.lua": "framework!=qbox",
     "server/selection.lua": "framework!=qbox",
@@ -15,5 +21,10 @@
     "server/qbox.lua": "framework=qbox",
     "tests/ui/selection.json": "framework!=qbox"
   },
-  "next": ["fivemforge ui {path}", "fivemforge check {path} --edition both", "fivemforge test {path}"]
+  "next": [
+    "fivemforge ui {path}",
+    "fivemforge check {path} --edition both",
+    "fivemforge test {path}"
+  ],
+  "look": "noir"
 }

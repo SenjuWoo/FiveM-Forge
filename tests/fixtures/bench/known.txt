@@ -1,0 +1,765 @@
+=== sell-amount | security | client sets the amount that is paid
+--- server.lua qb
+RegisterNetEvent('sell-amount:sell', function(count)
+    local src = source
+    local Player = QBCore.Functions.GetPlayer(src)
+    if not Player then return end
+-<<    Player.Functions.AddMoney('cash', count * 12, 'fish')
++>>    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 10.0 then return end
++>>    count = math.floor(tonumber(count) or 0)
++>>    if count ~= count or count < 1 or count > 50 then return end
++>>    if not Player.Functions.RemoveItem('fish', count) then return end
++>>    Player.Functions.AddMoney('cash', count * 12, 'fish')
+end)
+=== open-reward | security | job reward event anyone can call without check
+--- server.lua qb
++>>local started = {}
++>>RegisterNetEvent('open-reward:start', function() started[source] = os.time() end)
++>>AddEventHandler('playerDropped', function() started[source] = nil end)
+RegisterNetEvent('open-reward:finish', function()
+    local src = source
+    local Player = QBCore.Functions.GetPlayer(src)
+    if not Player then return end
++>>    if not started[src] or os.time() - started[src] < 60 then return end
++>>    started[src] = nil
++>>    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 10.0 then return end
+    Player.Functions.AddMoney('bank', 750, 'route')
+end)
+=== any-item | security | client names the item that is given
+--- server.lua ox
+-<<RegisterNetEvent('any-item:search', function(item)
++>>RegisterNetEvent('any-item:search', function()
+    local src = source
+-<<    exports.ox_inventory:AddItem(src, item, 1)
++>>    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 3.0 then return end
++>>    if (Player(src).state.searched or 0) + 60 > os.time() then return end
++>>    Player(src).state:set('searched', os.time(), false)
++>>    exports.ox_inventory:AddItem(src, 'bread', 1)
+end)
+=== any-target | security | any player can heal or move any other player
+--- server.lua qb
+RegisterNetEvent('any-target:bring', function(target, coords)
+    local src = source
++>>    if not IsPlayerAceAllowed(src, 'command.bring') then return end
++>>    coords = GetEntityCoords(GetPlayerPed(src))
+    local ped = GetPlayerPed(target)
+    SetEntityCoords(ped, coords.x, coords.y, coords.z, false, false, false, false)
+end)
+=== sql-text | security | SQL put together from client text
+--- server.lua ox
+lib.callback.register('sql-text:find', function(source, name)
+    if not IsPlayerAceAllowed(source, 'command.find') then return end
++>>    if type(name) ~= 'string' or #name > 50 then return end
+-<<    return MySQL.query.await("SELECT firstname FROM players WHERE name = '" .. name .. "'")
++>>    return MySQL.query.await('SELECT firstname FROM players WHERE name = ?', { name })
+end)
+=== open-command | security | admin command without permission
+--- server.lua qb
+RegisterCommand('givemoney', function(source, args)
+    local target = QBCore.Functions.GetPlayer(tonumber(args[1]))
+    if not target then return end
+    local amount = math.floor(tonumber(args[2]) or 0)
+    if amount ~= amount or amount < 1 or amount > 100000 then return end
+    target.Functions.AddMoney('cash', amount, 'admin')
+-<<end, false)
++>>end, true)
+=== client-ace | security | permission only checked on the client
+--- client.lua
+RegisterCommand('kickp', function(_, args)
+    if not IsAceAllowed('command.kickp') then return end
+    TriggerServerEvent('client-ace:kick', tonumber(args[1]), args[2])
+end, false)
+--- server.lua
+RegisterNetEvent('client-ace:kick', function(target, reason)
++>>    if not IsPlayerAceAllowed(source, 'command.kickp') then return end
+    DropPlayer(target, reason or 'kicked')
+end)
+=== client-exec | security | client text reaches ExecuteCommand
+--- server.lua
+RegisterNetEvent('client-exec:weather', function(kind)
+-<<    ExecuteCommand('weather ' .. kind)
++>>    local allowed = { RAIN = true, CLEAR = true }
++>>    if not IsPlayerAceAllowed(source, 'command.weather') or not allowed[kind] then return end
++>>    ExecuteCommand('weather ' .. kind)
+end)
+=== public-webhook | security | webhook in a shared config
+--- config.lua shared
+Config = {}
+-<<Config.Webhook = 'https://discord.com/api/webhooks/000000000000000000/EXAMPLE-ONLY-NOT-A-REAL-TOKEN'
++>>Config.LogName = 'shop'
+--- server.lua
+AddEventHandler('playerDropped', function(reason)
+-<<    PerformHttpRequest(Config.Webhook, function() end, 'POST', json.encode({ content = reason }), { ['Content-Type'] = 'application/json' })
++>>    PerformHttpRequest(GetConvar('shop_webhook', ''), function() end, 'POST', json.encode({ content = reason }), { ['Content-Type'] = 'application/json' })
+end)
+=== file-name | security | client chooses a file name
+--- server.lua
+RegisterNetEvent('file-name:save', function(name, data)
++>>    if not IsPlayerAceAllowed(source, 'command.save') then return end
++>>    if type(name) ~= 'string' or not name:match('^[%w_-]+$') or #name > 32 or type(data) ~= 'string' or #data > 4000 then return end
+    SaveResourceFile(GetCurrentResourceName(), 'data/' .. name .. '.json', data, -1)
+end)
+=== page-html | security | player text as HTML in a page
+--- client.lua
+RegisterNetEvent('page-html:ad', function(text) SendNUIMessage({ action = 'ad', text = text }) end)
+--- server.lua
+RegisterNetEvent('page-html:post', function(text)
+    if type(text) ~= 'string' or #text > 200 then return end
+    TriggerClientEvent('page-html:ad', -1, text)
+end)
+--- web/index.html page
+<!doctype html><html><body><div id="ad"></div><script>
+window.addEventListener('message', (e) => {
+  if (e.data.action === 'ad') {
+-<<    document.getElementById('ad').innerHTML = '<b>Ad</b> ' + e.data.text;
++>>    document.getElementById('ad').textContent = e.data.text;
+  }
+});
+</script></body></html>
+=== state-right | security | state the client can write decides about a right
+--- client.lua
+RegisterCommand('duty', function() LocalPlayer.state:set('onduty', true, true) end, false)
+--- server.lua ox
+RegisterNetEvent('state-right:armory', function()
+    local src = source
+-<<    if not Player(src).state.onduty then return end
++>>    if exports.qbx_core:GetPlayer(src).PlayerData.job.name ~= 'police' then return end
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 3.0 then return end
+    exports.ox_inventory:AddItem(src, 'weapon_pistol', 1)
+end)
+=== client-price | security | price comes from the client
+--- server.lua ox
+local Prices = { water = 5, bread = 8 }
+-<<lib.callback.register('client-price:buy', function(source, item, price)
++>>lib.callback.register('client-price:buy', function(source, item)
++>>    local price = Prices[item]
++>>    if not price then return false end
+    if #(GetEntityCoords(GetPlayerPed(source)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return false end
+    if not exports.ox_inventory:RemoveItem(source, 'money', price) then return false end
+    exports.ox_inventory:AddItem(source, Prices[item] and item or 'water', 1)
+    return true
+end)
+=== negative-pay | security | negative transfer takes money from the other
+--- server.lua qb
+RegisterNetEvent('negative-pay:pay', function(target, amount)
+    local src = source
+    local me, other = QBCore.Functions.GetPlayer(src), QBCore.Functions.GetPlayer(tonumber(target))
+    if not me or not other or me == other then return end
+    amount = math.floor(tonumber(amount) or 0)
+    if amount ~= amount then return end
+    if me.PlayerData.money.bank < amount then return end
++>>    if amount < 1 then return end
+    me.Functions.RemoveMoney('bank', amount, 'transfer')
+    other.Functions.AddMoney('bank', amount, 'transfer')
+end)
+=== no-number | nan | NaN passes the bounds
+--- server.lua ox
+local balance = {}
+lib.callback.register('no-number:deposit', function(source, amount)
+    if type(amount) ~= 'number' then return false end
+    if amount < 1 or amount > 100000 then return false end
++>>    if amount ~= amount or amount % 1 ~= 0 then return false end
+    balance[source] = (balance[source] or 0) + amount
+    return balance[source]
+end)
+AddEventHandler('playerDropped', function() balance[source] = nil end)
+=== any-stash | security | any stash opened by name
+--- server.lua ox
+RegisterNetEvent('any-stash:open', function(id)
+    local src = source
++>>    local job = exports.qbx_core:GetPlayer(src).PlayerData.job.name
++>>    if job ~= 'police' or id ~= 'evidence' then return end
+    exports.ox_inventory:forceOpenInventory(src, 'stash', id)
+end)
+=== take-unchecked | duplication | item given though the other was not taken
+--- server.lua ox
+RegisterNetEvent('take-unchecked:smelt', function()
+    local src = source
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+-<<    exports.ox_inventory:RemoveItem(src, 'iron_ore', 2)
++>>    if not exports.ox_inventory:RemoveItem(src, 'iron_ore', 2) then return end
+    exports.ox_inventory:AddItem(src, 'iron_bar', 1)
+end)
+=== sql-race | race | balance read, waited, then paid out
+--- server.lua ox
+RegisterNetEvent('sql-race:withdraw', function(account)
+    local src = source
+    local id = exports.qbx_core:GetPlayer(src).PlayerData.citizenid
+    if type(account) ~= 'number' then return end
+-<<    local balance = MySQL.scalar.await('SELECT balance FROM accounts WHERE id = ? AND owner = ?', { account, id })
+-<<    if not balance or balance < 500 then return end
+-<<    MySQL.update.await('UPDATE accounts SET balance = balance - 500 WHERE id = ?', { account })
++>>    local changed = MySQL.update.await('UPDATE accounts SET balance = balance - 500 WHERE id = ? AND owner = ? AND balance >= 500', { account, id })
++>>    if changed ~= 1 then return end
+    exports.qbx_core:AddMoney(src, 'cash', 500, 'withdraw')
+end)
+=== late-latch | race | flag set after the wait
+--- server.lua ox
+local robbed = false
+RegisterNetEvent('late-latch:rob', function()
+    local src = source
+    if robbed then return end
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
++>>    robbed = true
+    Wait(5000)
+-<<    robbed = true
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+    exports.ox_inventory:AddItem(src, 'black_money', 5000)
+end)
+=== late-source | lua | source read after a wait
+--- server.lua ox
+RegisterNetEvent('late-source:load', function()
++>>    local src = source
+    Wait(500)
+-<<    TriggerClientEvent('late-source:done', source)
++>>    TriggerClientEvent('late-source:done', src)
+end)
+--- client.lua
+RegisterNetEvent('late-source:done', function() print('done') end)
+=== told-identifiers | security | identifiers of every player sent to a client
+--- server.lua
+RegisterNetEvent('told-identifiers:list', function()
+    local list = {}
+    for _, id in ipairs(GetPlayers()) do
+-<<        list[#list + 1] = { id = id, license = GetPlayerIdentifierByType(id, 'license'), ip = GetPlayerEndpoint(id) }
++>>        list[#list + 1] = { id = id }
+    end
+    TriggerClientEvent('told-identifiers:list', source, list)
+end)
+--- client.lua
+RegisterNetEvent('told-identifiers:list', function(list) print(#list) end)
+=== idle-marker | performance | marker loop every frame everywhere
+--- client.lua
+local shop = vector3(25.0, -1347.0, 29.0)
+CreateThread(function()
+    while true do
+-<<        Wait(0)
+-<<        if #(GetEntityCoords(PlayerPedId()) - shop) < 10.0 then
+-<<            DrawMarker(1, shop.x, shop.y, shop.z, 0, 0, 0, 0, 0, 0, 1.0, 1.0, 1.0, 255, 0, 0, 100, false, false, 2, false, nil, nil, false)
+-<<        end
++>>        local wait = 1000
++>>        if #(GetEntityCoords(PlayerPedId()) - shop) < 10.0 then
++>>            wait = 0
++>>            DrawMarker(1, shop.x, shop.y, shop.z, 0, 0, 0, 0, 0, 0, 1.0, 1.0, 1.0, 255, 0, 0, 100, false, false, 2, false, nil, nil, false)
++>>        end
++>>        Wait(wait)
+    end
+end)
+=== branch-without-wait | performance | loop without wait on one branch
+--- server.lua
+local open = false
+RegisterCommand('open', function() open = true end, true)
+CreateThread(function()
+    while true do
+        if open then
+            Wait(1000)
+            open = false
+        end
++>>        Wait(200)
+    end
+end)
+=== event-every-frame | performance | net event every frame
+--- client.lua
+CreateThread(function()
+    while true do
+-<<        Wait(0)
++>>        Wait(10000)
+        TriggerServerEvent('event-every-frame:pos', GetEntityCoords(PlayerPedId()))
+    end
+end)
+--- server.lua
+local last = {}
+RegisterNetEvent('event-every-frame:pos', function(c) if type(c) == 'vector3' then last[source] = c end end)
+AddEventHandler('playerDropped', function() last[source] = nil end)
+=== query-per-row | performance | one query per row in a loop
+--- server.lua ox
+lib.callback.register('query-per-row:list', function(source)
+    if not IsPlayerAceAllowed(source, 'command.list') then return end
+-<<    local rows = MySQL.query.await('SELECT id, owner FROM houses')
+-<<    for _, r in ipairs(rows) do
+-<<        r.name = MySQL.scalar.await('SELECT name FROM players WHERE citizenid = ?', { r.owner })
+-<<    end
++>>    local rows = MySQL.query.await('SELECT h.id, h.owner, p.name FROM houses h LEFT JOIN players p ON p.citizenid = h.owner')
+    return rows
+end)
+=== page-every-frame | performance | SendNUIMessage every frame
+--- client.lua
+CreateThread(function()
++>>    local before
+    while true do
+-<<        Wait(0)
+-<<        SendNUIMessage({ action = 'hud', health = GetEntityHealth(PlayerPedId()) })
++>>        Wait(250)
++>>        local health = GetEntityHealth(PlayerPedId())
++>>        if health ~= before then
++>>            before = health
++>>            SendNUIMessage({ action = 'hud', health = health })
++>>        end
+    end
+end)
+--- web/index.html page
+<!doctype html><html><body><p id="h"></p><script>
+window.addEventListener('message', (e) => { if (e.data.action === 'hud') document.getElementById('h').textContent = e.data.health; });
+</script></body></html>
+=== thread-pile | performance | every event starts another endless thread
+--- client.lua
++>>local running = false
+local boost = 0
+RegisterNetEvent('thread-pile:drug', function()
+    boost = 100
++>>    if running then return end
++>>    running = true
+    CreateThread(function()
+-<<        while true do
++>>        while boost > 0 do
+            Wait(1000)
+            boost = boost - 1
+            SetPedArmour(PlayerPedId(), 10)
+        end
++>>        running = false
+    end)
+end)
+--- server.lua
+RegisterNetEvent('thread-pile:use', function() TriggerClientEvent('thread-pile:drug', source) end)
+=== handler-pile | lua | handler registered inside a handler
+--- client.lua
++>>AddEventHandler('gameEventTriggered', function(name) if name == 'CEventNetworkEntityDamage' then print('hit') end end)
+RegisterNetEvent('handler-pile:loaded', function()
+    print('loaded')
+-<<    AddEventHandler('gameEventTriggered', function(name)
+-<<        if name == 'CEventNetworkEntityDamage' then print('hit') end
+-<<    end)
+end)
+--- server.lua
+RegisterNetEvent('handler-pile:ready', function() TriggerClientEvent('handler-pile:loaded', source) end)
+=== focus-kept | nui | focus never released
+--- client.lua
+RegisterCommand('menu', function()
+    SetNuiFocus(true, true)
+    SendNUIMessage({ action = 'open' })
+end, false)
+RegisterNUICallback('close', function(_, cb)
+    SendNUIMessage({ action = 'hide' })
++>>    SetNuiFocus(false, false)
+    cb('ok')
+end)
+--- web/index.html page
+<!doctype html><html><body><div id="m" style="display:none"><button id="x">Close</button></div><script>
+window.addEventListener('message', (e) => { document.getElementById('m').style.display = e.data.action === 'open' ? 'block' : 'none'; });
+document.getElementById('x').onclick = () => fetch('https://focus-kept/close', { method: 'POST', body: '{}' });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fetch('https://focus-kept/close', { method: 'POST', body: '{}' }); });
+</script></body></html>
+=== page-unanswered | nui | NUI callback does not answer
+--- client.lua
+RegisterCommand('menu', function() SetNuiFocus(true, true) SendNUIMessage({ action = 'open' }) end, false)
+RegisterNUICallback('close', function(_, cb)
+    SetNuiFocus(false, false)
++>>    cb({})
+end)
+--- web/index.html page
+<!doctype html><html><body><script>
+window.addEventListener('message', () => {});
+window.addEventListener('keydown', async (e) => { if (e.key === 'Escape') { await fetch('https://page-unanswered/close', { method: 'POST', body: '{}' }); } });
+</script></body></html>
+=== page-callback-name | nui | page posts a callback name that is not registered
+--- client.lua
+RegisterCommand('menu', function() SetNuiFocus(true, true) SendNUIMessage({ action = 'open' }) end, false)
+-<<RegisterNUICallback('closemenu', function(_, cb)
++>>RegisterNUICallback('closeMenu', function(_, cb)
+    SetNuiFocus(false, false)
+    cb({})
+end)
+--- web/index.html page
+<!doctype html><html><body><script>
+window.addEventListener('message', () => {});
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fetch('https://page-callback-name/closeMenu', { method: 'POST', body: '{}' }); });
+</script></body></html>
+=== page-action-name | nui | message action the page never listens for
+--- client.lua
+RegisterCommand('menu', function()
+    SetNuiFocus(true, true)
+-<<    SendNUIMessage({ action = 'openMenu' })
++>>    SendNUIMessage({ action = 'show' })
+end, false)
+RegisterNUICallback('close', function(_, cb) SetNuiFocus(false, false) cb({}) end)
+--- web/index.html page
+<!doctype html><html><body><div id="m" style="display:none"></div><script>
+window.addEventListener('message', (e) => {
+  if (e.data.action === 'show') document.getElementById('m').style.display = 'block';
+  if (e.data.action === 'hide') document.getElementById('m').style.display = 'none';
+});
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fetch('https://page-action-name/close', { method: 'POST', body: '{}' }); });
+</script></body></html>
+=== page-other-host | nui | fetch to another resource name
+--- client.lua
+RegisterCommand('menu', function() SetNuiFocus(true, true) SendNUIMessage({ action = 'open' }) end, false)
+RegisterNUICallback('close', function(_, cb) SetNuiFocus(false, false) cb({}) end)
+--- web/index.html page
+<!doctype html><html><body><script>
+window.addEventListener('message', () => {});
+-<<window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fetch('https://my-menu/close', { method: 'POST', body: '{}' }); });
++>>window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fetch(`https://${GetParentResourceName()}/close`, { method: 'POST', body: '{}' }); });
+</script></body></html>
+=== page-no-escape | nui | page opened with focus, Escape does nothing
+--- client.lua
+RegisterCommand('menu', function() SetNuiFocus(true, true) SendNUIMessage({ action = 'open' }) end, false)
+RegisterNUICallback('buy', function(_, cb) SetNuiFocus(false, false) cb({}) end)
+--- web/index.html page
+<!doctype html><html><body><button id="b">Buy</button><script>
+window.addEventListener('message', () => {});
+document.getElementById('b').onclick = () => fetch('https://page-no-escape/buy', { method: 'POST', body: '{}' });
++>>window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fetch('https://page-no-escape/buy', { method: 'POST', body: '{}' }); });
+</script></body></html>
+=== sql-params | database | fewer values than question marks
+--- server.lua ox
+AddEventHandler('playerDropped', function(reason)
+    local license = GetPlayerIdentifierByType(source, 'license')
+-<<    MySQL.insert('INSERT INTO visit_log (license, reason, at) VALUES (?, ?, ?)', { license, reason })
++>>    MySQL.insert('INSERT INTO visit_log (license, reason, at) VALUES (?, ?, ?)', { license, reason, os.time() })
+end)
+--- sql/install.sql data
+CREATE TABLE IF NOT EXISTS visit_log (id INT AUTO_INCREMENT PRIMARY KEY, license VARCHAR(60), reason VARCHAR(255), at INT);
+=== sql-column | database | a column the table does not have
+--- server.lua ox
+AddEventHandler('playerDropped', function()
+-<<    MySQL.update('UPDATE corner_shops SET balnce = 0 WHERE id = ?', { 1 })
++>>    MySQL.update('UPDATE corner_shops SET balance = 0 WHERE id = ?', { 1 })
+end)
+--- sql/install.sql data
+CREATE TABLE IF NOT EXISTS corner_shops (id INT AUTO_INCREMENT PRIMARY KEY, balance INT NOT NULL DEFAULT 0);
+=== sql-rows | database | a list of rows used as one row
+--- server.lua ox
+lib.callback.register('sql-rows:balance', function(source)
+-<<    local row = MySQL.query.await('SELECT balance FROM till_shops WHERE id = ?', { 1 })
++>>    local row = MySQL.single.await('SELECT balance FROM till_shops WHERE id = ?', { 1 })
+    return row and row.balance or 0
+end)
+--- sql/install.sql data
+CREATE TABLE IF NOT EXISTS till_shops (id INT AUTO_INCREMENT PRIMARY KEY, balance INT NOT NULL DEFAULT 0);
+=== sql-table | database | a table no SQL file creates
+--- server.lua ox
+lib.callback.register('sql-table:balance', function(source)
+-<<    return MySQL.scalar.await('SELECT balance FROM kiosk_shop WHERE id = ?', { 1 })
++>>    return MySQL.scalar.await('SELECT balance FROM kiosk_shops WHERE id = ?', { 1 })
+end)
+--- sql/install.sql data
+CREATE TABLE IF NOT EXISTS kiosk_shops (id INT AUTO_INCREMENT PRIMARY KEY, balance INT NOT NULL DEFAULT 0);
+=== file-unlisted | manifest | a server file the manifest does not load
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
+version '1.0.0'
+client_script 'client.lua'
++>>server_script 'server/main.lua'
+--- client.lua
+RegisterCommand('pay', function() TriggerServerEvent('file-unlisted:pay') end, false)
+--- server/main.lua
+RegisterNetEvent('file-unlisted:pay', function() print(source) end)
+=== file-wrong-side | manifest | client file loaded on the server
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
+version '1.0.0'
+-<<server_script 'client.lua'
++>>client_script 'client.lua'
+--- client.lua
+CreateThread(function()
+    while true do
+        Wait(1000)
+        if IsPedInAnyVehicle(PlayerPedId(), false) then print('in') end
+    end
+end)
+=== page-file-unlisted | manifest | stylesheet of the page not in files
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
+version '1.0.0'
+client_script 'client.lua'
+ui_page 'web/index.html'
+-<<files { 'web/index.html' }
++>>files { 'web/index.html', 'web/style.css' }
+--- client.lua
+RegisterCommand('hud', function() SendNUIMessage({ action = 'toggle' }) end, false)
+--- web/index.html
+<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body><script>window.addEventListener('message', () => {});</script></body></html>
+--- web/style.css
+body { color: white; }
+=== mysql-library | manifest | MySQL without its library
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
+version '1.0.0'
+dependency 'oxmysql'
++>>server_script '@oxmysql/lib/MySQL.lua'
+server_script 'server.lua'
+--- server.lua
+CreateThread(function()
+    local n = MySQL.scalar.await('SELECT COUNT(*) FROM users')
+    print(n)
+end)
+=== lib-library | manifest | lib without its init
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+lua54 'yes'
+version '1.0.0'
+dependency 'ox_lib'
++>>shared_script '@ox_lib/init.lua'
+client_script 'client.lua'
+--- client.lua
+RegisterCommand('hi', function() lib.notify({ title = 'Hi' }) end, false)
+=== state-nested | statebag | a field inside a state table
+--- server.lua
+AddEventHandler('playerJoining', function()
+    local state = Player(source).state
+    state.stats = { hunger = 100 }
+-<<    state.stats.hunger = 50
++>>    state.stats = { hunger = 50 }
+end)
+=== state-local | statebag | client state never reaches the server
+--- client.lua
+RegisterCommand('cuff', function()
+-<<    LocalPlayer.state.hands = true
++>>    LocalPlayer.state:set('hands', true, true)
+end, false)
+--- server.lua
+RegisterCommand('look', function(source, args)
+    print(Player(tonumber(args[1])).state.hands)
+end, true)
+=== state-filter | statebag | a bag filter that never matches
+--- client.lua
+-<<AddStateBagChangeHandler('siren', 'vehicle:', function(bag, _, value)
++>>AddStateBagChangeHandler('siren', nil, function(bag, _, value)
+    local entity = GetEntityFromStateBagName(bag)
+    if entity ~= 0 then SetVehicleSiren(entity, value) end
+end)
+--- server.lua
+RegisterCommand('siren', function(source)
+    Entity(GetVehiclePedIsIn(GetPlayerPed(source), false)).state.siren = true
+end, true)
+=== client-native | wrong side | client native on the server
+--- server.lua
+RegisterCommand('where', function(source)
+-<<    print(GetEntityCoords(PlayerPedId()))
++>>    print(GetEntityCoords(GetPlayerPed(source)))
+end, true)
+=== server-native | wrong side | server native on the client
+--- client.lua
+RegisterCommand('me', function()
+-<<    print(GetPlayerIdentifiers(PlayerId())[1])
++>>    print(GetPlayerServerId(PlayerId()))
+end, false)
+=== client-mysql | wrong side | MySQL on the client
+--- client.lua ox
+RegisterCommand('bal', function()
+-<<    MySQL.query('SELECT balance FROM users WHERE id = 1', {}, function(r) print(r[1].balance) end)
++>>    print('ask the server')
+end, false)
+=== server-trigger | wrong side | TriggerServerEvent on the server
+--- server.lua
+RegisterCommand('alarm', function()
+-<<    TriggerServerEvent('server-trigger:alarm')
++>>    TriggerEvent('server-trigger:alarm')
+end, true)
+AddEventHandler('server-trigger:alarm', function() print('alarm') end)
+=== client-os | wrong side | os.time on the client
+--- client.lua
+local start = 0
+RegisterCommand('clock', function()
+-<<    start = os.time()
++>>    start = GetGameTimer()
+    print(start)
+end, false)
+=== typo-export | typo | export name misspelled
+--- server.lua ox
+RegisterCommand('count', function(source)
+-<<    print(exports.ox_inventory:GetItemCout(source, 'water'))
++>>    print(exports.ox_inventory:GetItemCount(source, 'water'))
+end, true)
+=== typo-event | typo | event name misspelled
+--- client.lua
+-<<RegisterCommand('buy', function() TriggerServerEvent('typo-event:bye', 1) end, false)
++>>RegisterCommand('buy', function() TriggerServerEvent('typo-event:buy', 1) end, false)
+--- server.lua
+RegisterNetEvent('typo-event:buy', function(n) print(source, n) end)
+=== typo-callback | callback | callback never registered
+--- client.lua ox
+RegisterCommand('stock', function()
+-<<    print(lib.callback.await('typo-callback:getStock', false))
++>>    print(lib.callback.await('typo-callback:stock', false))
+end, false)
+--- server.lua ox
+lib.callback.register('typo-callback:stock', function() return 5 end)
+=== typo-qb-method | typo | player function misspelled
+--- server.lua qb
+RegisterCommand('fine', function(source, args)
+    local Player = QBCore.Functions.GetPlayer(tonumber(args[1]))
+    if not Player then return end
+-<<    Player.Functions.RemoveMony('cash', 100, 'fine')
++>>    Player.Functions.RemoveMoney('cash', 100, 'fine')
+end, true)
+=== typo-esx-method | typo | ESX player function misspelled
+--- server.lua esx
+RegisterCommand('fine', function(source, args)
+    local xPlayer = ESX.GetPlayerFromId(tonumber(args[1]))
+    if not xPlayer then return end
+-<<    xPlayer.removeAcountMoney('bank', 100)
++>>    xPlayer.removeAccountMoney('bank', 100)
+end, true)
+=== typo-native | typo | native misspelled
+--- client.lua
+RegisterCommand('pos', function()
+-<<    print(GetEntityCoord(PlayerPedId()))
++>>    print(GetEntityCoords(PlayerPedId()))
+end, false)
+=== typo-local | typo | local misspelled
+--- server.lua
+RegisterCommand('hello', function(source)
+    local player = GetPlayerName(source)
+-<<    print('Hello ' .. playr)
++>>    print('Hello ' .. player)
+end, true)
+=== callback-delay | callback | argument given as the delay
+--- client.lua ox
+RegisterCommand('price', function(_, args)
+-<<    print(lib.callback.await('callback-delay:price', args[1]))
++>>    print(lib.callback.await('callback-delay:price', false, args[1]))
+end, false)
+--- server.lua ox
+local Prices = { water = 5 }
+lib.callback.register('callback-delay:price', function(source, item) return Prices[item] end)
+=== sender-argument | security | the sender's id comes as an argument
+--- client.lua
+RegisterCommand('sell', function() TriggerServerEvent('sender-argument:sell', GetPlayerServerId(PlayerId())) end, false)
+--- server.lua qb
+RegisterNetEvent('sender-argument:sell', function(src)
++>>    src = source
+    local Player = QBCore.Functions.GetPlayer(src)
+    if not Player then return end
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+    if Player.Functions.RemoveItem('fish', 1) then Player.Functions.AddMoney('cash', 10, 'fish') end
+end)
+=== event-no-target | lua | TriggerClientEvent without a player
+--- server.lua
+RegisterCommand('note', function(source)
+-<<    TriggerClientEvent('event-no-target:note', 'Saved')
++>>    TriggerClientEvent('event-no-target:note', source, 'Saved')
+end, true)
+--- client.lua
+RegisterNetEvent('event-no-target:note', function(text) print(text) end)
+=== export-side | wrong side | client export called on the server
+--- client.lua
+exports('IsBusy', function() return false end)
+--- server.lua
++>>local busy = {}
+RegisterCommand('busy', function(source)
+-<<    print(exports['export-side']:IsBusy())
++>>    print(busy[source])
+end, true)
+=== grade-table | framework | grade is a table in QBCore
+--- server.lua qb
+RegisterNetEvent('grade-table:open', function()
+    local Player = QBCore.Functions.GetPlayer(source)
+    if not Player then return end
+-<<    if Player.PlayerData.job.name == 'police' and Player.PlayerData.job.grade >= 2 then
++>>    if Player.PlayerData.job.name == 'police' and Player.PlayerData.job.grade.level >= 2 then
+        print('open')
+    end
+end)
+=== convar-type | lua | convar compared with true
+--- server.lua
+-<<local debug = GetConvar('shop_debug', 'false') == true
++>>local debug = GetConvar('shop_debug', 'false') == 'true'
+RegisterCommand('dbg', function() print(debug) end, true)
+=== model-not-loaded | natives | vehicle created before the model is loaded
+--- client.lua
+RegisterCommand('car', function()
+    local model = `sultan`
+    RequestModel(model)
++>>    while not HasModelLoaded(model) do Wait(0) end
+    local c = GetEntityCoords(PlayerPedId())
+    local car = CreateVehicle(model, c.x, c.y, c.z, 0.0, true, false)
+    SetPedIntoVehicle(PlayerPedId(), car, -1)
+    SetModelAsNoLongerNeeded(model)
+end, false)
+=== not-compare | lua | not binds before the comparison
+--- server.lua esx
+RegisterNetEvent('not-compare:buy', function()
+    local xPlayer = ESX.GetPlayerFromId(source)
+-<<    if not xPlayer.getMoney() >= 100 then return end
++>>    if xPlayer.getMoney() < 100 then return end
+    if #(GetEntityCoords(GetPlayerPed(source)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+    xPlayer.removeMoney(100)
+    xPlayer.addInventoryItem('water', 1)
+end)
+=== players-are-text | lua | GetPlayers gives texts, source is a number
+--- server.lua
+RegisterCommand('others', function(source)
+    for _, id in ipairs(GetPlayers()) do
+-<<        if id ~= source then TriggerClientEvent('players-are-text:hi', id) end
++>>        if tonumber(id) ~= source then TriggerClientEvent('players-are-text:hi', id) end
+    end
+end, true)
+--- client.lua
+RegisterNetEvent('players-are-text:hi', function() print('hi') end)
+=== plate-blanks | natives | plate with blanks used as a key
+--- server.lua ox
+lib.callback.register('plate-blanks:mine', function(source)
+    local car = GetVehiclePedIsIn(GetPlayerPed(source), false)
+-<<    local plate = GetVehicleNumberPlateText(car)
++>>    local plate = GetVehicleNumberPlateText(car):gsub('%s+$', '')
+    return MySQL.scalar.await('SELECT citizenid FROM player_vehicles WHERE plate = ?', { plate })
+end)
+=== event-not-net | events | net event only with AddEventHandler
+--- client.lua
+RegisterCommand('ping', function() TriggerServerEvent('event-not-net:ping') end, false)
+--- server.lua
+-<<AddEventHandler('event-not-net:ping', function() print(source) end)
++>>RegisterNetEvent('event-not-net:ping', function() print(source) end)
+=== player-table | lua | table by player never cleaned
+--- server.lua
+local cache = {}
+RegisterNetEvent('player-table:open', function()
+    cache[source] = { at = os.time(), bag = {} }
+end)
++>>AddEventHandler('playerDropped', function() cache[source] = nil end)
+=== remove-counting-up | lua | removing from a list while counting up
+--- server.lua
+local queue = {}
+RegisterCommand('add', function(source) queue[#queue + 1] = { id = source, at = os.time() } end, true)
+CreateThread(function()
+    while true do
+        Wait(1000)
+-<<        for i = 1, #queue do
++>>        for i = #queue, 1, -1 do
+            if queue[i].at + 60 < os.time() then table.remove(queue, i) end
+        end
+    end
+end)
+=== player-gone | framework | player used without asking whether he is there
+--- server.lua qb
+RegisterCommand('setjob2', function(source, args)
+    local target = QBCore.Functions.GetPlayer(tonumber(args[1]))
++>>    if not target then return end
+    target.Functions.SetJob('police', 0)
+end, true)
+=== item-not-consumed | duplication | usable item is not consumed
+--- server.lua qb
+QBCore.Functions.CreateUseableItem('moneybag', function(source, item)
+    local Player = QBCore.Functions.GetPlayer(source)
+    if not Player then return end
+-<<    Player.Functions.AddMoney('cash', 500, 'bag')
++>>    if Player.Functions.RemoveItem('moneybag', 1) then Player.Functions.AddMoney('cash', 500, 'bag') end
+end)
+=== first-result | lua | wrong one of several returned values
+--- client.lua
+RegisterCommand('ground', function()
+    local c = GetEntityCoords(PlayerPedId())
+-<<    local z = GetGroundZFor_3dCoord(c.x, c.y, c.z, false)
++>>    local _, z = GetGroundZFor_3dCoord(c.x, c.y, c.z, false)
+    SetEntityCoords(PlayerPedId(), c.x, c.y, z + 1.0, false, false, false, false)
+end, false)

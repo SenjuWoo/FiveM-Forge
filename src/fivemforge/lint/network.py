@@ -88,21 +88,24 @@ def events(rep):
             here = code.names(res, side, "send")
             trigger = {"client": "TriggerServerEvent", "server": "TriggerClientEvent"}[side]
             for name, places in here.exact.items():
-                if _in(name, net[far]) or not places[0]:
+                if not places[0] or BUILTIN.match(name):
                     continue
-                if _in(name, handler[far]) and not BUILTIN.match(name):
+                deaf = code.names(res, far, "handler")  # a net event reaches only the resources that registered it themselves
+                if _in(name, net[far], res) and not (name in deaf.exact and name not in code.names(res, far, "net")):
+                    continue
+                if _in(name, handler[far], res):
                     report("EVENT-UNREGISTERED", places[0], f"'{name}' has a handler on the {far}, but no RegisterNetEvent", f"RegisterNetEvent('{name}', function(...) ... end)")
-                elif _owner(name, res, names, code, far, rep.others) and not BUILTIN.match(name):
+                elif _owner(name, res, names, code, far, rep.others):
                     hit = _near(name, net[far])
                     report("EVENT-UNHANDLED", places[0], f"nothing on the {far} handles '{name}'" + (f", did you mean '{hit}'?" if hit else ""),
                            f"{trigger}('{hit}', ...)" if hit else f"RegisterNetEvent('{name}', ...) on the {far}, or remove this line",
                            "error" if hit else "info" if side == "server" else None)  # servers also announce things to other resources
             for name, places in code.names(res, side, "trigger").exact.items():
-                if places[0] and not _in(name, handler[side]) and _in(name, net[far]) and name in code.names(res, far, "net").exact \
+                if places[0] and not _in(name, handler[side], res) and name in code.names(res, far, "net").exact \
                         and name not in here.exact and not BUILTIN.match(name):  # sent across as well: then this one is for listeners here
                     report("EVENT-SIDE", places[0], f"'{name}' is handled on the {far}, TriggerEvent does not reach it", f"{trigger}('{name}', ...)")
             for name, places in code.names(res, side, "ask").exact.items():
-                if places[0] and not _in(name, callbacks[far]) and _owner(name, res, names, code, far, rep.others) and name.split(":")[0] != "ox_lib":
+                if places[0] and not _in(name, callbacks[far], res) and _owner(name, res, names, code, far, rep.others) and name.split(":")[0] != "ox_lib":
                     hit = _near(name, callbacks[far])
                     report("EVENT-UNHANDLED", places[0], f"no lib.callback.register('{name}') on the {far}" + (f", did you mean '{hit}'?" if hit else "; the await times out"),
                            f"'{hit}'" if hit else f"lib.callback.register('{name}', function(source, ...) ... end)", "error")
@@ -143,23 +146,25 @@ def internal(ctx, code, sent, report):
     side = code.side(ctx.res, "server")
     mine = code.names(ctx.res, "server", "trigger")
     for e in code.entries(ctx.res):
-        if e.side == "server" and e.kind == "event" and e.fn and e.name in mine.exact and not _in(e.name, sent) and "*" not in e.name:
+        if e.side == "server" and e.kind == "event" and e.fn and e.name in mine.exact and not _in(e.name, sent, ctx.res) and "*" not in e.name:
             sinks = [s for s in traced(ctx, side, e).sinks if s.kind in ("money+", "money-", "item+", "job", "sql", "exec") and not s.flags]
             if sinks:
                 report("EVENT-INTERNAL", (e.rel, e.line), f"'{e.name}' is only triggered by the server, yet clients can send it and reach {sinks[0].what}",
                        f"AddEventHandler('{e.name}', ...) without RegisterNetEvent")
 
 
-def _all(code, resources, side, what) -> list:
-    return [code.names(r, side, what) for r in resources]
+def _all(code, resources, side, what) -> dict:
+    return {r.name: code.names(r, side, what) for r in resources}
 
 
-def _in(name, groups) -> bool:
-    return any(name in g for g in groups)
+def _in(name, groups, res) -> bool:
+    """A handler for any name whatsoever, as every library has one, says nothing about the names of other resources."""
+    own = {res.name, re.split(r"[:.]", name)[0]}
+    return any(name in g.exact or any(p.match(name) for p, text in g.patterns if text != "\0" or r in own) for r, g in groups.items())
 
 
 def _near(name, groups) -> str:
-    pool = [n for g in groups for n in g.exact if n.split(":")[0] == name.split(":")[0]]
+    pool = [n for g in groups.values() for n in g.exact if n.split(":")[0] == name.split(":")[0]]
     hit = get_close_matches(name, pool, 1, 0.93)
     return hit[0] if hit else ""
 

@@ -1,0 +1,542 @@
+=== or-value | lua | a comparison with "or" that is always true
+--- server.lua qb
+RegisterCommand('locker', function(source)
+    local Player = QBCore.Functions.GetPlayer(source)
+    if not Player then return end
+    local job = Player.PlayerData.job.name
+-<<    if job == 'police' or 'ambulance' then
++>>    if job == 'police' or job == 'ambulance' then
+        TriggerClientEvent('or_value:open', source)
+    end
+end, true)
+--- client.lua
+RegisterNetEvent('or_value:open', function() print('open') end)
+=== closest-nobody | framework | nobody near is a distance of -1, and -1 is below 3
+--- client.lua qb
+RegisterCommand('greet', function()
+    local player, distance = QBCore.Functions.GetClosestPlayer()
+-<<    if distance < 3.0 then
++>>    if player ~= -1 and distance < 3.0 then
+        TriggerServerEvent('closest_nobody:greet', GetPlayerServerId(player))
+    end
+end, false)
+--- server.lua
+RegisterNetEvent('closest_nobody:greet', function(target) print(source, target) end)
+=== vector-mix | vectors | a vector3 minus a vector4
+--- client.lua
+local garage = vector4(215.8, -810.1, 30.7, 157.0)
+CreateThread(function()
+    while true do
+        Wait(1000)
+-<<        if #(GetEntityCoords(PlayerPedId()) - garage) < 5.0 then print('near') end
++>>        if #(GetEntityCoords(PlayerPedId()) - garage.xyz) < 5.0 then print('near') end
+    end
+end)
+=== vector-write | vectors | a vector cannot be changed
+--- client.lua
+RegisterCommand('up', function()
+    local spot = GetEntityCoords(PlayerPedId())
+-<<    spot.z = spot.z + 5.0
++>>    spot = vector3(spot.x, spot.y, spot.z + 5.0)
+    SetEntityCoords(PlayerPedId(), spot.x, spot.y, spot.z, false, false, false, false)
+end, false)
+=== vector-heading | vectors | a heading read from a vector that has none
+--- config.lua shared
+Config = {}
+-<<Config.Spawn = vector3(215.8, -810.1, 30.7)
++>>Config.Spawn = vector4(215.8, -810.1, 30.7, 157.0)
+--- client.lua
+RegisterCommand('back', function()
+    local spot = Config.Spawn
+    SetEntityCoords(PlayerPedId(), spot.x, spot.y, spot.z, false, false, false, false)
+    SetEntityHeading(PlayerPedId(), spot.w + 90.0)
+end, false)
+=== timer-seconds | time | the game timer counts milliseconds
+--- client.lua
+local last = 0
+RegisterCommand('horn', function()
+-<<    if GetGameTimer() - last < 30 then return end
++>>    if GetGameTimer() - last < 30000 then return end
+    last = GetGameTimer()
+    print('horn')
+end, false)
+=== clock-millis | time | os.time counts seconds
+--- server.lua
+local last = {}
+RegisterNetEvent('clock_millis:ask', function()
+    local src = source
+-<<    if last[src] and os.time() - last[src] < 60000 then return end
++>>    if last[src] and os.time() - last[src] < 60 then return end
+    last[src] = os.time()
+    print('asked')
+end)
+AddEventHandler('playerDropped', function() last[source] = nil end)
+=== one-frame | natives | what lasts one frame is asked for once
+--- client.lua
+-<<RegisterCommand('hands', function()
+-<<    DisableControlAction(0, 24, true)
+-<<end, false)
++>>local tied = false
++>>RegisterCommand('hands', function()
++>>    tied = not tied
++>>    while tied do
++>>        DisableControlAction(0, 24, true)
++>>        Wait(0)
++>>    end
++>>end, false)
+=== slow-draw | natives | a marker drawn twice a second flickers
+--- client.lua
+local spot = vector3(25.0, -1347.0, 29.0)
+CreateThread(function()
+    while true do
+        local near = #(GetEntityCoords(PlayerPedId()) - spot) < 10.0
+        if near then DrawMarker(1, spot.x, spot.y, spot.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 255, 0, 0, 100, false, false, 2, false, nil, nil, false) end
+-<<        Wait(500)
++>>        Wait(near and 0 or 500)
+    end
+end)
+=== slow-key | natives | a key press is asked for twice a second
+--- client.lua
+local spot = vector3(25.0, -1347.0, 29.0)
+CreateThread(function()
+    while true do
+-<<        Wait(500)
++>>        local near = #(GetEntityCoords(PlayerPedId()) - spot) < 2.0
++>>        Wait(near and 0 or 500)
+        if IsControlJustPressed(0, 38) and #(GetEntityCoords(PlayerPedId()) - spot) < 2.0 then print('open') end
+    end
+end)
+=== old-ped | natives | the ped of the player is asked for once
+--- client.lua
+-<<local ped = PlayerPedId()
+RegisterCommand('heal', function()
++>>    local ped = PlayerPedId()
+    SetEntityHealth(ped, 200)
+    ClearPedBloodDamage(ped)
+end, false)
+=== source-at-top | lua | source outside a handler
+--- server.lua
+-<<local src = source
+RegisterNetEvent('source_at_top:ask', function()
++>>    local src = source
+    TriggerClientEvent('source_at_top:answer', src, 'yes')
+end)
+--- client.lua
+RegisterNetEvent('source_at_top:answer', function(text) print(text) end)
+=== handle-sent | network | a vehicle handle means nothing on another machine
+--- client.lua
+RegisterCommand('lockcar', function()
+    local car = GetVehiclePedIsIn(PlayerPedId(), false)
+    if car == 0 then return end
+-<<    TriggerServerEvent('handle_sent:lock', car)
++>>    TriggerServerEvent('handle_sent:lock', NetworkGetNetworkIdFromEntity(car))
+end, false)
+--- server.lua
+RegisterNetEvent('handle_sent:lock', function(net)
+    if type(net) ~= 'number' then return end
+    print('lock', source, net)
+end)
+=== server-id-as-player | network | a server id where the client wants its own number of a player
+--- client.lua
+RegisterNetEvent('server_id_as_player:look', function(id)
+-<<    local ped = GetPlayerPed(id)
++>>    local ped = GetPlayerPed(GetPlayerFromServerId(id))
+    print(GetEntityCoords(ped))
+end)
+--- server.lua
+RegisterCommand('lookat', function(source)
+    TriggerClientEvent('server_id_as_player:look', -1, source)
+end, true)
+=== answer-too-late | database | the answer of a query is read before it is there
+--- server.lua ox
+RegisterCommand('cash', function(source)
+-<<    local money
+-<<    MySQL.scalar('SELECT cash FROM wallets WHERE owner = ?', { source }, function(value) money = value end)
++>>    local money = MySQL.scalar.await('SELECT cash FROM wallets WHERE owner = ?', { source })
+    if money and money > 100 then print('rich') end
+end, true)
+=== callback-silent | callback | one way through a callback never answers
+--- server.lua esx
+ESX.RegisterServerCallback('callback_silent:open', function(source, cb)
+    local xPlayer = ESX.GetPlayerFromId(source)
+-<<    if not xPlayer then return end
++>>    if not xPlayer then return cb(false) end
+    cb(xPlayer.job.name == 'police')
+end)
+--- client.lua esx
+RegisterCommand('gate', function()
+    ESX.TriggerServerCallback('callback_silent:open', function(ok) print(ok) end)
+end, false)
+=== door-never-opens | connecting | a player who connects waits for ever
+--- server.lua
+local banned = {}
+AddEventHandler('playerConnecting', function(_, _, deferrals)
+    local src = source
+    deferrals.defer()
+    Wait(0)
+    if banned[GetPlayerIdentifierByType(src, 'license') or ''] then
+        deferrals.done('You are banned.')
+-<<        return
+-<<    end
++>>    else
++>>        deferrals.done()
++>>    end
+end)
+=== cancel-late | events | an event is cancelled after the handler has waited
+--- server.lua
+AddEventHandler('explosionEvent', function(_, event)
+-<<    Wait(100)
+    if event.explosionType == 29 then CancelEvent() end
+end)
+=== guard-goes-on | security | the check says no and the script goes on
+--- server.lua
+RegisterNetEvent('guard_goes_on:drop', function(target)
+    local src = source
+    if not IsPlayerAceAllowed(src, 'command.drop') then
+        TriggerClientEvent('chat:addMessage', src, { args = { 'You may not do that.' } })
++>>        return
+    end
+    DropPlayer(target, 'Removed by staff')
+end)
+=== every-row | database | an UPDATE without WHERE changes every row
+--- server.lua ox
+RegisterCommand('resetcar', function(_, args)
+-<<    MySQL.update.await('UPDATE owned_cars SET parked = 1')
+-<<    print('parked', args[1])
++>>    MySQL.update.await('UPDATE owned_cars SET parked = 1 WHERE plate = ?', { args[1] })
+end, true)
+=== named-value | database | a named value that nobody gives
+--- server.lua ox
+RegisterCommand('who', function(_, args)
+-<<    print(MySQL.scalar.await('SELECT name FROM people WHERE id = @id', { ['@identifier'] = args[1] }))
++>>    print(MySQL.scalar.await('SELECT name FROM people WHERE id = @id', { ['@id'] = args[1] }))
+end, true)
+=== text-missing | language | a text that no language file has
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+dependency 'ox_lib'
+shared_script '@ox_lib/init.lua'
+client_script 'client.lua'
+files { 'locales/*.json' }
+ox_lib 'locale'
+--- client.lua
+lib.locale()
+RegisterCommand('shop', function()
+-<<    print(locale('shop_opend'))
++>>    print(locale('shop_open'))
+end, false)
+--- locales/en.json
+{ "shop_open": "The shop is open", "shop_closed": "The shop is closed" }
+=== config-name | config | a setting that is written differently
+--- config.lua shared
+Config = {}
+Config.MaxDistance = 3.0
+Config.Price = 50
+--- client.lua
+RegisterCommand('near', function()
+-<<    if #(GetEntityCoords(PlayerPedId()) - vector3(25.0, -1347.0, 29.0)) < Config.MaxDistanse then print(Config.Price) end
++>>    if #(GetEntityCoords(PlayerPedId()) - vector3(25.0, -1347.0, 29.0)) < Config.MaxDistance then print(Config.Price) end
+end, false)
+=== config-not-here | config | a setting that only the server has
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+shared_script 'config.lua'
+server_scripts { 'config_server.lua', 'server.lua' }
+client_script 'client.lua'
+--- config.lua
+Config = {}
++>>Config.Rewards = { fish = 10 }
+--- config_server.lua
+-<<Config.Rewards = { fish = 10 }
++>>Config.Limit = 5
+--- server.lua
+RegisterCommand('fish', function() print(Config.Rewards.fish) end, true)
+--- client.lua
+RegisterCommand('worth', function() print(Config.Rewards.fish) end, false)
+=== key-without-command | commands | a key bound to a command that does not exist
+--- client.lua
+RegisterCommand('openradio', function() print('radio') end, false)
+-<<RegisterKeyMapping('radio', 'Open the radio', 'keyboard', 'F3')
++>>RegisterKeyMapping('openradio', 'Open the radio', 'keyboard', 'F3')
+=== called-not-given | lua | a function is called where it should be handed over
+--- client.lua
+local function watch()
+    while true do
+        Wait(1000)
+        print(GetEntityHealth(PlayerPedId()))
+    end
+end
+-<<CreateThread(watch())
++>>CreateThread(watch)
+RegisterCommand('after', function() print('never registered') end, false)
+=== named-list | lua | a table with names has the length 0
+--- config.lua shared
+Config = {}
+Config.Shops = {
+    grove = { price = 5 },
+    vinewood = { price = 9 },
+}
+--- client.lua
+CreateThread(function()
+-<<    for i = 1, #Config.Shops do
+-<<        print(Config.Shops[i].price)
+-<<    end
++>>    for name, shop in pairs(Config.Shops) do
++>>        print(name, shop.price)
++>>    end
+end)
+=== random-zero | lua | the first place in a list is 1, not 0
+--- server.lua
+local prizes = { 'bread', 'water', 'phone' }
+RegisterCommand('prize', function()
+-<<    print('You win ' .. prizes[math.random(0, #prizes)])
++>>    print('You win ' .. prizes[math.random(1, #prizes)])
+end, true)
+=== first-start | files | the file is not there on the first start
+--- server.lua
+-<<local saved = json.decode(LoadResourceFile(GetCurrentResourceName(), 'saved.json'))
++>>local saved = json.decode(LoadResourceFile(GetCurrentResourceName(), 'saved.json') or '{}')
+RegisterCommand('list', function()
+    for name, value in pairs(saved) do print(name, value) end
+end, true)
+RegisterCommand('put', function(_, args)
+    saved[args[1]] = args[2]
+    SaveResourceFile(GetCurrentResourceName(), 'saved.json', json.encode(saved), -1)
+end, true)
+=== text-against-number | lua | a text is compared with a number
+--- server.lua
+RegisterCommand('fuel', function(_, args)
+-<<    if args[1] > 100 then return end
++>>    if (tonumber(args[1]) or 0) > 100 then return end
+    print('ok')
+end, true)
+=== model-as-text | natives | a model is a number, not its name
+--- client.lua
+RegisterCommand('taxi', function()
+    local car = GetVehiclePedIsIn(PlayerPedId(), false)
+-<<    if GetEntityModel(car) == 'taxi' then print('taxi') end
++>>    if GetEntityModel(car) == `taxi` then print('taxi') end
+end, false)
+=== whole-number-format | lua | %d refuses a number with a fraction
+--- client.lua
+local shop = vector3(25.0, -1347.0, 29.0)
+RegisterCommand('far', function()
+-<<    print(('The shop is %d m away'):format(#(GetEntityCoords(PlayerPedId()) - shop)))
++>>    print(('The shop is %.0f m away'):format(#(GetEntityCoords(PlayerPedId()) - shop)))
+end, false)
+=== yes-no-text | lua | true and false cannot be put into a text
+--- client.lua
+local open = false
+RegisterCommand('state', function()
+    open = not open
+-<<    print('Open: ' .. open)
++>>    print('Open: ' .. tostring(open))
+end, false)
+=== key-twice | config | the same name twice in one table
+--- config.lua shared
+Config = {}
+Config.Prices = {
+    water = 5,
+    bread = 8,
+-<<    water = 12,
++>>    juice = 12,
+}
+--- server.lua
+RegisterCommand('prices', function() for name, price in pairs(Config.Prices) do print(name, price) end end, true)
+=== waits-for-other | natives | it asks for one animation and waits for another
+--- client.lua
+RegisterCommand('wave', function()
+    RequestAnimDict('friends@frj@ig_1')
+-<<    while not HasAnimDictLoaded('friends@frj@ig_2') do Wait(0) end
++>>    while not HasAnimDictLoaded('friends@frj@ig_1') do Wait(0) end
+    TaskPlayAnim(PlayerPedId(), 'friends@frj@ig_1', 'wave_a', 8.0, -8.0, 2000, 49, 0.0, false, false, false)
+end, false)
+=== waits-unasked | natives | it waits for a model nobody has asked for
+--- client.lua
+RegisterCommand('cone', function()
+    local model = `prop_roadcone02a`
++>>    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    local c = GetEntityCoords(PlayerPedId())
+    local cone = CreateObject(model, c.x, c.y, c.z, false, false, false)
+    SetModelAsNoLongerNeeded(model)
+    Wait(5000)
+    DeleteEntity(cone)
+end, false)
+=== config-is-shared | lua | one player's value written into the table all share
+--- config.lua shared
+Config = {}
+Config.Tasks = { trash = { pay = 50 }, mail = { pay = 70 } }
+--- server.lua
+local running = {}
+RegisterNetEvent('config_is_shared:start', function(name)
+    local src = source
+-<<    local task = Config.Tasks[name]
+-<<    if not task then return end
+-<<    task.started = os.time()
+-<<    running[src] = task
++>>    if not Config.Tasks[name] then return end
++>>    running[src] = { pay = Config.Tasks[name].pay, started = os.time() }
+end)
+RegisterNetEvent('config_is_shared:left', function()
+    local task = running[source]
+    if task then print(os.time() - task.started) end
+end)
+AddEventHandler('playerDropped', function() running[source] = nil end)
+=== health-percent | natives | the health of a ped goes from 100 to 200
+--- client.lua
+RegisterCommand('health', function()
+-<<    print(('%.0f %%'):format(GetEntityHealth(PlayerPedId()) / 2))
++>>    print(('%.0f %%'):format(GetEntityHealth(PlayerPedId()) - 100))
+end, false)
+=== event-other-side | events | an event of the platform that this side never gets
+--- client.lua
+-<<AddEventHandler('playerDropped', function()
+-<<    print('somebody left')
+-<<end)
++>>AddEventHandler('playerSpawned', function()
++>>    print('here')
++>>end)
+=== chat-on-server | events | a message to the chat that stays on the server
+--- server.lua
+RegisterCommand('rules', function(source)
+-<<    TriggerEvent('chat:addMessage', { args = { 'Be kind.' } })
++>>    TriggerClientEvent('chat:addMessage', source, { args = { 'Be kind.' } })
+end, false)
+=== state-list | statebag | adding to a list inside a state
+--- server.lua
+RegisterCommand('queue', function(source)
+    if not GlobalState.queue then GlobalState.queue = {} end
+-<<    table.insert(GlobalState.queue, source)
++>>    local queue = GlobalState.queue
++>>    queue[#queue + 1] = source
++>>    GlobalState.queue = queue
+end, true)
+=== remove-in-list | lua | removing from the list that is being walked
+--- server.lua
+local queue = {}
+RegisterCommand('join', function(source) queue[#queue + 1] = source end, true)
+AddEventHandler('playerDropped', function()
+    local src = source
+-<<    for i, id in ipairs(queue) do
+-<<        if id == src then table.remove(queue, i) end
+-<<    end
++>>    for i = #queue, 1, -1 do
++>>        if queue[i] == src then table.remove(queue, i) end
++>>    end
+end)
+=== js-source-late | javascript | source is read after an await
+--- server.js
+onNet('js_source_late:ask', async () => {
++>>  const src = global.source;
+  await new Promise((done) => setTimeout(done, 500));
+-<<  emitNet('js_source_late:answer', global.source, 'yes');
++>>  emitNet('js_source_late:answer', src, 'yes');
+});
+--- client.lua
+RegisterNetEvent('js_source_late:answer', function(text) print(text) end)
+=== loaded-after | manifest | the config is loaded after the script that reads it
+--- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+-<<client_scripts { 'client.lua', 'config.lua' }
++>>client_scripts { 'config.lua', 'client.lua' }
+--- config.lua
+Config = { key = 'F3' }
+--- client.lua
+RegisterCommand('radio', function() print('radio') end, false)
+RegisterKeyMapping('radio', 'Radio', 'keyboard', Config.key)
+=== no-such-text-function | lua | a function that texts do not have
+--- server.lua
+RegisterCommand('tags', function(_, args)
+-<<    for _, tag in ipairs((args[1] or ''):split(',')) do print(tag) end
++>>    for tag in (args[1] or ''):gmatch('[^,]+') do print(tag) end
+end, true)
+=== plate-too-long | natives | a number plate holds eight characters
+--- client.lua
+RegisterCommand('plate', function()
+    local car = GetVehiclePedIsIn(PlayerPedId(), false)
+-<<    SetVehicleNumberPlateText(car, 'VINEWOOD1')
++>>    SetVehicleNumberPlateText(car, 'VINEWOOD')
+end, false)
+=== paid-for-nothing | economy | the money is taken though the bag is full
+--- server.lua ox
+local price = 50
+RegisterNetEvent('paid_for_nothing:buy', function()
+    local src = source
+    if #(GetEntityCoords(GetPlayerPed(src)) - vector3(25.0, -1347.0, 29.0)) > 3.0 then return end
++>>    if not exports.ox_inventory:CanCarryItem(src, 'bread', 1) then return end
+    if not exports.ox_inventory:RemoveItem(src, 'money', price) then return end
+    exports.ox_inventory:AddItem(src, 'bread', 1)
+end)
+=== page-broken | javascript | a bracket is missing in the script of the page
+--- client.lua
+RegisterCommand('hud', function() SendNUIMessage({ action = 'show' }) end, false)
+--- web/index.html page
+<!doctype html><html><body><p id="h" hidden>hi</p><script>
+window.addEventListener('message', (e) => {
+  if (e.data.action === 'show') {
+    document.getElementById('h').hidden = false;
++>>  }
+});
+</script></body></html>
+=== used-before-made | lua | a local function used above its own line
+--- client.lua
++>>local greet
+local function start()
+    greet('you')
+end
+-<<local function greet(name) print('Hello ' .. name) end
++>>function greet(name) print('Hello ' .. name) end
+RegisterCommand('hello', start, false)
+=== thread-per-tick | performance | a loop that starts a thread in every round
+--- client.lua
+local open = false
+RegisterCommand('panel', function() open = not open end, false)
+CreateThread(function()
+    while true do
+-<<        Wait(0)
+-<<        if open then CreateThread(function() Wait(5000) print('still open') end) end
++>>        Wait(1000)
++>>        if open then print('open') end
+    end
+end)
+=== hash-of-hash | natives | the hash of a hash
+--- client.lua
+RegisterCommand('bmx', function()
+    local model = `bmx`
+-<<    RequestModel(GetHashKey(model))
+-<<    while not HasModelLoaded(GetHashKey(model)) do Wait(0) end
++>>    RequestModel(model)
++>>    while not HasModelLoaded(model) do Wait(0) end
+    print('ready')
+    SetModelAsNoLongerNeeded(model)
+end, false)
+=== gives-nothing-back | lua | a function gives nothing back and its result is used
+--- server.lua
+local function total(list)
+    local sum = 0
+    for _, n in ipairs(list) do sum = sum + n end
++>>    return sum
+end
+RegisterCommand('sum', function() print(total({ 1, 2, 3 }) + 1) end, true)
+=== thirty-two-players | natives | a loop over players counts to the old limit
+--- client.lua
+RegisterCommand('names', function()
+-<<    for i = 0, 31 do
+-<<        if NetworkIsPlayerActive(i) then print(GetPlayerName(i)) end
+-<<    end
++>>    for _, i in ipairs(GetActivePlayers()) do print(GetPlayerName(i)) end
+end, false)
+=== admin-by-name | security | the right to do something hangs on a name anybody can take
+--- server.lua
+RegisterCommand('shutshop', function(source)
+-<<    if GetPlayerName(source) ~= 'Admin' then return end
++>>    if not IsPlayerAceAllowed(source, 'shop.close') then return end
+    print('closed')
+end, false)

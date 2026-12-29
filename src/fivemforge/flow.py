@@ -1030,9 +1030,11 @@ class Code:
             for m in _FOREIGN.finditer(text):
                 for what in _FOREIGN_USE[m[1]]:
                     out[what].add(m[3], (rel, bisect(breaks, m.start()) + 1))
-            if re.search(r"\b(?:onNet|on|RegisterNetEvent)\(\s*[A-Za-z_$`]", text) and not rel.endswith(".cs"):
-                out["net"].add("\0", None)
-                out["handler"].add("\0", None)
+            for m in _UNNAMED.finditer(text) if not rel.endswith(".cs") else ():
+                name = f"{m[2]}\0" if m[2] else "\0"
+                out["handler"].add(name, None)
+                if m[1] != "on":
+                    out["net"].add(name, None)
         return out
 
     # -- exports
@@ -1160,4 +1162,5 @@ _FOREIGN_USE = {
     "emitNet": ("send",), "TriggerServerEvent": ("send",), "TriggerLatentServerEvent": ("send",), "TriggerClientEvent": ("send",),
     "onClientCallback": ("callback",), "onServerCallback": ("callback",), "triggerServerCallback": ("ask",), "triggerClientCallback": ("ask",),
 }
+_UNNAMED = re.compile(r"(?<![.\w$])(?:global(?:This)?\.)?(onNet|on|RegisterNetEvent)\(\s*(?:`([^`$]*)\$\{|[A-Za-z_$])")  # on(name, ...), on(`shop:${x}`, ...)
 _FOREIGN = re.compile(rf"""\b({'|'.join(_FOREIGN_USE)})(?:<[^>\n]*>)?[(\[]\s*(["'`])([^"'`$\n]+)\2""")

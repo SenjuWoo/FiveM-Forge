@@ -1,0 +1,190 @@
+{
+ "false": {
+  "blip-ends-itself": [
+   "CLEANUP"
+  ],
+  "finite-and-or": [
+   "CLIENT-NAN"
+  ],
+  "finite-both-ways": [
+   "CLIENT-NAN"
+  ],
+  "key-of-online-player": [
+   "CLIENT-KEY"
+  ],
+  "late-latch": [
+   "REWARD-UNLIMITED"
+  ],
+  "no-number": [
+   "REWARD-OPEN"
+  ],
+  "number-in-file-name": [
+   "CLIENT-EXEC"
+  ],
+  "one-latch": [
+   "REWARD-UNLIMITED"
+  ],
+  "parser-many-actions": [
+   "CLIENT-AMOUNT"
+  ],
+  "state-right": [
+   "REWARD-UNLIMITED"
+  ],
+  "waits-unasked": [
+   "CLEANUP"
+  ]
+ },
+ "found": {
+  "any-item": [
+   "CLIENT-ITEM",
+   "REWARD-OPEN"
+  ],
+  "any-stash": [
+   "STASH-OPEN"
+  ],
+  "any-target": [
+   "CLIENT-TARGET"
+  ],
+  "client-ace": [
+   "CLIENT-TARGET"
+  ],
+  "client-exec": [
+   "CLIENT-EXEC"
+  ],
+  "client-mysql": [
+   "UNKNOWN-GLOBAL"
+  ],
+  "client-native": [
+   "NATIVE-SIDE"
+  ],
+  "client-os": [
+   "SANDBOX"
+  ],
+  "client-price": [
+   "CLIENT-AMOUNT",
+   "CLIENT-ITEM"
+  ],
+  "event-every-frame": [
+   "CLIENT-IDLE-LOOP",
+   "NET-EVENT-IN-LOOP"
+  ],
+  "event-not-net": [
+   "EVENT-UNREGISTERED"
+  ],
+  "file-name": [
+   "CLIENT-EXEC"
+  ],
+  "file-unlisted": [
+   "SCRIPT-UNUSED"
+  ],
+  "file-wrong-side": [
+   "NATIVE-SIDE"
+  ],
+  "focus-kept": [
+   "NUI-FOCUS"
+  ],
+  "grade-table": [
+   "FW-FOREIGN"
+  ],
+  "guard-goes-on": [
+   "CLIENT-TARGET"
+  ],
+  "hash-of-hash": [
+   "LOAD-TIMEOUT"
+  ],
+  "idle-marker": [
+   "CLIENT-IDLE-LOOP"
+  ],
+  "item-not-consumed": [
+   "REWARD-UNLIMITED"
+  ],
+  "js-source-late": [
+   "SOURCE-LATE"
+  ],
+  "late-source": [
+   "SOURCE-LATE"
+  ],
+  "lib-library": [
+   "UNKNOWN-GLOBAL"
+  ],
+  "mysql-library": [
+   "UNKNOWN-GLOBAL"
+  ],
+  "negative-pay": [
+   "CLIENT-AMOUNT"
+  ],
+  "no-number": [
+   "CLIENT-NAN"
+  ],
+  "not-compare": [
+   "PAY-UNCHECKED"
+  ],
+  "open-command": [
+   "REWARD-OPEN"
+  ],
+  "open-reward": [
+   "REWARD-OPEN"
+  ],
+  "page-every-frame": [
+   "NUI-SPAM"
+  ],
+  "page-file-unlisted": [
+   "NUI-FILE"
+  ],
+  "page-html": [
+   "NUI-HTML"
+  ],
+  "page-other-host": [
+   "NUI-CROSS"
+  ],
+  "page-unanswered": [
+   "NUI-ANSWER"
+  ],
+  "player-table": [
+   "PLAYER-TABLE"
+  ],
+  "public-webhook": [
+   "SECRET"
+  ],
+  "sell-amount": [
+   "CLIENT-AMOUNT",
+   "REWARD-OPEN"
+  ],
+  "sender-argument": [
+   "CLIENT-TARGET"
+  ],
+  "server-native": [
+   "NATIVE-SIDE"
+  ],
+  "server-trigger": [
+   "NATIVE-SIDE"
+  ],
+  "sql-text": [
+   "CLIENT-SQL"
+  ],
+  "state-local": [
+   "STATE-LOCAL"
+  ],
+  "state-right": [
+   "STATE-TRUST"
+  ],
+  "take-unchecked": [
+   "PAY-UNCHECKED"
+  ],
+  "typo-callback": [
+   "EVENT-UNHANDLED"
+  ],
+  "typo-event": [
+   "EVENT-UNHANDLED"
+  ],
+  "typo-export": [
+   "FW-MISSING"
+  ],
+  "typo-native": [
+   "UNKNOWN-GLOBAL"
+  ],
+  "used-before-made": [
+   "UNKNOWN-GLOBAL"
+  ]
+ }
+}

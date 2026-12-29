@@ -1,0 +1,178 @@
+=== finite-both-ways | quiet | money(n) with n == n and .. and math.floor(n) or 0
+--- server.lua
+local function money(n) n = tonumber(n) or 0 return (n == n and math.abs(n) < 1e12) and math.floor(n) or 0 end
+local bank = { crew = 100 }
+AddEventHandler('playerDropped', function() end)
+RegisterNetEvent('finite_both_ways:do', function(amount)
+    local src = source
+    amount = money(amount)
+    if amount <= 0 then return end
+    if bank.crew < amount then return end
+    bank.crew = bank.crew - amount
+end)
+=== finite-and-or | quiet | same without math.abs
+--- server.lua
+local function money(n) n = tonumber(n) or 0 return n == n and math.floor(n) or 0 end
+local bank = { crew = 100 }
+RegisterNetEvent('finite_and_or:do', function(amount)
+    amount = money(amount)
+    if amount <= 0 or bank.crew < amount then return end
+    bank.crew = bank.crew - amount
+end)
+=== finite-if | quiet | same as if
+--- server.lua
+local function money(n) n = tonumber(n) or 0 if n ~= n then return 0 end return math.floor(n) end
+local bank = { crew = 100 }
+RegisterNetEvent('finite_if:do', function(amount)
+    amount = money(amount)
+    if amount <= 0 or bank.crew < amount then return end
+    bank.crew = bank.crew - amount
+end)
+=== number-in-file-name | quiet | %d in a file name
+--- server.lua
+RegisterNetEvent('number_in_file_name:do', function(build)
+    if not IsPlayerAceAllowed(source, 'none') then print('x') end
+    SaveResourceFile(GetCurrentResourceName(), ('%d-list.json'):format(build), '{}', -1)
+end)
+=== limit-in-helper | quiet | limit in a helper that returns true
+--- server.lua qb
+local function valid(src, amount)
+    if type(amount) ~= 'number' or amount < 1 or amount > 500 or amount % 1 ~= 0 then return false, 0 end
+    return true, amount
+end
+RegisterNetEvent('limit_in_helper:do', function(amount)
+    local src = source
+    local ok = valid(src, amount)
+    if not ok then return end
+    local Player = QBCore.Functions.GetPlayer(src)
+    if not Player.Functions.RemoveMoney('cash', amount) then return end
+    Player.Functions.AddMoney('bank', amount)
+end)
+=== cart-sum | quiet | quantity checked per line, sum used
+--- server.lua qb
+local function check(items)
+    local total = 0
+    for i = 1, #items do
+        local item = items[i]
+        local quantity = item.quantity
+        if type(quantity) ~= 'number' then return false, 0 end
+        if quantity < 1 or quantity ~= math.floor(quantity) then return false, 0 end
+        if quantity > 10 then return false, 0 end
+        total = total + 5 * quantity
+    end
+    return true, total
+end
+RegisterNetEvent('cart_sum:do', function(items)
+    local src = source
+    if type(items) ~= 'table' or #items > 10 then return end
+    local ok, total = check(items)
+    if not ok then return end
+    local Player = QBCore.Functions.GetPlayer(src)
+    if not Player.Functions.RemoveMoney('cash', total) then return end
+    exports['qb-banking']:AddMoney('tax', total)
+end)
+=== parser-many-actions | quiet | normalised in a parser with several actions
+--- server.lua qb
+local function norm(v)
+    local n = tonumber(v)
+    if not n or n ~= n or n == math.huge then return nil end
+    n = math.floor(n)
+    if n < 1 or n > 5000 then return nil end
+    return n
+end
+local function pin(v)
+    local t = tostring(v or ''):gsub('%s+', '')
+    if not t:match('^%d%d%d%d$') then return nil end
+    return tonumber(t)
+end
+local function parse(p)
+    if type(p) ~= 'table' then return nil end
+    if p.action == 'pay' then return p.action, norm(p.amount) end
+    if p.action == 'pin' then return p.action, pin(p.pin) end
+end
+RegisterNetEvent('parser_many_actions:do', function(data)
+    local src = source
+    local action, amount = parse(data)
+    if not action or not amount then return end
+    local Player = QBCore.Functions.GetPlayer(src)
+    if action == 'pay' then Player.Functions.RemoveMoney('cash', amount) end
+end)
+=== key-of-online-player | quiet | the key is the number of a player proven online
+--- server.lua qb
+local cards = {}
+RegisterNetEvent('key_of_online_player:do', function(target)
+    local src = source
+    if not IsPlayerAceAllowed(src, 'staff') then print('no') end
+    local id = tonumber(target)
+    if not id or not GetPlayerName(id) then return end
+    if cards[id] and os.time() - cards[id] < 60 then return end
+    cards[id] = os.time()
+    local Player = QBCore.Functions.GetPlayer(src)
+    Player.Functions.AddMoney('cash', 50)
+end)
+=== one-latch | quiet | one global latch is a limit
+--- server.lua qb
+local robbed = false
+RegisterNetEvent('one_latch:do', function()
+    local src = source
+    if robbed or #(GetEntityCoords(GetPlayerPed(src)) - vector3(1.0, 2.0, 3.0)) > 5.0 then return end
+    robbed = true
+    QBCore.Functions.GetPlayer(src).Functions.AddMoney('cash', 500)
+end)
+=== cart-prices | quiet | price from a table times a checked quantity
+--- server.lua qb
+local prices = { bread = 5, water = 3 }
+local function check(items)
+    local total = 0
+    for i = 1, #items do
+        local item = items[i]
+        local quantity = item.quantity
+        if type(quantity) ~= 'number' then return false, 0 end
+        if quantity < 1 or quantity ~= math.floor(quantity) then return false, 0 end
+        if quantity > 10 then return false, 0 end
+        local price = prices[item.name]
+        if not price or price <= 0 then return false, 0 end
+        total = total + (price * quantity)
+    end
+    return true, total
+end
+RegisterNetEvent('cart_prices:do', function(items)
+    local src = source
+    if type(items) ~= 'table' or #items > 10 then return end
+    local ok, total = check(items)
+    if not ok then return end
+    local Player = QBCore.Functions.GetPlayer(src)
+    if not Player.Functions.RemoveMoney('cash', total) then return end
+    exports['qb-banking']:AddMoney('tax', total)
+end)
+=== share-of-sum | quiet | the same, and a share of the sum is booked
+--- server.lua qb
+local function check(items)
+    local total = 0
+    for i = 1, #items do
+        local quantity = items[i].quantity
+        if type(quantity) ~= 'number' or quantity < 1 or quantity > 10 or quantity ~= math.floor(quantity) then return false, 0 end
+        total = total + 5 * quantity
+    end
+    return true, total
+end
+local function split(total) return total / 1.2, total - (total / 1.2) end
+RegisterNetEvent('share_of_sum:do', function(items)
+    local src = source
+    if type(items) ~= 'table' or #items > 10 then return end
+    local ok, total = check(items)
+    if not ok then return end
+    local net, tax = split(total)
+    local Player = QBCore.Functions.GetPlayer(src)
+    if not Player.Functions.RemoveMoney('cash', total) then return end
+    if tax <= 0 then return end
+    exports['qb-banking']:AddMoney('tax', tax)
+end)
+=== blip-ends-itself | quiet | blips and cams end with the script thread
+--- client.lua
+CreateThread(function()
+    local b = AddBlipForCoord(1.0, 2.0, 3.0)
+    SetBlipSprite(b, 52)
+    local c = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+    SetCamActive(c, true)
+end)

@@ -1,24 +1,17 @@
-"""Shared helpers: errors, JSON output, paths, hashing, processes, downloads."""
+"""Shared helpers: errors, JSON output, paths, hashing, processes. Downloads and archives stand in net.py and are reachable from here."""
 from __future__ import annotations
 
 import glob
-import gzip
 import hashlib
 import json
 import math
 import os
 import random
 import re
-import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
-import zipfile
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent
@@ -332,130 +325,19 @@ def on_path(name: str) -> str | None:
     return None
 
 
-# ---- downloads ---------------------------------------------------------------------------------------
+# ---- downloads and archives --------------------------------------------------------------------------
 
 def offline() -> bool:
     """Downloads are allowed unless FIVEM_FORGE_OFFLINE=1 (one run) or `config offline=true` (until removed) says otherwise."""
     return str(os.environ.get("FIVEM_FORGE_OFFLINE") or config().get("offline", "")).lower() in ("1", "true", "yes", "on")
 
 
-def _online(url: str) -> None:
-    """Stops a download in offline mode; this PC itself (a server under test) stays reachable."""
-    if offline() and urllib.parse.urlsplit(url).hostname not in ("127.0.0.1", "localhost", "::1"):
-        raise ForgeError(f"offline mode, not fetched: {url}", "`fivemforge config offline=` and an empty FIVEM_FORGE_OFFLINE allow downloads again")
+_NET = ("fetch_json", "fetch_bytes", "download", "extract", "github_tar")
 
 
-def fetch_json(url: str, timeout: float = 40):
-    return json.loads(fetch_bytes(url, timeout).decode("utf-8"))
-
-
-def fetch_bytes(url: str, timeout: float = 60) -> bytes:
-    _online(url)
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "gzip"})
-    last = None
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                data = r.read()
-                return gzip.decompress(data) if r.headers.get("Content-Encoding") == "gzip" else data
-        except urllib.error.HTTPError as e:
-            last = e
-            if e.code in (400, 401, 403, 404, 410):
-                break
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-            last = e
-        time.sleep(1.5 * (attempt + 1))
-    raise ForgeError(f"download failed: {url}: {last}", "check the network; the URL may have moved (see upstreams.json)")
-
-
-def download(url: str, dest: Path, sha: str | None = None, timeout: float = 900) -> dict:
-    """Stream to a temporary file, check the SHA-256 when one is pinned, then rename into place."""
-    dest = Path(dest)
-    if sha and dest.is_file() and sha256(dest) == sha:
-        return {"path": str(dest), "cached": True, "sha256": sha}
-    _online(url)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(prefix="dl.", dir=dest.parent)
-    os.close(fd)
-    tmp = Path(name)
-    last = None
-    try:
-        for attempt in range(3):
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=timeout) as r, open(tmp, "wb") as f:
-                    shutil.copyfileobj(r, f, 1 << 20)
-                break
-            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-                last = e
-                if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 404, 410):
-                    raise ForgeError(f"download failed: {url}: {e}", "the file moved or needs a sign-in; check the source page") from e
-                time.sleep(2 * (attempt + 1))
-        else:
-            raise ForgeError(f"download failed: {url}: {last}", "check the network and run the command again")
-        got = sha256(tmp)
-        if sha and got != sha:
-            raise ForgeError(f"{url} does not match its pinned SHA-256 (got {got})",
-                             "do not use this file; check the upstream release before changing the pin")
-        replace_retry(tmp, dest)
-        return {"path": str(dest), "cached": False, "sha256": got, "bytes": dest.stat().st_size}
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
-def extract(archive: Path, dest: Path, strip: int = 0) -> int:
-    """Unpack a zip or tar into dest. Absolute paths, .. and links are refused. `strip` drops leading folders."""
-    archive, dest = Path(archive), Path(dest)
-    dest.mkdir(parents=True, exist_ok=True)
-    base, n = dest.resolve(), 0
-
-    def target(name: str) -> Path | None:
-        parts = [p for p in name.replace("\\", "/").split("/") if p not in ("", ".")][strip:]
-        if not parts:
-            return None
-        if ".." in parts or ":" in parts[0]:
-            raise ForgeError(f"{archive.name} holds an unsafe path: {name}", "do not unpack this archive")
-        out = base.joinpath(*parts)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        return out
-
-    if zipfile.is_zipfile(archive):
-        with zipfile.ZipFile(archive) as z:
-            for info in z.infolist():
-                if info.is_dir():
-                    continue
-                out = target(info.filename)
-                if out:
-                    with z.open(info) as s, open(out, "wb") as d:
-                        shutil.copyfileobj(s, d, 1 << 20)
-                    n += 1
-        return n
-    with tarfile.open(archive) as t:
-        for m in t:
-            if not m.isfile():
-                continue
-            out = target(m.name)
-            src = t.extractfile(m)
-            if out and src:
-                with src, open(out, "wb") as d:
-                    shutil.copyfileobj(src, d, 1 << 20)
-                if m.mode & 0o111 and os.name != "nt":
-                    out.chmod(0o755)
-                n += 1
-    return n
-
-
-def github_tar(repo: str, commit: str, dest: Path) -> Path:
-    """A repository at one commit, unpacked once into dest (marker file .commit)."""
-    dest = Path(dest)
-    mark = dest / ".commit"
-    if mark.is_file() and mark.read_text(encoding="utf-8").strip() == commit:
-        return dest
-    with tempfile.TemporaryDirectory(prefix="forge-") as td:
-        arc = Path(td) / "src.tar.gz"
-        download(f"https://codeload.github.com/{repo}/tar.gz/{commit}", arc)
-        if dest.exists():
-            shutil.rmtree(dest)
-        extract(arc, dest, strip=1)
-    mark.write_text(commit + "\n", encoding="utf-8")
-    return dest
+def __getattr__(name: str):
+    """net.py on first use: `from .util import download` works, and a command that downloads nothing does not wait for Python's network code."""
+    if name in _NET:
+        from . import net
+        return getattr(net, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

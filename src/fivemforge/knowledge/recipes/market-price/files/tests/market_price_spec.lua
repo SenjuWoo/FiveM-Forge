@@ -42,6 +42,12 @@ describe('a price that follows the market', function()
         expect(price("of('trout')")):is(40)
     end)
 
+    it('takes goods from other scripts', function()
+        price("add('copper', { price = 10, fall = 0.5, floor = 0.1, hours = 1 })")
+        expect(price("sell('copper', 1)")):is(10)
+        expect(price("of('copper')")):is(5)
+    end)
+
     it('knows no price for a wrong name or count', function()
         for _, what in ipairs({ "'nothing', 1", "'trout', 0", "'trout', -5", "'trout', 1.5", "'trout', 1001", "'trout', '5'", 'nil, nil' }) do
             expect(price(('sell(%s)'):format(what))):is(nil)

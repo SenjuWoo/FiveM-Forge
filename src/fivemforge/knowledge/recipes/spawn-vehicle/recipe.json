@@ -1,7 +1,9 @@
 {
   "title": "Vehicle created by the server",
   "group": "world",
+  "version": 1,
   "summary": "Spawn a vehicle for a rental, a test drive or a job: plate, driver, keys, and removed again when nobody uses it",
+  "wish": "put a car in the world for a rental or a job, and take it away again",
   "words": ["spawn", "vehicle", "car", "rental", "rent", "test drive", "job vehicle", "plate", "keys", "delete", "server side"],
   "vars": {
     "keys": {"help": "the resource that hands out vehicle keys", "default": "none", "choices": ["none", "qb-vehiclekeys", "qbx_vehiclekeys"]}
@@ -11,5 +13,6 @@
     "never let the client name the model or the place without checking both against your own list",
     "take the money first, and give it back when spawn returns nil",
     "a car a player owns belongs into a garage script: fivemforge new garage <name>"
-  ]
+  ],
+  "globals": {"server": ["Vehicles"]}
 }

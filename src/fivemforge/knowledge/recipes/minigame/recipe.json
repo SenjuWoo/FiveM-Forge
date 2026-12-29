@@ -1,8 +1,12 @@
 {
   "title": "Skill check the server can rely on",
   "group": "gameplay",
+  "version": 1,
   "summary": "Lockpicking, hacking and the like: the server starts the game, waits for the result and refuses answers that cannot be true",
+  "wish": "lockpicking and hacking with the key game of ox_lib",
   "words": ["minigame", "mini game", "skill check", "skillcheck", "lockpick", "hack", "hacking", "puzzle", "progress"],
+  "provides": ["minigame"],
+  "globals": {"server": ["Minigame"]},
   "use": "if Minigame.play(src, 'lockpick') then openDoor(src) end",
   "watch": [
     "the game itself runs on the player's computer: a cheater can always claim to have won. Make the attempt cost something (the lockpick) and limit how often it can be tried",

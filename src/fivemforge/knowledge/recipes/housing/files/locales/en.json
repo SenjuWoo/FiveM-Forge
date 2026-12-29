@@ -1,0 +1,23 @@
+{
+  "home_door": "Door: %s",
+  "home_out": "Leave",
+  "home_free": "For sale",
+  "home_owned": "Somebody lives here",
+  "home_yours": "Your home",
+  "home_buy": "Buy",
+  "home_enter": "Go in",
+  "home_ring": "Ring the bell",
+  "home_rings": "%s is at your door",
+  "home_let_in": "Let in",
+  "home_nobody": "Nobody opens",
+  "home_give": "Give a key to %s",
+  "home_take": "Take the key of %s back",
+  "home_keys": "Key",
+  "home_sell": "Sell",
+  "home_sell_text": "You get $%d back",
+  "home_bought": "Welcome home",
+  "home_sold": "Sold",
+  "home_most": "You cannot own more homes",
+  "home_stash": "Stash",
+  "home_blip": "Your home"
+}

@@ -1,0 +1,18 @@
+{
+  "farming_use": "Look at the bed",
+  "farming_blip": "Field",
+  "farming_empty": "The bed is empty. What do you want to plant?",
+  "farming_no_seed": "You have no seeds",
+  "farming_plant": "Plant",
+  "farming_have": "You have %d",
+  "farming_grows": "Grown: %d percent",
+  "farming_dry": "It is dry and does not grow",
+  "farming_water": "Water it",
+  "farming_wet": "Still wet for %d minutes",
+  "farming_can": "You need: %s",
+  "farming_harvest": "Harvest",
+  "farming_pull": "Pull it out",
+  "farming_theirs": "Somebody else planted this",
+  "farming_cabbage": "Cabbage",
+  "farming_pumpkin": "Pumpkin"
+}

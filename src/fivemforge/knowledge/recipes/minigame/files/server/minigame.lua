@@ -7,6 +7,8 @@ local GAMES <const> = {
     lockpick = { stages = { 'easy', 'easy', 'medium' }, keys = { 'w', 'a', 's', 'd' } },
     hack = { stages = { 'medium', 'medium', 'hard' }, keys = { '1', '2', '3', '4' } },
 }
+-- The recipe minigames has a page of its own for each of these; here they are skill checks too, so scripts work with both.
+for _, name in ipairs({ 'wires', 'code', 'memory', 'timing', 'rhythm', 'safe', 'slide' }) do GAMES[name] = GAMES.hack end
 local LEAST <const> = 250 -- ms a person needs for one stage at the very least
 local LIMIT <const> = 30000 -- ms after which the game is lost
 

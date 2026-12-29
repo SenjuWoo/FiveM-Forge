@@ -1,0 +1,16 @@
+{
+  "pet_title": "Mascota",
+  "pet_choose": "Aún no tienes mascota. ¿Quién viene contigo?",
+  "pet_adopt": "Adoptar",
+  "pet_call": "Llamar",
+  "pet_home": "Mandar a casa",
+  "pet_sit": "Sentado",
+  "pet_come": "Ven",
+  "pet_name": "Poner nombre",
+  "pet_leave": "Dar en adopción",
+  "pet_dog": "Pastor alemán",
+  "pet_husky": "Husky",
+  "pet_pug": "Carlino",
+  "pet_cat": "Gato",
+  "pet_far": "No puede venir aquí"
+}

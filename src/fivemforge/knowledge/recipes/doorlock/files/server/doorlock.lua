@@ -21,7 +21,17 @@ local function setDoor(id, locked)
     end)
 end
 exports('setDoor', setDoor)
---@if framework=standalone
+--@if framework=auto
+
+---@param src integer
+---@param door table job = lowest grade
+---@return boolean
+local function mayUse(src, door)
+    local job = Framework.job(src)
+    local lowest = job and door.jobs[job.name]
+    return lowest ~= nil and job.grade >= lowest
+end
+--@else if framework=standalone
 
 ---@param src integer
 ---@param door table

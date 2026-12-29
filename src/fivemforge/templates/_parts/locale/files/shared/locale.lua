@@ -1,4 +1,5 @@
--- Texts from locales/<Config.Locale>.json. A text that is missing there comes from en.json.
+-- Texts from locales/<Config.Locale>.json, or in the language of `setr ox:locale de` when the config names none.
+-- A text that is missing there comes from en.json.
 local function read(language)
     local text = LoadResourceFile(GetCurrentResourceName(), ('locales/%s.json'):format(language))
     if not text then print(('^3locales/%s.json does not exist^7'):format(language)) end
@@ -6,8 +7,9 @@ local function read(language)
 end
 
 local texts = read('en')
-if (Config.Locale or 'en') ~= 'en' then
-    for key, text in pairs(read(Config.Locale)) do texts[key] = text end
+local language <const> = Config and Config.Locale or GetConvar('ox:locale', 'en')
+if language ~= 'en' then
+    for key, text in pairs(read(language)) do texts[key] = text end
 end
 
 ---@param key string

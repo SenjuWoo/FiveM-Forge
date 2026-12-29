@@ -1,18 +1,10 @@
 {
   "title": "Log to console and Discord",
   "group": "server",
+  "version": 1,
   "summary": "One line per important event for staff: always in the console, in Discord too when a webhook is set; obeys rate limits, loses nothing",
-  "words": [
-    "log",
-    "logging",
-    "logger",
-    "discord",
-    "webhook",
-    "audit",
-    "history",
-    "embed",
-    "staff log"
-  ],
+  "wish": "see in Discord what happens on the server",
+  "words": ["log", "logging", "logger", "discord", "webhook", "audit", "history", "embed", "staff log"],
   "use": "Log.info(src, 'sale', 'sold a car', { plate = plate, price = 12000 })",
   "setup": [
     "Discord, by a person with the right Manage Webhooks: settings of the channel, Integrations, Webhooks, New Webhook, Copy Webhook URL",
@@ -24,5 +16,6 @@
     "use set for the webhook, never setr or sets: both can be read by every player",
     "money and items belong into the database as well, recipe logger-database: Discord is for reading, not for proof",
     "while Discord is away the last 500 entries wait in memory; a restart in that time loses them, the console log still has them"
-  ]
+  ],
+  "globals": {"server": ["Log"]}
 }

@@ -1,0 +1,11 @@
+{
+  "fishing_wait": "Waiting for a bite",
+  "fishing_no_water": "There is no water in front of you",
+  "fishing_no_place": "Nothing bites here. Look for a fishing place on the map.",
+  "fishing_no_rod": "You need a fishing rod",
+  "fishing_no_bait": "You have no bait left",
+  "fishing_away": "It got away",
+  "fishing_got": "On the hook: %s",
+  "fishing_sea": "Fishing: sea",
+  "fishing_lake": "Fishing: lake"
+}

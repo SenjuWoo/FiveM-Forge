@@ -1,0 +1,18 @@
+{
+  "title": "Admin panel",
+  "group": "server",
+  "version": 1,
+  "summary": "A window for staff: players with go to, bring, heal, freeze, give money and items, kick and ban with a reason; announcements; every right is its own line in server.cfg and every press is written down",
+  "wish": "an admin menu for staff",
+  "words": ["admin", "admin menu", "admin panel", "staff", "moderator", "ban", "kick", "report", "reports", "announce", "manage players"],
+  "page": true,
+  "needs": ["menu", "connect-gate"],
+  "globals": {"server": ["Admin"]},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "Admin.log(src, 'opened the vault')   -- another resource may listen: AddEventHandler('{{name}}:admin', function(src, text) end)",
+  "setup": [
+    "server.cfg: add_ace group.admin {{name}}.admin allow   gives every right of this panel",
+    "server.cfg: add_ace group.mod {{name}}.admin.kick allow   gives one; the words are in modules/admin/config_server.lua"
+  ],
+  "watch": ["txAdmin has players, bans, warnings and logs already and also works while the server is stuck: use this for what your team needs in the game"]
+}

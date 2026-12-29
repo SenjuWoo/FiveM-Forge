@@ -1,0 +1,19 @@
+{
+  "title": "A list with every kind of row, then a question",
+  "live": true,
+  "steps": [
+    {"lua": "sim:eval('{{name}}', \"Menu.show(..., { title = 'Hardware', text = 'Everything for the garden.', tabs = { { id = 'tools', label = 'Tools' }, { id = 'seeds', label = 'Seeds' } }, tab = 'tools', rows = { { id = 'axe', title = 'Axe', text = 'For trees', plate = '$40', button = 'Buy', ask = { max = 5 } }, { id = 'saw', title = 'Saw', plate = '$90', button = 'Buy', off = 'You need level 3' }, { id = 'level', title = 'Forestry', text = 'Level 2 of 20', bar = 0.4, plate = '2', button = false }, { id = 'name', title = 'Name of your shop', button = 'Save', ask = { text = true, max = 24, value = 'Green corner' } }, { id = 'sell', title = 'Close the shop', button = 'Close', tone = 'stop' } } }, function() return true end)\", player.id)"},
+    {"see": "text=Hardware"},
+    {"shot": "list"},
+    {"click": "[data-key=axe]"},
+    {"called": "menuPick", "with": {"id": "axe", "value": 1}},
+    {"press": "Escape"},
+    {"gone": ".menu"},
+    {"lua": "sim:eval('{{name}}', \"Menu.show(..., { title = 'Vera', text = 'I lost my keys near the pier. Can you help me?', rows = { { id = 'yes', button = 'I will look for them.' }, { id = 'more', button = 'What does it pay?' }, { id = 'no', button = 'Not today.' } } }, function() end)\", player.id)"},
+    {"see": "text=I will look"},
+    {"shot": "question"},
+    {"press": "ArrowDown", "times": 2},
+    {"press": "Enter"},
+    {"gone": ".menu"}
+  ]
+}

@@ -1,7 +1,9 @@
 {
   "title": "Shops and crafting that check again",
   "group": "gameplay",
+  "version": 1,
   "summary": "Hooks for ox_inventory or qb-inventory: buying only where the shop was opened, whole amounts, no item data from the client, crafting no faster than its recipe, tools that are needed but kept",
+  "wish": "stop cheating with shops and crafting of the inventory",
   "words": ["inventory", "hook", "shop", "buy", "crafting", "craft", "exploit", "cheater", "remote buy", "distance", "tool", "ingredient", "harden", "ox_inventory", "qb-inventory"],
   "vars": {
     "framework": {"help": "qbcore guards qb-inventory, the others ox_inventory; own: a core made with `new framework`", "default": "qbox", "choices": ["esx", "qbcore", "qbox", "ox", "own"]},

@@ -1,8 +1,11 @@
 {
   "title": "Play time, saved safely",
   "group": "server",
+  "version": 1,
   "summary": "Minutes every player spent on the server; also the pattern for saving anything without losing it at a restart",
+  "wish": "count how long somebody has played",
   "words": ["playtime", "hours", "save", "autosave", "persistent", "restart", "shutdown", "txadmin", "kvp"],
   "use": "if Playtime.of(src) < 600 then return end -- ten hours",
-  "watch": ["it is saved per licence, not per character: use the character id for things a character earns"]
+  "watch": ["it is saved per licence, not per character: use the character id for things a character earns"],
+  "globals": {"server": ["Playtime"]}
 }

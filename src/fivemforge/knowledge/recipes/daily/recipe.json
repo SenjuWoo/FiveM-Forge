@@ -1,0 +1,14 @@
+{
+  "title": "Daily and weekly tasks",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Every player gets a few tasks for the day and the week, collects the rewards in a window, and a bonus for several days in a row",
+  "wish": "daily quests, a reward for every day somebody plays",
+  "words": ["daily", "dailies", "daily quests", "weekly", "tasks", "challenges", "login reward", "streak", "battle pass", "quest"],
+  "page": true,
+  "needs": ["menu", "activity", "reward"],
+  "globals": {"server": ["Daily"]},
+  "parts": {"framework": "", "town": ""},
+  "use": "nothing to call: tasks count what Activity.done reports. /daily shows them",
+  "watch": ["only tasks whose activity exists in this resource are handed out; playing time and \"anything\" always do"]
+}

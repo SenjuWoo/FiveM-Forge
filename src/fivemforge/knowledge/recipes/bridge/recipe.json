@@ -1,23 +1,14 @@
 {
   "title": "Bridge to other people's scripts",
   "group": "server",
+  "version": 1,
   "summary": "One function per job (alert, phone, society money, fuel, keys, clothing, notification, time and weather) that calls the script that runs, with a fallback when there is none",
+  "wish": "work together with the alert, phone, bank, fuel or key script that a server already has",
   "words": ["bridge", "contract", "integrate", "compatible", "ps-dispatch", "lb-phone", "npwd", "wasabi_carlock", "ox_fuel", "legacyfuel", "renewed-banking", "okoknotify", "illenium", "alert", "keys", "fuel", "weather", "time of day", "clock"],
   "vars": {
     "contracts": {"help": "which jobs: one, or several with commas", "default": "dispatch", "many": true, "choices": ["dispatch", "phone", "banking", "fuel", "keys", "clothing", "notify", "clock"]}
   },
-  "only": {
-    "server/bridge_dispatch.lua": "contracts=dispatch",
-    "server/bridge_phone.lua": "contracts=phone",
-    "server/bridge_banking.lua": "contracts=banking",
-    "server/bridge_fuel.lua": "contracts=fuel",
-    "client/bridge_fuel.lua": "contracts=fuel",
-    "server/bridge_keys.lua": "contracts=keys",
-    "client/bridge_clothing.lua": "contracts=clothing",
-    "server/bridge_notify.lua": "contracts=notify",
-    "client/bridge_notify.lua": "contracts=notify",
-    "server/bridge_clock.lua": "contracts=clock"
-  },
+  "only": {"server/bridge_dispatch.lua": "contracts=dispatch", "server/bridge_phone.lua": "contracts=phone", "server/bridge_banking.lua": "contracts=banking", "server/bridge_fuel.lua": "contracts=fuel", "client/bridge_fuel.lua": "contracts=fuel", "server/bridge_keys.lua": "contracts=keys", "client/bridge_clothing.lua": "contracts=clothing", "server/bridge_notify.lua": "contracts=notify", "client/bridge_notify.lua": "contracts=notify", "server/bridge_clock.lua": "contracts=clock"},
   "finds": "contracts",
   "use": {
     "dispatch": "local alert = { title = 'Shop robbery', code = '10-90', coords = coords, src = src }; if not Bridge.alert(alert) then Dispatch.alert(alert) end -- Dispatch: recipe dispatch-alert",
@@ -32,5 +23,6 @@
   "watch": [
     "several scripts of one kind: setr {{ident}}:<job> \"<resource>\" in server.cfg picks one, \"none\" always takes the fallback",
     "a script that is not in the list is not called; `fivemforge api <its name>` tells what is known about it"
-  ]
+  ],
+  "globals": {"server": ["Bridge"], "client": ["Bridge"], "shared": ["Bridge"]}
 }

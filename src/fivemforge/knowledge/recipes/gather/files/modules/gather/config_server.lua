@@ -1,0 +1,8 @@
+-- What a place gives, under the same name as in config.lua. Only the server reads this file.
+--   Config.Gather.yield.herbs = {
+--       times = 3, back = 300,                 three times, then empty for 300 seconds
+--       breaks = 0,                            percent: how often the tool breaks
+--       needs = {},                            who may do it (modules/conditions)
+--       game = false,                          a minigame such as { 'timing', level = 1 }, when the module minigames is there
+--       reward = { items = { herb = { 1, 3 } } },      what it gives (modules/reward)
+--   }

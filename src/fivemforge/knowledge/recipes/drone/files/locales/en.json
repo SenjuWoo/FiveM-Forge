@@ -1,0 +1,6 @@
+{
+  "drone_keys": "[W A S D] fly  [Space / Ctrl] up, down  [Wheel] zoom  [G] view  [Backspace] land",
+  "drone_state": "Battery %d %%, %d m",
+  "drone_need": "You need: %s",
+  "drone_not_here": "Not from here"
+}

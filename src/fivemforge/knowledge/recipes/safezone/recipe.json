@@ -1,11 +1,14 @@
 {
   "title": "Safe zones",
   "group": "world",
+  "version": 1,
   "summary": "No shooting, no damage and no explosions inside marked areas; the server cancels the damage, so a modified client gains nothing",
+  "wish": "an area where nobody can shoot",
   "words": ["safezone", "safe zone", "greenzone", "green zone", "no pvp", "no weapons", "protected area", "hospital", "spawn protection"],
   "use": "SafeZones.at(GetEntityCoords(ped)) -- the zone at these coordinates, or nil, on the server and on clients",
   "watch": [
     "the attacker still sees its own shot; the victim takes no damage",
     "falls, fire and drowning are not weapon damage and stay as they are"
-  ]
+  ],
+  "globals": {"shared": ["SafeZones"]}
 }

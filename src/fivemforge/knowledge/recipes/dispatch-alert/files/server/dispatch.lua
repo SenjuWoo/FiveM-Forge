@@ -1,57 +1,20 @@
 -- Tells the police about something: Dispatch.alert({ title = 'Shop robbery', code = '10-90', coords = vector3(...), urgent = true })
 -- When ps-dispatch or lb-tablet runs, the alert goes there; otherwise every officer on duty gets a message and a blip.
+-- Dispatch.count() is the number of officers on duty.
 Dispatch = {}
 
 local JOB <const> = 'police'
---@if framework=esx
-
-local ESX = exports.es_extended:getSharedObject()
 
 ---@param src integer
 ---@return boolean
 local function isOfficer(src)
-    local player = ESX.GetPlayerFromId(src)
-    return player ~= nil and player.job.name == JOB and player.job.onDuty ~= false
+    local job = Framework.job(src)
+    return job ~= nil and job.name == JOB and job.duty
 end
---@else if framework=qbcore
 
-local QBCore = exports['qb-core']:GetCoreObject()
-
----@param src integer
----@return boolean
-local function isOfficer(src)
-    local player = QBCore.Functions.GetPlayer(src)
-    local job = player and player.PlayerData.job
-    return job ~= nil and job.name == JOB and job.onduty == true
-end
---@else if framework=qbox
-
----@param src integer
----@return boolean
-local function isOfficer(src)
-    local player = exports.qbx_core:GetPlayer(src)
-    local job = player and player.PlayerData.job
-    return job ~= nil and job.name == JOB and job.onduty == true
-end
---@else if framework=ox
-
-local Ox = require '@ox_core.lib.init'
-
----@param src integer
----@return boolean
-local function isOfficer(src)
-    local player = Ox.GetPlayer(src)
-    return player ~= nil and player.get('activeGroup') == JOB -- the active group is what being on duty means here
-end
---@else if framework=own
-
----@param src integer
----@return boolean
-local function isOfficer(src)
-    local group = exports['{{core}}']:getGroup(src, JOB)
-    return group ~= nil and group.active
-end
---@end
+---How many officers are on duty now: a robbery asks before it starts.
+---@return integer
+function Dispatch.count() return Framework.onDuty(JOB) end
 
 ---@class Alert
 ---@field title string
@@ -87,12 +50,12 @@ local external = {
 }
 
 ---@param alert Alert
----@return integer officers how many were told by this script; 0 also when another dispatch took it
+---@return integer officers how many are on duty now
 function Dispatch.alert(alert)
     for resource, send in pairs(external) do
         if GetResourceState(resource) == 'started' then
             send(alert)
-            return 0
+            return Dispatch.count()
         end
     end
 

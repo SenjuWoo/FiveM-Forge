@@ -1,7 +1,9 @@
 {
   "title": "Drift, race and tuning modes",
   "group": "gameplay",
+  "version": 1,
   "summary": "Change the handling of one car while it drives: modes from a list of the server, seen by every player, any handling class, back to normal when the driver gets out",
+  "wish": "drift mode, race mode, tuning while driving",
   "words": ["handling", "drift", "drift mode", "race mode", "tuning", "stage", "chip", "ecu", "runtime handling", "grip", "traction", "SetVehicleHandlingFloat", "camber", "top speed"],
   "use": "HandlingMode.set(vehicle, 'drift') -- on the server, true when it fits; nil instead of a name is back to normal. Drivers type /drivemode drift",
   "watch": [
@@ -10,5 +12,6 @@
     "the values are those of handling.meta: steering in degrees, top speed in km/h",
     "ModifyVehicleTopSpeed(vehicle, 0.0) has to make the game take the new engine values over; not tried in the game: a drive before and after shows it",
     "for a change that belongs to the model, edit its file: fivemforge vehicle handling"
-  ]
+  ],
+  "globals": {"server": ["HandlingMode"], "shared": ["HandlingModes"]}
 }

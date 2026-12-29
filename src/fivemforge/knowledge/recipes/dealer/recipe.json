@@ -1,0 +1,14 @@
+{
+  "title": "Dealer",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Somebody who buys and sells: his prices fall when many sell the same, he can move to another place every few hours, open only at night, and draw the police",
+  "wish": "a buyer for fish, ore or stolen goods, with prices that change",
+  "words": ["dealer", "buyer", "sell", "fence", "black market", "trader", "merchant", "vendor", "pawn shop", "sell fish"],
+  "page": true,
+  "needs": ["world", "menu", "conditions", "reward", "market-price", "activity", "police-alert?"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "nothing to call: dealers are in modules/dealer/config.lua, their goods in config_server.lua",
+  "watch": ["what he sells must cost more than what he pays for the same thing"]
+}

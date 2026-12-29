@@ -1,0 +1,9 @@
+{
+  "economy_title": "Economy",
+  "economy_today": "Today",
+  "economy_week": "Seven days",
+  "economy_row": "Paid out $%s, taken in $%s, %d times",
+  "economy_pot": "In the tax pot: $%s",
+  "economy_limit": "Nobody buys more of that for now. Try something else for an hour.",
+  "economy_empty": "No money moved yet"
+}

@@ -1,0 +1,10 @@
+{
+  "dealer_talk": "Trade with %s",
+  "dealer_sell": "Sell",
+  "dealer_buy": "Buy",
+  "dealer_have": "You have %d",
+  "dealer_nothing": "You have nothing I want. Look around and come back.",
+  "dealer_paid": "Sold for %s",
+  "dealer_bought": "Bought: %s",
+  "dealer_alert": "Suspicious trade"
+}

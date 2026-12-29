@@ -1,0 +1,12 @@
+{
+  "title": "Places, people and blips",
+  "group": "library",
+  "version": 1,
+  "summary": "A place where a player presses a key or uses ox_target, a person who stands there, and a blip on the map; all of it exists only near the player and goes away with the resource",
+  "wish": "press E somewhere, a person who stands at a place, a blip on the map",
+  "words": ["place", "press e", "interaction", "target", "ox_target", "npc", "ped", "blip", "text ui"],
+  "globals": {"client": ["World"]},
+  "parts": {"world": "", "town": ""},
+  "use": "World.action({ coords = place, radius = 2.0, label = 'Search', icon = 'fa-solid fa-magnifying-glass', onSelect = function() TriggerServerEvent('{{name}}:search') end })   -- client",
+  "watch": ["a press is only a wish: the server checks distance and conditions again"]
+}

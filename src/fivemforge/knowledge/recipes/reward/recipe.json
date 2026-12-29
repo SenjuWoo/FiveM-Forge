@@ -1,0 +1,11 @@
+{
+  "title": "Rewards",
+  "group": "library",
+  "version": 1,
+  "summary": "What a player gets or pays, written as one table in a config: money, items, ranges, one of several by chance. All of it or nothing",
+  "wish": "give money, items or random loot, and take a price",
+  "words": ["reward", "loot", "loot table", "payout", "random items", "pay", "price", "prize"],
+  "globals": {"server": ["Reward"]},
+  "parts": {"framework": "", "town": ""},
+  "use": "local ok, text = Reward.give(src, { cash = { 50, 100 }, items = { water = 1 } }, 'fishing')"
+}

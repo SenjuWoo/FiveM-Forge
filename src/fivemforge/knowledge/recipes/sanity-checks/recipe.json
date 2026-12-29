@@ -1,7 +1,9 @@
 {
   "title": "Can that be true? Checks on the server",
   "group": "server",
+  "version": 1,
   "summary": "Every two seconds the server compares what it sees of each player: jumps across the map, running too fast, too much health or armour, god mode, forbidden weapons. It writes a log; it removes players only when you set a number",
+  "wish": "notice teleporting, speed hacks and god mode",
   "words": ["anticheat", "anti cheat", "cheater", "teleport", "speed hack", "god mode", "health", "armour", "weapon blacklist", "detect", "sanity check", "log"],
   "use": "AddEventHandler('{{name}}:suspect', function(src, what, detail) end) -- your Discord log, for example",
   "watch": [

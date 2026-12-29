@@ -1,0 +1,16 @@
+{
+  "skills_title": "Habilidades",
+  "skills_row": "Nivel %d de %d, %d de %d puntos",
+  "skills_full": "Nivel máximo",
+  "skills_up": "%s: nivel %d",
+  "skills_points": "%d puntos %s",
+  "can_skill": "Necesitas %s",
+  "skill_fishing": "Pesca",
+  "skill_hunting": "Caza",
+  "skill_mining": "Minería",
+  "skill_farming": "Agricultura",
+  "skill_forestry": "Silvicultura",
+  "skill_crafting": "Artesanía",
+  "skill_driving": "Conducción",
+  "skill_crime": "Crimen"
+}

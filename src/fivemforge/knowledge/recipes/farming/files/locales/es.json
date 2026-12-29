@@ -1,0 +1,18 @@
+{
+  "farming_use": "Mirar el bancal",
+  "farming_blip": "Campo",
+  "farming_empty": "El bancal está vacío. ¿Qué quieres plantar?",
+  "farming_no_seed": "No tienes semillas",
+  "farming_plant": "Plantar",
+  "farming_have": "Tienes %d",
+  "farming_grows": "Crecido: %d por ciento",
+  "farming_dry": "Está seco y no crece",
+  "farming_water": "Regar",
+  "farming_wet": "Húmedo durante %d minutos más",
+  "farming_can": "Necesitas: %s",
+  "farming_harvest": "Cosechar",
+  "farming_pull": "Arrancar",
+  "farming_theirs": "Lo plantó otra persona",
+  "farming_cabbage": "Col",
+  "farming_pumpkin": "Calabaza"
+}

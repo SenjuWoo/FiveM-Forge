@@ -1,0 +1,15 @@
+{
+  "title": "Crafting",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Workbenches where players make things out of other things; every bench knows its recipes, some need a skill or a job",
+  "wish": "a workbench to make items",
+  "words": ["crafting", "craft", "workbench", "bench", "smelt", "cook", "build items", "blueprint", "recipe"],
+  "page": true,
+  "needs": ["world", "menu", "work", "conditions", "reward", "activity"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "items": {"iron_ore": ["Iron ore", 600], "coal": ["Coal", 300], "iron_bar": ["Iron bar", 1000], "wood_log": ["Log", 2500], "lockpick": ["Lockpick", 160], "axe": ["Axe", 1800]},
+  "use": "nothing to call: benches are in modules/crafting/config.lua, recipes in config_server.lua",
+  "watch": ["something that is worth more than its parts is a machine for money: compare the prices of your dealers"]
+}

@@ -1,0 +1,14 @@
+{
+  "title": "People to talk to",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "People at places who say something and offer answers: a question, a trade, a gift once a day, a way into a mission; everything is written in a config",
+  "wish": "an NPC you can talk to, with answers and rewards",
+  "words": ["npc", "talk", "dialog", "dialogue", "conversation", "quest giver", "story", "character", "ped", "person"],
+  "page": true,
+  "needs": ["world", "menu", "conditions", "reward", "cooldown"],
+  "globals": {"server": ["People"]},
+  "parts": {"guard": "", "town": ""},
+  "use": "People.on('fireworks', function(src, value, person) ... end)   -- a word of your own for answers in modules/people/config_server.lua",
+  "watch": ["try every person in the game: whether somebody stands on the ground or in a wall is only seen there"]
+}

@@ -1,235 +1,209 @@
 """recipe: small tested building blocks, shown or put into an existing resource.
 
     knowledge/recipes/<id>/recipe.json   {"title", "group", "summary", "words", "use", "vars"?, "only"?, "setup"?, "watch"?, "finds"?}
-    knowledge/recipes/<id>/files/**      client/*.lua, server/*.lua, shared/*.lua and tests/*_spec.lua, rendered like a template
+    knowledge/recipes/<id>/files/**      modules/<id>/*.lua (or server/, client/, shared/) and tests/*_spec.lua, rendered like a template
 
-"parts" are shared parts of the templates, "set" fixed values for them; a part the resource already has stays. "first": its scripts stand
-before the resource's own, which call it while they load.
+What a recipe needs, provides and cannot stand beside is in modules.py; how it gets into a resource is in merge.py.
+"parts" are shared parts of the templates; a part the resource already has stays.
 "use" is one line of code that shows the call, or one for each choice of an option with "many"; "setup" are the steps outside the resource
 (server.cfg, item files). "finds" names the option whose choices are kinds of contracts.json: what the server has of them is reported.
 The spec also runs inside the resource the recipe is put into. tests/test_recipes.py puts every recipe, with every choice of its
-options, into an empty resource and runs `check` and the spec.
+options, into an empty resource and runs `check` and the spec; tests/test_modules.py does that with several at once.
 """
 from __future__ import annotations
 
-import difflib
-import json
 import re
 from pathlib import Path
 
-from .. import contracts, scaffold
+from .. import contracts, inside, merge, modules, scaffold
 from ..registry import arg, command
-from ..resources import Resource, glob_regex, is_glob
-from ..server import quote
+from ..resources import Resource
+from ..server import libraries, quote, startup
 from ..staging import framework_of
-from ..util import KNOWLEDGE, ForgeError, read_text, write_bytes, write_text
-from .making import for_server
+from ..util import ForgeError, read_text
 
 SHOWN = 6500  # characters of code in one answer without --full
-CORES = {"esx": "es_extended", "qbcore": "qb-core", "qbox": "qbx_core", "ox": "ox_core"}
-LIBRARY = {"@ox_lib/init.lua": ("shared", r"\blib\.|\bcache\.", "ox_lib"), "@oxmysql/lib/MySQL.lua": ("server", r"\bMySQL\.", "oxmysql")}
+KNOWN_CORES = ("esx", "qbcore", "qbox", "ox")
+recipes = modules.known
 
 
-def recipes() -> dict[str, dict]:
-    out = {}
-    for f in sorted((KNOWLEDGE / "recipes").glob("*/recipe.json")):
-        out[f.parent.name] = {**json.loads(read_text(f)), "dir": f.parent}
-    return out
+def resource_at(where: str) -> Resource:
+    folder = Path(where)
+    if not (folder / "fxmanifest.lua").is_file():
+        raise ForgeError(f"{folder} is not a resource: no fxmanifest.lua", "pass a resource folder, or make one first", next="fivemforge new script <name>")
+    return Resource(folder)
 
 
-def _find(name: str, known: dict) -> str:
-    if name in known:
-        return name
-    words = set(re.findall(r"\w+", name.lower()))
-    scored = sorted(((len(words & set(re.findall(r"\w+", f"{k} {r['title']} {' '.join(r['words'])}".lower()))), k) for k, r in known.items()), reverse=True)
-    close = [k for n, k in scored if n][:4] or difflib.get_close_matches(name, known, 3, 0.5)
-    raise ForgeError(f"no recipe {name!r}", f"did you mean: {', '.join(close)}" if close else "`fivemforge recipe` lists them",
-                     next=f"fivemforge recipe {close[0]}" if close else "fivemforge recipe")
-
-
-def _values(name: str, r: dict, given: list[str], resource: str, framework: str | None, folder: Path | None = None) -> tuple[dict, str | None]:
-    """(the values for the files, a note about the framework of the server)."""
-    options = r.get("vars") or {}
-    chosen, note = {}, None
-    for pair in given:
-        k, sep, v = pair.partition("=")
-        if not sep:
-            raise ForgeError(f"expected key=value, got {pair!r}", f"options: {', '.join(options) or 'none'}")
-        chosen[k] = v
-    if "framework" in options and "framework" not in chosen and framework in options["framework"]["choices"]:
-        chosen["framework"] = framework
-    elif folder:
-        chosen, note = for_server(options, chosen, folder)
-    return scaffold.values_for(f"recipe {name}", r, resource, chosen), note
-
-
-def _use(r: dict, values: dict):
-    """The line that shows the call; for an option with several choices one line for each that was taken."""
-    if isinstance(r["use"], str):
-        return scaffold.render(r["use"], values)
-    taken = {x for k, v in r["vars"].items() if v.get("many") for x in values[k].split(",")}
-    return {k: scaffold.render(line, values) for k, line in r["use"].items() if k in taken}
-
-
-def _present(res: Resource, r: dict, given: list[str], force: bool) -> list[str]:
+def _settled(res: Resource, names: list[str], given: list[str], force: bool) -> list[str]:
     """Options that a file of the resource has settled already: "in" names the file and the pattern that finds the value."""
     out = []
-    for k, v in (r.get("vars") or {}).items():
-        file, pattern = v.get("in") or ("", "")
-        m = re.search(pattern, read_text(res.path / file)) if file and (res.path / file).is_file() else None
-        if not m:
-            continue
-        other = next((g.partition("=")[2] for g in given if g.partition("=")[0] == k), m[1])
-        if other != m[1] and not force:
-            raise ForgeError(f"{file} of {res.name} already has {k}={m[1]}", f"leave out --set {k}, change it in {file}, or --force to replace that file")
-        out.append(f"{k}={m[1]}")
+    for name in names:
+        for k, v in (recipes()[name].get("vars") or {}).items():
+            file, pattern = v.get("in") or ("", "")
+            m = re.search(pattern, read_text(res.path / file)) if file and (res.path / file).is_file() else None
+            if not m:
+                continue
+            other = next((g.partition("=")[2] for g in given if g.partition("=")[0] == k), m[1])
+            if other != m[1] and not force:
+                raise ForgeError(f"{file} of {res.name} already has {k}={m[1]}", f"leave out --set {k}, change it in {file}, or --force to replace that file")
+            out.append(f"{name}.{k}={m[1]}")
     return out
 
 
-def _kept(res: Resource, r: dict, made: dict[str, bytes], values: dict) -> list[str]:
-    """Files of shared parts that the resource already has: they stay when they have every function this recipe needs."""
-    own, name = scaffold.folder_files(r["dir"], r, values), re.compile(r"^function ([\w.]+)", re.M)
-    kept = []
-    for f in sorted(set(made) - set(own)):
-        if (res.path / f).is_file():
-            lacks = set(name.findall(made[f].decode())) - set(name.findall(read_text(res.path / f)))
-            if lacks:
-                fw = values.get("framework", "auto")
-                core = f" --set core={values['core']}" if fw == "own" else ""
-                raise ForgeError(
-                    f"{f} of {res.name} has no {', '.join(sorted(lacks))}",
-                    "the recipe framework-layer has them all; --force replaces the file",
-                    next=f"fivemforge recipe framework-layer --into {quote(res.path)} --set framework={fw}{core} --force",
-                )
-            kept.append(f)
-    return kept
+def frameworks_for(names: list[str], general: dict, res: Resource | None = None, folder: Path | None = None, kept: dict | None = None) -> tuple[str, str, list[str], str | None]:
+    """(the framework layer, the name of an own core, options for recipes with a version for each framework, what tests start).
 
-
-def _place(res: Resource, made: dict[str, bytes], framework: str | None, own: str = "") -> tuple[list[str], list[str]]:
-    """Manifest lines the new files need and the resource does not have yet, plus the scripts already covered by a glob."""
-    m = res.manifest
-    lines, covered, code = [], [], b"\n".join(data for f, data in made.items() if not f.startswith("tests/")).decode()
-    present = {v for side in ("shared", "client", "server") for v in m.values(f"{side}_script")}
-    deps = set(m.values("dependency") + m.values("dependencie"))
-    for lib, (side, pattern, resource) in LIBRARY.items():
-        if re.search(pattern, code):
-            if lib not in present:
-                lines.append(f"{side}_script '{lib}'")
-            if resource not in deps:
-                lines.append(f"dependency '{resource}'")
-    core = own if framework == "own" else CORES.get(framework or "")
-    if core and (framework == "own" or core in code) and core not in deps:  # own: also when only the inventory needs it
-        lines.append(f"dependency '{core}'")
-    for bag in ("ox_inventory", "qb-inventory"):
-        if framework != "auto" and re.search(rf"^(?!\s*--).*\bexports(\.|\['){bag}\b", code, re.M) and bag not in deps:
-            lines.append(f"dependency '{bag}'")
-    for f in sorted(made, key=lambda f: (not f.startswith("shared/"), f)):
-        side = f.split("/")[0]
-        if side not in ("shared", "client", "server"):
+    Asked for, else what the resource has, else what it depends on, else a core of its own in the server around it, else `auto`."""
+    asked, core = general.get("framework"), general.get("core", "core")
+    if asked and asked not in modules.ADAPTERS:
+        raise ForgeError(f"framework={asked!r} is not possible", f"choose from {', '.join(modules.ADAPTERS)}")
+    runs = framework_of([res]) if res else None
+    around = libraries.core_of(res.path if res else folder) if res or folder else None
+    layer = merge.adapter_of(res.path, kept or {}) if res else None
+    depends = next((k for k, v in merge.CORES.items() if res and v in res.manifest.values("dependency") + res.manifest.values("dependencie")), None)
+    if asked:
+        adapter = asked
+    elif layer:
+        adapter, core = layer[0], general.get("core", layer[1])
+    elif around and around[0] == "own":
+        adapter, core = "own", general.get("core", around[1])
+    else:
+        adapter = depends or "auto"
+    runs = asked if asked in KNOWN_CORES else runs or (around[0] if around and around[0] in KNOWN_CORES else None)
+    chosen = []
+    for n in names:
+        spec = (recipes()[n].get("vars") or {}).get("framework")
+        if not spec:
             continue
-        listed = any(v == f or is_glob(v) and glob_regex(v).match(f) for s in {"shared", side} for v in m.values(f"{s}_script"))
-        covered.append(f) if listed else lines.append(f"{side}_script '{f}'")
-    return lines, covered
+        if asked and asked not in spec["choices"]:
+            raise ForgeError(f"framework={asked!r} is not possible for {n}", f"choose from {', '.join(spec['choices'])}", next=f"fivemforge recipe {n}")
+        pick = next((x for x in (adapter, runs) if x in spec["choices"]), spec["default"])
+        chosen.append(f"{n}.framework={pick}")
+        if adapter == "auto":
+            runs = runs or (pick if pick in KNOWN_CORES else None)
+    test_on = {"auto": runs or "qbox", "own": None}.get(adapter, adapter)
+    return adapter, core, chosen, test_on
 
 
-SCRIPTS = re.compile(r"""^[ \t]*(?:shared|client|server)_scripts?\b\s*(?:\{[^}]*\}|\(?\s*(?:"[^"\n]*"|'[^'\n]*')\s*\)?)""", re.M)
+def put_into(res: Resource, names: list[str], given: list[str], force: bool = False) -> dict:
+    """Modules into a resource that exists: what `recipe --into` and `add <module> <resource>` answer."""
+    kept = merge.record(res.path)
+    # a module whose files somebody deleted is not in the resource any more, whatever the record says
+    kept["modules"] = {n: m for n, m in (kept.get("modules") or {}).items() if any((res.path / f).is_file() for f in m.get("files") or {})}
+    have = list(kept["modules"])
+    if not force and all(n in have for n in names):
+        raise ForgeError(f"{res.name} already has {', '.join(names)}: {', '.join(list(kept['modules'][names[0]]['files'])[:3])}",
+                         "change its settings, or --force to write it again", next=f"fivemforge recipe --in {quote(res.path)}")
+    general = [g for g in given if g.partition("=")[0] in ("framework", "core")]
+    added = modules.order([n for n in names if force or n not in have], have if not force else [x for x in have if x not in names])
+    _, common = modules.options(added, general)
+    adapter, core, chosen, test_on = frameworks_for(added, common, res, kept=kept)
+    options = [*chosen, *_settled(res, added, given, force), *(g for g in given if g not in general)]
+    plan = merge.work_out(res.name, names, options, adapter, core, res.path, force, kept)
+    asks = any(merge.speaks(plan, n) for n in plan["added"])
+    done = merge.write(res, plan, test_on if asks else None, adapter, core)
+    return told(plan, res.path, {"into": res.path.as_posix(), "files": sorted(plan["files"])}, done)
 
 
-def _early(manifest: str, needed: set[str]) -> int | None:
-    """Where scripts go that others need: above the first one, but below those of `needed`, which they use themselves."""
-    rows = list(SCRIPTS.finditer(manifest))
-    used = [m.end() for m in rows for v in re.findall(r"""["']([^"'\n]+)["']""", m[0]) if any(v == f or is_glob(v) and glob_regex(v).match(f) for f in needed)]
-    return max(used) if used else rows[0].start() if rows else None
+def told(plan: dict, folder: Path, head: dict, done: dict) -> dict:
+    """The answer after modules were written: what came along, where the settings are, how to call it, what is left to a person."""
+    path, added = quote(folder), plan["added"]
+    out = {"recipe": added[-1] if len(added) == 1 else added, **head, **done}
+    if plan["kept"]:
+        out["kept"] = plan["kept"]
+    settings = [f for f in plan["files"] if f.startswith("modules/") and "/config" in f]
+    if settings:
+        out["settings"] = settings
+    chosen = {n: {k: plan["values"][n][k] for k in recipes()[n].get("vars") or {}} for n in added if recipes()[n].get("vars")}
+    if chosen:
+        out["options"] = next(iter(chosen.values())) if len(added) == 1 else chosen
+    calls = {n: merge.use(n, plan["values"][n]) for n in added}
+    out["use"] = calls[added[0]] if len(added) == 1 else calls
+    for n in added:
+        r, vals = recipes()[n], plan["values"][n]
+        if r.get("finds"):
+            called: dict = {}
+            for rel, code in plan["of"][n].items():
+                called.setdefault(Path(rel).stem.removeprefix(f"{n}_"), []).extend(re.findall(r"\{ '([\w-]+)', ", code.decode()))
+            out.update(contracts.around(folder, vals[r["finds"]].split(","), vals["ident"], called))
+        for k in ("setup", "watch"):
+            for x in (scaffold.render(x, vals) for x in r.get(k) or []):
+                if x and x not in out.get(k, []):
+                    out.setdefault(k, []).append(x)
+    if wanted := merge.items(added):
+        out["items"] = {k: v[0] for k, v in wanted.items()}
+        root = startup.server_of(folder)
+        out.setdefault("setup", []).append(f"the inventory needs these items: fivemforge add items {path} --server {quote(root) if root else '<server folder>'}")
+    out["not_checked"] = "nothing was run yet: the two commands in next do that"
+    out["next"] = [f"fivemforge check {path}", f"fivemforge test {path}"]
+    return out
 
 
-@command("recipe", "Small tested building blocks: show one, or put it with its spec into a resource", "code",
-         args=[arg("name", nargs="?", help="recipe; left out: the list"),
-               arg("--into", metavar="DIR", help="write it into this resource and add what its fxmanifest.lua lacks"),
-               arg("--set", action="append", default=[], metavar="K=V", help="an option of the recipe; repeat it"),
+@command("recipe", "Tested building blocks for scripts, also called modules: show one, or put one or several into a resource", "code",
+         args=[arg("name", nargs="?", help="recipe; several with a comma between them; left out: the list"),
+               arg("--into", metavar="DIR", help="write it with everything it needs into this resource, and add what its fxmanifest.lua lacks"),
+               arg("--in", dest="inside", metavar="DIR", help="what this resource holds: version, options, which files you changed, what is newer"),
+               arg("--upgrade", action="store_true", help="with --in: write the newer files, except those you changed"),
+               arg("--remove", action="store_true", help="with --in: take the named recipe out again"),
+               arg("--set", action="append", default=[], metavar="K=V", help="an option of the recipe, or <recipe>.<option>=value; repeat it"),
                arg("--full", action="store_true", help="show all code and the spec"),
                arg("--force", action="store_true", help="overwrite files of the same name")],
-         examples=["fivemforge recipe", "fivemforge recipe scheduler", "fivemforge recipe doorlock --into resources/[local]/police --set framework=qbox"],
-         notes="A recipe is a part of a script. For a whole one: fivemforge new")
+         examples=["fivemforge recipe", "fivemforge recipe scheduler", "fivemforge recipe doorlock --into resources/[local]/police --set framework=qbox",
+                   "fivemforge recipe fishing,skills --into resources/[local]/town", "fivemforge recipe --in resources/[local]/town"],
+         notes="A recipe is a part of a script. For a whole one: fivemforge new script <name> --with fishing,skills")
 def recipe(a) -> dict:
     known = recipes()
+    if a.inside:
+        res = resource_at(a.inside)
+        if a.remove:
+            return inside.remove(res, modules.split_names(a.name or ""), a.force)
+        return inside.upgrade(res, modules.split_names(a.name) if a.name else [], a.force) if a.upgrade else inside.look(res)
+    if a.upgrade or a.remove:
+        raise ForgeError("--upgrade and --remove need the resource", "--in <resource>", next="fivemforge recipe --in <resource>")
     if not a.name:
         groups: dict = {}
         for k, r in known.items():
-            groups.setdefault(r["group"], {})[k] = r["summary"]
-        return {"recipes": groups, "next": "fivemforge recipe <name>"}
-    name = _find(a.name, known)
-    r = known[name]
-    if not a.into:
-        return _show(name, r, a)
-    folder = Path(a.into)
-    if not (folder / "fxmanifest.lua").is_file():
-        raise ForgeError(f"{folder} is not a resource: no fxmanifest.lua", "pass a resource folder, or make one first", next="fivemforge new script <name>")
-    res = Resource(folder)
-    values, note = _values(name, r, [*_present(res, r, a.set, a.force), *a.set], res.name, framework_of([res]), res.path)
-    made = scaffold.with_parts(r, values)
-    shared = set(made) - set(scaffold.folder_files(r["dir"], r, values))
-    kept = [] if a.force else _kept(res, r, made, values)
-    made = {f: data for f, data in made.items() if f not in kept}
-    clash = [f for f in made if (res.path / f).exists()]
-    if clash and not a.force:
-        raise ForgeError(f"{res.name} already has {', '.join(clash)}", "rename them, or add --force to replace them")
-    lines, covered = _place(res, made, values.get("framework"), values.get("core", ""))
-    for f, data in made.items():
-        write_bytes(res.path / f, data)
-    if lines:
-        text = read_text(res.manifest_path).rstrip("\n")
-        at = _early(text, shared) if r.get("first") else None
-        early = [x for x in lines if "_script" in x] if at is not None else []
-        if early:
-            before = text[:at].rstrip("\n")
-            text = before + ("\n\n" if before else "") + "\n".join(early) + "\n\n" + text[at:].lstrip("\n")
-        late = [x for x in lines if x not in early]
-        write_text(res.manifest_path, text + ("\n\n" + "\n".join(late) if late else "") + "\n")
-    path = f'"{folder.as_posix()}"' if " " in str(folder) else folder.as_posix()
-    fw = (
-        {"auto": "qbox", "own": None, "standalone": None}.get(values["framework"], values["framework"])
-        if "framework" in (r.get("vars") or {})
-        else None
-    )
-    out = {"recipe": name, "into": res.path.as_posix(), "files": sorted(made)}
-    if lines:
-        out["manifest_added"] = lines
-    if covered:
-        out["manifest_had"] = covered
-    if kept:
-        out["kept"] = kept
+            groups.setdefault(r["group"], {})[k] = r["wish"] if r.get("wish") else r["summary"]
+        return {"recipes": groups, "next": ["fivemforge recipe <name>", "fivemforge new script <name> --with <recipe>,<recipe>"]}
+    names = modules.split_names(a.name)
+    if a.into:
+        return put_into(resource_at(a.into), names, a.set, a.force)
+    if len(names) > 1:
+        raise ForgeError("several recipes at once are written, not shown", "--into <resource>, or show one of them",
+                         next=f"fivemforge new script <name> --with {','.join(names)}")
+    return _show(names[0], a)
+
+
+def _show(name: str, a) -> dict:
+    r = recipes()[name]
+    needs = modules.order([name])[:-1]
+    opts, common = modules.options([name], a.set)
+    values = modules.values(name, "my-resource", common.get("framework", "auto"), common.get("core", "core"),
+                            {**opts[name], **{k: v for k, v in common.items() if k in (r.get("vars") or {})}})
+    parts = modules.parts(name, values)
+    made = {f: d.decode() for f, d in modules.own_files(name, values).items()}
+    if not r.get("needs"):
+        made = {**{f: d.decode() for f, d in parts.items() if b"\0" not in d[:4096]}, **made}
+        parts = {}
+    out = {"recipe": name, "title": r["title"], "summary": r["summary"], "use": merge.use(name, values)}
+    if needs:
+        out["brings"] = needs
+    if r.get("conflicts"):
+        out["not_beside"] = r["conflicts"]
     if r.get("vars"):
-        out["options"] = {k: values[k] for k in r["vars"]}
-    if note:
-        out["note"] = note
-    out["use"] = _use(r, values)
-    if r.get("finds"):
-        called = {}
-        for rel, code in made.items():
-            called.setdefault(Path(rel).stem.removeprefix(f"{name}_"), []).extend(re.findall(r"\{ '([\w-]+)', ", code.decode()))
-        out.update(contracts.around(res.path, values[r["finds"]].split(","), values["ident"], called))
+        out["options"] = {k: {x: y for x, y in v.items() if x != "in"} for k, v in r["vars"].items()}
     for k in ("setup", "watch"):
         if r.get(k):
             out[k] = [x for x in (scaffold.render(x, values) for x in r[k]) if x]
-    out["next"] = [f"fivemforge check {path}", f"fivemforge test {path}" + (f" --framework {fw}" if fw and framework_of([res]) != fw else "")]
-    return out
-
-
-def _show(name: str, r: dict, a) -> dict:
-    values, _ = _values(name, r, a.set, "my-resource", None)
-    made = {f: d.decode() for f, d in scaffold.with_parts(r, values).items()}
-    out = {"recipe": name, "title": r["title"], "summary": r["summary"], "use": _use(r, values)}
-    if r.get("vars"):
-        out["options"] = r["vars"]
-    for k in ("setup", "watch"):
-        if r.get(k):
-            out[k] = [scaffold.render(x, values) for x in r[k]]
     code, left = {}, SHOWN
-    for f in sorted(made, key=lambda f: (f.startswith("tests/"), f)):
-        if a.full or (len(made[f]) <= left and not f.startswith("tests/")):
+    rank = lambda f: (f.startswith(("tests/", "locales/", "web/")), "/config" not in f, f)  # noqa: E731
+    for f in sorted(made, key=rank):
+        if a.full or (len(made[f]) <= left and not f.startswith(("tests/", "locales/", "web/"))):
             code[f] = made[f]
             left -= len(made[f])
     out["code"] = code
+    if parts:
+        out["shared_parts"] = sorted(f for f in parts if not f.startswith("web/"))
     if len(code) < len(made):
         out["more"] = [f for f in made if f not in code]
         out["note"] = "--full shows these too"

@@ -3,20 +3,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .. import scaffold
+from .. import merge, modules, scaffold
 from ..server import libraries
 from ..registry import arg, command
 from ..util import ForgeError
+from . import recipes
 
 
 @command("new", "Create a resource, framework, map, vehicle, weapon, interface or server from a tested template", "code",
          args=[arg("kind", nargs="?", help="template; without a name it shows that template's options"),
                arg("name", nargs="?", help="folder and resource name, lower case"),
                arg("--in", dest="parent", default=".", metavar="DIR", help="where to create the folder (default: here)"),
+               arg("--with", dest="modules", action="append", default=[], metavar="A,B,C",
+                   help="script: make it of these modules, which fit together: fishing,skills,daily (`fivemforge recipe` lists them)"),
                arg("--set", action="append", default=[], metavar="K=V", help="a template option; repeat it"),
                arg("--force", action="store_true", help="write into an existing folder"),
                arg("--list", action="store_true", help="show the templates, as without arguments")],
-         examples=["fivemforge new", "fivemforge new script", "fivemforge new script garage --set framework=qbox --in resources/[local]"])
+         examples=["fivemforge new", "fivemforge new script", "fivemforge new script garage --set framework=qbox --in resources/[local]",
+                   "fivemforge new script town --with fishing,skills,daily --in resources/[local]"])
 def new(a) -> dict:
     known = scaffold.kinds()
     if not a.kind or a.list:
@@ -26,6 +30,8 @@ def new(a) -> dict:
         raise ForgeError(f"no template {a.kind!r}", f"kinds: {', '.join(known)}", next="fivemforge new")
     t = known[a.kind]
     options = t.get("vars") or {}
+    if a.modules or "modules" in t and a.name:
+        return _of_modules(a, t)
     if not a.name:
         return {"template": a.kind, "title": t["title"], "summary": t["summary"], "options": options,
                 "next": f"fivemforge new {a.kind} <name>" + "".join(f" --set {k}={v.get('default', '')}" for k, v in options.items())}
@@ -38,6 +44,32 @@ def new(a) -> dict:
     given, note = for_server(options, given, Path(a.parent))
     out = scaffold.create(a.kind, a.name, Path(a.parent), given, a.force)
     return {**out, "note": note} if note else out
+
+
+def _of_modules(a, t: dict) -> dict:
+    """A resource made of modules: `new script <name> --with ...`, and templates that are a choice of modules."""
+    asked = [n for x in a.modules for n in modules.split_names(x)]
+    if a.kind != "script" and "modules" not in t:
+        raise ForgeError(f"the template {a.kind} is not made of modules", "make a script of them, or put them into it afterwards",
+                         next=f"fivemforge new script {a.name or '<name>'} --with {','.join(asked)}")
+    names = list(dict.fromkeys([*t.get("modules", []), *asked]))
+    if not a.name:
+        raise ForgeError("the resource needs a name", "lower case, for example town", next=f"fivemforge new {a.kind} <name> --with {','.join(names)}")
+    general = [x for x in a.set if x.partition("=")[0] in ("framework", "core")]
+    words = dict(x.split("=", 1) for x in a.set if x.startswith(("title=", "author=")))
+    rest = [x for x in a.set if x not in general and x.partition("=")[0] not in words]
+    vals = scaffold.values_for(a.kind, {}, a.name, words)
+    added = modules.order(names)
+    adapter, core, chosen, test_on = recipes.frameworks_for(added, modules.options(added, general)[1], folder=Path(a.parent))
+    plan: dict = {}
+    files = merge.fresh(a.name, names, [*chosen, *rest], adapter, core, title=vals["title"], author=vals["author"], test_on=test_on, told=plan,
+                        preset=t if "modules" in t else None, vals={**vals, "framework": adapter, "core": core})
+    dest = scaffold.place(files, Path(a.parent) / a.name, a.force)
+    head = {"kind": a.kind, "path": dest.as_posix(), "modules": plan["added"], "framework": adapter,
+            "files": len(files)}
+    out = recipes.told(plan, dest, head, {})
+    del out["recipe"]
+    return {**out, "guide": f"fivemforge guide {t['guide'] if 'modules' in t and t.get('guide') else 'modules'}"}
 
 
 def for_server(options: dict, given: dict, folder: Path) -> tuple[dict, str | None]:

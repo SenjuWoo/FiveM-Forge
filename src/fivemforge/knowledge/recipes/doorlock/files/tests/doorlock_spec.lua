@@ -5,17 +5,23 @@ describe('door locks', function()
     local function locked(id) return sim:global('{{name}}:' .. id) end
 
     before_each(function()
---@if framework=standalone
+--@if framework=auto
+        sim = Town.new({ jobs = { police = { 'Recruit', 'Officer', 'Sergeant', 'Chief' } } })
+        officer = Town.person(sim, 'Officer', { job = 'police', grade = 3 })
+        stranger = Town.person(sim, 'Stranger')
+--@else if framework=standalone
         sim = Sim.new()
 --@else
         sim = Sim.new({ jobs = { police = { 'Recruit', 'Officer', 'Sergeant', 'Chief' } } })
 --@end
+--@if framework!=auto
         officer = sim:join({ name = 'Officer', coords = CELLS })
         stranger = sim:join({ name = 'Stranger', coords = CELLS })
+--@end
 --@if framework=standalone
         officer:login():allow('doors.police')
         stranger:login()
---@else
+--@else if framework!=auto
         officer:login({ job = 'police', grade = 2, duty = true })
         stranger:login({})
 --@end

@@ -1,0 +1,14 @@
+{
+  "title": "Hunting",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Animals live in hunting areas, everybody sees the same ones; who shot one can skin it for meat and hide",
+  "wish": "hunt deer and boars and skin them",
+  "words": ["hunting", "hunt", "hunter", "deer", "boar", "animals", "meat", "skin", "hide", "wildlife"],
+  "needs": ["world", "peds", "work", "conditions", "reward", "activity"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "items": {"hunting_knife": ["Hunting knife", 500], "raw_meat": ["Raw meat", 800], "animal_hide": ["Animal hide", 1200]},
+  "use": "nothing to call: the areas are in modules/hunting/config.lua, what an animal gives in config_server.lua",
+  "watch": ["some servers remove or freeze animals (population settings): then nothing comes to an area"]
+}

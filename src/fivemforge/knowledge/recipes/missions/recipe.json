@@ -1,0 +1,14 @@
+{
+  "title": "Missions",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Missions of several steps, written in a config: drive there, work, hand something in, talk, clear guards, hold a place, escort somebody; alone or with a crew, with a time limit, and nobody loses a deposit when the server restarts",
+  "wish": "a mission with several steps, for one player or a crew",
+  "words": ["mission", "missions", "quest", "quests", "story", "steps", "stages", "heist", "chain", "escort", "objective", "contract"],
+  "page": true,
+  "needs": ["world", "menu", "objective", "work", "peds", "conditions", "reward", "cooldown", "activity", "crew?", "people?"],
+  "globals": {"server": ["Missions"]},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "local ok, why = Missions.start(src, 'scrap_run')   -- or a plan of your own; see modules/missions/config_server.lua",
+  "watch": ["walk through every mission once in the game: whether a place can be reached and a truck fits is only seen there"]
+}

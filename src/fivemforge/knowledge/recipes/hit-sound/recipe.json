@@ -1,7 +1,9 @@
 {
   "title": "Hit sound of an own melee weapon",
   "group": "gameplay",
+  "version": 1,
   "summary": "A blade or club of your own is heard by everyone near when it hits; the sounds come from fivemforge audio sounds",
+  "wish": "a sound when a melee weapon hits",
   "words": ["weapon sound", "melee sound", "hit sound", "impact sound", "sword sound", "bat sound", "melee", "weaponDamageEvent"],
   "vars": {
     "weapon": {"help": "name of the weapon", "default": "WEAPON_MACE"},

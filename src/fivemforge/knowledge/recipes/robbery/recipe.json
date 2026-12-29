@@ -1,0 +1,13 @@
+{
+  "title": "Robbery",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Shops and safes to rob: break in with a tool and a game, then empty the spots before the time is over, alone or with others; needs police on duty, calls them, and rests for a while afterwards",
+  "wish": "rob a store, with police on duty and an alarm",
+  "words": ["robbery", "rob", "store robbery", "bank robbery", "heist", "safe", "register", "burglary", "loot", "steal", "break in"],
+  "needs": ["world", "work", "conditions", "reward", "cooldown", "activity", "minigame", "police-alert"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "nothing to call: places are in modules/robbery/config.lua, tools, police and loot in config_server.lua",
+  "watch": ["another script that robs the same shops pays a second time: use one of them"]
+}

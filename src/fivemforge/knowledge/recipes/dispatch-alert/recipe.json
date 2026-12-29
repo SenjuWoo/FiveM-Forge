@@ -1,15 +1,16 @@
 {
   "title": "Police alert",
   "group": "gameplay",
+  "version": 2,
   "summary": "Tell the officers on duty about a crime: message, blip that fades, key for the route; uses ps-dispatch or lb-tablet when one runs",
+  "wish": "tell the police about a crime, with a blip on the map",
   "words": ["dispatch", "alert", "police", "call", "911", "10-90", "cops", "robbery alert", "ps-dispatch", "mdt", "ems"],
-  "vars": {
-    "framework": {"help": "whose police job is told; own: a core made with `new framework`", "default": "qbox", "choices": ["esx", "qbcore", "qbox", "ox", "own"]},
-    "core": {"help": "framework=own: the name of its resource", "default": "core"}
-  },
   "use": "Dispatch.alert({ title = 'Shop robbery', code = '10-90', coords = GetEntityCoords(GetPlayerPed(src)), urgent = true })",
   "watch": [
     "call it on the server only; an alert event for clients lets everybody send false alarms",
     "cd_dispatch, rcore_dispatch and others have their own calls: read the documentation of the installed version"
-  ]
+  ],
+  "provides": ["police-alert"],
+  "globals": {"server": ["Dispatch"]},
+  "parts": {"framework": "", "town": ""}
 }

@@ -1,0 +1,12 @@
+{
+  "title": "Mining",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Rock faces in the old mine that give stone, coal and ore, with luck a gem; a pickaxe that wears out",
+  "wish": "mine for ore and gems with a pickaxe",
+  "words": ["mining", "mine", "miner", "ore", "pickaxe", "stone", "gold", "iron", "coal", "gems", "quarry"],
+  "globals": {},
+  "needs": ["gather"],
+  "items": {"pickaxe": ["Pickaxe", 2000], "stone": ["Stone", 500], "coal": ["Coal", 300], "iron_ore": ["Iron ore", 600], "gold_ore": ["Gold ore", 600], "uncut_ruby": ["Uncut ruby", 100]},
+  "use": "nothing to call: the places are in modules/mining/config.lua, what they give in config_server.lua"
+}

@@ -120,6 +120,7 @@ def install(name: str) -> dict:
 
 def library_dirs(framework: str | None = None) -> list[Path]:
     """Folders searched for dependencies after the project's own resources, the chosen framework first."""
+    framework = None if framework == "none" else framework
     if framework and framework not in FRAMEWORKS:
         raise ForgeError(f"unknown framework {framework!r}", "one of: " + ", ".join(FRAMEWORKS))
     if framework and not probe(framework)["ready"]:

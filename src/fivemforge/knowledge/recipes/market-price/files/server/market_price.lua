@@ -3,16 +3,21 @@
 --   Price.quote(name, count) -> integer?       what count pieces bring now; nil for a wrong name or count
 --   Price.sell(name, count) -> integer?        the same, and the price falls at once: two sellers never get the same high price
 --   Price.undo(name, count)                    when the sale fell through after Price.sell
+--   Price.add(name, { price, fall, floor, hours })   one more good, from another script of this resource
 Price = {}
 
 local MOST <const> = 1000 -- pieces in one sale
 
 -- fall: share of the price that one piece takes away; floor: the price never drops below this share; hours: until half of the fall is gone
 ---@type table<string, { price: integer, fall: number, floor: number, hours: number }>
-local GOODS <const> = {
+local GOODS = {
     trout = { price = 40, fall = 0.01, floor = 0.4, hours = 2 },
     gold_ring = { price = 250, fall = 0.05, floor = 0.5, hours = 6 },
 }
+
+---@param name string
+---@param good { price: integer, fall: number, floor: number, hours: number }
+function Price.add(name, good) GOODS[name] = good end
 
 ---Pieces that still weigh on the price.
 ---@param name string

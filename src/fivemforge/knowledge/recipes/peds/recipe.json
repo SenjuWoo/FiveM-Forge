@@ -1,0 +1,12 @@
+{
+  "title": "Peds with orders",
+  "group": "library",
+  "version": 1,
+  "summary": "Animals and people that everybody sees and that do something: walk around, guard, follow a player, sit; they keep their orders when another player takes control of them",
+  "wish": "guards, a bodyguard, animals, somebody who follows a player",
+  "words": ["ped", "peds", "guard", "guards", "bodyguard", "animal", "follow", "enemy", "enemies", "hostile", "companion"],
+  "globals": {"server": ["Peds"], "client": ["Orders"]},
+  "parts": {"town": ""},
+  "use": "local ped = Peds.make('s_m_y_blackops_01', vector4(x, y, z, heading), { kind = 'guard', weapon = 'WEAPON_PISTOL', accuracy = 30 })",
+  "watch": ["the server makes them, so they also work with entity lockdown", "somebody has to be near when one is made: without a player around the game does not run it"]
+}

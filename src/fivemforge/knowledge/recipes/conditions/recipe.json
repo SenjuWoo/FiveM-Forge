@@ -1,0 +1,11 @@
+{
+  "title": "Conditions",
+  "group": "library",
+  "version": 1,
+  "summary": "Who may do something, written as one table in a config: job, item, money, time of day, police on duty, skill",
+  "wish": "only for a job, with an item, at night, or while police are on duty",
+  "words": ["condition", "requirement", "needs", "job only", "restrict", "allowed", "permission", "minimum police"],
+  "globals": {"server": ["Can"]},
+  "parts": {"framework": "", "town": ""},
+  "use": "local ok, why = Can.check(src, { job = { police = 2 }, item = 'lockpick', hour = { 22, 5 } })"
+}

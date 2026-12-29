@@ -1,0 +1,17 @@
+{
+  "crew_title": "Crew",
+  "crew_alone": "You work alone. Invite somebody who stands near you.",
+  "crew_invite": "Invite",
+  "crew_near": "stands near you",
+  "crew_leader": "leads the crew",
+  "crew_member": "is in the crew",
+  "crew_leave": "Leave the crew",
+  "crew_remove": "Remove",
+  "crew_question": "%s asks you to join a crew.",
+  "crew_yes": "Join",
+  "crew_no": "No",
+  "crew_asked": "Asked %s",
+  "crew_joined": "%s is in the crew now",
+  "crew_left": "%s left the crew",
+  "crew_full": "The crew is full"
+}

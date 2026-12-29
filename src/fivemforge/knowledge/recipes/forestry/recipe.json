@@ -1,0 +1,12 @@
+{
+  "title": "Forestry",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Trees that give logs to somebody with an axe, then rest for a while",
+  "wish": "cut trees for wood",
+  "words": ["forestry", "lumberjack", "lumber", "wood", "trees", "tree", "axe", "logs", "chop", "timber"],
+  "globals": {},
+  "needs": ["gather"],
+  "items": {"axe": ["Axe", 1800], "wood_log": ["Log", 2500], "tree_bark": ["Bark", 100]},
+  "use": "nothing to call: the trees are in modules/forestry/config.lua, what they give in config_server.lua"
+}

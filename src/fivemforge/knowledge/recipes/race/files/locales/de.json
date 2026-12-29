@@ -1,0 +1,19 @@
+{
+  "race_line": "Rennen: %s",
+  "race_start": "Rennen starten",
+  "race_join": "Mitfahren",
+  "race_text": "Einsatz %d $, %d Runden, ab %d Fahrern",
+  "race_waiting": "Start in %d Sekunden, %d Fahrer",
+  "race_running": "Es läuft ein Rennen",
+  "race_wait": "Warte an der Startlinie",
+  "race_few": "Zu wenig Fahrer, du hast dein Geld zurück",
+  "race_go": "Los!",
+  "race_point": "Kontrollpunkt",
+  "race_place": "Platz %d in %s",
+  "race_late": "Das Rennen ist vorbei",
+  "race_out": "Du bist aus dem Rennen",
+  "race_best": "Bestzeiten",
+  "race_race": "Rennen",
+  "race_none": "Hier ist noch niemand ins Ziel gekommen",
+  "race_wheel": "Du musst am Steuer sitzen"
+}

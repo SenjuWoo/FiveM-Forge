@@ -1,0 +1,6 @@
+{
+  "gather_empty": "Nothing left here. Come back in %s.",
+  "gather_tool": "You need: %s",
+  "gather_broken": "Your tool broke",
+  "gather_got": "%s"
+}

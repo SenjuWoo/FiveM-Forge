@@ -1,0 +1,13 @@
+{
+  "title": "Timed work",
+  "group": "library",
+  "version": 1,
+  "summary": "Lets a player work for some seconds with an animation and a progress circle; the server measures the time and the place and alone decides whether it counts",
+  "wish": "a progress bar with an animation that nobody can skip",
+  "words": ["work", "progress", "progress bar", "timer", "animation", "searching", "crafting time", "hold still"],
+  "needs": ["minigame?"],
+  "globals": {"server": ["Work"]},
+  "parts": {"guard": "", "town": ""},
+  "use": "if Work.run(src, { seconds = 5, label = 'Searching', scenario = 'PROP_HUMAN_BUM_BIN' }) then pay(src) end",
+  "watch": ["Work.run waits: call it in a callback, an event or a thread, and check items and conditions again after it when they matter"]
+}

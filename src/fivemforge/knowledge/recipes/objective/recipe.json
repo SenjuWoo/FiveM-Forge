@@ -1,0 +1,13 @@
+{
+  "title": "What to do now, on the screen",
+  "group": "library",
+  "version": 1,
+  "summary": "A small card at the edge of the screen: what to do, how far somebody is, how much time is left; it stays while the player plays",
+  "wish": "show the current task and the time left on the screen",
+  "words": ["objective", "task", "hud", "tracker", "timer", "countdown", "quest log", "overlay"],
+  "page": true,
+  "needs": ["pages"],
+  "globals": {"server": ["Objective"]},
+  "parts": {"town": ""},
+  "use": "Objective.show(src, { title = 'Night shift', text = 'Drive to the harbour', step = '2 / 5', seconds = 600 })   -- Objective.hide(src)"
+}

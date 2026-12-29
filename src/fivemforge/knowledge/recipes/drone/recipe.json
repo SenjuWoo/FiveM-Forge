@@ -1,0 +1,14 @@
+{
+  "title": "Drone",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "A camera drone: use the item, fly it with the keys for walking, look through its camera with zoom, night and heat view; range and battery end the flight, everybody sees it",
+  "wish": "a flying camera drone",
+  "words": ["drone", "camera drone", "quadcopter", "uav", "spy", "surveillance", "fly camera", "thermal"],
+  "needs": ["conditions"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "items": {"camera_drone": ["Camera drone", 1200, "usable"]},
+  "use": "nothing to call: use the item camera_drone, or type /drone",
+  "watch": ["the feeling of flying, the sound and the camera are only judged in the game"]
+}

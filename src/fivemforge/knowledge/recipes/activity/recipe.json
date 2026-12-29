@@ -1,0 +1,10 @@
+{
+  "title": "Activities",
+  "group": "library",
+  "version": 1,
+  "summary": "One line tells every other module that a player did something: fishing, a mission, a race. Skills, daily tasks and statistics listen to it",
+  "wish": "let skills, dailies and statistics know what a player did",
+  "words": ["activity", "event", "progress", "statistics", "hook"],
+  "globals": {"server": ["Activity"]},
+  "use": "Activity.done(src, 'fishing', 1)"
+}

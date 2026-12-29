@@ -1,16 +1,18 @@
 {
   "title": "Item a player can use",
   "group": "gameplay",
+  "version": 1,
   "summary": "An item with an effect: taken from the inventory first, then the effect on the server, with a pause between two uses",
+  "wish": "an item with an effect, such as armour or food",
   "words": ["usable", "useable", "use item", "item", "consume", "eat", "drink", "drug effect", "armour", "medkit", "inventory"],
   "vars": {
-    "framework": {"help": "esx, qbcore and qbox register the item in the core; ox uses the export route of ox_inventory, which works on every framework with ox_inventory; auto and own go through the recipe framework-layer", "default": "qbox", "choices": ["esx", "qbcore", "qbox", "ox", "auto", "own"]},
+    "framework": {"help": "esx, qbcore and qbox register the item in the core; ox uses the export route of ox_inventory, which works on every framework with ox_inventory; auto, own and standalone go through the recipe framework-layer", "default": "qbox", "choices": ["esx", "qbcore", "qbox", "ox", "auto", "own", "standalone"]},
     "core": {"help": "framework=own: the name of its resource", "default": "core"},
     "item": {"help": "name of the item", "default": "armour_plate"}
   },
   "first": true,
   "set": {"uses_items": "yes", "uses_take": "yes", "uses_usable": "yes"},
-  "parts": {"framework": "framework=auto,own"},
+  "parts": {"framework": "", "town": ""},
   "use": "in use(src): the effect; return nothing",
   "setup": [
     "the item must exist: fivemforge add item {{item}} --server <server folder> --label \"{{item}}\" --weight 100 --usable"

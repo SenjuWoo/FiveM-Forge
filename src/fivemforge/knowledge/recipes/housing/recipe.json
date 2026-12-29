@@ -1,0 +1,14 @@
+{
+  "title": "Homes",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Homes to buy: everybody has the inside for himself and his guests, gives keys, rings at doors, sells it back; with ox_inventory a stash inside",
+  "wish": "houses to buy, with keys and a stash",
+  "words": ["housing", "house", "home", "apartment", "property", "flat", "buy a house", "keys", "real estate", "stash"],
+  "page": true,
+  "needs": ["world", "menu", "conditions", "reward"],
+  "globals": {"server": ["Homes"]},
+  "parts": {"guard": "", "framework": "", "buckets": "", "town": ""},
+  "use": "local id = Homes.inside(src)   -- the home a player is in, or nil",
+  "watch": ["homes are kept by this server itself, not in the tables of another housing script: use one of them", "the inside belongs to the game; another one needs its coordinates in modules/housing/config.lua"]
+}

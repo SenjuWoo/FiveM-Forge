@@ -38,7 +38,7 @@ local function tryToUse(src, take)
     if take() then use(src) end
 end
 --@end
---@if framework=auto,own
+--@if framework=auto,own,standalone
 
 -- On ox_core and a core of your own the item needs this in ox_inventory/data/items.lua: server = { export = '{{name}}.use' }
 Framework.onUse(ITEM, function(src)

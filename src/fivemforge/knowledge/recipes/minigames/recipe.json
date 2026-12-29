@@ -1,0 +1,18 @@
+{
+  "title": "Eight minigames",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Lockpick, wires, code breaker, memory, timing bar, rhythm, safe dial and slide puzzle, each with levels; the server makes the puzzle and checks the solution",
+  "wish": "lockpicking, hacking, wires, a safe, a rhythm or puzzle game",
+  "words": ["minigame", "minigames", "lockpick", "lockpicking", "hack", "hacking", "wires", "code breaker", "memory", "rhythm", "safe", "safe cracking", "puzzle", "skill check", "timing"],
+  "page": true,
+  "needs": ["pages"],
+  "provides": ["minigame"],
+  "globals": {"server": ["Minigame"]},
+  "parts": {"town": ""},
+  "use": "if Minigame.play(src, 'wires', 2) then openDoor(src) end   -- lockpick, wires, code, memory, timing, rhythm, safe, slide; level 1 to 5",
+  "watch": [
+    "a program can solve a puzzle faster than a person, never without it: let every try cost something (the lockpick) and limit how often it can be tried",
+    "Minigame.play waits: check distance and items again after it, a minute may have passed"
+  ]
+}

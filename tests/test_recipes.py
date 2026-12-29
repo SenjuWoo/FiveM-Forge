@@ -9,6 +9,7 @@ from pathlib import Path
 from support import ROOT, Temp, needs, run
 
 sys.path.insert(0, str(ROOT / "src"))
+from fivemforge import merge  # noqa: E402
 from fivemforge.commands.recipes import recipes  # noqa: E402
 
 FRAMEWORKS = ("esx", "qbcore", "qbox", "ox")
@@ -34,6 +35,10 @@ class EveryRecipe(Temp):
         jobs = []
         run("server", "create", self.dir / "own", "--framework", "own", code=0)
         for name, r in recipes().items():
+            if (r["dir"] / "files/modules").is_dir():  # one framework each here; test_modules mixes them in all
+                self.write(f"{name}/my-demo/fxmanifest.lua", EMPTY)
+                jobs.append((self.dir / name / "my-demo", name, {"framework": FRAMEWORKS[len(jobs) % len(FRAMEWORKS)]}))
+                continue
             options = {k: [*v["choices"], ",".join(v["choices"])] if v.get("many") else v.get("choices") or [v["default"]]
                        for k, v in (r.get("vars") or {}).items()}
             for i, c in enumerate(product(*options.values())):
@@ -59,9 +64,13 @@ class EveryRecipe(Temp):
 
     @needs("sim", "libs")
     def test_all_recipes_live_together_in_one_resource(self):
-        folder = self.resource("all", {})
-        for name in recipes():
+        folder, inside = self.resource("all", {}), set()
+        for name, r in recipes().items():
+            if name in merge.record(folder).get("modules", {}) or inside & set(r.get("provides", [])):
+                continue  # two recipes for the same thing: one of them is enough
             run("recipe", name, "--into", folder, code=0)
+            for one in merge.record(folder)["modules"]:
+                inside |= set(recipes()[one].get("provides", []))
         self.assertEqual(run("check", folder, code=None)["findings"], [])
         r = run("boot", folder, "--players", 2, "--seconds", 3, "--framework", "qbox", code=0)
         self.assertFalse(r.get("errors"))
@@ -102,7 +111,7 @@ class Command(Temp):
 
     def test_a_second_insert_changes_nothing(self):
         run("recipe", "instance", "--into", self.folder, code=0)
-        mine = next(self.folder.glob("server/*.lua"))
+        mine = self.folder / "server/instance.lua"
         mine.write_text("-- changed by hand\n", encoding="utf-8")
         before = self.manifest()
         r = run("recipe", "instance", "--into", self.folder, code=2)

@@ -1,12 +1,15 @@
 {
   "title": "Markers, blips and press E",
   "group": "world",
+  "version": 1,
   "summary": "Places where a player presses a key: marker, help text and map blip, without any library and without cost while nobody is near",
+  "wish": "a marker with \"press E\" and a blip, without any library",
   "words": ["marker", "blip", "press e", "interact", "interaction", "point", "location", "help text", "key", "keybind", "map"],
   "use": "Places.add({ coords = vector3(25.7, -1347.3, 29.5), label = 'open the shop', blip = { sprite = 52, colour = 2, label = 'Shop' }, onUse = openShop })",
   "watch": [
     "onUse runs on the client: whatever costs or pays something goes to the server, which checks the distance itself",
     "numbers for markers and blips: fivemforge data markers, fivemforge data blips",
     "with ox_target or ox_lib on the server, a target zone or lib.points does the same with less code"
-  ]
+  ],
+  "globals": {"client": ["Places"]}
 }

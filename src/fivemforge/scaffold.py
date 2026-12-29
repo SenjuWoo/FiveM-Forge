@@ -10,6 +10,7 @@
     "parts": {"guard": "", "framework": "framework!=standalone"}          shared parts and when to include them ("" = always)
     "folder": "[{{name}}]"                                                the folder to make (default {{name}}): a category with several resources
     "set": {"uses_job": "yes"}                                            fixed values, so a part leaves out what this template does not use
+    "modules": ["fishing", "skills"]                                      made of recipes that fit together (modules.py); files/ lies on top
     in text files, whole lines:   --@if framework=esx,qb   ...   --@else   ...   --@end     (also //@if, #@if, <!--@if x=y-->)
     a condition is name=a,b (one of) or name!=a,b (none of); join several with & (all) or with | (any), not with both
 
@@ -110,6 +111,9 @@ def files(kind: str, name: str, given: dict | None = None) -> tuple[dict[str, by
         raise ForgeError(f"no template {kind!r}", f"kinds: {', '.join(known)}", next="fivemforge new")
     t = known[kind]
     values = values_for(kind, t, name, given or {})
+    if "modules" in t:
+        from . import merge  # it renders with this module
+        return merge.fresh(name, t["modules"], [], values.get("framework", "auto"), values.get("core", "core"), title=values["title"], preset=t, vals=values), values
     return with_parts(t, values, f"{name}/" if "folder" in t else ""), values  # a category with several resources: parts go into the main one
 
 
@@ -143,15 +147,20 @@ def folder_files(folder: Path, t: dict, values: dict) -> dict[str, bytes]:
     return out
 
 
-def create(kind: str, name: str, parent: Path, given: dict | None = None, force: bool = False) -> dict:
-    made, values = files(kind, name, given)
-    dest = Path(parent) / render(kinds()[kind].get("folder", "{{name}}"), values)
+def place(made: dict[str, bytes], dest: Path, force: bool = False) -> Path:
+    """Writes the files of a new resource, never into a folder that holds something already."""
     if dest.exists() and any(dest.iterdir()) and not force:
         clash = [f for f in made if (dest / f).exists()]
         raise ForgeError(f"{dest} already exists" + (f"; {len(clash)} files would be overwritten" if clash else ""),
                          "choose another name, or add --force to write into it")
     for rel, data in made.items():
         write_bytes(dest / rel, data)
+    return dest
+
+
+def create(kind: str, name: str, parent: Path, given: dict | None = None, force: bool = False) -> dict:
+    made, values = files(kind, name, given)
+    dest = place(made, Path(parent) / render(kinds()[kind].get("folder", "{{name}}"), values), force)
     t = kinds()[kind]
     shown = dest.as_posix()  # backslashes get lost when the next step is pasted into a POSIX shell
     path = f'"{shown}"' if " " in shown else shown

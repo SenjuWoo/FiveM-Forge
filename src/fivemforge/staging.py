@@ -129,6 +129,7 @@ def plan(target: str, libs: list[str], framework: str | None = None, spare: bool
     of a spec that knows nothing about it. `home`: the server it belongs to, when it does not lie in it (an older state in a folder of its own).
     `also`: resources to start with it although nothing asks for them; one of the same name that lies nearer is taken instead."""
     root, found = locate(target)
+    framework = "" if framework == "none" else framework
     profile, profile_dir = profile_of(root)
     skipped_profile: list[str] = []
     if scripts_only or profile.get("scripts_only") or profile.get("skip"):

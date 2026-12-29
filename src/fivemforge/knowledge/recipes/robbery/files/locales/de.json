@@ -1,0 +1,9 @@
+{
+  "robbery_open": "Aufbrechen",
+  "robbery_take": "Ausräumen",
+  "robbery_rest": "Hier ist nichts zu holen. Versuch es in %s wieder.",
+  "robbery_police": "Es ist zu wenig Polizei in der Stadt",
+  "robbery_started": "Der Alarm läuft. Du hast %s.",
+  "robbery_alert": "Raub: %s",
+  "robbery_got": "%s"
+}

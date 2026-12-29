@@ -1,12 +1,15 @@
 {
   "title": "Tell the anticheat what your own scripts do",
   "group": "server",
+  "version": 1,
   "summary": "Announces a teleport, a heal, god mode or a special weapon before your script does it, so that an anticheat or your own checks do not punish the player for it",
+  "wish": "stop the anticheat from punishing what your own scripts do",
   "words": ["anticheat", "anti cheat", "false positive", "false ban", "exempt", "exemption", "whitelist", "bypass", "teleport", "noclip", "god mode"],
   "use": "Exempt(src, 'teleport', 3000) -- then SetEntityCoords",
   "watch": [
     "connect your anticheat in one place: a server handler of '{{name}}:exempt' that calls what its own documentation names for this; the forge knows no exports of commercial products",
     "never register '{{name}}:exempt' as a net event: every cheater could then excuse themselves",
     "keep the time short: whoever is exempt is not checked"
-  ]
+  ],
+  "globals": {"server": ["Exempt"]}
 }

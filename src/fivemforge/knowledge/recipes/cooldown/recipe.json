@@ -1,0 +1,10 @@
+{
+  "title": "Cooldowns",
+  "group": "library",
+  "version": 1,
+  "summary": "Waiting times for one player, one place or the whole city that survive a restart of the server",
+  "wish": "only once an hour, for a player or for everybody",
+  "words": ["cooldown", "wait", "once an hour", "once a day", "timer", "delay", "limit"],
+  "globals": {"server": ["Cooldown"]},
+  "use": "if Cooldown.left('bank:' .. charId) == 0 then Cooldown.start('bank:' .. charId, 3600) end"
+}

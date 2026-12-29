@@ -20,8 +20,8 @@ for _name, _set in frameworks.SETS.items():
     component(_name, _set["unlocks"], lambda n=_name: frameworks.probe(n), size=_set["size"], default=_set.get("default", False))(
         lambda n=_name, **_: frameworks.install(n))
 
-FRAMEWORK_ARG = arg("--framework", choices=frameworks.FRAMEWORKS,
-                    help="start this framework before the resource; left out: the one of its server, of its .fivemforge.json or of its dependencies")
+FRAMEWORK_ARG = arg("--framework", choices=[*frameworks.FRAMEWORKS, "none"],
+                    help="start this framework before the resource, or none; left out: the one of its server, of its .fivemforge.json or of its dependencies")
 LIB_ARG = arg("--lib", action="append", default=[], metavar="DIR", help="folder with dependencies (ox_lib, a framework); repeat it")
 SET_ARG = arg("--set", action="append", default=[], metavar="NAME=VALUE", help="convar, also instead of the one in server.cfg; repeat it")
 

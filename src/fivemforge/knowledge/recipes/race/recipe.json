@@ -1,0 +1,14 @@
+{
+  "title": "Races",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Street races: join at the start line with an entry fee, drive through checkpoints, the first ones share the pot; best times for every track, and drawing a new track in the game",
+  "wish": "street races with checkpoints and best times",
+  "words": ["race", "races", "racing", "street race", "checkpoint", "checkpoints", "lap", "laps", "track", "drift", "leaderboard"],
+  "page": true,
+  "needs": ["world", "menu", "objective", "conditions", "reward", "activity"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "nothing to call: tracks are in modules/race/config.lua; /drawtrack at the wheel writes a new one into the console",
+  "watch": ["drive every track once: whether checkpoints lie on the road is only seen there"]
+}

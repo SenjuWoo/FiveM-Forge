@@ -1,0 +1,13 @@
+{
+  "title": "Gathering",
+  "group": "library",
+  "version": 1,
+  "summary": "Places where players work something out of the world with a tool: a few times, then the place is empty for a while; mining and forestry are made of it",
+  "wish": "gather things at places: herbs, sand, scrap, fruit",
+  "words": ["gather", "gathering", "collect", "harvest", "resource", "picking", "scrap", "herbs", "grind"],
+  "needs": ["world", "work", "conditions", "reward", "activity"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "Config.Gather.list.herbs = { ... }   -- in modules/gather/config.lua, and Config.Gather.yield.herbs in config_server.lua",
+  "watch": ["the places are seen in the game only: stand at each one once"]
+}

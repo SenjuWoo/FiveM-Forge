@@ -1,0 +1,10 @@
+{
+  "can_job": "Du hast nicht den richtigen Job.",
+  "can_item": "Du brauchst: %s",
+  "can_cash": "Du brauchst $%s Bargeld.",
+  "can_hour": "Komm zwischen %s wieder.",
+  "can_ace": "Das darfst du nicht.",
+  "can_players": "Es sind zu wenig Leute in der Stadt.",
+  "can_onDuty": "Dafür ist es in der Stadt zu ruhig.",
+  "can_unknown": "Das ist ausgeschaltet: der Grund steht in der Serverkonsole."
+}

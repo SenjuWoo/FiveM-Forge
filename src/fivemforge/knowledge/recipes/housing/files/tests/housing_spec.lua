@@ -1,0 +1,80 @@
+describe('homes', function()
+    local sim, ann, bo
+    local DOOR <const> = vector3(900.0, 900.0, 30.0)
+
+    before_each(function()
+        sim = Town.new({ config = {
+            housing = "Config.Housing.insides = { test = { door = vector4(200.0, 200.0, -90.0, 0.0), stash = vector3(203.0, 200.0, -90.0) } } Config.Housing.homes = { { id = 'one', label = 'One', door = vector3(900.0, 900.0, 30.0), inside = 'test', price = 1000 }, { id = 'two', label = 'Two', door = vector3(950.0, 900.0, 30.0), inside = 'test', price = 1000 } }",
+            housing_server = 'Config.Housing.most = 1 Config.Housing.back = 50',
+        } })
+        ann, bo = Town.person(sim, 'Ann', { bank = 2500 }), Town.person(sim, 'Bo', { bank = 0 })
+        for _, p in ipairs({ ann, bo }) do p:setCoords(DOOR.x, DOOR.y, DOOR.z) end
+        sim:advance(800)
+    end)
+
+    local function door(p, what, id)
+        p:emit('{{name}}:homeDoor', id or 'one')
+        sim:advance(400)
+        if what then Screen.pick(p, what) end
+        sim:advance(800)
+    end
+    local function inside(p) return sim:eval(RESOURCE, 'return Homes.inside(...)', p.id) end
+
+    it('are bought once, entered and sold', function()
+        door(bo, 'buy')
+        expect(sim:eval(RESOURCE, "return Homes.owner('one')")):is(nil)
+        door(ann, 'buy')
+        expect(Town.money(ann, 'bank')):is(1500)
+        ann:setCoords(950.0, 900.0, 30.0)
+        sim:advance(300)
+        door(ann, 'buy', 'two')
+        expect(Town.money(ann, 'bank')):is(1500)
+        ann:setCoords(DOOR.x, DOOR.y, DOOR.z)
+        sim:advance(300)
+        door(ann, 'enter')
+        expect(inside(ann)):is('one')
+        expect(sim:eval(RESOURCE, 'return GetPlayerRoutingBucket(...)', ann.id)):above(0)
+        ann:setCoords(200.0, 200.0, -90.0)
+        sim:advance(1500)
+        ann:emit('{{name}}:homeLeave')
+        sim:advance(1500)
+        expect(inside(ann)):is(nil)
+        ann:setCoords(DOOR.x, DOOR.y, DOOR.z)
+        sim:advance(300)
+        door(ann, 'sell')
+        expect(Town.money(ann, 'bank')):is(2000)
+        expect(sim:eval(RESOURCE, "return Homes.owner('one')")):is(nil)
+    end)
+
+    it('open only with a key, or from inside', function()
+        door(ann, 'buy')
+        door(bo, 'enter')
+        expect(inside(bo)):is(nil)
+        door(ann, 'enter')
+        door(bo, 'ring')
+        Screen.pick(ann, 'in')
+        sim:advance(800)
+        expect(inside(bo)):is('one')
+    end)
+
+    it('let somebody go who was taken away from inside', function()
+        door(ann, 'buy')
+        door(ann, 'enter')
+        ann:setCoords(200.0, 200.0, -90.0)
+        sim:advance(6000)
+        expect(inside(ann)):is('one')
+        ann:setCoords(300.0, -580.0, 43.0) -- revived at a hospital
+        sim:advance(6000)
+        expect(inside(ann)):is(nil)
+        expect(sim:eval(RESOURCE, 'return GetPlayerRoutingBucket(...)', ann.id)):is(0)
+    end)
+
+    it('keep owner and keys over a restart', function()
+        door(ann, 'buy')
+        door(ann, 'give:' .. bo.id)
+        sim:restart(RESOURCE)
+        sim:advance(1500)
+        door(bo, 'enter')
+        expect(inside(bo)):is('one')
+    end)
+end)

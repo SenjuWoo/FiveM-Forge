@@ -1,0 +1,21 @@
+{
+  "daily_title": "Aufgaben",
+  "daily_day": "Heute",
+  "daily_week": "Diese Woche",
+  "daily_streak": "%d Tage in Folge",
+  "daily_collect": "Abholen",
+  "daily_collected": "Abgeholt",
+  "daily_done": "Aufgabe geschafft: %s. Abholen mit /%s",
+  "daily_bonus": "%d Tage in Folge: %s",
+  "daily_playing": "Spiele %d x 10 Minuten",
+  "daily_any": "Mach %d-mal irgendetwas",
+  "daily_fishing": "Fange %d Fische",
+  "daily_hunting": "Erlege %d Tiere",
+  "daily_mining": "Baue %d-mal Erz ab",
+  "daily_forestry": "Fälle %d Bäume",
+  "daily_farming": "Ernte %d Pflanzen",
+  "daily_crafting": "Stelle %d Dinge her",
+  "daily_delivery": "Liefere %d-mal aus",
+  "daily_mission": "Beende %d Missionen",
+  "daily_race": "Fahre %d Rennen zu Ende"
+}

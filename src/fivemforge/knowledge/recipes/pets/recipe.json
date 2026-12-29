@@ -1,0 +1,13 @@
+{
+  "title": "Pets",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Dogs and cats to adopt: they follow, sit down, get a name and stay with the character",
+  "wish": "a pet that follows me",
+  "words": ["pet", "pets", "dog", "cat", "animal", "companion", "follow", "puppy", "husky"],
+  "page": true,
+  "needs": ["menu", "peds", "reward"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "nothing to call: /pet opens the window; animals and prices are in modules/pets/config.lua"
+}

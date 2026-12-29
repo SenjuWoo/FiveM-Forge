@@ -1,0 +1,13 @@
+{
+  "title": "Crew",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Players team up: invite somebody near, see who is in, leave; missions and robberies count the whole crew",
+  "wish": "do things together with friends, a party or squad",
+  "words": ["crew", "party", "group", "team", "squad", "friends", "co-op", "together", "invite"],
+  "page": true,
+  "needs": ["menu"],
+  "globals": {"server": ["Crew"]},
+  "parts": {"framework": "", "guard": "", "town": ""},
+  "use": "for _, member in ipairs(Crew.of(src)) do pay(member) end   -- the player alone when he has no crew"
+}

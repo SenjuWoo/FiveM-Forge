@@ -1,0 +1,14 @@
+{
+  "title": "Pages",
+  "group": "library",
+  "version": 1,
+  "summary": "One page for all modules of a resource: a module shows its own view in it, with focus, controller, scale, language and look settled once",
+  "wish": "show a page of your own next to those of the modules",
+  "words": ["page", "nui", "html", "window", "view", "overlay"],
+  "page": true,
+  "provides": ["page"],
+  "parts": {"signs": ""},
+  "globals": {"client": ["Page"]},
+  "use": "Page.show({ view = 'town', data = { hello = true } })   -- client; draws web/views/town.js",
+  "watch": ["a view is web/views/<name>.js and exports open(root, data); web/views/skills.js of the module skills is a short example"]
+}

@@ -1,0 +1,23 @@
+{
+  "home_door": "Puerta: %s",
+  "home_out": "Salir",
+  "home_free": "En venta",
+  "home_owned": "Aquí vive alguien",
+  "home_yours": "Tu casa",
+  "home_buy": "Comprar",
+  "home_enter": "Entrar",
+  "home_ring": "Llamar al timbre",
+  "home_rings": "%s está en tu puerta",
+  "home_let_in": "Dejar pasar",
+  "home_nobody": "Nadie abre",
+  "home_give": "Dar una llave a %s",
+  "home_take": "Quitar la llave a %s",
+  "home_keys": "Llave",
+  "home_sell": "Vender",
+  "home_sell_text": "Recuperas $%d",
+  "home_bought": "Bienvenido a casa",
+  "home_sold": "Vendida",
+  "home_most": "No puedes tener más casas",
+  "home_stash": "Almacén",
+  "home_blip": "Tu casa"
+}

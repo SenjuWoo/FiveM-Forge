@@ -1,0 +1,19 @@
+{
+  "mission_talk": "Ask %s for work",
+  "mission_start": "Start",
+  "mission_busy": "You already have a mission",
+  "mission_wait": "Again in %s",
+  "mission_deposit": "Deposit: $%d",
+  "mission_none": "Nothing to do right now",
+  "mission_done": "Done: %s",
+  "mission_failed": "Failed: %s",
+  "mission_late": "time is up",
+  "mission_dead": "the person you had to protect is dead",
+  "mission_wreck": "the vehicle is gone",
+  "mission_given_up": "given up",
+  "mission_giveup": "Give up",
+  "mission_mine": "You are on a mission: %s",
+  "mission_drive": "You need the vehicle of the mission here",
+  "mission_back": "Your deposit is back: the server restarted during your mission",
+  "mission_blip": "Mission"
+}

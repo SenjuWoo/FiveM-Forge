@@ -1,0 +1,18 @@
+{
+  "farming_use": "Beet ansehen",
+  "farming_blip": "Feld",
+  "farming_empty": "Das Beet ist leer. Was willst du pflanzen?",
+  "farming_no_seed": "Du hast keine Samen",
+  "farming_plant": "Pflanzen",
+  "farming_have": "Du hast %d",
+  "farming_grows": "Gewachsen: %d Prozent",
+  "farming_dry": "Es ist trocken und wächst nicht",
+  "farming_water": "Gießen",
+  "farming_wet": "Noch %d Minuten feucht",
+  "farming_can": "Du brauchst: %s",
+  "farming_harvest": "Ernten",
+  "farming_pull": "Herausreißen",
+  "farming_theirs": "Das hat jemand anderes gepflanzt",
+  "farming_cabbage": "Kohl",
+  "farming_pumpkin": "Kürbis"
+}

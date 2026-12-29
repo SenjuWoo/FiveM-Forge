@@ -1,7 +1,9 @@
 {
   "title": "Prices that follow the market",
   "group": "gameplay",
+  "version": 1,
   "summary": "A price falls with every piece sold and comes back with time; it is kept over a restart and only the server knows it",
+  "wish": "prices that fall when many sell",
   "words": ["price", "prices", "dynamic", "market", "supply", "demand", "economy", "sell", "buyer", "falling", "stock exchange"],
   "first": true,
   "use": "local money = Price.sell('trout', count) -- then take the items and pay; Price.undo('trout', count) when that failed",
@@ -10,5 +12,6 @@
     "Price.sell comes before the payment: a payment can wait, and a second seller must not get the old price meanwhile",
     "a page shows Price.quote and sends only the name and the count; the sale asks Price.sell again",
     "a floor above what the goods cost to make is a machine for money"
-  ]
+  ],
+  "globals": {"server": ["Price"]}
 }

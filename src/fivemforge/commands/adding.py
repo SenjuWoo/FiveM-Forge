@@ -1,22 +1,28 @@
-"""add: jobs, gangs, items, shops, stashes, shop vehicles and cars of a character, written where the server's framework keeps them."""
+"""add: jobs, gangs, items, shops, stashes, shop vehicles and cars of a character, written where the server's framework keeps them;
+and modules (fishing, skills, housing ...) into a script."""
 from __future__ import annotations
 
+import copy
+import difflib
 import re
 import shutil
 from pathlib import Path
 
 from .. import content as ct
+from .. import merge, modules
 from ..registry import arg, command
 from ..resources import locate
 from ..util import ForgeError, read_text, write_text
 from ..vehicles import owned
+from . import recipes
 
 KINDS = ("job", "gang", "item", "vehicle", "owned-vehicle", "shop", "stash")
 
 
-@command("add", "Add a job, gang, item, shop, stash or shop vehicle to a server, or give a character a car, in its framework's own files or as SQL",
+@command("add", "Add a job, gang, item, shop, stash, shop vehicle or a character's car to a server, or a module such as fishing to a script",
          "server",
-         args=[arg("kind", choices=KINDS), arg("name", help="the key scripts use: lower case, no spaces (the model name for a vehicle)"),
+         args=[arg("kind", help=f"{', '.join(KINDS)}; items: all that the modules of a script need; or modules for a script, with a comma between them (`fivemforge recipe` lists them)"),
+               arg("name", help="the key scripts use: lower case, no spaces (the model name for a vehicle); for modules the folder of the script"),
                arg("--server", metavar="DIR", help="server or resources folder"),
                arg("--for", dest="ship", metavar="RESOURCE",
                    help="item, instead of --server: install/ files for ox_inventory, QBCore and ESX in a resource that others will install"),
@@ -42,14 +48,22 @@ KINDS = ("job", "gang", "item", "vehicle", "owned-vehicle", "shop", "stash")
                arg("--plate", help="owned-vehicle: 1 to 8 letters, digits and spaces (default: a random one)"),
                arg("--garage", metavar="NAME", help="owned-vehicle: where it stands"),
                arg("--props", metavar="JSON", help="owned-vehicle: file with colours and tuning, saved by any framework"),
+               arg("--set", action="append", default=[], metavar="K=V", help="modules: an option, as in `fivemforge recipe <name>`; repeat it"),
+               arg("--force", action="store_true", help="modules: overwrite files of the same name"),
                arg("--dry-run", action="store_true", help="show the entry, write nothing")],
-         examples=['fivemforge add job tuner --server C:/server --label "LS Tuners" --type mechanic --grades "Trainee:50,Mechanic:80,Boss:150:boss"',
+         examples=["fivemforge add fishing,skills resources/[local]/town",
+                   "fivemforge add items resources/[local]/town --server C:/server",
+                   'fivemforge add job tuner --server C:/server --label "LS Tuners" --type mechanic --grades "Trainee:50,Mechanic:80,Boss:150:boss"',
                    'fivemforge add item lockpick --server C:/server --label Lockpick --weight 160 --image lockpick.png --usable',
                    'fivemforge add item bass --for resources/[local]/fishing --label Bass --weight 900 --image bass.png',
                    'fivemforge add shop Bakery --server C:/server --sells "bread:5,water:3" --at "25.7,-1347.3,29.5"',
                    "fivemforge add owned-vehicle sultan --server C:/server --character ABC12345 --garage pillboxgarage"],
          notes="Lua files keep everything else as it is and get a .bak copy. SQL goes to <server>/sql/ and may run more than once.")
 def add(a) -> dict:
+    if a.kind == "items":
+        return _items(a)
+    if a.kind not in KINDS:
+        return _modules(a)
     if not a.server and not (a.ship and a.kind == "item"):
         raise ForgeError(
             "--server is missing",
@@ -64,6 +78,50 @@ def add(a) -> dict:
     root, found = locate(a.server)
     fw, by = ct.server_of(found, a.framework)
     out = {"kind": a.kind, "name": a.name, "framework": fw, **globals()["_" + a.kind.replace("-", "_")](a, fw, by, root, label)}
+    out["not_checked"] = "nothing was run on a server"
+    return out
+
+
+def _modules(a) -> dict:
+    """`add <module>,<module> <script folder>`: the same as `recipe <module> --into <script folder>`."""
+    close = difflib.get_close_matches(a.kind, KINDS, 1, 0.7)
+    if close and a.kind not in modules.known():
+        raise ForgeError(f"{a.kind!r} is no kind of thing", f"did you mean {close[0]}?", next=f"fivemforge add {close[0]} {a.name} --server <folder>")
+    names = modules.split_names(a.kind)
+    if a.server or a.dry_run:
+        raise ForgeError("--server and --dry-run are for things of a server", "a module goes into the folder of a script", next=f"fivemforge add {a.kind} <script folder>")
+    given = [*a.set, *([f"framework={a.framework}"] if a.framework else [])]
+    return recipes.put_into(recipes.resource_at(a.name), names, given, a.force)
+
+
+def _items(a) -> dict:
+    """`add items <script folder> --server <folder>`: every item that the modules of the script use and the inventory lacks."""
+    res = recipes.resource_at(a.name)
+    wanted = merge.items(merge.record(res.path).get("modules") or {})
+    if not wanted:
+        raise ForgeError(f"no module of {res.name} brings items", "one item: fivemforge add item <name> --server <folder>", next=f"fivemforge recipe --in {res.path.as_posix()}")
+    if not a.server:
+        raise ForgeError("--server is missing", "the server or its resources folder", next=f"fivemforge add items {a.name} --server <folder>")
+    root, found = locate(a.server)
+    fw, by = ct.server_of(found, a.framework)
+    done, had, last = {}, [], {}
+    for name, (label, weight, *more) in wanted.items():
+        one = copy.copy(a)
+        one.kind, one.name, one.weight, one.usable = "item", name, weight, "usable" in more
+        try:
+            last = _item(one, fw, by, root, label)
+        except ForgeError as e:
+            if "already" not in str(e):
+                raise
+            had.append(name)
+            continue
+        done[name] = last.get("file")
+    out = {"kind": "items", "resource": res.path.as_posix(), "framework": fw, "added": done, **({"dry_run": True} if a.dry_run else {})}
+    if had:
+        out["there_already"] = had
+    if done:
+        out["then"] = last["then"]
+        out["notes"] = [f"the items have no pictures yet: <item>.png, square; `fivemforge add item <name> --server {a.server} --image <png>` copies one for a new item"]
     out["not_checked"] = "nothing was run on a server"
     return out
 

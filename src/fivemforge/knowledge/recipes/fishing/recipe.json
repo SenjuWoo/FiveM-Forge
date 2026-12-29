@@ -1,0 +1,14 @@
+{
+  "title": "Fishing",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Fish with a rod at the water: wait for a bite, win a short game, get a fish that depends on the place and the hour; rare ones are rare",
+  "wish": "go fishing, with rare fish and different places",
+  "words": ["fishing", "fish", "rod", "fisherman", "bait", "angler", "sea", "lake", "pier"],
+  "needs": ["world", "work", "conditions", "reward", "activity", "minigame"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "items": {"fishing_rod": ["Fishing rod", 1000], "fish_bait": ["Bait", 20], "sardine": ["Sardine", 200], "mackerel": ["Mackerel", 400], "trout": ["Trout", 600], "tuna": ["Tuna", 4000], "old_boot": ["Old boot", 500]},
+  "use": "nothing to call: use the item fishing_rod at the water, or type /fish",
+  "watch": ["another inventory script may take over the item fishing_rod: then only /fish starts it"]
+}

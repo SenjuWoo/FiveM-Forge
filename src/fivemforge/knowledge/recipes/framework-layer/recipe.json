@@ -1,7 +1,9 @@
 {
   "title": "One set of functions for every framework",
   "group": "data",
+  "version": 1,
   "summary": "Money, items, job, duty and usable items under the same names on ESX, QBCore, Qbox, ox_core and a core of your own",
+  "wish": "the same words for money, items and jobs on every framework",
   "words": ["framework", "esx", "qbcore", "qbox", "ox", "bridge", "adapter", "money", "items", "job", "support", "standalone", "core", "convert"],
   "first": true,
   "vars": {
@@ -9,10 +11,7 @@
     "core": {"help": "framework=own: the name of its resource", "default": "core"},
     "uses_staff": {"help": "yes: also the staff and the grades of a job, and setting it (needs oxmysql)", "default": "no", "choices": ["no", "yes"]}
   },
-  "set": {
-    "uses_name": "yes", "uses_job": "yes", "uses_duty": "yes", "uses_count": "yes", "uses_money": "yes", "uses_balance": "yes", "uses_pay": "yes",
-    "uses_items": "yes", "uses_take": "yes", "uses_known": "yes", "uses_return": "yes", "uses_usable": "yes"
-  },
+  "set": {"uses_name": "yes", "uses_job": "yes", "uses_duty": "yes", "uses_count": "yes", "uses_money": "yes", "uses_balance": "yes", "uses_pay": "yes", "uses_items": "yes", "uses_take": "yes", "uses_known": "yes", "uses_return": "yes", "uses_usable": "yes"},
   "parts": {"framework": ""},
   "use": "if Framework.removeMoney(src, 'cash', 50, 'bread') and not Framework.addItem(src, 'bread', 1) then Framework.addMoney(src, 'cash', 50, 'no room') end",
   "watch": [

@@ -1,0 +1,19 @@
+{
+  "mission_talk": "%s nach Arbeit fragen",
+  "mission_start": "Starten",
+  "mission_busy": "Du hast schon einen Auftrag",
+  "mission_wait": "Wieder in %s",
+  "mission_deposit": "Pfand: %d $",
+  "mission_none": "Gerade gibt es nichts zu tun",
+  "mission_done": "Geschafft: %s",
+  "mission_failed": "Gescheitert: %s",
+  "mission_late": "die Zeit ist um",
+  "mission_dead": "die Person, die du schützen solltest, ist tot",
+  "mission_wreck": "das Fahrzeug ist weg",
+  "mission_given_up": "aufgegeben",
+  "mission_giveup": "Aufgeben",
+  "mission_mine": "Du hast einen Auftrag: %s",
+  "mission_drive": "Du brauchst hier das Fahrzeug des Auftrags",
+  "mission_back": "Dein Pfand ist zurück: der Server startete während deines Auftrags neu",
+  "mission_blip": "Auftrag"
+}

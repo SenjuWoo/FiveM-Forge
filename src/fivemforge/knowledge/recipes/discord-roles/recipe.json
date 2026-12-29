@@ -1,20 +1,10 @@
 {
   "title": "Discord roles as permissions",
   "group": "server",
+  "version": 1,
   "summary": "Gives players ACE groups by their roles on your Discord when they join, and takes them back when they leave; asks Discord slowly and remembers",
-  "words": [
-    "discord",
-    "role",
-    "roles",
-    "permission",
-    "ace",
-    "whitelist",
-    "vip",
-    "donator",
-    "bot",
-    "guild",
-    "perms"
-  ],
+  "wish": "give rights by Discord role",
+  "words": ["discord", "role", "roles", "permission", "ace", "whitelist", "vip", "donator", "bot", "guild", "perms"],
   "use": "if IsPlayerAceAllowed(src, 'police.armoury') then open(src) end",
   "setup": [
     "the person who runs the Discord makes the bot at discord.com/developers/applications: Create App, page Bot, Reset Token. The token is shown once",
@@ -31,5 +21,6 @@
     "ask the server for the right on each action, never Discord",
     "a role given while the player is online counts after DiscordRoles.sync(src) or five minutes later at the next join",
     "to let in only people with a role: fivemforge new connection <name> --set access=discord"
-  ]
+  ],
+  "globals": {"server": ["DiscordRoles"]}
 }

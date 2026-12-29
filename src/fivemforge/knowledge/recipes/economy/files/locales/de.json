@@ -1,0 +1,9 @@
+{
+  "economy_title": "Wirtschaft",
+  "economy_today": "Heute",
+  "economy_week": "Sieben Tage",
+  "economy_row": "Ausgezahlt $%s, eingenommen $%s, %d-mal",
+  "economy_pot": "In der Steuerkasse: $%s",
+  "economy_limit": "Dafür zahlt gerade niemand mehr. Mach eine Stunde lang etwas anderes.",
+  "economy_empty": "Noch kein Geld geflossen"
+}

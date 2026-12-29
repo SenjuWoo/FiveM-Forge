@@ -1,0 +1,6 @@
+{
+  "drone_keys": "[W A S D] volar  [Espacio / Ctrl] subir, bajar  [Rueda] zoom  [G] visión  [Retroceso] aterrizar",
+  "drone_state": "Batería %d %%, %d m",
+  "drone_need": "Necesitas: %s",
+  "drone_not_here": "Desde aquí no"
+}

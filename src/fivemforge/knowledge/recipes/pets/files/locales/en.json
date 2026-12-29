@@ -1,0 +1,16 @@
+{
+  "pet_title": "Pet",
+  "pet_choose": "You have no pet yet. Who may come with you?",
+  "pet_adopt": "Adopt",
+  "pet_call": "Call",
+  "pet_home": "Send home",
+  "pet_sit": "Sit",
+  "pet_come": "Come",
+  "pet_name": "Give a name",
+  "pet_leave": "Give away",
+  "pet_dog": "Shepherd",
+  "pet_husky": "Husky",
+  "pet_pug": "Pug",
+  "pet_cat": "Cat",
+  "pet_far": "It cannot come here"
+}

@@ -5,6 +5,7 @@
     "server/framework/qbcore.lua": "framework=qbcore,auto",
     "server/framework/qbox.lua": "framework=qbox,auto",
     "server/framework/ox.lua": "framework=ox,auto",
-    "server/framework/own.lua": "framework=own"
+    "server/framework/own.lua": "framework=own",
+    "server/framework/standalone.lua": "framework=standalone|fallback=yes"
   }
 }

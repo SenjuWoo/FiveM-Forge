@@ -1,0 +1,120 @@
+describe('missions', function()
+    local sim, p
+
+    local function start(plan, person)
+        sim = Town.new({ items = { 'test_box' }, config = {
+            missions = "Config.Missions.keep = 20 Config.Missions.givers = { { id = 'test', name = 'Otis', model = 's_m_m_dockwork_01', coords = vector4(900.0, 900.0, 30.0, 0.0), missions = { 'test' } } }",
+            missions_server = 'Config.MissionList = { test = ' .. plan .. ' }',
+        } })
+        p = Town.person(sim, 'Ann', person)
+        p:setCoords(900.0, 901.0, 30.0)
+        sim:advance(1200)
+    end
+    local function begin(who)
+        who = who or p
+        who:emit('{{name}}:missionAsk', 'test')
+        sim:advance(400)
+        Screen.pick(who, 'test')
+        sim:advance(500)
+    end
+    local function press(who)
+        local _, now = nil, (who or p):last('{{name}}:mission')
+        if now then (who or p):emit('{{name}}:missionPress', now.run, now.step) end
+        sim:advance(4000)
+    end
+    local function mine(who) return sim:eval(RESOURCE, 'local run = Missions.of(...) return run and run.step or false', (who or p).id) end
+
+    local TRIP <const> = [[{ title = 'Test', every = 600, seconds = 600, deposit = { cash = 100 }, reward = { cash = 40 }, steps = {
+        { go = { vector3(950.0, 900.0, 30.0), vector3(950.0, 900.0, 30.0) }, radius = 5.0 },
+        { work = vector3(950.0, 900.0, 30.0), label = 'Work', seconds = 2, reward = { items = { test_box = 1 } } },
+        { hand = vector3(900.0, 900.0, 30.0), label = 'Hand in', price = { items = { test_box = 1 } } },
+    } }]]
+
+    it('go from step to step, by place, work and things', function()
+        start(TRIP, { cash = 100 })
+        begin()
+        expect(Town.money(p, 'cash')):is(0)
+        press() -- far away: nothing
+        expect(mine()):is(1)
+        p:setCoords(950.0, 900.0, 30.0)
+        sim:advance(1500)
+        expect(mine()):is(2)
+        press()
+        expect(mine()):is(3)
+        expect(Town.has(p, 'test_box')):is(1)
+        press()
+        expect(mine()):is(3)
+        p:setCoords(900.0, 901.0, 30.0)
+        sim:advance(500)
+        press()
+        expect(mine()):is(false)
+        expect(Town.money(p, 'cash')):is(140)
+        begin()
+        expect(mine()):is(false) -- not again yet
+    end)
+
+    it('fail when the time is up, and keep the deposit', function()
+        start(TRIP, { cash = 100 })
+        begin()
+        sim:eval(RESOURCE, 'local real = os.time function os.time(t) return t and real(t) or real() + 700 end')
+        sim:advance(1500)
+        expect(mine()):is(false)
+        expect(Town.money(p, 'cash')):is(0)
+    end)
+
+    it('give the deposit back after a restart of the server', function()
+        start(TRIP, { cash = 100 })
+        begin()
+        sim:restart(RESOURCE)
+        sim:advance(2000)
+        expect(mine()):is(false)
+        expect(Town.money(p, 'cash')):is(100)
+        sim:restart(RESOURCE)
+        sim:advance(2000)
+        expect(Town.money(p, 'cash')):is(100)
+    end)
+
+    it('hold a place, clear guards, bring somebody home', function()
+        start([[{ title = 'Test', steps = {
+            { hold = vector3(900.0, 900.0, 30.0), radius = 10.0, seconds = 5 },
+            { clear = { vector4(930.0, 900.0, 30.0, 0.0), vector4(932.0, 900.0, 30.0, 0.0) } },
+            { escort = 'a_m_m_farmer_01', from = vector4(903.0, 900.0, 30.0, 0.0), to = vector3(960.0, 900.0, 30.0) },
+        } }]])
+        begin()
+        sim:advance(7000)
+        expect(mine()):is(2)
+        sim:eval(RESOURCE, 'Alive = Peds.alive function Peds.alive() return false end')
+        sim:advance(800)
+        sim:eval(RESOURCE, 'Peds.alive = Alive')
+        sim:advance(2000)
+        expect(mine()):is(3)
+        sim:eval(RESOURCE, 'local real = GetEntityCoords function GetEntityCoords(e) return Entity(e).state["{{ident}}_order"] and vector3(959.0, 900.0, 30.0) or real(e) end')
+        sim:advance(1500)
+        expect(mine()):is(false)
+    end)
+
+    it('give a vehicle, and are over when it is gone', function()
+        start([[{ title = 'Test', steps = { { vehicle = 'mule', at = vector4(905.0, 900.0, 30.0, 0.0) }, { go = vector3(990.0, 900.0, 30.0), drive = true } } }]])
+        begin()
+        sim:advance(1000)
+        local vehicle = sim:entities('vehicle')[1]
+        expect(vehicle ~= nil):is(true)
+        p:enter(vehicle, -1)
+        sim:advance(1500)
+        expect(mine()):is(2)
+        sim:eval(RESOURCE, 'DeleteEntity(Missions.of(...).vehicle)', p.id)
+        sim:advance(1500)
+        expect(mine()):is(false)
+    end)
+
+    it('wait a while for somebody who is gone', function()
+        start(TRIP, { cash = 100 })
+        begin()
+        sim:eval(RESOURCE, 'Missions.onEnd(function(_, good) Ended = good end)')
+        p:drop()
+        sim:advance(5000)
+        expect(sim:eval(RESOURCE, 'return Ended')):is(nil)
+        sim:advance(30000)
+        expect(sim:eval(RESOURCE, 'return Ended')):is(false)
+    end)
+end)

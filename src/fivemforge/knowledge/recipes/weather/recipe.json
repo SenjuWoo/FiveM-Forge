@@ -1,0 +1,15 @@
+{
+  "title": "Weather with events",
+  "group": "server",
+  "version": 1,
+  "summary": "The same weather for everybody, slowly changing, and now and then an event with a warning: a storm with a blackout, fog, a snow day",
+  "wish": "weather events such as a storm or snow",
+  "words": ["weather", "storm", "rain", "snow", "fog", "blackout", "thunder", "season", "christmas", "sync"],
+  "page": false,
+  "needs": [],
+  "globals": {"server": ["Weather"]},
+  "parts": {"locale": "", "town": ""},
+  "use": "Weather.event('storm')   -- starts one now; Weather.set('XMAS', 60) one kind for 60 minutes",
+  "setup": ["/weather storm starts an event, /weather XMAS 60 sets a kind: add_ace group.admin command.weather allow"],
+  "watch": ["another script that sets the weather, such as qb-weathersync or a weather menu, fights with this one: it stays off while it finds one of them and says so"]
+}

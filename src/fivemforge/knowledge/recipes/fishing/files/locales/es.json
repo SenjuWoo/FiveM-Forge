@@ -1,0 +1,11 @@
+{
+  "fishing_wait": "Esperando que pique",
+  "fishing_no_water": "No hay agua delante de ti",
+  "fishing_no_place": "Aquí no pica nada. Busca un lugar de pesca en el mapa.",
+  "fishing_no_rod": "Necesitas una caña",
+  "fishing_no_bait": "No te queda cebo",
+  "fishing_away": "Se escapó",
+  "fishing_got": "Picó: %s",
+  "fishing_sea": "Pesca: mar",
+  "fishing_lake": "Pesca: lago"
+}

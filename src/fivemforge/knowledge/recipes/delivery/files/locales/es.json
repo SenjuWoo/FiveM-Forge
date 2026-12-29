@@ -1,0 +1,8 @@
+{
+  "delivery_title": "Ruta de paquetes",
+  "delivery_text": "Toma la furgoneta, entrega %d paquetes y vuelve.",
+  "delivery_van": "Sube a la furgoneta",
+  "delivery_go": "Lleva el paquete a la puerta",
+  "delivery_do": "Entregar el paquete",
+  "delivery_back": "Devuelve la furgoneta"
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Economy book",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Writes down what every activity pays out and takes in, so that you see what floods the city with money; taxes and a limit for each hour when you want them",
+  "wish": "see where the money comes from, taxes, a limit on farming money",
+  "words": ["economy", "tax", "taxes", "inflation", "balance", "money flow", "statistics", "limit", "treasury", "money sink"],
+  "page": true,
+  "needs": ["menu", "reward"],
+  "globals": {"server": ["Economy"]},
+  "parts": {"framework": "", "town": ""},
+  "use": "local paid = Economy.spend(500, 'city works')   -- takes from the tax pot, false when it is too empty",
+  "setup": ["who may type /economy: add_ace group.admin command.economy allow in server.cfg, which group.admin has when it may use all commands"],
+  "watch": ["it sees what goes through Reward.give and Reward.take, so the modules of this resource and your code that uses them; not the wages of the framework"]
+}

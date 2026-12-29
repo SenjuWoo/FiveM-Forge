@@ -1,0 +1,17 @@
+{
+  "crew_title": "Banda",
+  "crew_alone": "Trabajas solo. Invita a alguien que esté cerca.",
+  "crew_invite": "Invitar",
+  "crew_near": "está cerca de ti",
+  "crew_leader": "dirige la banda",
+  "crew_member": "está en la banda",
+  "crew_leave": "Dejar la banda",
+  "crew_remove": "Expulsar",
+  "crew_question": "%s te invita a su banda.",
+  "crew_yes": "Unirme",
+  "crew_no": "No",
+  "crew_asked": "Se preguntó a %s",
+  "crew_joined": "%s está ahora en la banda",
+  "crew_left": "%s dejó la banda",
+  "crew_full": "La banda está completa"
+}

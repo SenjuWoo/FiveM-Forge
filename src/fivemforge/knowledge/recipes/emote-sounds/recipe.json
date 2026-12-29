@@ -1,7 +1,9 @@
 {
   "title": "Sounds in step with animations",
   "group": "gameplay",
+  "version": 1,
   "summary": "Claps, steps, knocks and loops heard at the right moment of an animation, whoever plays it: players and other peds, from any emote menu or script, without network traffic",
+  "wish": "hear claps and steps in time with an animation",
   "words": ["emote sound", "animation sound", "anim sound", "sound sync", "synced sound", "timed sound", "foley", "clap sound", "in step", "cue", "rpemotes sound"],
   "vars": {
     "sounds": {"help": "resource with the sounds, made by fivemforge audio sounds", "default": "emote_sounds", "in": ["client/cues.lua", "SOUNDS <const> = '([^']+)'"]}

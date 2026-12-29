@@ -1,0 +1,15 @@
+{
+  "title": "Skills",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Players get better at what they do: points, levels and a window that shows them; other modules give points and ask for a level",
+  "wish": "skills with levels that grow by doing things",
+  "words": ["skill", "skills", "xp", "experience", "level", "levels", "progression", "talent", "rank up"],
+  "page": true,
+  "needs": ["menu", "activity", "conditions?", "reward?"],
+  "provides": ["skills"],
+  "globals": {"server": ["Skills"]},
+  "parts": {"framework": "", "town": ""},
+  "use": "if Skills.level(src, 'fishing') >= 3 then ... end   -- Skills.add(src, 'fishing', 20) gives points",
+  "watch": ["a skill grows with an activity: a script of your own calls Activity.done(src, 'baking', 1), and the config has a skill with activity = 'baking'"]
+}

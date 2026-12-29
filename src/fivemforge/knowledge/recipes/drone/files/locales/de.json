@@ -1,0 +1,6 @@
+{
+  "drone_keys": "[W A S D] fliegen  [Leertaste / Strg] hoch, runter  [Mausrad] Zoom  [G] Sicht  [Rücktaste] landen",
+  "drone_state": "Akku %d %%, %d m",
+  "drone_need": "Du brauchst: %s",
+  "drone_not_here": "Nicht von hier aus"
+}

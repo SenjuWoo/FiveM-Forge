@@ -1,0 +1,21 @@
+{
+  "daily_title": "Tareas",
+  "daily_day": "Hoy",
+  "daily_week": "Esta semana",
+  "daily_streak": "%d días seguidos",
+  "daily_collect": "Recoger",
+  "daily_collected": "Recogido",
+  "daily_done": "Tarea hecha: %s. Recógela con /%s",
+  "daily_bonus": "%d días seguidos: %s",
+  "daily_playing": "Juega %d x 10 minutos",
+  "daily_any": "Haz cualquier cosa %d veces",
+  "daily_fishing": "Pesca %d peces",
+  "daily_hunting": "Caza %d animales",
+  "daily_mining": "Pica mineral %d veces",
+  "daily_forestry": "Tala %d árboles",
+  "daily_farming": "Cosecha %d plantas",
+  "daily_crafting": "Fabrica %d cosas",
+  "daily_delivery": "Entrega %d veces",
+  "daily_mission": "Completa %d misiones",
+  "daily_race": "Termina %d carreras"
+}

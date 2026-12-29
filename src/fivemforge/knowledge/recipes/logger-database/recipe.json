@@ -1,7 +1,9 @@
 {
   "title": "Audit log in the database",
   "group": "data",
+  "version": 1,
   "summary": "Who did what and for how much, in a table you can search weeks later: written in batches, kept while the database is away, old rows deleted",
+  "wish": "look up weeks later who did what",
   "words": ["audit", "log", "logger", "logging", "history", "database", "sql", "mysql", "transactions", "money log", "staff log", "trail", "retention"],
   "use": "Audit.add(src, 'sale', { amount = 12000, target = buyer, data = { plate = plate } })",
   "setup": [
@@ -12,5 +14,6 @@
     "a crash of the server loses the last two seconds; where money and its record must never differ, write both in one MySQL.transaction",
     "it stores licences and names: say so in your rules, and add no IP addresses",
     "Discord as well: recipe discord-log"
-  ]
+  ],
+  "globals": {"server": ["Audit"]}
 }

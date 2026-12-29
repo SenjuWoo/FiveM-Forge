@@ -1,0 +1,19 @@
+{
+  "mission_talk": "Pedir trabajo a %s",
+  "mission_start": "Empezar",
+  "mission_busy": "Ya tienes una misión",
+  "mission_wait": "De nuevo en %s",
+  "mission_deposit": "Depósito: $%d",
+  "mission_none": "Ahora no hay nada que hacer",
+  "mission_done": "Hecho: %s",
+  "mission_failed": "Fallida: %s",
+  "mission_late": "se acabó el tiempo",
+  "mission_dead": "la persona que debías proteger ha muerto",
+  "mission_wreck": "el vehículo ya no está",
+  "mission_given_up": "abandonada",
+  "mission_giveup": "Abandonar",
+  "mission_mine": "Estás en una misión: %s",
+  "mission_drive": "Aquí necesitas el vehículo de la misión",
+  "mission_back": "Tu depósito ha vuelto: el servidor se reinició durante tu misión",
+  "mission_blip": "Misión"
+}

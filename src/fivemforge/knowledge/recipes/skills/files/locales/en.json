@@ -1,0 +1,16 @@
+{
+  "skills_title": "Skills",
+  "skills_row": "Level %d of %d, %d of %d points",
+  "skills_full": "Highest level",
+  "skills_up": "%s: level %d",
+  "skills_points": "%d points %s",
+  "can_skill": "You need %s",
+  "skill_fishing": "Fishing",
+  "skill_hunting": "Hunting",
+  "skill_mining": "Mining",
+  "skill_farming": "Farming",
+  "skill_forestry": "Forestry",
+  "skill_crafting": "Crafting",
+  "skill_driving": "Driving",
+  "skill_crime": "Crime"
+}

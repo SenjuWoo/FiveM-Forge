@@ -1,0 +1,9 @@
+{
+  "robbery_open": "Break it open",
+  "robbery_take": "Empty it",
+  "robbery_rest": "Nothing to get here. Try again in %s.",
+  "robbery_police": "There are not enough police in the city",
+  "robbery_started": "The alarm is on. You have %s.",
+  "robbery_alert": "Robbery: %s",
+  "robbery_got": "%s"
+}

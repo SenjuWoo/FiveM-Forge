@@ -1,0 +1,16 @@
+{
+  "pet_title": "Haustier",
+  "pet_choose": "Du hast noch kein Tier. Wer darf mitkommen?",
+  "pet_adopt": "Aufnehmen",
+  "pet_call": "Rufen",
+  "pet_home": "Nach Hause schicken",
+  "pet_sit": "Sitz",
+  "pet_come": "Komm",
+  "pet_name": "Namen geben",
+  "pet_leave": "Abgeben",
+  "pet_dog": "Schäferhund",
+  "pet_husky": "Husky",
+  "pet_pug": "Mops",
+  "pet_cat": "Katze",
+  "pet_far": "Es kann nicht hierher kommen"
+}

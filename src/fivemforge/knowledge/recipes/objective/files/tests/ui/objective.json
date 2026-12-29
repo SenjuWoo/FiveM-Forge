@@ -1,0 +1,12 @@
+{
+  "title": "The card while the player plays",
+  "live": true,
+  "steps": [
+    {"wait": 500},
+    {"lua": "sim:eval('{{name}}', \"Objective.show(..., { title = 'Night shift', text = 'Hold the warehouse until the truck is loaded', step = '3 / 5', seconds = 95, bar = 0.4 })\", player.id)"},
+    {"see": ".objective"},
+    {"shot": "card"},
+    {"lua": "sim:eval('{{name}}', 'Objective.hide(...)', player.id)"},
+    {"gone": ".objective"}
+  ]
+}

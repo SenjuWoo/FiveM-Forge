@@ -1,0 +1,11 @@
+{
+  "title": "Delivery job",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "A depot gives a van and a round of addresses, different each time; pay for each parcel, a deposit for the van",
+  "wish": "a delivery job with a van and parcels",
+  "words": ["delivery", "deliver", "courier", "parcel", "package", "post", "truck", "van", "route", "job"],
+  "needs": ["missions"],
+  "globals": {},
+  "use": "nothing to call: the depot and the addresses are in modules/delivery/"
+}

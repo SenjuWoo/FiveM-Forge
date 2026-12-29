@@ -1,0 +1,21 @@
+{
+  "daily_title": "Tasks",
+  "daily_day": "Today",
+  "daily_week": "This week",
+  "daily_streak": "%d days in a row",
+  "daily_collect": "Collect",
+  "daily_collected": "Collected",
+  "daily_done": "Task done: %s. Collect it with /%s",
+  "daily_bonus": "%d days in a row: %s",
+  "daily_playing": "Play for %d x 10 minutes",
+  "daily_any": "Do anything %d times",
+  "daily_fishing": "Catch %d fish",
+  "daily_hunting": "Bring home %d animals",
+  "daily_mining": "Mine %d times",
+  "daily_forestry": "Cut %d trees",
+  "daily_farming": "Harvest %d plants",
+  "daily_crafting": "Make %d things",
+  "daily_delivery": "Deliver %d times",
+  "daily_mission": "Finish %d missions",
+  "daily_race": "Finish %d races"
+}

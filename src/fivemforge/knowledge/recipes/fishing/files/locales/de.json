@@ -1,0 +1,11 @@
+{
+  "fishing_wait": "Auf einen Biss warten",
+  "fishing_no_water": "Vor dir ist kein Wasser",
+  "fishing_no_place": "Hier beißt nichts. Such einen Angelplatz auf der Karte.",
+  "fishing_no_rod": "Du brauchst eine Angel",
+  "fishing_no_bait": "Du hast keine Köder mehr",
+  "fishing_away": "Er ist entwischt",
+  "fishing_got": "Am Haken: %s",
+  "fishing_sea": "Angeln: Meer",
+  "fishing_lake": "Angeln: See"
+}

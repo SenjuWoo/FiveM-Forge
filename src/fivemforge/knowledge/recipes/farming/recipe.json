@@ -1,0 +1,15 @@
+{
+  "title": "Farming",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "Beds in a field: put in a seed, water it, come back later and harvest; plants grow by the clock, also while the server is off",
+  "wish": "plant seeds, water them, harvest later",
+  "words": ["farming", "farm", "farmer", "plants", "seeds", "harvest", "field", "crops", "garden", "grow", "watering"],
+  "page": true,
+  "needs": ["world", "menu", "work", "conditions", "reward", "activity"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "items": {"cabbage_seed": ["Cabbage seed", 10], "pumpkin_seed": ["Pumpkin seed", 10], "watering_can": ["Watering can", 1500], "cabbage": ["Cabbage", 700], "pumpkin": ["Pumpkin", 2500]},
+  "use": "nothing to call: beds and plants are in modules/farming/config.lua, times and harvests in config_server.lua",
+  "watch": ["everybody may harvest every bed unless owner = true in config_server.lua"]
+}

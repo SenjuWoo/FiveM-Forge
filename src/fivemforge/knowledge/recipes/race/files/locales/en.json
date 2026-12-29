@@ -1,0 +1,19 @@
+{
+  "race_line": "Race: %s",
+  "race_start": "Start a race",
+  "race_join": "Join",
+  "race_text": "Entry $%d, %d laps, from %d drivers",
+  "race_waiting": "Starts in %d seconds, %d drivers",
+  "race_running": "A race is on",
+  "race_wait": "Wait at the start line",
+  "race_few": "Not enough drivers, you got your money back",
+  "race_go": "Go!",
+  "race_point": "Checkpoint",
+  "race_place": "Place %d in %s",
+  "race_late": "The race is over",
+  "race_out": "You left the race",
+  "race_best": "Best times",
+  "race_race": "Race",
+  "race_none": "Nobody finished this track yet",
+  "race_wheel": "You have to sit at the wheel"
+}

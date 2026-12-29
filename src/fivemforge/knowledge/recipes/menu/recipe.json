@@ -1,0 +1,14 @@
+{
+  "title": "Windows with lists and buttons",
+  "group": "library",
+  "version": 1,
+  "summary": "One window for lists, questions and choices: the server says what is in it and is asked for every press, so a client can press nothing that was not offered",
+  "wish": "a menu with buttons, a shop list, a question with answers",
+  "words": ["menu", "list", "dialog", "dialogue", "buttons", "window", "choice", "context menu", "shop page", "panel"],
+  "page": true,
+  "needs": ["pages"],
+  "globals": {"server": ["Menu"]},
+  "parts": {"guard": "", "town": ""},
+  "use": "Menu.show(src, { title = 'Smith', rows = { { id = 'axe', title = 'Axe', plate = '$40', button = 'Buy' } } }, function(src, id) return nil end)",
+  "watch": ["the function may wait, for a price or for an item; while it does, further presses are ignored. What it returns is shown next; nil closes the window"]
+}

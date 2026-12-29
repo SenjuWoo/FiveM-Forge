@@ -1,0 +1,58 @@
+describe('conditions', function()
+    local sim
+
+    local function check(p, needs) return sim:eval('{{name}}', 'return Can.check(...)', p.id, needs) end
+
+    before_each(function()
+        sim = Town.new({ items = { 'test_pick' }, jobs = { ranger = { 'Cadet', 'Ranger', 'Chief' } } })
+    end)
+
+    it('let everybody through when nothing is asked', function()
+        local p = Town.person(sim, 'Ann')
+        expect((check(p, nil))):is(true)
+        expect((check(p, {}))):is(true)
+    end)
+
+    it('look at job and grade', function()
+        local p = Town.person(sim, 'Ann', { job = 'ranger', grade = 2 })
+        expect((check(p, { job = 'ranger' }))):is(true)
+        expect((check(p, { job = { ranger = 1 } }))):is(true)
+        expect((check(p, { job = { ranger = 3 } }))):is(false)
+        expect((check(p, { job = 'pilot' }))):is(false)
+        expect((check(p, { onDuty = { ranger = 1 } }))):is(true)
+        expect((check(p, { onDuty = { ranger = 2 } }))):is(false)
+        expect((check(Town.person(sim, 'Ben'), { job = 'ranger' }))):is(false)
+    end)
+
+    it('look at items and money, and say what is missing', function()
+        local p = Town.person(sim, 'Ann', { cash = 100, items = { test_pick = 1 } })
+        expect((check(p, { item = 'test_pick', cash = 100 }))):is(true)
+        local ok, why = check(p, { item = { test_pick = 2 } })
+        expect(ok):is(false)
+        expect(why):has('2x test pick')
+        expect((check(p, { cash = 101 }))):is(false)
+    end)
+
+    it('look at the clock, also over midnight', function()
+        local p = Town.person(sim, 'Ann')
+        local now = sim:eval('{{name}}', "return tonumber(os.date('%H'))")
+        expect((check(p, { hour = { now, now + 1 } }))):is(true)
+        expect((check(p, { hour = { (now + 1) % 24, now } }))):is(false)
+    end)
+
+    it('look at rights and the number of players', function()
+        local p = Town.person(sim, 'Ann')
+        expect((check(p, { ace = 'town.vip' }))):is(false)
+        p:allow('town.vip')
+        expect((check(p, { ace = 'town.vip', players = 1 }))):is(true)
+        expect((check(p, { players = 2 }))):is(false)
+    end)
+
+    it('refuse a word that nobody knows', function()
+        local p = Town.person(sim, 'Ann')
+        expect((check(p, { jobb = 'ranger' }))):is(false)
+        expect(sim:log('jobb')):count(1)
+        sim:eval('{{name}}', "Can.rule('jobb', function() return true end, 'can_job')")
+        expect((check(p, { jobb = 'ranger' }))):is(true)
+    end)
+end)

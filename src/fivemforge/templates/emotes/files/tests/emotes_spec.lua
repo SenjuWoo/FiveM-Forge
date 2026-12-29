@@ -118,7 +118,11 @@ describe('an emote for two', function()
     it('starts for both when the other one agrees', function()
         play(ann, 'e handshake')
         expect(doing(ann)):is(nil)
+--@if names=account
         expect(ben:texts('help')[1]):has('Ann')
+--@else
+        expect(ben:texts('help')[1]).never:has('Ann') -- the name of the account
+--@end
 
         ben:key('Y')
         sim:advance(1500)

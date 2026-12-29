@@ -52,7 +52,7 @@ local function begin(key)
     local scene, ped = Config.Scenes[play.name], GetPlayerPed(play.starter)
     if not fit(play.starter) then return stop(key) end
     for id, player in pairs(play.cast) do -- who agreed may have walked away or died while the others were asked
-        if player and not (fit(player) and Guard.near(player, GetEntityCoords(ped), Config.Reach + 2.0)) then
+        if player and not (fit(player) and Guard.near(player, GetEntityCoords(ped), Config.Reach + 2.0, GetPlayerRoutingBucket(play.starter))) then
             play.cast[id], busy[player] = false, nil
         end
     end
@@ -66,7 +66,7 @@ local function begin(key)
     local at = GetEntityCoords(ped)
     for _, id in ipairs(GetPlayers()) do
         local player = tonumber(id) --[[@as integer]]
-        if Guard.near(player, at, Config.Range) then
+        if Guard.near(player, at, Config.Range, GetPlayerRoutingBucket(play.starter)) then
             play.viewers[#play.viewers + 1] = player
             TriggerClientEvent('{{name}}:play', player, key, play.name, vector4(at.x, at.y, at.z, GetEntityHeading(ped)), play.cast)
         end
@@ -81,7 +81,7 @@ local function near(src)
     local here, found = GetEntityCoords(GetPlayerPed(src)), {}
     for _, id in ipairs(GetPlayers()) do
         local player = tonumber(id) --[[@as integer]]
-        if player ~= src and able(player) and Guard.near(player, here, Config.Reach) then
+        if player ~= src and able(player) and Guard.near(player, here, Config.Reach, GetPlayerRoutingBucket(src)) then
             found[#found + 1] = { id = player, away = #(GetEntityCoords(GetPlayerPed(player)) - here) }
         end
     end
@@ -108,7 +108,7 @@ local function start(src, name, alone)
         play.cast[role.id] = i == 1 and src or false
         if i > 1 and player then
             play.asked[player], busy[player] = role.id, key
-            TriggerClientEvent('{{name}}:asked', player, GetPlayerName(src), name, role.id)
+            TriggerClientEvent('{{name}}:asked', player, Names.of(src), name, role.id)
         end
     end
 
@@ -130,7 +130,7 @@ RegisterNetEvent('{{name}}:yes', function()
 
     play.asked[src] = nil
     local ped = GetPlayerPed(play.starter)
-    if ped ~= 0 and Guard.near(src, GetEntityCoords(ped), Config.Reach + 2.0) then play.cast[role] = src else busy[src] = nil end
+    if ped ~= 0 and Guard.near(src, GetEntityCoords(ped), Config.Reach + 2.0, GetPlayerRoutingBucket(play.starter)) then play.cast[role] = src else busy[src] = nil end
     if not next(play.asked) then begin(key) end
 end)
 

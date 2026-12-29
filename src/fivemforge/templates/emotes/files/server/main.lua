@@ -19,11 +19,11 @@ end)
 ---@param src integer
 ---@return integer? player the nearest one in reach
 local function nearest(src)
-    local here = GetEntityCoords(GetPlayerPed(src))
+    local here, bucket = GetEntityCoords(GetPlayerPed(src)), GetPlayerRoutingBucket(src)
     local best, distance = nil, REACH
     for _, id in ipairs(GetPlayers()) do
         local other = tonumber(id) --[[@as integer]]
-        local ped = other ~= src and GetPlayerPed(other) or 0
+        local ped = other ~= src and GetPlayerRoutingBucket(other) == bucket and GetPlayerPed(other) or 0
         local away = ped ~= 0 and #(GetEntityCoords(ped) - here) or REACH
         if away < distance then best, distance = other, away end
     end
@@ -39,7 +39,7 @@ RegisterNetEvent('{{name}}:ask', function(id)
     if not other then return TriggerClientEvent('{{name}}:told', src, 'nobody') end
 
     asks[other] = { from = src, id = id, till = GetGameTimer() + Config.AskSeconds * 1000 }
-    TriggerClientEvent('{{name}}:asked', other, GetPlayerName(src), id)
+    TriggerClientEvent('{{name}}:asked', other, Names.of(src), id)
     TriggerClientEvent('{{name}}:told', src, 'waiting')
 end)
 
@@ -50,7 +50,7 @@ RegisterNetEvent('{{name}}:yes', function()
     if not ask or GetGameTimer() > ask.till then return end
 
     local ped = GetPlayerPed(ask.from)
-    if ped == 0 or not Guard.near(src, GetEntityCoords(ped), REACH + 1.0) then return end
+    if ped == 0 or not Guard.near(src, GetEntityCoords(ped), REACH + 1.0, GetPlayerRoutingBucket(ask.from)) then return end
 
     TriggerClientEvent('{{name}}:together', ask.from, ask.id)
     TriggerClientEvent('{{name}}:together', src, ask.id, ask.from)

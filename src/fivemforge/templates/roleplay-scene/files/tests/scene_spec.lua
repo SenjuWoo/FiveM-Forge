@@ -42,7 +42,11 @@ describe('a scene', function()
     it('runs for both when the other one agrees, and is seen and heard by those near', function()
         ann:command('scene cuffing')
         sim:advance(500)
+--@if names=account
         expect(ben:texts('help')[1]):has('Ann')
+--@else
+        expect(ben:texts('help')[1]).never:has('Ann') -- the name of the account
+--@end
         expect(#cid:received('{{name}}:asked')):is(0)
         expect(running(ann)):is(false)
 

@@ -20,6 +20,7 @@ client_scripts {
 
 server_scripts {
     'server/guard.lua',
+    'server/names.lua',
     'server/main.lua',
 }
 

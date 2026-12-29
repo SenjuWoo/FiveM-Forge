@@ -74,7 +74,7 @@ def main() -> int:
     p.add_argument("modules", nargs="*", help="test_sim, tests/test_sim.py ...; none = all")
     p.add_argument("-k", dest="pattern", help="only tests whose name contains this")
     p.add_argument("-j", type=int, default=max(2, min(8, os.cpu_count() or 4)), help="modules at a time")
-    p.add_argument("--timeout", type=float, default=600)
+    p.add_argument("--timeout", type=float, default=1800, help="seconds for one module; a busy PC needs five times as long as a free one")
     p.add_argument("--offline", action="store_true", help="no downloads during the run (FIVEM_FORGE_OFFLINE=1)")
     p.add_argument("--needs", default="", metavar="ID,ID", help="only modules with a test that needs one of these components")
     p.add_argument("--slow", type=int, default=0, metavar="N", help="name the N slowest tests")

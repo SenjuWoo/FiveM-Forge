@@ -48,6 +48,17 @@ To remove the forge: `fivemforge uninstall` takes away the launcher, its PATH en
 
 ## An AI assistant uses the forge
 
-One with a terminal (Claude Code, Codex and others) needs only `fivemforge install`: it gets the skill. One without a terminal needs the MCP server. `fivemforge doctor --full` prints the lines for its settings under `mcp`, with the right paths. Then restart the assistant.
+One with a terminal (Claude Code, Codex and others) needs only `fivemforge install`: it gets the skill. Claude Code and Codex can also take the forge as a plugin, without the zip, when Python is on the PC:
+
+```
+claude plugin marketplace add SenjuWoo/FiveM-Forge
+claude plugin install fivem-forge@senjuwoo
+codex plugin marketplace add SenjuWoo/FiveM-Forge
+codex plugin add fivem-forge@senjuwoo
+```
+
+A plugin keeps its tools in the data folder of the user (`home` in `fivemforge doctor`), so that they outlive an update; `fivemforge clean everything --yes` before removing the plugin frees the space. Take one way, not both.
+
+One without a terminal needs the MCP server. `fivemforge doctor --full` prints the lines for its settings under `mcp`, with the right paths. Then restart the assistant.
 
 The server has five tools: `plan`, `capabilities`, `doctor`, `run` for every command, and `look` for pictures. Findings of a check are an answer, not an error. A cancelled call stops with all it started. `python forge_mcp.py --check` tries the server without an assistant.

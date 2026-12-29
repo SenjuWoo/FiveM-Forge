@@ -21,6 +21,7 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/util.py`, `net.py`, `prepared.py` | shared helpers; downloads and archives; tables that are made once and read back until their sources change |
 | `src/fivemforge/commands/*.py` | thin command functions; loaded automatically |
 | `src/fivemforge/commands/setup.py`, `toolchain.py`, `installing.py`, `begin.py` | what a PC needs: packs and components, doctor; the compiler, .NET and Blender the forge brings itself; launcher, PATH and agent skill; the installer a person sees (`Install.ps1`, `START-HERE.bat`, `start-here.sh` only find Python and start it) |
+| `.claude-plugin/`, `bin/` | the repository as a plugin and its own plugin shop, for Claude Code and Codex; `util.is_plugin` keeps the tools of such a copy in the folder of the user |
 | `forge_mcp.py`, `src/fivemforge/waiting.py` | MCP server; the process that waits for its next call with everything loaded |
 | `src/fivemforge/lint/*.py` | rules for `check`; loaded automatically |
 | `src/fivemforge/luaparse.py`, `resources.py` | CfxLua parser with scopes; manifest reader, globs, load order |

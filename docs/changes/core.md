@@ -4,6 +4,7 @@
 - One double-click on an empty PC: `START-HERE.bat` asks what you want to make, says how big it is and brings Python, the C++ compiler, .NET and Blender itself. `sh start-here.sh` on Linux and macOS. Nothing goes into the system.
 - `setup` has three packs: `scripts` (the default), `assets`, `everything`. `setup --list` says how many megabytes are missing. Setup no longer needs a compiler on the PC.
 - `doctor --fix` repairs: missing and broken tools, a forge that was moved, old agent skills.
+- Claude Code and Codex take the repository as a plugin: `claude plugin marketplace add SenjuWoo/FiveM-Forge`, `claude plugin install fivem-forge@senjuwoo`.
 - New: `install`, `uninstall`, `clean` (says what takes how much; deletes only with `--yes`).
 - Guide `forge`; `plan` knows installing, repairing, updating, freeing space and connecting an assistant, also in German and Spanish.
 

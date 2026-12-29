@@ -128,6 +128,18 @@ cd FiveM-Forge
 sh start-here.sh
 ```
 
+**Claude Code, Codex:** the repository is also a plugin. The agent then has the skill, Claude Code the command too; Python 3.12 or newer has to be there.
+
+```
+claude plugin marketplace add SenjuWoo/FiveM-Forge
+claude plugin install fivem-forge@senjuwoo
+```
+
+```
+codex plugin marketplace add SenjuWoo/FiveM-Forge
+codex plugin add fivem-forge@senjuwoo
+```
+
 `fivemforge doctor` shows what works on your PC, `fivemforge doctor --fix` repairs what it can, `fivemforge setup --list` shows what can be added and how big it is. Tools, downloads and test servers stay in `.forge/` inside this folder. `fivemforge uninstall` (or `Uninstall.ps1`) removes the launcher, the PATH entry and the agent skill.
 
 ## Commands

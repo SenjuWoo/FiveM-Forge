@@ -1,0 +1,13 @@
+{
+  "name": "senjuwoo",
+  "description": "FiveM-Forge: tools for FiveM, the multiplayer of GTA V",
+  "owner": {"name": "SenjuWoo"},
+  "plugins": [
+    {
+      "name": "fivem-forge",
+      "source": "./",
+      "description": "Make, check, test and ship anything for FiveM: scripts, frameworks, pages, maps, vehicles, clothing, weapons, sounds, whole servers.",
+      "category": "development"
+    }
+  ]
+}

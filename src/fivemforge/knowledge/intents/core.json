@@ -63,9 +63,10 @@
     "id": "agent-host",
     "title": "Let an AI assistant use the forge: skill, AGENTS.md or MCP server",
     "match": ["use fivemforge in claude code", "connect the forge to cursor", "mcp server for fivemforge", "register the mcp server", "fivemforge with codex", "claude desktop fivem tools", "my ai does not know fivemforge", "fivemforge als mcp server einrichten",
-              "usar fivemforge con una ia"],
+              "usar fivemforge con una ia", "claude code plugin for fivem", "install fivemforge as a plugin", "codex plugin fivem", "plugin marketplace add fivemforge"],
     "steps": [
       {"run": "fivemforge install", "why": "gives Claude Code, Codex and other agents of this user the skill; assistants with a terminal need nothing more"},
+      {"do": "or, without the zip, as a plugin: `claude plugin marketplace add SenjuWoo/FiveM-Forge`, then `claude plugin install fivem-forge@senjuwoo`; for Codex `codex plugin marketplace add` and `codex plugin add` with the same names", "why": "needs Python 3.12 or newer on the PC; take one way, not both"},
       {"run": "fivemforge doctor --full", "why": "shows the copies of the skill, whether they fit this version, and under `mcp` what an assistant needs to start the MCP server"}
     ],
     "guides": ["forge#an-ai-assistant-uses-the-forge"],

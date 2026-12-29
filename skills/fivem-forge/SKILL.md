@@ -14,4 +14,4 @@ Use the `fivemforge` command, not memory: FiveM's platform and frameworks change
 
 `fivemforge capabilities` lists all commands, `fivemforge capabilities <command> [action]` the options. Output is JSON; a failure carries `fix` and `next`. Exit 1 means findings, 2 bad input. `fivemforge doctor` says what is not set up.
 
-If the command is not found, the launcher is in the forge's own folder (`fivemforge.cmd`); its `Install.ps1` puts it on the PATH.
+Command not found: `fivemforge` lies in the forge's folder (plugin: two above this one); `fivemforge install` puts it on the PATH.

@@ -36,12 +36,20 @@ def is_checkout() -> bool:
     return (ROOT / "pyproject.toml").is_file() and (ROOT / "src" / "fivemforge").is_dir()
 
 
+def is_plugin() -> bool:
+    """An AI agent installed the forge as a plugin (Claude Code and Codex: .../plugins/cache/<shop>/<name>/<version>). The next version comes
+    into a folder of its own and this one is deleted: nothing may be kept in it."""
+    parts = ROOT.parts
+    return any(parts[i:i + 2] == ("plugins", "cache") for i in range(len(parts) - 1))
+
+
 def home() -> Path:
-    """Tools, caches, fetched data and test servers. FIVEM_FORGE_HOME wins; a checkout keeps them in .forge/."""
+    """Tools, caches, fetched data and test servers. FIVEM_FORGE_HOME wins; a checkout keeps them in .forge/, everything else in the
+    folder of the user."""
     env = os.environ.get("FIVEM_FORGE_HOME")
     if env:
         return Path(env)
-    if is_checkout():
+    if is_checkout() and not is_plugin():
         return ROOT / ".forge"
     if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
         return Path(os.environ["LOCALAPPDATA"]) / "FiveMForge"

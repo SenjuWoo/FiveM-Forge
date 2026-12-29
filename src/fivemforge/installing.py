@@ -12,7 +12,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from .util import NO_WINDOW, ROOT, ForgeError, home, is_checkout, run_proc, sha256, write_bytes
+from .util import NO_WINDOW, ROOT, ForgeError, home, is_checkout, is_plugin, run_proc, sha256, write_bytes
 
 WINDOWS = os.name == "nt"
 SKILL = "fivem-forge"
@@ -162,6 +162,9 @@ def plan(path: bool = True, skill: bool = True) -> dict:
 
 
 def install(path: bool = True, skill: bool = True) -> dict:
+    if is_plugin():
+        raise ForgeError("this forge is the plugin of an AI agent, which has the command and the skill already; its folder changes with every version",
+                         "for the command in terminals of your own: download the zip from https://github.com/SenjuWoo/FiveM-Forge/releases/latest and start START-HERE.bat")
     if not is_checkout():
         raise ForgeError("this forge was installed as a Python package, there is no folder to link", "`python -m fivemforge` runs it")
     _venv()

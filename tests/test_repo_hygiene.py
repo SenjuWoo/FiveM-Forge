@@ -101,6 +101,7 @@ class Records(unittest.TestCase):
     def test_versions_agree(self):
         from fivemforge import __version__ as v
         self.assertRegex((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), rf"(?m)^## {re.escape(v)}\b")
+        self.assertEqual(v, json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"])
         self.assertIn(v, (ROOT / "STATE.md").read_text(encoding="utf-8")[:400])
         self.assertIn(v, (ROOT / "QUALITY.md").read_text(encoding="utf-8").split("\n## ")[0])
 

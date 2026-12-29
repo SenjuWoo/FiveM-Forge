@@ -8,4 +8,13 @@ for py in "$root/.forge/tools/python/python.exe" "$root/.venv/Scripts/python.exe
   py=
 done
 [ -n "$py" ] || { command -v python3 >/dev/null 2>&1 && ! command -v cygpath >/dev/null 2>&1 && py=python3; }
-PYTHONSAFEPATH=1 PYTHONPATH="$src" exec "${py:-python}" -S "$src/start.py" "$@"
+: "${py:=python}"
+case $(command -v "$py") in
+  ""|*WindowsApps*)   # nothing, or the file with which Windows opens its store instead of running Python
+    "$py" -c "" >/dev/null 2>&1 || {
+      if command -v cygpath >/dev/null 2>&1; then how="winget install Python.Python.3.14"; else how="sh start-here.sh"; fi
+      echo '{"ok":false,"error":"the forge needs Python 3.12 or newer and found none","fix":"'"$how"', then open a new terminal; or START-HERE.bat of the downloaded zip, which brings it","next":"'"$how"'","exit":2}'
+      exit 2
+    } ;;
+esac
+PYTHONSAFEPATH=1 PYTHONPATH="$src" exec "$py" -S "$src/start.py" "$@"

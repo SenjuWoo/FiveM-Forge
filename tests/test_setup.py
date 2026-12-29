@@ -1,6 +1,7 @@
 """What the forge brings to a PC and takes away again: setup, doctor, install, uninstall, clean, and the installer a person starts."""
 import ast
 import io
+import json
 import os
 import re
 import shutil
@@ -14,7 +15,7 @@ from unittest import mock
 
 from support import ROOT, Temp, run
 
-from fivemforge import begin, blend, installing, registry, toolchain
+from fivemforge import begin, blend, installing, registry, toolchain, util
 from fivemforge.commands import setup
 from fivemforge.registry import Component
 from fivemforge.util import ForgeError, write_text
@@ -237,6 +238,44 @@ class Install(Temp):
             for file, data in installing.launchers().items():
                 file.write_bytes(data)
             self.assertEqual(folder, installing.launcher_target())
+
+    def test_a_plugin_keeps_nothing_in_its_folder(self):
+        """An agent deletes the folder of the old version: tools of a gigabyte would be fetched again with every update."""
+        root = self.dir / "plugins" / "cache" / "shop" / "fivem-forge" / "2.0.0"
+        env = {k: v for k, v in os.environ.items() if k != "FIVEM_FORGE_HOME"} | {"LOCALAPPDATA": str(self.dir / "local"), "XDG_DATA_HOME": str(self.dir / "local")}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(util, "is_checkout", return_value=True):
+            for where, inside in ((root, False), (self.dir / "FiveM-Forge", True), (self.dir / "plugins" / "forge", True)):
+                with mock.patch.object(util, "ROOT", where):
+                    self.assertEqual(inside, util.home().is_relative_to(where), where)
+        with mock.patch.object(installing, "is_plugin", return_value=True), self.assertRaisesRegex(ForgeError, "plugin of an AI agent"):
+            installing.install()
+
+    def test_the_command_of_the_plugin(self):
+        """bin/ is on the PATH of the agent; it starts the forge above it from any folder."""
+        sh = shutil.which("sh")
+        calls = [[os.environ.get("COMSPEC", "cmd.exe"), "/c", str(ROOT / "bin/fivemforge.cmd")]] if os.name == "nt" else []
+        for call in calls + ([[sh, (ROOT / "bin/fivemforge").as_posix()]] if sh else []):
+            r = subprocess.run([*call, "--version"], cwd=self.dir, capture_output=True, text=True, timeout=60)
+            self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\S*\s*$", r.stderr)
+        self.assertEqual("./", json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))["plugins"][0]["source"])
+
+    def test_without_python_the_launcher_says_how_to_get_it(self):
+        """The copy has no Python of its own and the PATH holds none."""
+        for name in ("fivemforge", "fivemforge.cmd"):
+            shutil.copy2(ROOT / name, self.dir)
+        if os.name == "nt":
+            windows, shell = os.environ.get("SystemRoot", "C:\\Windows"), os.environ.get("COMSPEC", "cmd.exe")
+            env = {"SystemRoot": windows, "COMSPEC": shell, "PATH": f"{windows}\\System32", "PATHEXT": ".COM;.EXE;.BAT;.CMD"}
+            call = [shell, "/c", str(self.dir / "fivemforge.cmd"), "plan", "x"]
+        else:
+            env, call = {"PATH": str(self.dir / "bin")}, [shutil.which("sh"), str(self.dir / "fivemforge"), "plan", "x"]
+            (self.dir / "bin").mkdir()
+            (self.dir / "bin/dirname").symlink_to(shutil.which("dirname"))
+        r = subprocess.run(call, env=env, cwd=self.dir, capture_output=True, text=True, timeout=60)
+        got = json.loads(r.stdout)
+        self.assertEqual((2, 2, False), (r.returncode, got["exit"], got["ok"]), r.stderr)
+        self.assertIn("Python 3.12", got["error"])
+        self.assertTrue(got["next"])
 
     def test_begin_asks_one_question(self):
         packs = {n: {"for": f"for {n}", "download_mb": mb} for n, mb in (("scripts", 0), ("assets", 940), ("everything", 1500))}

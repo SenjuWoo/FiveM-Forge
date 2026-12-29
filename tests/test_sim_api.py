@@ -193,6 +193,27 @@ class NextSteps(Temp):
         self.assertEqual(check.count('"'), 2)
 
 
+class Answers(Temp):
+    """What `test` says about specs that ran, did not run, or are not there."""
+
+    @needs("sim")
+    def test_a_filter_leaves_out_other_files_and_not_the_result(self):
+        res = self.resource("demo", {"tests/a_spec.lua": "it('opens', function() end)\n", "tests/b_spec.lua": "it('closes', function() expect(1).toBe(2) end)\n"})
+        self.assertEqual(1, run("test", res, "--filter", "opens", code=0)["passed"])
+        bad = run("test", res, code=1)
+        self.assertIn("--filter closes", bad["next"])
+        self.assertIn("no test matched", run("test", res, "--filter", "sings", code=1)["note"])
+
+    def test_without_specs_everything_can_still_be_used_once(self):
+        r = run("test", self.resource("demo", {"server.lua": "print(1)\n"}), code=2)
+        self.assertTrue(r["next"].endswith("--run"), r["next"])
+
+    @needs("sim", "esx")
+    def test_login_refuses_an_option_it_does_not_know(self):
+        res = self.resource("demo", {"tests/a_spec.lua": "it('is rich', function() Sim.new():join('Ann'):login({ money = { cash = 5 } }) end)\n"}, "dependency 'es_extended'")
+        self.assertIn("Money is cash = 500", run("test", res, code=1)["failures"][0]["message"])
+
+
 class Rules(Temp):
     def findings(self, folder, *more):
         return {f["rule"] for f in run("check", folder, *more, code=None)["findings"]}

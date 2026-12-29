@@ -41,6 +41,16 @@ SET_ARG = arg("--set", action="append", default=[], metavar="NAME=VALUE", help="
          notes="Exit 1 when a test fails or a script raises an error nobody expected. In a folder with several resources each one runs its own specs by "
                "itself; specs in <server>/tests run against the whole server as server.cfg starts it. Writing specs: fivemforge guide testing")
 def test(a) -> dict:
+    out = _test(a)
+    if bad := next((f for f in out.get("failures") or () if f.get("name") and f["name"] != f.get("file")), None):
+        name = str(bad["name"]).split(" / ")[-1]
+        if a.filter != name:
+            out.setdefault("next", f"fivemforge test {quote(a.path)} --filter {quote(name)}")
+    out.setdefault("next", f"fivemforge check {quote(a.path)} --run" if Path(a.path).is_dir() else "fivemforge guide testing")
+    return {**out, "not_checked": observed.ONLY_THE_GAME}
+
+
+def _test(a) -> dict:
     p = Path(a.path)
     specs = [p.resolve()] if p.is_file() else simrun.spec_files([p])
     if not specs:
@@ -58,7 +68,9 @@ def test(a) -> dict:
                     f"the simulator runs Lua only; {p.name} has non-Lua scripts only ({kinds})",
                     "run the resource's own test runner or add Lua specs",
                 )
-        raise ForgeError(f"no *_spec.lua under {a.path}", "add tests/<name>_spec.lua to the resource", next="fivemforge guide testing")
+        way = f"fivemforge check {quote(a.path)} --run" if p.is_dir() and any(f.name not in MANIFESTS for f in p.rglob("*.lua")) and find_resources(p) else "fivemforge guide testing"
+        raise ForgeError(f"no *_spec.lua under {a.path}", "`check --run` uses everything in it once without a test; tests of your own go into "
+                         "tests/<name>_spec.lua, and `surface <resource> --spec` writes the first ones", next=way)
     if getattr(a, "against", None):
         return _test_against(a, p, specs)
     groups: dict[Path, list[Path]] = {}
@@ -288,8 +300,9 @@ def _some(failures: list[dict], a) -> list[dict]:
 def _merge_spec_runs(ordered: list[Path], done: list[tuple[dict, dict]], a, target: Path, elapsed: float) -> dict:
     """Merge parallel single-spec runs for one target; a spec file with 0 tests fails when no --filter is set."""
     parts = [out for out, _ in done]
+    asked = [x for x in parts if not (a.filter and x.get("note") == "no test matched")]  # a file without the filtered name has nothing to say
     out: dict = {
-        "ok": all(x["ok"] for x in parts),
+        "ok": bool(asked) and all(x["ok"] for x in asked),
         "passed": sum(x.get("passed", 0) for x in parts),
         "failed": sum(x.get("failed", 0) for x in parts),
     }
@@ -499,6 +512,8 @@ def boot(a) -> dict:
         out["next"] = frameworks.missing_hint(plan["missing"]) or "pass --lib <folder that holds them>"
     if login and not raw.get("framework"):
         out.update(_no_character(a.path, found))
+    out.setdefault("next", f"fivemforge check {quote(a.path)} --run" if out.get("errors") else f"fivemforge boot {quote(a.path)} --drive")
+    out["not_checked"] = observed.ONLY_THE_GAME
     if not getattr(a, "full", True):  # a caller in code that does not know --full gets everything, as before
         _shorten(out, log=a.log <= 30)  # more lines than the default: somebody asked for them
     return out

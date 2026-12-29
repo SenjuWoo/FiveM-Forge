@@ -155,6 +155,7 @@ def unknown(code: Code, found, seen: dict) -> list[str]:
     return [f"{n} {what}" for what, n in rows.items() if n] + lacks
 
 
+ONLY_THE_GAME = ["maps, models, pictures, sounds, collisions, the look of pages: only the game shows them"]
 LIMIT = 20_000_000  # instructions without a Wait: about a second of a server; more is a loop that a caller made endless
 
 
@@ -192,7 +193,7 @@ def answer(a, raw: dict, found: list, plan: dict, code: Code, lacking: list[dict
     if plan["missing"]:
         out["dependencies_not_found"] = plan["missing"]
     not_seen = unknown(code, found, raw.get("drive") or {})
-    out["not_checked"] = [*([", ".join(not_seen)] if not_seen else []), "maps, models, pictures, sounds, collisions, the look of pages: only the game shows them"]
+    out["not_checked"] = [*([", ".join(not_seen)] if not_seen else []), *ONLY_THE_GAME]
     where = quote(a.path)
     out["next"] = f"fivemforge check {where} --run" if rows else f"fivemforge check {where}"
     return out

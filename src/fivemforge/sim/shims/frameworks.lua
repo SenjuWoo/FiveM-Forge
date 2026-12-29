@@ -40,11 +40,24 @@ function Player:character() return loadedId(self) end
 
 local GRANTS = { 'job', 'cash', 'bank', 'black', 'items' }
 
+local OPTIONS = { first = true, last = true, job = true, grade = true, duty = true, cash = true, bank = true, black = true, items = true }
+
+-- A misspelt option would leave the player poor and the test green for the wrong reason.
+function Sim.loginOptions(opts)
+  for k in pairs(opts) do
+    if not OPTIONS[k] then
+      error(('p:login does not know %q: first, last, job, grade, duty, cash, bank, black, items%s'):format(tostring(k),
+        k == 'money' and '. Money is cash = 500, bank = 1000' or ''), 3)
+    end
+  end
+end
+
 -- Load a new character the way the multicharacter screen does, then give it a job, money and items:
 -- p:login{ first = 'Ann', last = 'Lee', job = 'police', grade = 2, duty = true, cash = 500, bank = 0, items = { bread = 2 } }
 -- Without a framework it does nothing, so a spec for a bridge can call it always.
 function Player:login(opts)
   opts = opts or {}
+  Sim.loginOptions(opts)
   local sim, fw = self.sim, self.sim:framework()
   if self.refused then error(('player %d was refused by the server: %s'):format(self.id, tostring(self.refused)), 2) end
   if not fw then

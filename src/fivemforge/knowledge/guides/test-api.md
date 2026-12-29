@@ -135,6 +135,7 @@ A framework of your own that asks with two events: `p:emit('core:ask', 1, 'shop:
 |---|---|
 | `p:notices()`, `p:textUI()`, `p:progress()` | `{ title, text, type }` list; text; label of the running bar, which ends after its time |
 | `p:menu()`, `p:choose('Buy')`, `p:closeMenu()` | open context menu, by the title of an entry |
+| `p:list()`, `p:pick('Buy')`, `p:pick()` | open list menu (`lib.showMenu`), an entry of it by its label; without a label it closes |
 | `p:dialog()`, `p:answer({ 5, 'text' })`, `p:answer(nil)`, `p:confirm(true)` | input dialog, cancel, alert dialog |
 | `p:skillCheck(true)` | wins or loses it |
 | `p:target('Open the shop', entity)` | looks and clicks; without an entity at the place of the player |

@@ -25,6 +25,7 @@ function own:character() return call(self, 'getCharId') end
 
 function own:login(opts)
   opts = opts or {}
+  Sim.loginOptions(opts)
   local sim, name = self.sim, core(self.sim)
   if self.refused then error(('player %d was refused by the server: %s'):format(self.id, tostring(self.refused)), 3) end
   if not self:character() then

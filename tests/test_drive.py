@@ -117,5 +117,45 @@ AddStateBagChangeHandler('hidden', 'global', function(_, _, value) print(value.x
         self.assertTrue([f for f in out["findings"] if f["rule"] == "RUN-ERROR" and "start again" in f["message"] and f["at"] == "server.lua:5"], out["findings"])
 
 
+NEUTRAL = {"server.lua": """local core = GetResourceState('qb-core') == 'started' and exports['qb-core']:GetCoreObject() or nil
+RegisterNetEvent('till:open', function()
+    local player = core and core.Functions.GetPlayer(source)
+    if player then print(player.PlayerData.citizenid) end
+end)
+"""}
+
+
+class Choices(Temp):
+    """With which framework, through which door, and what a wrong call answers."""
+
+    @needs("sim")
+    def test_without_a_framework_nothing_else_is_started(self):
+        out = run("boot", self.resource("till", NEUTRAL), "--drive", code=0)
+        self.assertEqual(out["called"]["server events"], "1 of 1")
+
+    @needs("sim", "qbcore")
+    def test_the_framework_that_is_asked_for(self):
+        out = run("boot", self.resource("till", NEUTRAL), "--drive", "--framework", "qbcore", code=0)
+        self.assertEqual((out["framework"], out["called"]["server events"]), ("qbcore", "1 of 1"))
+
+    @needs("sim", "libs")
+    def test_a_target_option_is_clicked(self):
+        res = self.resource("stall", {
+            "client.lua": """exports.ox_target:addBoxZone({ coords = vec3(100.0, 200.0, 30.0), size = vec3(1, 1, 1), options = {
+    { name = 'stall:buy', label = 'Buy an apple', onSelect = function() local apple TriggerServerEvent('stall:buy', apple.id) end } } })
+""", "server.lua": "RegisterNetEvent('stall:buy', function(id) if id ~= 1 then return end end)\n"}, "dependency 'ox_target'")
+        out = run("boot", res, "--drive", code=1)
+        self.assertIn(("RUN-ERROR", "client.lua:2"), {(f["rule"], f["at"]) for f in out["findings"]})
+
+    def test_wrong_calls_say_what_to_do(self):
+        self.assertIn("no such folder", run("boot", self.dir / "nowhere", "--drive", code=2)["error"])
+        self.assertIn("--framework", str(run("boot", self.resource("till", NEUTRAL), "--drive", "--framework", "nonsense", code=2)))
+
+    @needs("sim")
+    def test_nothing_to_use_is_said(self):
+        out = run("boot", self.resource("quiet", {"server.lua": "print('ready')\n"}), "--drive", code=0)
+        self.assertIn("nothing", out["says"] + str(out["called"]))
+
+
 if __name__ == "__main__":
     unittest.main()

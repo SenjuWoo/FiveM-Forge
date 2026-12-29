@@ -1,4 +1,5 @@
 /* The puzzles. Colours and corners come from kit/look.css. */
+.k-title h1 { font-size: min(var(--h1, 2rem), 2rem); }
 .puzzle { display: grid; justify-items: center; gap: var(--s4); }
 .time { flex: 1; }
 .time > i { transition: none; animation: k-drain var(--time) linear both; }

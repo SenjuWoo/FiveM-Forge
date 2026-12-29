@@ -31,16 +31,16 @@
 .hero[data-game=shooter] { --tint: linear-gradient(150deg, #4d6dff, #24123f); }
 .hero[data-game=quiz] { --tint: linear-gradient(150deg, #c0479b, #3a1d6e); }
 .board ol { display: grid; }
-.board li { display: flex; align-items: center; gap: var(--s3); padding: 0.55rem 0.5rem; border-radius: var(--r1); }
-.board li + li { box-shadow: 0 -1px 0 var(--up2); }
+.board li { display: flex; align-items: center; gap: var(--s3); padding: 0.55rem 0.5rem; border-top: 1px solid var(--up2); }
+.board li:first-child { border-top-color: transparent; }
 .board li b { width: 1.75rem; color: var(--muted); text-align: right; }
 .board li .is-grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board .is-me { background: var(--up2); font-weight: 700; }
+.board .is-me { border-radius: var(--r1); background: var(--up2); font-weight: 700; }
 .note:empty { display: none; }
 /*@if place=cabinet*/
 
 /* In front of a machine: only the screen, as large as it fits. */
-.cabinet { display: grid; grid-template-rows: auto minmax(0, 1fr); width: 30rem; height: 60rem; padding: 0; border: var(--edge); border-radius: var(--r3); box-shadow: var(--shadow); }
+.cabinet { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 30rem; height: 60rem; padding: 0; border: var(--edge); border-radius: var(--r3); background: var(--texture, none), var(--solid); color: var(--text); box-shadow: var(--shadow); overflow: hidden; }
 .cabinet .well { --field-h: 54rem; }
 .cabinet .cover > .card { max-width: 23rem; }
 .k-bar-top { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4) var(--s3) 1.25rem; border-bottom: var(--rule); }

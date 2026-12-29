@@ -28,6 +28,7 @@
     {"called": "done"},
     {"gone": "main"},
     {"send": {"action": "open", "data": {"game": "code", "seconds": 110, "puzzle": {"length": 4, "tries": 8}}}},
+    {"see": ".keypad"},
     {"press": "1"},
     {"press": "2"},
     {"press": "3"},

@@ -21,6 +21,7 @@ end
 ---@param duel integer?
 local function begin(player, game, duel)
 --@if place=cabinet
+    if player == bob then ann:emit('{{name}}:left') end -- one machine, one player
     ask(player, 'sit', { machine = 1 })
 --@end
     return ask(player, 'begin', { game = game or GAME, duel = duel })

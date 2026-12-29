@@ -21,9 +21,7 @@ def bridge(**args):
     p = subprocess.run([sys.executable, str(ROOT / "forge_mcp.py")], input=json.dumps(msg).encode() + b"\n",
                        cwd=ROOT, capture_output=True, check=True, timeout=45)
     result = json.loads(p.stdout)["result"]
-    if json.loads(result["content"][0]["text"]) != result["structuredContent"]:
-        raise AssertionError("MCP text and structured replies differ")
-    return result["structuredContent"]
+    return json.loads(result["content"][0]["text"])
 
 
 class Discovery(unittest.TestCase):
@@ -87,7 +85,7 @@ class Discovery(unittest.TestCase):
         self.assertTrue({"--framework", "--code", "--out"}.isdisjoint(flags))
         self.assertIn("--dry-run", push["examples"][0])
         self.assertNotIn("--force", options("server mailbox compare"))
-        self.assertEqual(bridge(command="server mailbox push")["data"]["options"], push["options"])
+        self.assertEqual(bridge(command="server mailbox push")["options"], push["options"])
         fail = run("capabilities", "server", "mailbox", "no-such-op", code=2)
         self.assertEqual(fail["next"], "fivemforge capabilities server mailbox")
 
@@ -109,7 +107,7 @@ class Discovery(unittest.TestCase):
             reply = bridge(**args)
             self.assertTrue(reply["ok"])
             self.assertNotIn("truncated", reply)
-            page = reply["data"]
+            page = reply
             self.assertEqual(page["offset"], len(seen))
             self.assertEqual(page["total"], len(expected))
             self.assertTrue(page["commands"])
@@ -122,10 +120,10 @@ class Discovery(unittest.TestCase):
 
     def test_mcp_never_discards_words_or_invalid_pagination(self):
         reply = bridge(command="live place")
-        self.assertEqual(reply["data"]["command"], "live place")
-        self.assertEqual(reply["data"]["options"], run("capabilities", "live", "place", code=0)["options"])
+        self.assertEqual(reply["command"], "live place")
+        self.assertEqual(reply["options"], run("capabilities", "live", "place", code=0)["options"])
         self.assertFalse(bridge(command="live typo")["ok"])
         self.assertFalse(bridge(command="live place extra")["ok"])
         self.assertFalse(bridge(limit=0)["ok"])
         self.assertFalse(bridge(offset=True)["ok"])
-        self.assertEqual(len(bridge(full=True, limit=2)["data"]["commands"]), 2)
+        self.assertEqual(len(bridge(full=True, limit=2)["commands"]), 2)

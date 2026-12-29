@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.append(str(ROOT))      # forge_mcp
 
 from fivemforge import cli  # noqa: E402
 from fivemforge.registry import COMPONENTS, load  # noqa: E402

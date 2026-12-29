@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import types
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +17,7 @@ from unittest import mock
 
 from support import ROOT, Temp, needs, run
 
+import forge_mcp
 from fivemforge import calls, guides, util
 from fivemforge.registry import COMMANDS, load
 from fivemforge.util import read_text, write_text
@@ -283,6 +285,12 @@ class Bridge(unittest.TestCase):
     def call(self, name, **arguments):
         return self.talk({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}})[1]["result"]
 
+    def said(self, name, **arguments):
+        """(the answer as an object, whether the call failed). It is there once, as text."""
+        r = self.call(name, **arguments)
+        self.assertNotIn("structuredContent", r, "the same answer twice costs twice")
+        return json.loads(r["content"][0]["text"]), r["isError"]
+
     def test_handshake_and_errors(self):
         got = self.talk({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}}},
                         {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
@@ -294,11 +302,43 @@ class Bridge(unittest.TestCase):
         self.assertIn("error", got[3])
         self.assertEqual(got[4]["error"]["code"], -32601)
 
-    def test_run_uses_cwd_and_reports_findings(self):
-        r = self.call("fivemforge_run", args=["check", "shop"], cwd=str(ROOT / "tests" / "fixtures"))
-        self.assertFalse(r["isError"], r)
-        self.assertEqual(r["structuredContent"]["data"]["resources"], 1)
-        self.assertTrue(self.call("fivemforge_run", args="check")["isError"])
+    def test_hosts_of_2026_ask_without_a_handshake(self):
+        def meta(version):
+            return {"_meta": {"io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientCapabilities": {}}}
+        got = self.talk({"jsonrpc": "2.0", "id": "a", "method": "server/discover", "params": meta("2026-07-28")},
+                        {"jsonrpc": "2.0", "id": "b", "method": "tools/list", "params": meta("2026-07-28")},
+                        {"jsonrpc": "2.0", "id": "c", "method": "tools/list", "params": meta("1999-01-01")},
+                        {"jsonrpc": "2.0", "id": "d", "method": "initialize", "params": {"protocolVersion": "2026-07-28"}})
+        self.assertEqual("2026-07-28", got["a"]["result"]["supportedVersions"][0])
+        for one in "ab":
+            self.assertEqual(("complete", "public"), (got[one]["result"]["resultType"], got[one]["result"]["cacheScope"]))
+        self.assertEqual((-32022, "1999-01-01"), (got["c"]["error"]["code"], got["c"]["error"]["data"]["requested"]))
+        self.assertEqual("2025-11-25", got["d"]["result"]["protocolVersion"], "who begins with a handshake gets the newest version that has one")
+
+    def test_findings_are_an_answer_and_a_wrong_call_is_an_error(self):
+        d, failed = self.said("fivemforge_run", args=["check", "shop"], cwd=str(ROOT / "tests" / "fixtures"))
+        self.assertEqual((False, 1), (failed, d["resources"]))
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "broken").mkdir()
+            (Path(td) / "broken/fxmanifest.lua").write_text("fx_version 'cerulean'\ngame 'gta5'\nclient_script 'a.lua'\n", encoding="utf-8")
+            (Path(td) / "broken/a.lua").write_text("local x = = 1\n", encoding="utf-8")
+            d, failed = self.said("fivemforge_run", args=["check", td])
+            self.assertEqual((False, False), (d["ok"], failed), "a broken resource is what the caller asked about")
+        d, failed = self.said("fivemforge_run", args=["chekc", "shop"])
+        self.assertTrue(failed)
+        self.assertEqual("fivemforge check shop", d["next"])
+
+    def test_a_line_as_one_types_it(self):
+        for args in ("fivemforge guide security", ["fivemforge", "guide", "security"], ["guide", "security"]):
+            d, failed = self.said("fivemforge_run", args=args)
+            self.assertEqual(("security", False), (d["topic"], failed))
+        self.assertEqual(["check", r"C:\new folder\shop", "--full"], forge_mcp._words(r'./fivemforge check "C:\new folder\shop" --full'))
+        self.assertEqual(["it's"], forge_mcp._words(["it's"]))
+        for bad in ([], "", 'check "shop', None, 7):
+            self.assertTrue(self.said("fivemforge_run", args=bad)[1], bad)
+
+    def test_a_wish_that_looks_like_an_option(self):
+        self.assertFalse(self.said("fivemforge_plan", request="--help me with a taxi job")[1])
 
     def test_look_returns_an_image(self):
         with tempfile.TemporaryDirectory() as td:
@@ -311,6 +351,103 @@ class Bridge(unittest.TestCase):
     def test_check(self):
         r = subprocess.run([sys.executable, str(BRIDGE), "--check"], capture_output=True, text=True, timeout=60)
         self.assertTrue(json.loads(r.stdout)["ok"])
+
+
+STAND_IN = """import json, subprocess, sys, time
+line = sys.stdin.readline()
+if not line:
+    sys.exit()
+args = json.loads(line)["args"]
+if args[0] == "die":
+    sys.exit(5)
+if args[0] == "sleep":
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    open(args[1], "w").write(str(child.pid))
+    time.sleep(60)
+print(json.dumps({"ok": True, "args": args}))
+"""
+
+
+class Warm(Temp):
+    """One MCP server over several calls: side by side, cancelled, out of time, with a process that dies."""
+
+    def setUp(self):
+        super().setUp()
+        self.sent = []
+        script = self.write("start.py", STAND_IN)
+
+        def start():
+            return subprocess.Popen([sys.executable, str(script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    start_new_session=os.name != "nt")
+        for name, value in (("_start", start), ("send", self.sent.append), ("PULSE", 0.3)):
+            patch = mock.patch.object(forge_mcp, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(forge_mcp.SPARE.close)
+
+    def ask(self, mid, args):
+        forge_mcp.handle({"jsonrpc": "2.0", "id": mid, "method": "tools/call",
+                          "params": {"name": "fivemforge_run", "arguments": {"args": args}, "_meta": {"progressToken": mid}}})
+
+    def until(self, what, seconds=20):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if got := what():
+                return got
+            time.sleep(0.02)
+        self.fail("did not happen")
+
+    def answers(self, mid):
+        return [m for m in self.sent if m.get("id") == mid]
+
+    def gone(self, pid: int) -> bool:
+        if os.name == "nt":
+            return str(pid) not in subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        state = Path(f"/proc/{pid}/stat")
+        return state.is_file() and ") Z" in state.read_text()       # dead, and nobody collected it yet
+
+    def test_a_cancelled_call_ends_with_all_it_started_and_says_nothing(self):
+        note = self.dir / "pid"
+        cancel = {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": "long"}}
+        self.ask("long", ["sleep", str(note)])
+        self.ask("short", ["hello"])
+        self.until(lambda: self.answers("short"))
+        self.assertFalse(self.answers("long"), "a long call does not hold up a short one")
+        pid = int(self.until(lambda: note.is_file() and note.read_text()))
+        pulse = self.until(lambda: [m for m in self.sent if m.get("method") == "notifications/progress"])[0]
+        self.assertEqual("long", pulse["params"]["progressToken"])
+        forge_mcp.handle(cancel)
+        self.until(lambda: not forge_mcp._calls and self.gone(pid))
+        self.assertFalse(self.answers("long"))
+        forge_mcp.handle(cancel)        # late: the call is not there any more
+
+    def test_time_is_up(self):
+        got = forge_mcp.Call().cli(["sleep", str(self.dir / "pid")], timeout=1)
+        self.assertIsNone(got["exit"])
+        self.assertTrue(forge_mcp.answer(got)[1])
+        self.assertIn("stopped after 1 s", got["text"])
+
+    def test_a_process_that_died_is_replaced(self):
+        self.ask(1, ["die"])
+        self.assertTrue(self.until(lambda: self.answers(1))[0]["result"]["isError"])
+        waiting = self.until(lambda: forge_mcp.SPARE.process)
+        waiting.kill()
+        waiting.communicate()
+        self.ask(2, ["hello"])
+        self.assertFalse(self.until(lambda: self.answers(2))[0]["result"]["isError"])
+
+    def test_after_an_update_the_old_code_does_not_answer(self):
+        forge_mcp.SPARE.refill()
+        old = forge_mcp.SPARE.process
+        with mock.patch.object(forge_mcp.Spare, "_code", staticmethod(lambda: "new")):
+            fresh = forge_mcp.SPARE.take()
+        self.assertIsNot(old, fresh)
+        old.communicate()
+        fresh.communicate()
 
 
 def shortens(fn, depth: int = 4) -> set[str]:

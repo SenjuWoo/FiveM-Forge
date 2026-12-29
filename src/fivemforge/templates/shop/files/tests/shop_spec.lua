@@ -66,6 +66,18 @@ it('never sells more than the stock, also to two customers at once', function()
     expect(player:callback('{{name}}:open', 'general').radio):is(2)
 end)
 
+it('fills its shelves after the minutes of the config, also when they are no part of an hour', function()
+    sim = Sim.new({ files = { ['{{name}}/config/server.lua'] = function(text) return text .. '\nConfig.RestockMinutes = 45\n' end } })
+    player = sim:join('Ann'):login():setMoney('cash', 100000)
+    standIn(player, 'general')
+    player:callback('{{name}}:buy', 'general', 'radio', 4, 'cash')
+    local function left() return player:callback('{{name}}:open', 'general').radio end
+    sim:advance(40 * 60000)
+    expect(left()):is(6)
+    sim:advance(6 * 60000)
+    expect(left()):is(10)
+end)
+
 it('gives the money and the stock back when the item cannot be handed over', function()
     sim:eval('{{name}}', 'function Framework.addItem() return false end')
     expect(select(2, player:callback('{{name}}:buy', 'general', 'radio', 2, 'cash'))):is('no_room')

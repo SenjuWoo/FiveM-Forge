@@ -18,6 +18,27 @@ function Framework.charId(src)
     local player = core:GetPlayer(src)
     return player and player.charId and tostring(player.charId)
 end
+--@if uses_session=yes
+
+---Calls fn(src) after a character was loaded, and for everybody who is playing already when this resource starts.
+---@param fn fun(src: integer)
+function Framework.onLoad(fn)
+    AddEventHandler('ox:playerLoaded', function(src) fn(src) end)
+    CreateThread(function()
+        for _, id in ipairs(GetPlayers()) do
+            local src = tonumber(id) --[[@as integer]]
+            if Framework.charId(src) then fn(src) end
+        end
+    end)
+end
+
+---Calls fn(src) when a character leaves the city: back to the selection, or the player is gone. Framework.charId may be nil by then.
+---@param fn fun(src: integer)
+function Framework.onLeave(fn)
+    AddEventHandler('ox:playerLogout', function(src) fn(src) end)
+    AddEventHandler('playerDropped', function() fn(source) end)
+end
+--@end
 --@if uses_name=yes
 
 ---@param src integer

@@ -51,16 +51,25 @@ lib.callback.register('{{name}}:invoice', function(src, target, amount, reason)
 
     local function together()
         local ped = GetPlayerPed(src)
-        return ped ~= 0 and Framework.charId(target) and Guard.near(target, GetEntityCoords(ped), Config.InvoiceDistance)
+        return ped ~= 0 and Framework.charId(target) and Guard.near(target, GetEntityCoords(ped), Config.InvoiceDistance, GetPlayerRoutingBucket(src))
     end
     if not together() then return 'nobody_near' end
     if not Ask(target, 'invoice_question', Framework.charName(src), amount, reason) then return 'declined' end
     if not together() or not EmployeeJob(src) then return 'nobody_near' end -- the answer can take a while
     if not Framework.removeMoney(target, 'bank', amount, '{{name}} invoice') then return 'customer_no_money' end
 
+    -- The company first: when its account cannot be written, the customer gets the money back and nobody was paid.
     local commission = amount * Config.Commission // 100
-    if commission > 0 then Framework.addMoney(src, 'bank', commission, '{{name}} commission') end
-    Account.add(amount - commission)
+    local answered, booked = pcall(Account.add, amount - commission)
+    if not answered or not booked then
+        if not Framework.addMoney(target, 'bank', amount, '{{name}} refund') then
+            print(('^1%d could not be booked and not be given back to player %d^7'):format(amount, target))
+        end
+        return 'refused'
+    end
+    if commission > 0 and not Framework.addMoney(src, 'bank', commission, '{{name}} commission') then
+        Account.add(commission) -- the employee has left: the company keeps it
+    end
     TriggerEvent('{{name}}:invoicePaid', src, target, amount, reason)
     return 'invoice_paid'
 end)

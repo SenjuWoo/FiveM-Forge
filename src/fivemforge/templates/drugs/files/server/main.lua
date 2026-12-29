@@ -33,7 +33,7 @@ local function customer(src, netId)
     if IsPedAPlayer(ped) or GetEntityPopulationType(ped) == 7 then return nil end -- 7: made by a script, a shop keeper for example
     if GetEntityHealth(ped) <= 100 or GetVehiclePedIsIn(ped, false) ~= 0 then return nil end
     if GetEntityRoutingBucket(ped) ~= GetPlayerRoutingBucket(src) then return nil end
-    return Guard.near(src, GetEntityCoords(ped), Config.Distance + 1.5) and ped or nil
+    return Guard.near(src, GetEntityCoords(ped), Config.Distance + 1.5, false) and ped or nil
 end
 
 ---@param range integer[]
@@ -107,7 +107,7 @@ lib.callback.register('{{name}}:sell', function(src)
     local now = GetGameTimer()
     if not deal or now < deal.readyAt or now > deal.endsAt then return nil, 'refused' end
     if not DoesEntityExist(deal.ped) or GetEntityHealth(deal.ped) <= 100 then return nil, 'refused' end
-    if not Guard.near(src, GetEntityCoords(deal.ped), Config.Distance + 1.5) then return nil, 'too_far' end
+    if not Guard.near(src, GetEntityCoords(deal.ped), Config.Distance + 1.5, GetEntityRoutingBucket(deal.ped)) then return nil, 'too_far' end
 
     local item = deal.product.item
     if not Framework.removeItem(src, item, deal.count) then return nil, 'nothing_to_sell' end

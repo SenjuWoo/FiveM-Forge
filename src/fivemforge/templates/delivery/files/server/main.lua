@@ -1,4 +1,5 @@
 ---@class Tour
+---@field owner string the character who drives it
 ---@field van integer
 ---@field stops integer[] indexes into Config.Stops, in order
 ---@field at integer which of them is next
@@ -55,13 +56,14 @@ end
 
 ---The deposit is noted until the shift ends. When the player crashes or the script stops in between, the note stays
 ---and the money comes back at the next visit to the depot.
----@param src integer
+---@param owner string
 ---@return string
-local function noteOf(src) return 'deposit:' .. Framework.charId(src) end
+local function noteOf(owner) return 'deposit:' .. owner end
 
 ---@param src integer
-local function returnOldDeposit(src)
-    local note = noteOf(src)
+---@param owner string
+local function returnOldDeposit(src, owner)
+    local note = noteOf(owner)
     local amount = GetResourceKvpInt(note)
     if amount == 0 then return end
 
@@ -85,23 +87,24 @@ lib.callback.register('{{name}}:start', function(src)
     if tours[src] or not atDepot(src) then return 'refused' end
     if not mayWork(src) then return 'wrong_job' end
 
+    local owner = Framework.charId(src) --[[@as string]]
     local _, result, stop, netId = Guard.exclusive('start:' .. src, function()
-        returnOldDeposit(src)
+        returnOldDeposit(src, owner)
         if not Framework.removeMoney(src, 'bank', Config.Deposit, '{{name}} deposit') then return 'no_money' end
 
-        SetResourceKvpInt(noteOf(src), Config.Deposit)
+        SetResourceKvpInt(noteOf(owner), Config.Deposit)
         local van = spawnVan()
         if not van then
-            returnOldDeposit(src)
+            returnOldDeposit(src, owner)
             return 'blocked'
         end
-        if not GetPlayerName(src) then -- left while the van was created
+        if Framework.charId(src) ~= owner then -- left while the van was created
             DeleteEntity(van)
             return 'refused'
         end
 
         local stops = pickStops()
-        tours[src] = { van = van, stops = stops, at = 1, from = Config.Depot.coords.xyz, since = GetGameTimer() }
+        tours[src] = { owner = owner, van = van, stops = stops, at = 1, from = Config.Depot.coords.xyz, since = GetGameTimer() }
         return 'started', stops[1], NetworkGetNetworkIdFromEntity(van)
     end)
     return result or 'slow_down', stop, netId
@@ -142,13 +145,11 @@ lib.callback.register('{{name}}:finish', function(src)
 
     local returned = vanNear(tour, Config.Depot.coords.xyz)
     endTour(src)
-    if returned then returnOldDeposit(src) else DeleteResourceKvp(noteOf(src)) end
+    if returned then returnOldDeposit(src, tour.owner) else DeleteResourceKvp(noteOf(tour.owner)) end
     return returned and 'finished' or 'van_lost'
 end)
 
-AddEventHandler('playerDropped', function()
-    endTour(source)
-end)
+Framework.onLeave(endTour) -- also back to the character selection: the next character has no tour
 
 AddEventHandler('onResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end

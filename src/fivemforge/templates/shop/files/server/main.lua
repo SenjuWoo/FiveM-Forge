@@ -87,5 +87,10 @@ lib.callback.register('{{name}}:sell', function(src, shopId, itemName, count)
     return true, 'sold'
 end)
 
-restock()
-lib.cron.new(('*/%d * * * *'):format(Config.RestockMinutes), restock)
+-- Not a cron line: `*/45` there means at minute 0 and 45, and everything above 59 once an hour.
+CreateThread(function()
+    while true do
+        restock()
+        Wait(Config.RestockMinutes * 60000)
+    end
+end)

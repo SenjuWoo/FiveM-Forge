@@ -8,7 +8,7 @@
     "core": {"help": "framework=own: the name of its resource", "default": "core"},
     "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
   },
-  "set": {"server_files": "'server/main.lua',", "ui": "ox", "uses_job": "yes", "uses_money": "yes", "uses_pay": "yes", "uses_npc": "yes"},
+  "set": {"server_files": "'server/main.lua',", "ui": "ox", "uses_job": "yes", "uses_money": "yes", "uses_pay": "yes", "uses_session": "yes", "uses_npc": "yes"},
   "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"},
   "only": {"dot_fivemforge.json": "framework=auto"}
 }

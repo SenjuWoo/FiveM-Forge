@@ -16,13 +16,16 @@ function Guard.int(value, min, max)
 end
 
 ---True when the player's character stands within `distance` metres of `coords`, as the server sees it.
+---A player in a private copy of the world (routing bucket) stands at the same coordinates and is not there.
 ---@param src integer
 ---@param coords vector3
 ---@param distance number
+---@param bucket integer|false|nil the copy the place is in: default the shared world, for a person or a vehicle its own, false for any
 ---@return boolean
-function Guard.near(src, coords, distance)
+function Guard.near(src, coords, distance, bucket)
     local ped = GetPlayerPed(src)
-    return ped ~= 0 and #(GetEntityCoords(ped) - coords) <= distance
+    if ped == 0 or #(GetEntityCoords(ped) - coords) > distance then return false end
+    return bucket == false or GetPlayerRoutingBucket(src) == (bucket or 0)
 end
 
 ---Rate limit: `perSecond` calls on average, `burst` at once. `key` is a constant of the script, never client text.

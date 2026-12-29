@@ -1,6 +1,20 @@
 --@if framework!=own
--- The vehicles this script brought out, by plate. A client writes the plate on the vehicle: a moment later, or never when it cheats.
+-- The vehicles this script brought out, by the plate they are saved under. The plate on the vehicle proves nothing: a client writes it,
+-- and a cheater changes it. The list is also kept in a GlobalState that never leaves the server, so it outlives a restart of this script.
+local OUT <const> = '{{name}}:out'
 local out = {} ---@type table<string, integer>
+for plate, netId in pairs(GlobalState[OUT] or {}) do
+    local vehicle = NetworkGetEntityFromNetworkId(netId)
+    if vehicle ~= 0 and DoesEntityExist(vehicle) then out[plate] = vehicle end
+end
+
+local function remember()
+    local list = {}
+    for plate, vehicle in pairs(out) do
+        if DoesEntityExist(vehicle) then list[plate] = NetworkGetNetworkIdFromEntity(vehicle) end
+    end
+    GlobalState:set(OUT, list, false)
+end
 
 ---@return table<string, integer> vehicles that exist right now, by plate
 local function onTheRoad()
@@ -22,7 +36,10 @@ end
 
 AddEventHandler('entityRemoved', function(entity)
     for plate, vehicle in pairs(out) do
-        if vehicle == entity then out[plate] = nil end
+        if vehicle == entity then
+            out[plate] = nil
+            remember()
+        end
     end
 end)
 
@@ -94,6 +111,7 @@ local function spawnFor(src, data, plate, spawn)
     end
 
     out[plate] = vehicle
+    remember()
     SetVehicleNumberPlateText(vehicle, plate)
     data.props.plate = plate
     lib.setVehicleProperties(vehicle, data.props) -- colours, tuning and damage; the client that owns the vehicle applies them

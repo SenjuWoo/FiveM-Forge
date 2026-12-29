@@ -48,7 +48,7 @@ function goods() {
   return [bar(t("title"), { act: h("span.k-chip.k-num", { title: t("balance") }, icon("wallet"), money(state.balance)) }),
     h("div.k-view", null,
       h("div.kinds", null, [{ id: "", label: t("all"), icon: "category" }, ...shop.categories].map((one) => h("button.k-chip", { type: "button", "aria-pressed": String(one.id === section), data: { key: `kind${one.id}` }, onclick: () => { section = one.id; draw(); } }, icon(one.icon), one.label))),
-      h("ul.goods", null, shop.goods.filter((one) => !section || one.category === section).map((one) => h("li.good", null, h("span.shelf", null, art(one)), h("strong", null, one.label),
+      h("ul.goods", null, shop.goods.filter((one) => !section || one.category === section).map((one) => h("li.good", null, h("span.shelf", null, art({ ...one, name: one.label })), h("strong", null, one.label),
         h("div.k-line", null, h("span.k-num.price.is-grow", null, money(one.price)), basket.has(one.item) && less(one.item, one.label), basket.has(one.item) && h("b.k-num", null, basket.get(one.item)), more(one.item, one.label))))))];
 }
 
@@ -56,7 +56,7 @@ function basketView() {
   const all = total() + shop.fee;
   const line = (label, amount, kind = "") => h(`div.sum${kind}`, null, h("span", null, label), h("span.k-num", null, money(amount)));
   return [bar(t("basket")), basket.size === 0 ? h("div.k-view", null, empty(t("basket_empty"), t("basket_hint"), "shopping-bag")) : h("div.k-view.k-stack", null,
-    h("ul", null, [...basket].map(([item, many]) => h("li.line", null, h("span.small", null, art(good(item))), h("span.is-grow", null, h("strong", null, good(item).label), h("small.k-num", null, money(good(item).price * many))), less(item, good(item).label), h("b.k-num", null, many), more(item, good(item).label)))),
+    h("ul", null, [...basket].map(([item, many]) => h("li.line", null, h("span.small", null, art({ ...good(item), name: good(item).label })), h("span.is-grow", null, h("strong", null, good(item).label), h("small.k-num", null, money(good(item).price * many))), less(item, good(item).label), h("b.k-num", null, many), more(item, good(item).label)))),
     h("div.sums", null, line(t("goods"), total()), line(t("delivery"), shop.fee), line(t("together"), all, ".is-all")), said,
     h("button.k-btn.is-go.is-wide", { type: "button", data: { key: "buy", first: "" }, disabled: busy || all > state.balance, title: all > state.balance && t("no_money"), onclick: buy }, t("order_for", money(all))),
     all > state.balance && h("p.is-bad", null, t("no_money")))];

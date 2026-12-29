@@ -38,7 +38,11 @@ export function wheel({ items, pick, middle }) {
   const title = h("strong");
   const text = h("small");
   const hub = h("button.k-hub", { type: "button", "aria-live": "polite", data: { first: "" }, onclick: () => (on >= 0 ? choose() : middle.back?.()) }, title, text);
-  const element = h("div.k-wheel", { role: "menu", onclick: (/** @type {any} */ e) => { if (e.target.closest(".k-field-of")) choose(); } },
+  const element = h("div.k-wheel", { role: "menu", onclick: (/** @type {any} */ e) => {
+    if (!e.target.closest(".k-field-of")) return;
+    pointer(e.clientX, e.clientY); // the wheel may have opened under a mouse that never moved
+    choose();
+  } },
     svg("svg", { class: "k-ringplate", viewBox: `0 0 ${R * 2} ${R * 2}`, "aria-hidden": "true" }, fields), names, hub);
 
   function point(/** @type {number} */ next) {
@@ -56,6 +60,12 @@ export function wheel({ items, pick, middle }) {
     if (items[on].disabled) return sound("error");
     pick(items[on]);
   }
+  function pointer(/** @type {number} */ x, /** @type {number} */ y) {
+    const box = element.getBoundingClientRect();
+    const [dx, dy] = [x - box.left - box.width / 2, y - box.top - box.height / 2];
+    if (Math.hypot(dx, dy) < (box.width / 2) * (INNER / R)) point(-1);
+    else point(Math.round(((Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2)) / share) % items.length);
+  }
   point(-1);
   title.textContent = middle.title;
   text.textContent = middle.text;
@@ -67,12 +77,7 @@ export function wheel({ items, pick, middle }) {
     /** @param {number} degrees clockwise from the top */
     angle(degrees) { point(Math.round(degrees / (360 / items.length)) % items.length); },
     /** @param {number} x @param {number} y a point on the screen */
-    pointer(x, y) {
-      const box = element.getBoundingClientRect();
-      const [dx, dy] = [x - box.left - box.width / 2, y - box.top - box.height / 2];
-      if (Math.hypot(dx, dy) < (box.width / 2) * (INNER / R)) point(-1);
-      else point(Math.round(((Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2)) / share) % items.length);
-    },
+    pointer,
     /** @param {1 | -1} by */
     step(by) { point(on < 0 ? 0 : (on + by + items.length) % items.length); },
     /** @param {number} index */

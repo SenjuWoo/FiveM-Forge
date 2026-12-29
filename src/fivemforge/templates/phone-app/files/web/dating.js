@@ -101,6 +101,7 @@ function both(one) {
   const close = () => { box.remove(); drawDeck(); };
   const box = h("div.both", { role: "dialog", "aria-modal": "true", "aria-label": t("its_a_match") }, h("h2", null, t("its_a_match")), h("div.pair", null, portrait(me.look, me.name), portrait(one.look, one.name)), h("p", null, t("both_like", one.name)),
     h("button.k-btn.is-go.is-wide", { type: "button", data: { act: "write" }, onclick: () => { box.remove(); go(one.number); } }, t("say_hello")), h("button.k-btn.is-wide", { type: "button", data: { act: "later" }, onclick: close }, t("later")));
+  [...screen.children].forEach((el) => { el.inert = true; }); // drawn anew by whatever closes the box
   screen.append(box);
   box.querySelector("button").focus();
 }

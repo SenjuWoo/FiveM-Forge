@@ -96,6 +96,8 @@ select.k-input option { background: var(--solid, var(--bg)); color: var(--text);
 .k-search { position: relative; flex: 1; min-width: 0; }
 .k-search .k-input { padding-left: 2.5rem; }
 .k-search .k-icon { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+fieldset { min-width: 0; padding: 0; border: 0; }
+legend { padding: 0; }
 .k-field { display: grid; gap: 0.375rem; }
 .k-field > span:first-child { display: flex; justify-content: space-between; gap: var(--s4); font-weight: 600; }
 .k-hint { color: var(--muted); font-size: 0.875rem; font-weight: 400; }

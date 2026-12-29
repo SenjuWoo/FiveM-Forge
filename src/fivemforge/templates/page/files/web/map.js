@@ -71,7 +71,7 @@ function draw() {
   } }, h("i", { style: { background: c.colour } }), c.label);
   app.replaceChildren(win({
     title: t("title"), icon: "map-2", width: "88rem", height: "56rem",
-    body: h("div.k-split.city", null, h("div.k-pane.finder", null, search(t("search"), (value) => { query = value; drawList(); }), h("div.filters", null, data.categories.map(filter)), list, go, said), map.element),
+    body: h("div.k-split.city", null, h("div.k-pane.finder", null, search(t("search"), (value) => { query = value; drawList(); }), h("div.filters", null, data.categories.map(filter)), list, go), h("div.view", null, map.element, said)),
     foot: keys(["Enter", t("select")], [t("double_click"), t("waypoint")], ["Esc", t("close")]),
   }));
   drawList();

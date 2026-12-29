@@ -1,7 +1,9 @@
 /* Places on the left, the city on the right. The map itself is in kit/map.js and kit/kit.css. */
 .city { --cols: 24rem minmax(0, 1fr); }
 .finder { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--s3); }
-.finder .k-said:not(:empty) { position: absolute; left: calc(100% + var(--s4)); bottom: var(--s4); z-index: 2; }
+.view { position: relative; display: grid; min-width: 0; min-height: 0; border-bottom-right-radius: inherit; }
+.view .k-said { position: absolute; left: var(--s4); bottom: var(--s4); min-height: 0; padding: 0.4rem 0.8rem; background: #14161aeb; color: #fff; }
+.view .k-said:empty { display: none; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .filter { padding: 0.3rem 0.7rem; }
 .filter i { width: 0.625rem; height: 0.625rem; border-radius: 50%; }

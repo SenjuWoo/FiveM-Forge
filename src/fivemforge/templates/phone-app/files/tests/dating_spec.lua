@@ -47,7 +47,7 @@ describe('a profile', function()
         expect(ask(ann, 'profile', { name = '', age = 25, about = '' }).problem):is('bad_profile')
         join(ann, 'Ann')
         local me = ask(ann, 'start').me
-        expect(me.interests):is({ 'cars', 'pets' })
+        expect(me.interests):equals({ 'cars', 'pets' })
         expect(me.look):has({ skin = 2, hair = 0 })
     end)
 

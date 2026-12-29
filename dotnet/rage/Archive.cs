@@ -113,6 +113,8 @@ static partial class Program
                     if (r.LastException != null) throw new Exception(r.LastException.Message);
                     if (data == null && e.GetFileSize() > 0) throw new Exception("could not be read");
                     data ??= Array.Empty<byte>();
+                    // A sound bank of the game is locked as a whole and stays so outside of the archive; the game plays an open one as well.
+                    if (game != null && p.EndsWith(".awc", StringComparison.OrdinalIgnoreCase) && LockedBank(data)) { LoadKeys(game, path); AwcFile.Decrypt_RSXXTEA(data); }
                     // The archive hands out the inflated body: a loose file needs its header and compression back.
                     if (e is RpfResourceFileEntry x) data = ResourceBuilder.AddResourceHeader(x, ResourceBuilder.Compress(data));
                     Write(target, data);
@@ -134,6 +136,8 @@ static partial class Program
             }
         return new { ok = true, archive = Path.GetFileName(path), count = written.Count, written, failed, problems = Problems(problems) };
     }
+
+    static bool LockedBank(byte[] data) => data.Length > 8 && data.Length % 4 == 0 && KindOf(data) != "AWC audio";
 
     static readonly HashSet<string> XmlTypes = new()
     {

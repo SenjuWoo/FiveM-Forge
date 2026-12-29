@@ -47,6 +47,8 @@ static partial class Program
             var g = new Gxt2File(); g.Load(data, e);
             return (g.ToText(), name + ".txt");
         }
+        if (e.NameLower.EndsWith(".awc") && keysFrom == null && LockedBank(data))
+            throw new Exception(name + " is locked as in the archives of the game: take it out with the forge, which opens it (asset rpf get, audio extract)");
         try {
         // MetaXml puts DDS files in <outputfolder>/<short name>; mirrored on import below.
         var xml = MetaXml.GetXml(e, data, out var fn, texdir ?? "");

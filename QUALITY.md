@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. Nothing here was loaded in a real game client, and no server ran with a licence key.
 
-Version: 0.17.0
-Commit: the one tag `v0.17.0` points to
-Date: 2026-12-28
-Assessor: verified the 0.17.0 panel-only full scans, coverage/untracked packs, live shared-server awareness pass and vector guide with 34 unit tests in `tests/test_panel_activity.py` plus the local SFTP rehearsal: recursive `files/list` walk, signed-URL downloads without the API key, download size limit, ignored `[maps]`/`[clothing]` packs with `--include-untracked`, binary `.ycd`/`.png` uploads, server state probe, awareness output, SFTP inventory parser, setup/migration messages and vector docs checked by `test_guide_code`, `test_plan` and `test_agent_contract`. Never exercised against a live panel.
+Version: 0.18.0
+Commit: the one tag `v0.18.0` points to
+Date: 2026-12-29
+Assessor: verified the 0.18.0 batch push manifests (one `manifest` per upload: root, paths, sizes, sha256, one summary, clipped display at eight entries with `--full`), best-route and shared-server authority guidance, and the one-pass panel path matching with `tests/test_panel_matching.py` (4 tests), `tests/test_ship_to_server.py` (29), `tests/test_mailbox.py` (12), `tests/test_panel_activity.py` (34), `test_plan`, `test_guide_code`, `test_agent_contract` and `test_repo_hygiene`. Manifest output is checked on dry-run and local rehearsal; panel matching is checked against an exhaustive oracle; full gate results are in `STATE.md`.
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 

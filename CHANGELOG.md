@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0 - 2026-12-29
+
+Batch push manifests and shared-server route guidance: a multi-file push is reported as one batch manifest and one summary instead of one manifest per file, and shared-server guidance now says to use whichever route fits, inspect the live server first, and never treat a local copy as authoritative.
+
+- **One manifest per multi-file push**: `server push` (dry-run, `--test`, real push, undo) and `server mailbox push`/`plan_push` return a single `manifest` for the whole batch: `format` (`fivemforge-push-manifest/1`), short `id`, `sha256` over the complete sorted batch, `root`/`target_root`, `count`, `total_bytes`, `paths`, `files` entries `{path, remote, size, sha256}` and a one-line `summary`. The default answer clips the display lists to at most eight entries with `not_shown` (count, bytes and `sha256` always cover every file); `--full` lists all. Dry-run and rehearsal show the same manifest as the real upload; `--undo` covers only the files it restores.
+- **Batch-upload guidance for single-file routes**: `guide team-server` has a "One manifest for a multi-file push" section, and `guide existing-server`, `guide server`, the skill and the `team-server` intent say that panel `files/write` loops or other single-file uploads should build one manifest first (target root, paths, sizes, sha256), verify every file against it and report one summary. The panel activity log may still show one entry per written file; the manifest is the batch record, and a verification failure fails the batch under that one manifest.
+- **Best route and shared-server authority**: `awareness.protocol` gains a first line to use whichever available route is best for the job (panel key, saved SFTP, direct address, `--test`); on a shared server inspect/sync the live server first and ask before overwriting or assuming because the local copy is not automatically authoritative. `guide team-server`, `guide existing-server`, `guide server`, the skill, the `team-server` intent matches/watch and guide keywords carry the same rule.
+- **Faster panel path matching**: panel activity path matching uses a single candidate index pass instead of rescanning the tracked list per event, with an exhaustive comparison test in `tests/test_panel_matching.py` (4 tests).
+- **Tests**: targeted `test_ship_to_server` (29), `test_mailbox` (12), `test_panel_activity` (34), `test_panel_matching` (4), `test_plan`, `test_guide_code`, `test_agent_contract` and `test_repo_hygiene` all green; full offline gate results are recorded in `STATE.md`.
+
 ## 0.17.0 - 2026-12-28
 
 Team sync coverage, panel-only full scans, a live shared-server awareness pass, and CfxLua vector docs: `server sync --all` no longer depends on SFTP when a panel key works, reports ignored/untracked packs and binary assets instead of skipping them silently, and every sync answer carries an awareness summary for shared live servers.

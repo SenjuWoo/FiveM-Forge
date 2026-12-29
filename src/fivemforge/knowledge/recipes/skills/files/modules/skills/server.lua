@@ -82,9 +82,12 @@ if Reward then
     end)
 end
 
-RegisterCommand(Config.Skills.command, function(src)
-    local mine = src ~= 0 and of(src)
-    if not mine then return end
+---What Menu.show takes.
+---@param src integer
+---@return MenuData?
+function Skills.window(src)
+    local mine = of(src)
+    if not mine then return nil end
 
     local rows = {}
     for name, skill in pairs(list) do
@@ -98,7 +101,12 @@ RegisterCommand(Config.Skills.command, function(src)
         end
     end
     table.sort(rows, function(a, b) return a.title < b.title end)
-    Menu.show(src, { title = locale('skills_title'), rows = rows }, function() return true end)
+    return { title = locale('skills_title'), rows = rows }
+end
+
+RegisterCommand(Config.Skills.command, function(src)
+    local data = src ~= 0 and Skills.window(src)
+    if data then Menu.show(src, data, function() return true end) end
 end, false)
 
 AddEventHandler('playerDropped', function()

@@ -23,6 +23,7 @@
     "phone.message": {"title": "Send a text message", "words": "phone message sms text send"},
     "phone.open": {"title": "Open, close or block the phone", "words": "phone open close block disable app visible"},
     "phone.has": {"title": "Does the player carry a phone", "words": "phone has item carry"},
+    "phone.app": {"title": "Put an app of your own into the phone", "words": "phone app add custom own register application page screen", "module": "phone-app"},
     "mdt.open": {"title": "Open the police computer", "words": "mdt open close tablet police computer"},
     "mdt.weapon": {"title": "Register a weapon in the police computer", "words": "mdt register weapon serial gun"},
     "mdt.record": {"title": "Write a report or a jail time into the police computer", "words": "mdt report record jail criminal create profile"},
@@ -131,7 +132,10 @@
         {"job": "phone.mail", "side": "server", "call": "exports['lb-phone']:SendMail(data)", "returns": "success, id",
          "fields": {"to": "exports['lb-phone']:GetEmailAddress(number)", "sender": "text", "subject": "text", "message": "text", "attachments": "list of picture addresses", "actions": "list of buttons"}},
         {"job": "phone.message", "side": "server", "call": "exports['lb-phone']:SendMessage(from, to, message)", "note": "from and to are phone numbers."},
-        {"job": "phone.has", "side": "server", "call": "exports['lb-phone']:HasPhoneItem(src)", "returns": "boolean"}
+        {"job": "phone.has", "side": "server", "call": "exports['lb-phone']:HasPhoneItem(src)", "returns": "boolean"},
+        {"job": "phone.app", "side": "client", "call": "exports['lb-phone']:AddCustomApp(data)", "returns": "ok, error",
+          "fields": {"identifier": "id", "name": "text", "description": "text", "developer": "text", "defaultApp": "true: installed for everybody", "size": "number", "ui": "'<resource>/ui/index.html'", "icon": "'https://cfx-nui-<resource>/icon.png'"},
+          "note": "A moment after lb-phone has started, and again when it restarts. The finished module: fivemforge add phone-app <resource>."}
       ]
     },
     "npwd": {

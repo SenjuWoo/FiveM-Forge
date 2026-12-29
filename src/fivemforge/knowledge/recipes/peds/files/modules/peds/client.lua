@@ -19,7 +19,9 @@ Orders.add('wander', function(ped)
     return true
 end)
 
-Orders.add('guard', function(ped, order)
+---@param ped integer
+---@param order table
+local function arm(ped, order)
     SetPedRelationshipGroupHash(ped, HOSTILE)
     SetPedFleeAttributes(ped, 0, false)
     SetPedCombatAttributes(ped, 0, true) -- may use cover
@@ -27,7 +29,40 @@ Orders.add('guard', function(ped, order)
     SetPedAccuracy(ped, order.accuracy or 30)
     local weapon = order.weapon and joaat(order.weapon)
     if weapon and not HasPedGotWeapon(ped, weapon, false) then GiveWeaponToPed(ped, weapon, 250, false, true) end
+end
+
+Orders.add('guard', function(ped, order)
+    arm(ped, order)
     TaskGuardCurrentPosition(ped, 15.0, 15.0, true)
+    return true
+end)
+
+Orders.add('hunt', function(ped, order)
+    arm(ped, order)
+    local here, nearest, best = GetEntityCoords(ped), nil, 1000.0
+    for _, player in ipairs(GetActivePlayers()) do
+        local other = GetPlayerPed(player)
+        local away = #(GetEntityCoords(other) - here)
+        if away < best and not IsEntityDead(other) then nearest, best = other, away end
+    end
+    if not nearest then return false end
+    TaskCombatPed(ped, nearest, 0, 16)
+    return true
+end)
+
+Orders.add('enter', function(ped, order)
+    if not NetworkDoesNetworkIdExist(order.vehicle) then return false end
+    deaf(ped)
+    ClearPedTasks(ped)
+    TaskEnterVehicle(ped, NetToVeh(order.vehicle), 12000, order.seat, 1.5, 1, 0)
+    return true
+end)
+
+Orders.add('leave', function(ped)
+    TaskLeaveAnyVehicle(ped, 0, 0)
+    SetTimeout(3000, function()
+        if DoesEntityExist(ped) then TaskWanderStandard(ped, 10.0, 10) end
+    end)
     return true
 end)
 

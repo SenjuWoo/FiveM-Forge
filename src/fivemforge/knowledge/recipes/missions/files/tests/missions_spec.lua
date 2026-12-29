@@ -107,6 +107,46 @@ describe('missions', function()
         expect(mine()):is(false)
     end)
 
+    it('drive somebody from place to place', function()
+        start([[{ title = 'Test', steps = {
+            { vehicle = 'taxi', at = vector4(905.0, 900.0, 30.0, 0.0) },
+            { ride = 'a_m_m_farmer_01', from = vector4(950.0, 900.0, 30.0, 0.0), to = vector3(990.0, 900.0, 30.0) },
+        } }]])
+        begin()
+        local vehicle = sim:entities('vehicle')[1]
+        p:enter(vehicle, -1)
+        sim:advance(1500)
+        expect(mine()):is(2)
+        local function drive(x) sim:eval(RESOURCE, 'local car, x = ... SetEntityCoords(car, x, 900.0, 30.0)', vehicle, x) p:setCoords(x, 900.0, 30.0) sim:advance(1500) end
+        drive(990.0) -- without the customer
+        expect(mine()):is(2)
+        drive(950.0)
+        sim:advance(18000) -- nobody walks in the simulator: after a while he is put into the car
+        local _, now = p:last('{{name}}:mission')
+        expect((now or p:last('{{name}}:mission')).place.coords.x):is(990.0)
+        drive(990.0)
+        expect(mine()):is(false)
+    end)
+
+    it('send one wave after the other', function()
+        start("{ title = 'Test', steps = { { waves = { vector4(910.0, 900.0, 30.0, 0.0) }, sets = { 1, 2 }, pause = 2 } } }")
+        begin()
+        sim:advance(1500)
+        local function guards() return sim:eval(RESOURCE, 'local run = Missions.of(...) return run and #run.data.guards or 0', p.id) end
+        local function beat()
+            sim:eval(RESOURCE, 'Alive = Peds.alive function Peds.alive() return false end')
+            sim:advance(700)
+            sim:eval(RESOURCE, 'Peds.alive = Alive')
+        end
+        expect(guards()):is(1)
+        beat()
+        expect(guards()):is(1)
+        sim:advance(3000)
+        expect(guards()):is(2)
+        beat()
+        expect(mine()):is(false)
+    end)
+
     it('wait a while for somebody who is gone', function()
         start(TRIP, { cash = 100 })
         begin()

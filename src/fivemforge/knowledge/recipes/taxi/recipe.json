@@ -1,0 +1,12 @@
+{
+  "title": "Taxi",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "A taxi rank gives a cab; people wait at the road, get in, say where they want to go and pay by the distance",
+  "wish": "a taxi job with people who want to be driven",
+  "words": ["taxi", "cab", "driver", "fare", "passenger", "customer", "bus", "ride", "chauffeur", "limousine", "job"],
+  "needs": ["missions"],
+  "globals": {},
+  "use": "nothing to call: the rank and the places are in modules/taxi/config_server.lua and config.lua",
+  "watch": ["the fare is reckoned in a straight line, so a detour pays nothing more"]
+}

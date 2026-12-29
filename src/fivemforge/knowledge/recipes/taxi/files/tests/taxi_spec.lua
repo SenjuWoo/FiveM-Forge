@@ -1,0 +1,17 @@
+describe('the taxi', function()
+    it('makes a round of customers that pay by the distance', function()
+        local sim = Town.new({ config = {
+            taxi_server = 'Config.Taxi.rides = { 3, 3 } Config.Taxi.fare = { start = 10, km = 100 } Config.Taxi.places = { vector4(0.0, 0.0, 30.0, 0.0), vector4(1000.0, 0.0, 30.0, 0.0) }',
+        } })
+        local p = Town.person(sim, 'Ann', { cash = 100 })
+        sim:advance(500)
+        expect(sim:eval(RESOURCE, "return Missions.start(..., 'taxi')", p.id)):is(true)
+        local plan = sim:eval(RESOURCE, 'local plan = Missions.of(...).plan return { steps = #plan.steps, pay = plan.steps[2].reward.cash, text = plan.text }', p.id)
+        expect(plan.steps):is(5)
+        expect(plan.pay):is(110)
+        expect(Town.money(p, 'cash')):is(0)
+        sim:eval(RESOURCE, 'Missions.fail(Missions.of(...))', p.id)
+        sim:advance(1500)
+        expect(#sim:entities('vehicle')):is(0)
+    end)
+end)

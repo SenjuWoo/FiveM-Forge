@@ -1,0 +1,4 @@
+@import "../phone/style.css";
+.handheld { position: relative; width: 24.375rem; height: min(52.75rem, 100%); padding: 0.625rem; border-radius: 3rem; background: #050708; box-shadow: 0 0 0 0.125rem #3a444b, 0 1.5rem 4rem rgb(0 0 0 / 0.5) }
+.handheld .phone-app { border-radius: 2.4rem }
+.handheld .shut { position: absolute; top: 1.125rem; right: 1.5rem; color: #f3f6f7 }

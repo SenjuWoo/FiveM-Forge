@@ -1,0 +1,7 @@
+{
+  "taxi_title": "Taxi round",
+  "taxi_text": "Take the cab, drive %d people where they want to go and come back.",
+  "taxi_car": "Get into the cab",
+  "taxi_ride": "Pick up your customer and stop beside him, then drive him to the mark",
+  "taxi_back": "Bring the cab back"
+}

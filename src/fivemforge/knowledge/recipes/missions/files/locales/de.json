@@ -15,5 +15,6 @@
   "mission_mine": "Du hast einen Auftrag: %s",
   "mission_drive": "Du brauchst hier das Fahrzeug des Auftrags",
   "mission_back": "Dein Pfand ist zurück: der Server startete während deines Auftrags neu",
+  "mission_wave": "Welle %d von %d ist geschafft",
   "mission_blip": "Auftrag"
 }

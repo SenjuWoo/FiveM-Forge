@@ -81,6 +81,11 @@ class Api(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertIn("documentation", json.dumps(r))
 
+    def test_an_app_for_a_phone_leads_to_the_finished_module(self):
+        r = run("api", "add an app of my own to the phone", code=0)
+        self.assertIn("AddCustomApp", json.dumps(r["answer"]))
+        self.assertEqual(r["next"], "fivemforge add phone-app <resource>")
+
     def test_frameworks_answer_as_before(self):
         self.assertIn("qbx_core", json.dumps(run("api", "remove money on qbox", code=0)["answer"]))
         self.assertIn("other_scripts", run("api", "give vehicle keys", code=0))

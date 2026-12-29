@@ -56,7 +56,7 @@ end
 ---@param value any
 ---@return boolean ok
 ---@return any value
-local function allowed(data, id, value)
+function Menu.allowed(data, id, value)
     for _, tab in ipairs(data.tabs or {}) do
         if tab.id == id then return true end
     end
@@ -81,7 +81,7 @@ RegisterNetEvent('{{name}}:menuPick', function(token, id, value)
     local mine = open[src]
     if not mine or mine.token ~= token or mine.busy or not Guard.allow(src, 'menu', 5, 8) then return end
     if mine.at and not Guard.near(src, mine.at.coords, mine.at.distance or 3.0, mine.at.bucket) then return Menu.close(src) end
-    local ok, clean = allowed(mine.data, id, value)
+    local ok, clean = Menu.allowed(mine.data, id, value)
     if not ok then return end
 
     mine.busy = true

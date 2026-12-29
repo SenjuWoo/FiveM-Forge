@@ -1,0 +1,15 @@
+{
+  "title": "The app without a phone",
+  "live": true,
+  "steps": [
+    {"command": "townapp"},
+    {"see": "text=Small ads"},
+    {"shot": "empty"},
+    {"type": "Selling a red bicycle, almost new", "into": ".phone-app textarea"},
+    {"click": "[data-key=new]"},
+    {"see": "text=red bicycle"},
+    {"shot": "posted"},
+    {"press": "Escape"},
+    {"gone": ".handheld"}
+  ]
+}

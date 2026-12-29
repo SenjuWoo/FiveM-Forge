@@ -157,7 +157,9 @@ def answer(text: str, side: str | None = None) -> dict | None:
     if others:
         out["related"] = [d["jobs"][j]["title"] for j in others]
     out["fields"] = f"fivemforge api {rows[0]['resource'] if rows else kind}"
-    if d["kinds"][kind]["bridge"]:
+    if d["jobs"][job].get("module"):  # a finished recipe does it for every script of the kind
+        out["next"] = f"fivemforge add {d['jobs'][job]['module']} <resource>"
+    elif d["kinds"][kind]["bridge"]:
         out["next"] = f"fivemforge recipe bridge --set contracts={kind} --into <resource>"
     return out
 

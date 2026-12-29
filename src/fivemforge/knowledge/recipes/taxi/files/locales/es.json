@@ -1,0 +1,7 @@
+{
+  "taxi_title": "Turno de taxi",
+  "taxi_text": "Coge el taxi, lleva a %d personas a su destino y vuelve.",
+  "taxi_car": "Sube al taxi",
+  "taxi_ride": "Para junto al cliente y llévalo después a la marca",
+  "taxi_back": "Devuelve el taxi"
+}

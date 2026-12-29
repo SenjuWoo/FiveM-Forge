@@ -1,0 +1,40 @@
+/* The app as a phone shows it: about 390 points wide, dark or light as the phone says. Change the colours here. */
+.phone-app {
+  --back: #10171c; --card: #1c262d; --text: #f3f6f7; --soft: #a9b6bd; --line: #2d3a43; --mark: #3fc28d; --mark-text: #08150f; --stop: #ff8f86;
+  position: relative; display: flex; flex-direction: column; height: 100%; padding: 3.25rem 1rem 0; overflow: hidden;
+  background: var(--back); color: var(--text); font: 400 1rem/1.4 "Segoe UI", system-ui, sans-serif; user-select: none;
+}
+html:has(> body.phone-app) { height: 100% }
+body.phone-app { margin: 0 }
+@media (prefers-color-scheme: light) {
+  body.phone-app { --back: #f1f4f5; --card: #fff; --text: #131a1e; --soft: #55636b; --line: #d5dde1; --mark: #0b7a50; --mark-text: #fff; --stop: #b3261e }
+}
+.phone-app *, .phone-app { box-sizing: border-box }
+.phone-app [hidden] { display: none }
+.phone-app h1 { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 700 }
+.phone-app h2 { flex: 1; min-width: 0; margin: 0; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere }
+.phone-app p { margin: 0; overflow-wrap: anywhere }
+.phone-app .top { display: grid; gap: 0.75rem; padding-bottom: 0.75rem }
+.phone-app .note { padding-bottom: 0.75rem; color: var(--soft) }
+.phone-app .note.good { color: var(--mark) }
+.phone-app .note.bad, .phone-app .why { color: var(--stop) }
+.phone-app .parts { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 0.75rem; background: var(--card) }
+.phone-app .parts button { flex: 1; min-height: 2.25rem; border: 0; border-radius: 0.5rem; background: none; color: var(--soft); font: inherit; font-weight: 600 }
+.phone-app .parts button[aria-pressed="true"] { background: var(--line); color: var(--text) }
+.phone-app .list { flex: 1; display: grid; align-content: start; gap: 0.625rem; min-height: 0; padding-bottom: 1rem; overflow-y: auto; scrollbar-width: none }
+.phone-app .card { display: grid; gap: 0.5rem; padding: 0.875rem 1rem; border-radius: 1rem; background: var(--card) }
+.phone-app .card p { color: var(--soft); font-size: 0.9375rem }
+.phone-app .line { display: flex; align-items: baseline; gap: 0.75rem }
+.phone-app .plate { font-weight: 700; font-variant-numeric: tabular-nums }
+.phone-app .bar { height: 0.375rem; border-radius: 1rem; background: var(--line); overflow: hidden }
+.phone-app .bar i { display: block; height: 100%; border-radius: inherit; background: var(--mark) }
+.phone-app .field { width: 100%; padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--back); color: inherit; font: inherit; resize: none; user-select: text }
+.phone-app .press { min-height: 2.75rem; border: 0; border-radius: 0.75rem; background: var(--line); color: var(--text); font: inherit; font-weight: 600; cursor: pointer }
+.phone-app .press.go { background: var(--mark); color: var(--mark-text) }
+.phone-app .press.stop { background: none; border: 1px solid var(--line); color: var(--stop) }
+.phone-app .press:disabled { opacity: 0.5 }
+.phone-app button:focus-visible, .phone-app .field:focus-visible { outline: 0.125rem solid var(--mark); outline-offset: 0.125rem }
+.phone-app .empty { padding: 3rem 1rem; color: var(--soft); text-align: center }
+.phone-app .pages { display: flex; margin: 0 -1rem; padding: 0.25rem 0.5rem 1.75rem; border-top: 1px solid var(--line) }
+.phone-app .pages button { flex: 1; min-height: 2.75rem; border: 0; background: none; color: var(--soft); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer }
+.phone-app .pages button[aria-pressed="true"] { color: var(--mark) }

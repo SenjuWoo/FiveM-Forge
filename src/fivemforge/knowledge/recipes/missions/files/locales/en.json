@@ -15,5 +15,6 @@
   "mission_mine": "You are on a mission: %s",
   "mission_drive": "You need the vehicle of the mission here",
   "mission_back": "Your deposit is back: the server restarted during your mission",
+  "mission_wave": "Wave %d of %d is beaten",
   "mission_blip": "Mission"
 }

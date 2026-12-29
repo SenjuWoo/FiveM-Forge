@@ -57,6 +57,11 @@ ASKED = {
     "rob a store with friends and loot the registers": "module-robbery",
     "deliver parcels with a van to random houses": "module-delivery",
     "pakete ausliefern mit einem van": "module-delivery",
+    "customers wave at my taxi and i drive them": "module-taxi",
+    "taxifahrer der npcs fährt": "module-taxi",
+    "an app inside lb phone where players post ads": "module-phone-app",
+    "ich brauche eine app im handy": "module-phone-app",
+    "survive against waves of zombies": "module-survival",
     "one script that has fishing and skills together": "modules module-fishing module-skills",
     "how do i add a module to a script i already have": "modules",
 }

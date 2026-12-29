@@ -53,6 +53,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/blend.py`, `blender/` | headless Blender with Sollumz in its own profile |
 | `src/fivemforge/packing.py`, `handover.py` | `package`: what ships and what is refused; the overview for several resources and what belongs into files of others |
 | `src/fivemforge/scaffold.py`, `templates/` | `new`: one folder per template; `_parts/` holds what several templates and recipes share |
+| `src/fivemforge/modules.py`, `merge.py`, `inside.py` | recipes that fit together: needs, order and clashes; writing them into a resource with a record; what is inside, update, removal |
+| `src/fivemforge/nativewishes.py`, `knowledge/native-wishes.txt` | natives by meaning: a wish in words leads to the natives for it |
 | `src/fivemforge/guides.py`, `knowledge/` | guides, planning intents, error table, native and data tables |
 | `.forge/` (ignored by git) | built tools, downloads, framework sources, test servers, caches |
 | `research/` (ignored by git) | the sourced dossiers the knowledge was made from |
@@ -68,6 +70,7 @@ Files are found, never listed: a new module, guide, intent file, error file, tem
 | a rule | `lint/<area>.py` | header of `lint/__init__.py`; silent on the framework sources; bad and good cases in `tests/fixtures/lint/` or beside its own test; every finding names a fix |
 | a template | `templates/<kind>/template.json` + `files/` | header of `scaffold.py`; every combination passes `check` and its own specs |
 | a recipe | `knowledge/recipes/<id>/recipe.json` + `files/` | header of `commands/recipes.py`; it comes with a spec that passes in an empty resource and inside a server with a character screen (`p:login()` before the player is moved) |
+| a module: a recipe that others can stand beside | the same folder with `modules/<id>/`, `needs`, `provides`, `globals` | header of `modules.py`; `tests/test_modules.py` puts it together with others at random |
 | a finding about server.cfg | `RULES` in `server/cfg.py`, found by its `check` | `check <server>` shows it; `server/startup.py` has the order things start in, `server/libraries.py` the copies of libraries |
 | a framework | adapters in `templates/_parts/framework/`, helpers in `sim/shims/frameworks*.lua`, `CORES` in `frameworks.py`, calls in `knowledge/frameworks/*.json` | `new <template> --set framework=<name>`, `p:login()`, `api` and `port` take them from there |
 | a guide | `knowledge/guides/<topic>.md` | front matter in `guides.py`; under 9 KB or split into sections that stand alone |

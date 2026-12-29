@@ -23,7 +23,7 @@ fivemforge test harbour                                                         
 | somebody who buys or sells, with prices that fall and rise | `dealer` |
 | a person with questions and answers | `people` |
 | missions with steps, enemies, an escort, a time limit | `missions`; together with others: `crew` |
-| a round of parcels | `delivery` |
+| a round of parcels, a taxi with customers | `delivery`, `taxi` |
 | rob a place, with police, loot spots, alarm | `robbery,minigames,dispatch-alert` |
 | races with stake and best times | `race` |
 | levels, daily and weekly tasks | `skills`, `daily` |
@@ -32,6 +32,7 @@ fivemforge test harbour                                                         
 | storms, snow, a power cut | `weather` |
 | staff panel: reports, warnings, bans | `admin` |
 | where money comes from, taxes | `economy` |
+| an app in lb-phone, Quasar, yseries, gksphone or 17mov | `phone-app` |
 | a small game before something opens | `minigames`: lockpick, wires, code, memory, timing, rhythm, safe, slide |
 
 `fivemforge recipe` lists all, `fivemforge recipe <name>` shows one with its code. What a module needs comes along by itself.
@@ -71,6 +72,8 @@ Config.MissionList.night_shift = {
     },
 }
 ```
+
+Survival is one step: `{ waves = { vector4(...), vector4(...) }, sets = { 3, 5, 8 }, weapon = 'WEAPON_BAT' }` sends 3, 5 and 8 attackers from those places. The head of the file names all kinds of steps.
 
 Then add `'night_shift'` to the list of a giver in `modules/missions/config.lua`. Coordinates come from the game or from `fivemforge vanilla at <x> <y>`, which knows the ground.
 

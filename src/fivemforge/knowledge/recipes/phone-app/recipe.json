@@ -1,0 +1,17 @@
+{
+  "title": "App for the phone",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "An app of your own in lb-phone, Quasar, yseries, gksphone or 17mov: the server says what stands in it. Begins with small ads of the players, shows skills and daily tasks when those modules are there, and opens in a frame of its own on a server without a phone",
+  "wish": "an app of your own in the phone of the server",
+  "words": ["phone", "app", "lb-phone", "qs-smartphone", "quasar", "yseries", "gksphone", "17mov", "smartphone", "custom app", "ads", "tablet"],
+  "page": true,
+  "needs": ["menu", "conditions", "skills?", "daily?"],
+  "globals": {"server": ["Phone"]},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "Phone.tab('news', 'News', function(src) return { title = 'News', rows = { { title = 'The bridge is open again', button = false } } } end)   -- the same table as Menu.show; a fourth argument is asked for every press",
+  "watch": [
+    "npwd takes no page of another resource: its apps are React bundles made with its own template",
+    "yseries, gksphone and 17mov_Phone are called as their documentation says and were not tried with the paid scripts; lb-phone and qs-smartphone neither: look into F8 when the app is missing"
+  ]
+}

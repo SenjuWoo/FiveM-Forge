@@ -18,6 +18,10 @@
 --   { clear = { vector4(...), vector4(...) }, model = 's_m_y_blackops_01', weapon = 'WEAPON_PISTOL', accuracy = 25 }
 --   { hold = vector3(...), radius = 15.0, seconds = 60 }                   stay there
 --   { escort = 'a_m_m_farmer_01', from = vector4(...), to = vector3(...), radius = 6.0 }
+--   { ride = 'a_m_m_farmer_01', from = vector4(...), to = vector3(...) }   somebody who gets into the vehicle of the mission and out again
+--   { waves = { vector4(...), vector4(...) }, sets = { 3, 5, 8 }, model = { 'g_m_y_lost_01', 'g_m_y_lost_02' }, weapon = 'WEAPON_BAT' }
+--                                                                          groups of 3, 5 and 8 that attack; they come from these places
+-- To take a photograph is work with scenario = 'WORLD_HUMAN_PAPARAZZI'.
 Config.MissionList = {
     scrap_run = {
         title = 'The lost load',

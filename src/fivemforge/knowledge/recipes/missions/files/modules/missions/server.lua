@@ -389,6 +389,86 @@ Missions.kind('escort', {
     end,
 })
 
+-- Somebody who wants to be driven: he waits, gets in when the vehicle of the mission stops beside him, and gets out where he wanted to go.
+local STOPPED <const> = 1.5 -- metres in a second
+local REAR_RIGHT <const> = 2
+
+---@param run Run
+---@param at vector3
+---@param radius number
+---@return boolean
+local function stopsAt(run, at, radius)
+    local car = run.vehicle
+    return car ~= nil and #(GetEntityCoords(car) - at) < radius and GetEntitySpeed(car) < STOPPED
+end
+
+Missions.kind('ride', {
+    start = function(run, step)
+        local from, data = one(step.from), run.data
+        data.to = one(step.to)
+        data.person = Peds.make(one(step.ride), from, { kind = 'stay' })
+        if not runs[run.id] then return Peds.remove(data.person) end
+        if data.person then run.peds[#run.peds + 1] = data.person end
+        data.from = from.xyz
+        return { coords = data.from, route = true }
+    end,
+    tick = function(run)
+        local data = run.data
+        if not Peds.alive(data.person) then return false, 'mission_dead' end
+        if not data.called then
+            if stopsAt(run, data.from, 12.0) then
+                data.called = GetGameTimer()
+                Peds.order(data.person, { kind = 'enter', vehicle = NetworkGetNetworkIdFromEntity(run.vehicle), seat = REAR_RIGHT })
+            end
+        elseif not data.inside then
+            if GetVehiclePedIsIn(data.person, false) == run.vehicle then
+                data.inside = true
+                data.client = { coords = data.to, route = true }
+                for _, src in ipairs(here(run)) do send(run, src) end
+            elseif GetGameTimer() - data.called > 15000 then -- his way or the door is blocked
+                SetPedIntoVehicle(data.person, run.vehicle, REAR_RIGHT)
+                data.called = GetGameTimer()
+            end
+        elseif stopsAt(run, data.to, 14.0) then
+            Peds.order(data.person, { kind = 'leave' })
+            return true
+        end
+    end,
+})
+
+-- One group of enemies after the other: the next one comes a moment after the last one is beaten.
+Missions.kind('waves', {
+    start = function(run, step)
+        run.data.wave, run.data.guards, run.data.next = 0, {}, 0
+        return { coords = step.waves[1].xyz, route = true }
+    end,
+    tick = function(run, step)
+        local data = run.data
+        for _, ped in ipairs(data.guards) do
+            if Peds.alive(ped) then return nil end
+        end
+        if data.wave == #step.sets then return true end
+        if data.wave > 0 and not data.beaten then
+            data.beaten, data.next = true, GetGameTimer() + (step.pause or 8) * 1000
+            for _, src in ipairs(here(run)) do tell(src, locale('mission_wave', data.wave, #step.sets), 'inform') end
+        end
+        if GetGameTimer() < data.next or not near(run, step.waves[1].xyz, step.radius or 80.0) then return nil end
+
+        for _, ped in ipairs(data.guards) do Peds.remove(ped) end
+        data.bar = data.wave / #step.sets
+        data.wave, data.beaten, data.guards = data.wave + 1, nil, {}
+        for _ = 1, step.sets[data.wave] do
+            local ped = Peds.make(one(step.model or 'g_m_y_lost_01'), one(step.waves), { kind = 'hunt', weapon = step.weapon, accuracy = step.accuracy or 20 })
+            if not runs[run.id] then return Peds.remove(ped) end
+            if ped then
+                run.peds[#run.peds + 1] = ped
+                data.guards[#data.guards + 1] = ped
+            end
+        end
+        for _, src in ipairs(here(run)) do show(run, src) end
+    end,
+})
+
 RegisterNetEvent('{{name}}:missionPress', function(id, index)
     local src = source
     local run = Missions.of(src)

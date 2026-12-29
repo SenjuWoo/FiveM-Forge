@@ -98,7 +98,7 @@ end)
 ---@param src integer
 ---@param span 'day'|'week'
 ---@return table?
-local function window(src, span)
+function Daily.window(src, span)
     local mine, id = of(src)
     if not mine then return nil end
     local rows = {}
@@ -120,7 +120,7 @@ end
 ---@param key string
 ---@return string? text
 ---@return boolean? good
-local function collect(src, span, key)
+function Daily.collect(src, span, key)
     local mine, id = of(src)
     if not mine then return end
     local all, wanted = tasks(id, span, mine[span]), nil
@@ -149,15 +149,15 @@ end
 RegisterCommand(config.command, function(src)
     if src == 0 then return end
     local span = 'day'
-    local first = window(src, span)
+    local first = Daily.window(src, span)
     if not first then return end
     Menu.show(src, first, function(_, picked)
         if picked == 'day' or picked == 'week' then
             span = picked
-            return window(src, span)
+            return Daily.window(src, span)
         end
-        local text, good = collect(src, span, picked)
-        return window(src, span), text, good
+        local text, good = Daily.collect(src, span, picked)
+        return Daily.window(src, span), text, good
     end)
 end, false)
 

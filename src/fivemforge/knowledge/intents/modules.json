@@ -375,6 +375,54 @@
   "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
  },
  {
+  "id": "module-taxi",
+  "title": "Taxi with customers",
+  "match": ["taxi job script", "taxi job", "cab driver", "people wait at the road and want to be driven", "npc customers for a taxi", "drive passengers", "uber job", "taxi job mit fahrgästen", "taxifahrer", "leute mit dem taxi fahren", "trabajo de taxista", "llevar pasajeros"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with taxi,skills --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add taxi <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/taxi/config.lua, prices and rules: modules/taxi/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["the fare is reckoned in a straight line, so a detour pays nothing more"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-phone-app",
+  "title": "An app in the phone",
+  "match": ["phone app", "app for lb-phone", "custom app for the phone", "make an app for qs-smartphone", "own app in the phone", "phone app that shows skills", "small ads app", "gksphone custom app", "yseries app", "handy app", "eigene app fürs handy", "app für lb-phone", "aplicación para el teléfono", "app del móvil"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with phone-app --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add phone-app <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/phone-app/config.lua, prices and rules: modules/phone-app/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["npwd takes no page of another resource: its apps are React bundles made with its own template", "yseries, gksphone and 17mov_Phone are called as their documentation says and were not tried with the paid scripts; lb-phone and qs-smartphone neither: look into F8 when the app is missing"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
+  "id": "module-survival",
+  "title": "Waves of enemies",
+  "match": ["zombie survival", "zombies in waves", "survive waves of enemies", "wave defense", "horde mode", "survival mode with friends", "wellen von gegnern überleben", "zombie modus", "oleadas de enemigos", "modo supervivencia", "boss fight", "enemies that get more every round"],
+  "steps": [
+   {"run": "fivemforge new script <name> --with missions,crew,skills --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
+   {"run": "fivemforge add missions <resource>", "why": "instead, when it shall go into a script you have"},
+   {"do": "places, numbers and texts: modules/missions/config.lua, prices and rules: modules/missions/config_server.lua, words in locales/"},
+   {"run": "fivemforge check <resource>"},
+   {"run": "fivemforge test <resource>"}
+  ],
+  "guides": ["modules", "testing"],
+  "ask": ["which framework runs on the server", "where it shall be: write /coords positions into the config"],
+  "watch": ["write the step `{ waves = ..., sets = { 3, 5, 8 } }` into modules/missions/config_server.lua: `fivemforge guide modules` shows a mission", "`fivemforge ped find zombie` shows the models of the game; a walk and sounds of their own are work of yours", "walk through every mission once in the game: whether a place can be reached and a truck fits is only seen there"],
+  "done": ["check and test pass; whether a place can be reached is reported as to be tried in the game"]
+ },
+ {
   "id": "modules",
   "title": "Put several features together in one script",
   "match": ["combine two recipes", "several features in one script", "one script with fishing and skills", "add a module to my script", "put templates together", "which modules are in my resource", "update the recipes in my resource", "take a module out of my script", "build a script from parts", "mehrere funktionen in einem script", "module zusammenfügen", "bausteine für ein script", "juntar varios módulos en un script", "añadir un módulo", "modular script", "extend my script with a finished part"],

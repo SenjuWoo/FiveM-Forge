@@ -25,7 +25,9 @@ Four ways to start, best first:
 | store or house robbery with police and cooldown | `new robbery` |
 | selling drugs to people on the street | `new drugs` |
 | garage: list, take out, put away, keys | `new garage` |
-| delivery, taxi, garbage: a loop of stops | `new delivery` |
+| delivery, garbage: a loop of stops | `new delivery` |
+| taxi with people who get in and out | `add taxi` |
+| an app in the phone of the server | `add phone-app` |
 | guards, a target, a way back in time | `new mission` |
 | page, tablet, HUD, loading screen | `new ui`, `new hud`, `new loading-screen` |
 | TypeScript or C# | `new typescript`, `new csharp` |

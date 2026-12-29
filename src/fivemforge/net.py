@@ -5,7 +5,7 @@
     extract(archive, dest, strip=1)     zip or tar; nothing in it can write outside of dest
     github_tar(repo, commit, dest)      a repository at one commit, compared with knowledge/checksums.json
 
-Its names are also reachable through `util`, which loads this module only when one of them is used: a start of the forge needs no network.
+The rest of the forge calls them through `util`, which loads this module only when one of them runs.
 """
 from __future__ import annotations
 

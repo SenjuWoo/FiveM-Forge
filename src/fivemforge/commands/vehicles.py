@@ -74,7 +74,7 @@ FAMILIES = ("VEHICLE-", "STREAM-", "MANIFEST-")
         arg("--directx", action="store_true", help="mesh: its normal maps are DirectX style already (green points down)"),
         arg("--picture", metavar="PNG", help="new, model: draw the finished vehicle from its game files; livery: one picture per new livery"),
         arg("--template", metavar="PNG", help="livery: draw the sheet to paint on"),
-        arg("--car", metavar="MODEL", help="handling, livery, siren: which vehicle of a resource with several"),
+        arg("--car", metavar="MODEL", help="handling, livery, siren, model: which vehicle of a resource with several"),
         arg("--pattern", choices=list(siren.PATTERNS), default="double", help="siren: how the lamps flash"),
         arg(
             "--colors",
@@ -89,7 +89,7 @@ FAMILIES = ("VEHICLE-", "STREAM-", "MANIFEST-")
             "--edition",
             choices=["legacy", "enhanced", "both"],
             default="legacy",
-            help="new: also write stream_enhanced/; check, ids: rules of this edition",
+            help="new: also write stream_enhanced/; check, ids, merge: rules of this edition",
         ),
         arg(
             "--out",

@@ -1,16 +1,11 @@
 """Shared helpers: errors, JSON output, paths, hashing, processes. Downloads and archives stand in net.py and are reachable from here."""
 from __future__ import annotations
 
-import glob
-import hashlib
 import json
 import math
 import os
-import random
 import re
-import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -21,8 +16,10 @@ ROOT = PKG.parent.parent  # the checkout; only meaningful when is_checkout()
 UA = "fivemforge (offline toolkit)"
 
 # Windows gives accounts with long names a shortened temporary folder (six letters and ~1), macOS one behind a link. Files found in there
-# have the real name, and the two would not compare.
-tempfile.tempdir = os.path.realpath(tempfile.gettempdir())
+# have the real name, and the two would not compare. The tempfile module reads these variables.
+for _name in ("TMPDIR", "TEMP", "TMP"):
+    if os.environ.get(_name) and os.path.isdir(os.environ[_name]):
+        os.environ[_name] = os.path.realpath(os.environ[_name])
 
 
 class ForgeError(Exception):
@@ -122,7 +119,7 @@ def read_text(path: Path) -> str:
             break
         except FileNotFoundError:  # on Windows a file is gone for an instant while another command replaces it: write_bytes has its .tmp beside it
             missing += 1
-            if os.name != "nt" or time.monotonic() > end or missing > 2 and not any(path.parent.glob(glob.escape(path.name) + ".*.tmp")):
+            if os.name != "nt" or time.monotonic() > end or missing > 2 and not _replacing(path):
                 raise
             time.sleep(0.01)
         except PermissionError:  # and refused before that
@@ -131,7 +128,7 @@ def read_text(path: Path) -> str:
             if time.monotonic() > end:
                 _patience[0] = 0.2  # a file that stays locked: the next ones do not cost as much
                 raise
-            time.sleep(random.uniform(0.002, 0.03))
+            _moment()
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -147,14 +144,24 @@ def write_text(path: Path, text: str) -> None:
 def write_bytes(path: Path, data: bytes) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    tmp = path.with_name(f"{path.name}.{os.getpid():x}-{os.urandom(4).hex()}.tmp")
     try:
-        with os.fdopen(fd, "wb") as f:
+        with open(tmp, "xb") as f:
             f.write(data)
-        replace_retry(Path(tmp), path)
+        replace_retry(tmp, path)
     except BaseException:
-        Path(tmp).unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
         raise
+
+
+def _replacing(path: Path) -> bool:
+    """Another command is writing this file right now."""
+    return any(n.startswith(path.name + ".") and n.endswith(".tmp") for n in os.listdir(path.parent))
+
+
+def _moment() -> None:
+    """Wait 2 to 30 ms, never the same: two commands that block each other fall out of step."""
+    time.sleep(0.002 + os.urandom(1)[0] / 9000)
 
 
 def replace_retry(src: Path, dst: Path, seconds: float = 3.0) -> None:
@@ -167,7 +174,7 @@ def replace_retry(src: Path, dst: Path, seconds: float = 3.0) -> None:
         except PermissionError:
             if time.monotonic() > end:
                 raise
-            time.sleep(random.uniform(0.002, 0.03))
+            _moment()
 
 
 def clip(items, limit: int, how: str = "") -> dict:
@@ -227,16 +234,14 @@ def signed32(h: int) -> int:
 
 
 def sha256(path: Path) -> str:
-    h = hashlib.sha256()
+    import hashlib
     with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 # ---- processes --------------------------------------------------------------------------------------
 
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0    # subprocess.CREATE_NO_WINDOW
 
 
 def shell_word(text) -> str:
@@ -263,6 +268,7 @@ def _for_batch(argv: list[str]) -> str:
 
 def run_proc(argv, cwd=None, timeout: float = 600, env: dict | None = None, input: str | bytes | None = None) -> dict:
     """Run a program with argv (never a shell string): {code, stdout, stderr, timed_out, seconds}."""
+    import subprocess
     e = dict(os.environ)
     if env:
         e.update({k: str(v) for k, v in env.items()})
@@ -332,12 +338,28 @@ def offline() -> bool:
     return str(os.environ.get("FIVEM_FORGE_OFFLINE") or config().get("offline", "")).lower() in ("1", "true", "yes", "on")
 
 
-_NET = ("fetch_json", "fetch_bytes", "download", "extract", "github_tar")
+# These five stand in net.py. It is imported when one of them runs: a command that downloads nothing does not wait for Python's network code.
+
+def fetch_json(url: str, timeout: float = 40):
+    from . import net
+    return net.fetch_json(url, timeout)
 
 
-def __getattr__(name: str):
-    """net.py on first use: `from .util import download` works, and a command that downloads nothing does not wait for Python's network code."""
-    if name in _NET:
-        from . import net
-        return getattr(net, name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+def fetch_bytes(url: str, timeout: float = 60) -> bytes:
+    from . import net
+    return net.fetch_bytes(url, timeout)
+
+
+def download(url: str, dest: Path, sha: str | None = None, timeout: float = 60) -> dict:
+    from . import net
+    return net.download(url, dest, sha, timeout)
+
+
+def extract(archive: Path, dest: Path, strip: int = 0) -> int:
+    from . import net
+    return net.extract(archive, dest, strip)
+
+
+def github_tar(repo: str, commit: str, dest: Path) -> Path:
+    from . import net
+    return net.github_tar(repo, commit, dest)

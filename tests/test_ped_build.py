@@ -72,7 +72,7 @@ class Input(Temp):
         self.assertIn("--bake", run("ped", "compose", source, "--out", out, "--payload-only", "--bake", "test_actor", code=2)["error"])
 
     def test_creation_actions_are_discoverable(self):
-        docs = json.dumps(run("capabilities", "ped", code=0))
+        docs = json.dumps([run("capabilities", "ped", *action, code=0) for action in ((), ("from",), ("head",), ("compose",))])
         for word in ("--weights-from", "--bake", "--payload-only", "ped from", "ped head", "ped compose"):
             self.assertIn(word, docs)
 

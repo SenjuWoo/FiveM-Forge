@@ -154,10 +154,10 @@ def _wave_bvh(path: Path) -> Path:
 
 def _forge(*argv) -> dict:
     """One command of the forge, in this process."""
-    from .cli import build_parser
+    from .cli import parse
 
-    a = build_parser().parse_args([str(x) for x in argv])
-    result = a._fn(a)
+    c, call = parse([str(x) for x in argv])
+    result = c.fn(call)
     if not result.get("ok", True):
         raise ForgeError(f"fivemforge {' '.join(map(str, argv[:2]))} made something that does not pass its own check: "
                          + str(result.get("findings") or result)[:300])

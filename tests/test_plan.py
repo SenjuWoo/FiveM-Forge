@@ -58,10 +58,8 @@ class Plan(unittest.TestCase):
         load()
         runs = [s["run"].split()[1:] for it in guides.intents() for s in it["steps"] if s.get("run")]
         lost = [name for name in COMMANDS if name not in {"plan", "capabilities"} and not any(r[0] == name for r in runs)]
-        for name in COMMANDS:
-            answer = run("capabilities", name, code=0)
-            actions = next((o["choices"] for o in answer["options"] if o["name"] == "action" and o.get("choices")), [])
-            lost += [f"{name} {a}" for a in actions if [name, a] not in [r[:2] for r in runs]]
+        for c in COMMANDS.values():
+            lost += [f"{c.name} {a}" for a in ([] if c.open else c.actions) if [c.name, a] not in [r[:2] for r in runs]]
         self.assertEqual([], lost)
 
     def test_a_framework_is_context(self):

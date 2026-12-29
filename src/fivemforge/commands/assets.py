@@ -375,7 +375,7 @@ TEXTURE_ACTIONS = {
             nargs="+",
             help="make: pictures or folders. set: the game file, then pictures or folders. remove, extract: the game file, then texture names",
         ),
-        arg("--out", metavar="PATH", help="make: a folder, or a new .ytd. set, remove: write to this file instead"),
+        arg("--out", metavar="PATH", help="make: a folder, or a new .ytd. set, remove: write to this file instead. extract: folder for the pictures"),
         arg("--format", default="auto", metavar="F", help="auto (default), BC1, BC3, BC4, BC5, BC7, RGBA"),
         arg("--max", type=int, default=2048, metavar="PX", help="longest side (default 2048; vehicles show 1024, clothing is 512 in the game)"),
         arg("--name", help="texture name when there is one picture (default: its file name)"),

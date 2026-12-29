@@ -1,12 +1,11 @@
 """What the forge tells people to type exists: guide topics and sections, sub-actions, data tables, settings, components, templates, recipes.
 test_agent_contract.py checks the command names and options of the documents; here are the words behind them, in code and data too."""
-import argparse
 import re
 import unittest
 
 from support import ROOT, run
 
-from fivemforge import cli, data, guides, registry
+from fivemforge import data, guides, registry
 
 SHIPPED = ("src/fivemforge", "docs", "skills")
 WORD = r"[a-z][a-z0-9-]*"
@@ -27,12 +26,7 @@ class References(unittest.TestCase):
     def setUpClass(cls):
         registry.load()
         cls.lines = list(lines())
-        sub = next(a for a in cli.build_parser()._actions if isinstance(a, argparse._SubParsersAction)).choices
-        cls.actions = {}
-        for name, parser in sub.items():
-            first = next((a for a in parser._actions if not a.option_strings), None)
-            if first is not None and first.choices:
-                cls.actions[name] = set(first.choices)
+        cls.actions = {c.name: set(c.actions) for c in registry.COMMANDS.values() if c.actions and not c.open}
 
     def named(self, command: str):
         """(place, first word after the command) wherever the text shows `fivemforge <command> <word>`."""

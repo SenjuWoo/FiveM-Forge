@@ -5,6 +5,7 @@
     "match": ["add a job", "new job for my server", "add a gang", "job with grades and salary", "add a police job rank", "boss grade", "whitelisted job", "create group on ox_core", "group already exists"],
     "steps": [
       {"run": "fivemforge add job <name> --server <server> --label \"...\" --grades \"Trainee:50,Boss:150:boss\" --dry-run", "why": "shows the entry for this server's framework"},
+      {"run": "fivemforge add gang <name> --server <server> --label \"...\" --grades \"Member:0,Leader:0:boss\" --dry-run", "why": "a gang instead of a job; ESX has none"},
       {"run": "fivemforge add job <name> --server <server> --label \"...\" --grades \"Trainee:50,Boss:150:boss\""},
       {"do": "ESX and ox_core: import the SQL file it wrote, then restart"},
       {"run": "fivemforge check <server>"}

@@ -17,7 +17,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | Path | Holds |
 |---|---|
 | `fivemforge.cmd`, `fivemforge`, `src/start.py` | launchers of Windows and of Linux, macOS, Git Bash; both run the last one by its path, so the caller's folder stays out of Python's search path |
-| `src/fivemforge/registry.py`, `cli.py`, `util.py` | command and component registry, argument parsing, exit codes, shared helpers |
+| `src/fivemforge/registry.py`, `calls.py`, `cli.py` | commands and components with an index, so that a start loads one module; how words become a call and how a wrong one is corrected; output and exit codes |
+| `src/fivemforge/util.py`, `net.py`, `prepared.py` | shared helpers; downloads and archives; tables that are made once and read back until their sources change |
 | `src/fivemforge/commands/*.py` | thin command functions; loaded automatically |
 | `src/fivemforge/lint/*.py` | rules for `check`; loaded automatically |
 | `src/fivemforge/luaparse.py`, `resources.py` | CfxLua parser with scopes; manifest reader, globs, load order |
@@ -75,6 +76,16 @@ Files are found, never listed: a new module, guide, intent file, error file, tem
 - No prompt, no window, no network unless the command is about the network. Paths in and out are the caller's.
 - Outputs are written only where the caller said; an existing file that the forge did not make is not overwritten without `--force`.
 - Help is short: one line per command and argument, two or three examples.
+- An option belongs to actions. Its help says so by beginning with them, `"build, mlo: keep the XML there"`, or `arg(..., on="build mlo")` does; an option
+  without either belongs to all. The page of an action, and what the action accepts, come from there; `tests/test_calls.py` compares it with what the code
+  of the action reads.
+
+## Start-up
+
+`plan` and `guide` answer in about a tenth of a second, and an agent calls them all day. So: a module of `commands/` imports what its other commands need
+inside the functions that need it; no `dataclasses`, `typing`, `subprocess`, `hashlib`, `urllib`, `zipfile` at the top of what every start loads (`util`,
+`registry`, `calls`, `cli`, `prepared`, `guides`, `planning`); a table that takes more than a few milliseconds to make goes through `prepared()`.
+`tests/test_calls.py` fails when a start loads more.
 
 ## Rules for knowledge
 

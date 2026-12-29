@@ -13,7 +13,7 @@ import gzip
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from collections import namedtuple
 
 from . import data_sources, natives
 from .util import ForgeError, load_json, signed32
@@ -29,31 +29,17 @@ GROUPS = {
 }
 
 
-@dataclass
-class Entry:
-    """One table: `key` names the columns that identify a row, `brief` those a list shows, `radix` how flag values are written."""
-    name: str
-    group: str
-    title: str
-    aliases: str = ""
-    brief: tuple = ()
-    enum: str = ""
-    radix: int = 10
-    note: str = ""
+# One table of the catalog: `brief` names the columns a list shows, `radix` says how flag values are written.
+Entry = namedtuple("Entry", "name group title aliases brief enum radix note", defaults=("", (), "", 10, ""))
 
 
-@dataclass
 class Table:
-    name: str
-    title: str
-    columns: list
-    rows: list
-    source: str = ""
-    build: str = ""
-    note: str = ""
-    entry: Entry | None = None
-    downloaded: bool = False
-    extra: dict = field(default_factory=dict)
+    """One that was loaded, with its rows."""
+
+    def __init__(self, name: str, title: str, columns: list, rows: list, source: str = "", build: str = "", note: str = "",
+                 entry: Entry | None = None, downloaded: bool = False):
+        self.name, self.title, self.columns, self.rows = name, title, columns, rows
+        self.source, self.build, self.note, self.entry, self.downloaded = source, build, note, entry, downloaded
 
 
 CATALOG = {
@@ -384,6 +370,10 @@ def resolve(name: str) -> str:
 @functools.lru_cache(maxsize=1)
 def enums() -> dict[str, dict]:
     """Enum blocks of the native docs: {eName: {native, rows}}."""
+    return natives.from_natives("native-enums", _enums)
+
+
+def _enums() -> dict[str, dict]:
     out: dict[str, dict] = {}
     for r in natives.load():
         text = r.get("d", "") + "\n" + r.get("rd", "")

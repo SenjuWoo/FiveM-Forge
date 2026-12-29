@@ -3,6 +3,7 @@ import inspect
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from unittest import mock
 
 from support import ROOT, Temp, needs, run
 
-from fivemforge import guides, util
+from fivemforge import calls, guides, util
 from fivemforge.registry import COMMANDS, load
 from fivemforge.util import read_text, write_text
 
@@ -85,8 +86,8 @@ class Contract(unittest.TestCase):
                 self.assertEqual(d["next"], nxt)
 
     def test_a_mistyped_word_names_the_closest_one(self):
-        self.assertEqual(json.loads(cli("chek", ".").stdout)["fix"], "fivemforge check")
-        self.assertIn("did you mean --edition?", json.loads(cli("check", "--editon", "legacy").stdout)["error"])
+        self.assertEqual(json.loads(cli("chek", ".").stdout)["next"], "fivemforge check .")
+        self.assertEqual("fivemforge check --edition legacy", json.loads(cli("check", "--editon", "legacy").stdout)["next"])
 
     def test_a_value_may_start_with_a_minus(self):
         for value in (("--up", "-y"), ("--offset", "-0.1,0,0"), ("--offset", "-.1,0,0")):
@@ -111,7 +112,8 @@ class Contract(unittest.TestCase):
             for name, r, d in pool.map(one, self.names):
                 with self.subTest(command=name):
                     self.assertEqual((r.returncode, r.stderr), (0, ""))
-                    self.assertEqual(json.loads(r.stdout)["options"], d["options"], "--help is the same answer")
+                    self.assertEqual({**json.loads(r.stdout), "seconds": 0}, {**d, "seconds": 0}, "--help is the same answer")
+                    self.assertTrue(d.get("options") or d.get("takes") or d.get("actions") or name in ("capabilities", "doctor"))
                     self.assertTrue(d["examples"], "an example is the fastest help")
                     self.assertLessEqual(len(d["help"]), 160)
                     self.assertLess(len(json.dumps(d)), CEILING)
@@ -230,32 +232,46 @@ class Contract(unittest.TestCase):
 
 
 class Documents(unittest.TestCase):
-    """Commands and options that the documents name exist."""
-
-    def test_every_command_in_the_docs_exists(self):
-        known = {c["command"]: {o["name"] for o in c["options"]} for c in commands()}
-        files = [ROOT / "AGENTS.md", ROOT / "README.md", *(ROOT / "docs").glob("*.md"), *(ROOT / "skills").rglob("*.md"),
-                 *(ROOT / "src/fivemforge/knowledge").rglob("*.md"), *(ROOT / "src/fivemforge/knowledge/intents").glob("*.json"),
-                 *(ROOT / "src/fivemforge/knowledge/errors").glob("*.json"), *(ROOT / "src/fivemforge/templates").rglob("template.json")]
-        wrong = []
-        for f in files:
-            text = f.read_text(encoding="utf-8")
-            for m in re.finditer(r"fivemforge ([a-z][a-z-]*)((?: [^\s`\"',;)(|]+)*)", text):
-                name, rest = m[1], m[2]
-                before = text[max(0, m.start() - 1):m.start()]
-                if name not in known:
-                    if before in ("`", '"', "'") or rest.startswith(" --"):
-                        wrong.append(f"{f.relative_to(ROOT).as_posix()}: {name}")
-                    continue
-                wrong += [f"{f.relative_to(ROOT).as_posix()}: {name} {o}" for o in re.findall(r"--[a-z][a-z-]*", rest)
-                          if known[name] and o not in known[name] and o not in ("--json", "--help") and not self.accepts(name, o)]
-        self.assertEqual(sorted(set(wrong)), [])
+    """What the documents, guides, routes and the forge's own messages tell somebody to type."""
 
     @staticmethod
-    def accepts(name, option, _help={}):
-        if name not in _help:
-            _help[name] = cli(name, "--help").stdout
-        return option in _help[name]
+    def lines(f: Path) -> list[str]:
+        text = f.read_text(encoding="utf-8")
+        if f.suffix == ".json":
+            found = [m.replace('\\"', '"') for m in re.findall(r'"(?:run|next)": "(fivemforge (?:[^"\\]|\\.)*)"|`(fivemforge [^`]+)`', text) for m in m if m]
+        elif f.suffix == ".py":
+            found = re.findall(r"`(fivemforge [^`{\n]+)`", text)
+        else:
+            blocks = "\n".join(re.findall(r"```\w*\n(.*?)```", text, re.S))
+            found = re.findall(r"`(fivemforge [^`\n]+)`", text) + re.findall(r"(?m)^\s*(?:\$ )?(fivemforge .+)$", blocks)
+        return [re.split(r"\s+(?:#|->|\||&&|;)", x)[0] for x in found]
+
+    def test_every_line_in_the_docs_is_a_call_the_forge_accepts(self):
+        """`<name>` stands for a value, [--option] for one that may be left out."""
+        load()
+        inside = ROOT / "src/fivemforge"
+        files = [ROOT / "AGENTS.md", ROOT / "README.md", *(ROOT / "docs").glob("*.md"), *(ROOT / "skills").rglob("*.md"),
+                 *(inside / "knowledge").rglob("*.md"), *(inside / "templates").rglob("README.md"), *(inside / "templates").rglob("template.json"),
+                 *(inside / "knowledge/intents").glob("*.json"), *(inside / "knowledge/errors").glob("*.json"), *inside.rglob("*.py")]
+        seen, wrong = 0, []
+        for f in files:
+            for line in self.lines(f):
+                plain = re.sub(r"\[(-[^\]]*)\]", r"\1", line)
+                plain = re.sub(r"<([^<>]*)>", lambda m: re.sub(r"\W+", "_", m[1]) or "x", plain).replace("...", "").replace("\\", "/")
+                try:
+                    words = [w for w in shlex.split(plain)[1:] if w not in ("--help", "--json")]
+                    seen += bool(words)
+                    if words and words[0] in COMMANDS:
+                        calls.read(COMMANDS[words[0]], words[1:])
+                    elif words and re.fullmatch(r"[a-z]+", words[0]) and words[0] not in ("x", "command", "help"):
+                        wrong.append(f"{f.relative_to(ROOT).as_posix()}: {line}: no such command")
+                except calls.Wrong as e:
+                    if e.kind in ("foreign", "unknown", "action"):      # a value left out is how a document writes
+                        wrong.append(f"{f.relative_to(ROOT).as_posix()}: {line}: {e}")
+                except ValueError:
+                    pass    # half a quotation
+        self.assertGreater(seen, 1500)
+        self.assertEqual([], sorted(set(wrong)))
 
 
 class Bridge(unittest.TestCase):

@@ -7,6 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
 
+from .guides import REDM, REDM_WORDS  # noqa: F401 (part of this module's interface)
 from .lint import Report
 from .resources import Resource, is_category, is_resource
 from .server.cfg import SYSTEM_RESOURCES, Cfg
@@ -249,8 +250,6 @@ def ignored_manifests(resources: list[Resource], root: Path) -> list[str]:
 
 # ---- what kind of server ----------------------------------------------------------------------------------------------
 
-REDM = "RedM (rdr3): the forge covers FiveM only. Its Lua, NUI and server checks still hold; natives, models and frameworks do not."
-REDM_WORDS = re.compile(r"\b(redm|rdr ?[23]|red dead|vorp\w*|rsg[-_ ]?core)\b", re.I)  # in a question; VORP and RSG are its frameworks
 
 GTA_ONLY = re.compile(r"(UNKNOWN-GLOBAL|MANIFEST-VERSION|(NATIVE|FW|STREAM|VEHICLE|WEAPON|PED|CLOTH|TATTOO|MAP|MLO|COL|AUDIO|ENH)-)")  # rules of `check`
 

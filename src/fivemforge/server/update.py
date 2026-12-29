@@ -282,7 +282,7 @@ def undo(folder: Path, edition: str | None = None, dry: bool = False) -> dict:
         back = own.get("previous_build")
         if not back:
             raise ForgeError(
-                "this server has no earlier build on record", "fivemforge server artifacts shows the installed builds; --to <number> changes to one"
+                "this server has no earlier build on record", "fivemforge server artifacts shows the installed builds; fivemforge server update --to <number> changes to one"
             )
         now, _ = artifacts.require(edition, own.get("build"))
         artifacts.require(edition, back)

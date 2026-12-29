@@ -12,8 +12,11 @@ import json
 import re
 from functools import lru_cache
 
+from .prepared import prepared
 from .util import KNOWLEDGE, ForgeError, read_text
 
+REDM = "RedM (rdr3): the forge covers FiveM only. Its Lua, NUI and server checks still hold; natives, models and frameworks do not."
+REDM_WORDS = re.compile(r"\b(redm|rdr ?[23]|red dead|vorp\w*|rsg[-_ ]?core)\b", re.I)  # in a question; VORP and RSG are its frameworks
 GUIDE_GROUPS = ["start", "platform", "code", "frameworks", "ui", "vehicles", "maps", "people", "weapons", "audio", "assets", "server"]
 STOP = set("a an the to of for in on and or with my i me it is be do make made create add new want need please that this from into some".split())
 
@@ -24,6 +27,10 @@ def slug(text: str) -> str:
 
 @lru_cache(maxsize=1)
 def guides() -> dict[str, dict]:
+    return prepared("guides", [KNOWLEDGE / "guides", __file__], _guides)
+
+
+def _guides() -> dict[str, dict]:
     out = {}
     for f in sorted((KNOWLEDGE / "guides").glob("*.md")):
         text = read_text(f).replace("\r\n", "\n")
@@ -56,15 +63,63 @@ def section(topic: str, want: str) -> dict:
 
 @lru_cache(maxsize=1)
 def intents() -> list[dict]:
+    return prepared("intents", [KNOWLEDGE / "intents", __file__], _intents)
+
+
+def _intents() -> list[dict]:
     return [row for f in sorted((KNOWLEDGE / "intents").glob("*.json")) for row in json.loads(read_text(f))]
 
 
 @lru_cache(maxsize=1)
 def errors() -> list[dict]:
+    """The error table; `rx` of a row is its pattern."""
+    rows, needs = prepared("errors", [KNOWLEDGE / "errors", __file__], _errors)
+    return [{**row, "rx": Pattern(row["match"], need)} for row, need in zip(rows, needs, strict=True)]
+
+
+def _errors() -> tuple[list[dict], list[tuple]]:
     rows = [row for f in sorted((KNOWLEDGE / "errors").glob("*.json")) for row in json.loads(read_text(f))]
-    for r in rows:
-        r["rx"] = re.compile(r["match"], re.I)
-    return rows
+    return rows, [literals(row["match"]) for row in rows]
+
+
+class Pattern:
+    """A pattern of the error table. To compile all of them takes longer than everything else a start does, and nearly none can fit: one of
+    `need` has to stand in the text, or the pattern is not even compiled."""
+
+    def __init__(self, pattern: str, need: tuple[str, ...]):
+        self.pattern, self.need, self._made = pattern, need, None
+
+    def search(self, text: str) -> re.Match | None:
+        low = text.lower()
+        if self.need and not any(n in low for n in self.need):
+            return None
+        self._made = self._made or re.compile(self.pattern, re.I)
+        return self._made.search(text)
+
+
+def literals(pattern: str) -> tuple[str, ...]:
+    """Texts of which every match of the pattern holds one, in lower case; () when that cannot be said."""
+    from re import _parser as parser    # how the re module reads a pattern; only used when the table is prepared
+
+    def best(node) -> tuple[str, ...]:
+        found: list[tuple[str, ...]] = []
+        run = ""
+        for op, value in [*node, (None, None)]:
+            if op is parser.LITERAL and value < 128:     # beyond, lower() and re.I do not agree on every letter
+                run += chr(value).lower()
+                continue
+            found.append((run,) if run else ())
+            run = ""
+            if op is parser.SUBPATTERN:
+                found.append(best(value[3]))
+            elif op in (parser.MAX_REPEAT, parser.MIN_REPEAT) and value[0] > 0:
+                found.append(best(value[2]))
+            elif op is parser.BRANCH:
+                each = [best(x) for x in value[1]]
+                found.append(tuple(t for x in each for t in x) if all(each) else ())
+        return max(found, key=lambda t: min(map(len, t), default=0))
+    got = best(parser.parse(pattern, re.I))
+    return got if min(map(len, got), default=0) > 1 else ()
 
 
 def words(text: str) -> list[str]:

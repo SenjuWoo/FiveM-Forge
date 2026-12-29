@@ -1,5 +1,4 @@
 """The discovery answers must let an agent construct argv without running an action."""
-import argparse
 import json
 import subprocess
 import sys
@@ -7,11 +6,13 @@ import unittest
 
 from support import ROOT, run
 
-from fivemforge.cli import build_parser
+from fivemforge import calls
+from fivemforge.registry import COMMANDS, load
 
 
-def options(*args):
-    return {o["name"]: o for o in run("capabilities", *args, code=0)["options"]}
+def options(*args) -> dict[str, str]:
+    """{"--rot": "X Y Z"} of a page."""
+    return {k.split()[0]: k.partition(" ")[2] for k in run("capabilities", *args, code=0)["options"]}
 
 
 def bridge(**args):
@@ -31,32 +32,27 @@ class Discovery(unittest.TestCase):
                                     ("minimap", ["picture", "missing"], "--out")):
             with self.subTest(command=command):
                 self.assertIn(flag, run(command, *args, code=2)["error"])
-                self.assertTrue(options(command)[flag].get("required"))
-        self.assertIn("--in", options("minimap")["--out"]["aliases"])
-        self.assertIn("--color", options("clothing")["--colour"]["aliases"])
+                self.assertIn(f"{flag} <", run("capabilities", command, code=0)["usage"])
+        rows = {c["command"]: {o["name"]: o for o in c["options"]} for c in run("capabilities", "--full", code=0)["commands"]}
+        self.assertIn("--in", rows["minimap"]["--out"]["aliases"])
+        self.assertIn("--color", rows["clothing"]["--colour"]["aliases"])
 
     def test_shapes_match_the_parser(self):
         catalog = {c["command"]: c for c in run("capabilities", "--full", code=0)["commands"]}
-        subs = next(a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction))
-        self.assertEqual(catalog.keys(), subs.choices.keys())
-        for name, parser in subs.choices.items():
-            args = [a for a in parser._actions if a.dest != "help"]
-            rows = catalog[name]["options"]
-            self.assertEqual(len(args), len(rows))
-            for action, row in zip(args, rows):
-                with self.subTest(command=name, option=row["name"]):
-                    self.assertEqual(row["nargs"], 1 if action.nargs is None else action.nargs)
-                    self.assertEqual(row.get("aliases", []), action.option_strings[1:])
-                    self.assertEqual(row.get("choices"), list(action.choices) if action.choices else None)
-                    self.assertEqual(row.get("required", False), action.required if action.option_strings else action.nargs not in ("?", "*"))
-                    if isinstance(action, argparse._StoreTrueAction):
-                        self.assertEqual((row["action"], row["type"]), ("store_true", "bool"))
-                    elif isinstance(action, argparse._AppendAction):
-                        self.assertEqual(row["action"], "append")
-                    elif action.type in (int, float):
-                        self.assertEqual(row["type"], action.type.__name__)
-                    else:
-                        self.assertEqual(row["type"], "str")
+        load()
+        self.assertEqual(catalog.keys(), COMMANDS.keys())
+        for c in COMMANDS.values():
+            for row in catalog[c.name]["options"]:
+                if not row["name"].startswith("-"):
+                    continue
+                with self.subTest(command=c.name, option=row["name"]):     # the row alone is enough to build a call that is accepted
+                    action = [(row.get("on") or c.actions)[0]] if c.lead else []
+                    value = str((row.get("choices") or [{"int": 7, "float": 0.5}.get(row["type"], "x")])[0])
+                    words = [*action, row["name"], *([] if row["type"] == "bool" else [value] * (row["nargs"] if isinstance(row["nargs"], int) else 1))]
+                    needs = [w for x in c.scoped(action[0] if action else None) if x.required and x.names[0] != row["name"]
+                             for w in ([x.names[0]] if x.option else []) + [str((x.options.get("choices") or ["x"])[0])]]
+                    self.assertIsNotNone(calls.read(c, [*words, *(["--"] if not needs or needs[0].startswith("-") else ["--", *needs])]) if not any(n.startswith("--") for n in needs)
+                                         else calls.read(c, [*words, *needs]))
 
     def test_valid_path_stays_scoped(self):
         for words in (("live", "place"), ("live place",), ("vehicle", "new"), ("add", "job"),
@@ -69,8 +65,9 @@ class Discovery(unittest.TestCase):
         page = run("capabilities", "live", "place", code=0)
         self.assertTrue(page["examples"])
         self.assertTrue(all(x.startswith("fivemforge live place ") for x in page["examples"]))
-        self.assertEqual(options("live place")["--rot"]["nargs"], 3)
-        self.assertEqual(options("live place")["--force"]["nargs"], 0)
+        self.assertEqual(options("live place")["--rot"], "X Y Z")
+        self.assertEqual(options("live place")["--force"], "")
+        self.assertNotIn("--radius", options("live place"))
 
     def test_bad_requests_offer_a_read_only_next_step(self):
         for args in [("live", "typo"), ("check", "missing"), ("live", "place extra"),
@@ -85,7 +82,7 @@ class Discovery(unittest.TestCase):
         self.assertLess(len(json.dumps(menu)), 8192)
         self.assertIn("compare", menu["operations"])
         push = run("capabilities", "server mailbox push", code=0)
-        flags = {row["name"] for row in push["options"]}
+        flags = {k.split()[0] for k in push["options"]}
         self.assertTrue({"--if-head", "--dry-run", "--queue", "--since", "--base"} <= flags)
         self.assertTrue({"--framework", "--code", "--out"}.isdisjoint(flags))
         self.assertIn("--dry-run", push["examples"][0])

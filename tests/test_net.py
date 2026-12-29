@@ -18,7 +18,8 @@ from unittest import mock
 from support import ROOT, Temp
 
 from fivemforge import net, util
-from fivemforge.util import ForgeError, download, extract
+from fivemforge.net import download, extract
+from fivemforge.util import ForgeError
 
 
 class Archives(Temp):
@@ -228,10 +229,10 @@ class Start(unittest.TestCase):
     def test_the_shared_helpers_need_no_network_code(self):
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import fivemforge.util as u\n"
                 "assert not {'urllib.request', 'ssl', 'zipfile', 'tarfile'} & set(sys.modules)\n"
-                "from fivemforge.util import download; assert download.__module__ == 'fivemforge.net'\n"
-                "try: u.nothing\nexcept AttributeError as e: print(e)")
-        r = subprocess.run([sys.executable, "-I", "-c", code, str(ROOT / "src")], capture_output=True, text=True, timeout=60)
-        self.assertEqual("module 'fivemforge.util' has no attribute 'nothing'", r.stdout.strip(), r.stderr)
+                "try: u.download('https://example.invalid/x', sys.argv[2])\nexcept u.ForgeError: print('fivemforge.net' in sys.modules)")
+        r = subprocess.run([sys.executable, "-c", code, str(ROOT / "src"), "nowhere/x"], capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "FIVEM_FORGE_OFFLINE": "1"})
+        self.assertEqual("True", r.stdout.strip(), r.stderr)
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@ import math
 import re
 from pathlib import Path
 
+from .prepared import prepared
 from .util import KNOWLEDGE, ForgeError, data_dir, fetch_bytes, joaat, load_json, save_json, short, write_bytes
 
 # The copies on runtime.fivem.net are stale; the docs site and FiveM's own build read these.
@@ -161,6 +162,15 @@ def unlisted() -> frozenset[str]:
 @functools.lru_cache(maxsize=1)
 def load() -> tuple[dict, ...]:
     """The official list with FIXES applied, then what FiveM documents only elsewhere."""
+    return from_natives("natives", _load)
+
+
+def from_natives(name: str, make):
+    """A table made of the native list, kept until that list changes."""
+    return prepared(name, [source_file(), EXTRA, __file__], make)
+
+
+def _load() -> tuple[dict, ...]:
     have = {r["l"] for r in official()}
     return (*map(_fixed, official()), *(r for r in load_json(EXTRA)["rows"] if r["l"] not in have))
 
@@ -189,9 +199,16 @@ def reported(name: str) -> bool:
 @functools.lru_cache(maxsize=1)
 def index() -> dict:
     """{by_lua: {Name: [rows]}, alias: {Old: Name}, by_hash: {hex: Name}} - names are exact, case as in Lua."""
-    by, alias, hashes = {}, {}, {}
+    by: dict[str, list[dict]] = {}
     for r in load():
         by.setdefault(r["l"], []).append(r)
+    alias, hashes = from_natives("native-hashes", lambda: _hashes(by))
+    return {"by_lua": by, "alias": alias, "by_hash": hashes}
+
+
+def _hashes(by: dict) -> tuple[dict[str, str], dict[str, str]]:
+    alias, hashes = {}, {}
+    for r in load():
         for h in r["h"]:
             hashes[h.upper()] = r["l"]
         if r["n"].startswith(("0x", "_0x")) is False:
@@ -200,7 +217,7 @@ def index() -> dict:
         for a in r.get("a", []):
             if a not in by:
                 alias[a] = r["l"]
-    return {"by_lua": by, "alias": alias, "by_hash": hashes}
+    return alias, hashes
 
 
 def is_pointer(t: str) -> bool:
@@ -362,7 +379,11 @@ def _flat(name: str) -> str:
 @functools.lru_cache(maxsize=1)
 def _tokens() -> list[tuple]:
     """Per native: (row, words of the name, words of old names, words of the text)."""
-    return [(r, words(r["l"]), {w for a in r.get("a", []) if not a.startswith("N_0x") for w in words(a)},
+    return [(r, *w) for r, w in zip(load(), from_natives("native-words", _words), strict=True)]
+
+
+def _words() -> list[tuple]:
+    return [(words(r["l"]), {w for a in r.get("a", []) if not a.startswith("N_0x") for w in words(a)},
              set(re.findall(r"[a-z0-9]{3,}", " ".join([r.get("d", ""), r["ns"], *(p[0] + " " + p[2] for p in r["p"])]).lower()))) for r in load()]
 
 

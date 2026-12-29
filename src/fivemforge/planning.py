@@ -14,7 +14,9 @@ import re
 from collections import Counter
 from functools import lru_cache
 
-from . import data, guides, natives
+from . import guides
+from .prepared import prepared
+from .util import KNOWLEDGE
 
 # One word per idea. Left: what routes and requests are reduced to; right: what people type.
 IDEAS = {
@@ -279,6 +281,15 @@ def is_fix(text: str) -> bool:
 @lru_cache(maxsize=1)
 def routes() -> tuple[list[dict], dict[str, float]]:
     """(routes with their phrases as word sets, weight per word)."""
+    return _prepared("routes", _routes)
+
+
+def _prepared(name: str, make):
+    """A table made of the words of all routes and guides."""
+    return prepared(name, [KNOWLEDGE / "intents", KNOWLEDGE / "guides", guides.__file__, __file__], make)
+
+
+def _routes() -> tuple[list[dict], dict[str, float]]:
     rows = []
     for it in guides.intents():
         phrases = [(p, v, said) for p, v, said in ((frozenset(tokens(p)), verb(p), frozenset(split(p))) for p in (it["title"], *it["match"])) if p]
@@ -294,15 +305,24 @@ def routes() -> tuple[list[dict], dict[str, float]]:
 @lru_cache(maxsize=1)
 def _spelled() -> set[str]:
     """Words the guides use: spelled right, even when no route knows them."""
-    return {w for g in guides.guides().values() for w in re.findall(r"[a-z]{4,}", g["body"].lower())}
+    return _prepared("spelled", lambda: {w for g in guides.guides().values() for w in re.findall(r"[a-z]{4,}", g["body"].lower())})
 
 
 @lru_cache(maxsize=1)
 def _vocabulary() -> dict[str, str]:
     """Every spelling that may be meant by a typo -> its folded word."""
+    return _prepared("vocabulary", _spellings)
+
+
+def _spellings() -> dict[str, str]:
     out = {w: SAME[w] for w in SAME if len(w) > 3}
     out.update({w: fold(w) for it in guides.intents() for p in (it["title"], *it["match"]) for w in split(p) if len(w) > 3 and w not in FILLER})
     return out
+
+
+def _is_native(name: str) -> bool:
+    from . import natives
+    return name in natives.index()["by_lua"]
 
 
 def understand(text: str) -> dict:
@@ -310,7 +330,7 @@ def understand(text: str) -> dict:
     _, weight = routes()
     words, unknown, corrected, fw, edition = [], [], {}, [], None
     text = UNWANTED.sub(" ", text)
-    named = [m for m in NATIVE.findall(text) if m.lower() not in weight and m in natives.index()["by_lua"]]
+    named = [m for m in NATIVE.findall(text) if m.lower() not in weight and _is_native(m)]
     text = NATIVE.sub(lambda m: "native" if m[0] in named else m[0], text)
     for w in split(HASH.sub(" hash ", text)):
         if w in FRAMEWORKS:
@@ -519,6 +539,7 @@ def several(text: str, first: dict) -> list[tuple[str, dict]]:
 
 def lookups(text: str) -> list[str]:
     """Lookup commands a request answers by itself: a native it names, a table it asks about."""
+    from . import data, natives
     out = []
     for w in dict.fromkeys(re.findall(r"\b(?:[A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9_]*)|N_0x\w+|0x[0-9A-Fa-f]{6,}|[A-Z]+(?:_[A-Z0-9]+)+)\b", text)):
         rows, _ = natives.find(w)

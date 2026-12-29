@@ -9,30 +9,21 @@ data.CATALOG.
 from __future__ import annotations
 
 import gzip
-import hashlib
 import html
 import json
 import re
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from collections import namedtuple
 from pathlib import Path
-from typing import Callable
 
 from .util import KNOWLEDGE, ForgeError, data_dir, dumps, fetch_bytes, github_tar, home, load_json, write_bytes, write_text
 
 SHIPPED = KNOWLEDGE / "data"
 
 
-@dataclass
-class Source:
-    id: str
-    title: str
-    repo: str = ""
-    commit: str = ""
-    date: str = ""          # of the pinned commit
-    build: str = ""         # game build the data describes
-    licence: str = "none stated: downloaded, never bundled"
-    branch: str = "master"
+# Named tuples, not dataclasses: `plan` and `native` load this file, and the module behind dataclass takes longer than the file.
+# date: of the pinned commit; build: the game build the data describes.
+Source = namedtuple("Source", "id title repo commit date build licence branch",
+                    defaults=("", "", "", "", "none stated: downloaded, never bundled", "master"))
 
 
 SOURCES = {
@@ -61,16 +52,8 @@ PINS: dict[str, str] = load_json(SHIPPED / "pins.json") if (SHIPPED / "pins.json
 Rows = tuple[list[str], list[list]]
 
 
-@dataclass
-class Build:
-    """One builder: the files it reads and the tables it makes. `large` files are only fetched when a query needs them."""
-    source: str
-    files: list[str]
-    tables: list[str]
-    fn: Callable
-    large: bool = False
-
-
+# One builder: the files it reads, the tables it makes, and fn(read) that makes them. `large` files are only fetched when a query needs them.
+Build = namedtuple("Build", "source files tables fn large", defaults=(False,))
 BUILDS: list[Build] = []
 
 
@@ -871,6 +854,7 @@ class Reader:
 
 
 def _digest(data: bytes) -> str:
+    import hashlib
     return hashlib.sha256(data).hexdigest()
 
 
@@ -902,6 +886,7 @@ def _own_notes(name: str, columns: list, rows: list) -> list:
 def fetch(jobs: list[Build], commits: dict[str, tuple[str, str]] | None = None, keep: dict[str, int] | None = None) -> dict[str, dict]:
     """Download and condense; returns {table: saved table}. commits: source -> (commit, date) other than the pinned one.
     keep: table -> rows it has now; one that would lose more than a tenth is left alone and missing from the result."""
+    from concurrent.futures import ThreadPoolExecutor
     commits, out, readers = commits or {}, {}, {}
     for job in jobs:
         source = SOURCES[job.source]

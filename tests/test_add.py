@@ -47,7 +47,8 @@ class Add(Temp):
         self.assertEqual(2, (res / "install/esx-items.sql").read_text("utf-8").count("INSERT INTO `items`"))
         self.assertIn("already in", run("add", "item", "bass", "--for", res, code=2)["error"])
         self.assertEqual([], run("check", res, code=0)["findings"])
-        self.assertIn("--server is missing", run("add", "job", "tuner", "--for", res, code=2)["error"])
+        self.assertIn("it belongs to item", run("add", "job", "tuner", "--for", res, code=2)["error"])
+        self.assertIn("--server is missing", run("add", "job", "tuner", code=2)["error"])
 
     @needs("sim", "libs", "qbcore")
     def test_qbcore(self):

@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from .. import data, guides, natives, planning, reload, search, survey
+from .. import guides
 from ..registry import arg, command
 from ..util import ForgeError, clip, read_text, short
 
@@ -18,11 +18,12 @@ BIG = 9000   # characters of a guide printed without --full
                arg("--all", action="store_true", help="every route that could fit")],
          examples=['fivemforge plan "a drug selling script for qbox"', 'fivemforge plan "my car has no collision"'])
 def plan(a) -> dict:
+    from .. import planning     # here and below: a start loads only what the command at hand needs
     text = " ".join(a.request).strip()
     if not re.search(r"\w", text):
         raise ForgeError("the request is empty", "say in plain words what you want to make, fix or know", next='fivemforge plan "add a police job"')
-    if survey.REDM_WORDS.search(text):
-        return {"request": text, "note": survey.REDM, "next": "fivemforge check <resource>"}
+    if guides.REDM_WORDS.search(text):
+        return {"request": text, "note": guides.REDM, "next": "fivemforge check <resource>"}
     ranked, u = planning.rank(text)
     out: dict = {"request": text}
     about = {k: v for k, v in (("framework", " and ".join(u["framework"])), ("edition", u["edition"]), ("read_as", u["corrected"])) if v}
@@ -73,6 +74,7 @@ def plan(a) -> dict:
 
 def _ask(part: str, route: dict, u: dict) -> str:
     """The command that opens the route of one part, with the framework the whole request names."""
+    from .. import planning
     text = part.replace('"', "'") if planning.rank(part)[0][0][1] is route else route["title"]
     fw = u["framework"][0] if len(u["framework"]) == 1 and not planning.understand(part)["framework"] else ""
     return f'fivemforge plan "{text}{f" for {fw}" * bool(fw)}"'
@@ -85,6 +87,7 @@ def _fill(value, u: dict):
 
 
 def _hits(text: str, n: int = 6) -> list[dict]:
+    from .. import planning, search
     words = " ".join(w for w in re.findall(r"[\w#']+", text) if w.lower() not in planning.FILLER)
     try:
         return search.find(words, n)["hits"]
@@ -192,10 +195,15 @@ def _known_errors(lines: list[str], numbered: bool = False) -> list[dict]:
                     **({"at": f"{at[1]}/{at[2]}:{at[3]}"} if at else {}),
                     **{k: row[k] for k in ("means", "fix", "where", "guide") if row.get(k)},
                     **({"here": mine} if mine else {}),
-                    **(reload.note(row["reload"]) if row.get("reload") else {}),
+                    **(_reload(row["reload"]) if row.get("reload") else {}),
                 }
             f["count"] += 1
     return list(found.values())
+
+
+def _reload(what: str) -> dict:
+    from .. import reload
+    return reload.note(what)
 
 
 def _nil_call(line: str) -> tuple[str, str]:
@@ -203,6 +211,7 @@ def _nil_call(line: str) -> tuple[str, str]:
     m = _NIL.search(line)
     if not m:
         return "", ""
+    from .. import data, natives
     name = m[1]
     rows = natives.index()["by_lua"].get(name)
     if rows:

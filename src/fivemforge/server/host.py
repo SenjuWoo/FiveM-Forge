@@ -85,7 +85,7 @@ STEPS = [
     "the build: tar -xJf fx.tar.xz -C /srv/fivem/server",
     "the server folder into /srv/fivem/data, then chmod 600 /srv/fivem/data/secrets.cfg",
     "MariaDB with a database and a user that owns only this database; the login goes into secrets.cfg",
-    "the forge into /opt/fivem-forge (Python 3.10 or newer); the backup uses it",
+    "the forge into /opt/fivem-forge (Python 3.12 or newer); the backup uses it",
     "copy the three files to /etc/systemd/system, then systemctl daemon-reload",
     "systemctl enable --now fivem.service fivem-backup.timer",
     "one backup by hand: systemctl start fivem-backup.service, then journalctl -u fivem-backup.service",

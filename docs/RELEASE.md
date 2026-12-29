@@ -13,4 +13,4 @@ The one release path. The archive is `git archive` of the tagged tree, so every 
 
 ## What a push starts
 
-A push to `main` or a pull request runs CI on Ubuntu and Windows with Python 3.10, 3.13 and 3.14, and CodeQL. A tag `v*` runs the release. On GitHub's machines these fetch the actions named in `.github/workflows/`, Python, and what `fivemforge setup sim libs esx qbcore qbox` names in `simbuild.py` and `frameworks.py`, each pinned to a commit or a checksum. The tests themselves run with `--offline`. `[skip ci]` in the last commit message of a push starts neither CI nor CodeQL; the weekly CodeQL and Dependabot runs stay.
+A push to `main` or a pull request runs CI on Ubuntu and Windows with Python 3.12 to 3.15, and CodeQL. A tag `v*` runs the release. On GitHub's machines these fetch the actions named in `.github/workflows/`, Python, and what `fivemforge setup sim libs esx qbcore qbox` names in `simbuild.py` and `frameworks.py`, each pinned to a commit or a checksum. The tests themselves run with `--offline`. `[skip ci]` in the last commit message of a push starts neither CI nor CodeQL; the weekly CodeQL and Dependabot runs stay.

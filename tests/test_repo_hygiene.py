@@ -1,6 +1,5 @@
 """Repository rules no single module owns: public text, agent documents, pins, installer."""
 import ast
-import io
 import json
 import os
 import re
@@ -8,7 +7,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tokenize
 import unittest
 from pathlib import Path
 
@@ -253,32 +251,16 @@ if __name__ == "__main__":
 
 
 class OldestPython(unittest.TestCase):
-    """pyproject.toml promises 3.10; most development happens on newer versions that accept more."""
-
-    def newer(self, text: str) -> list[int]:
-        """Lines with something in an f-string that only Python 3.12 accepts: a backslash, the outer quote or a line break between the braces."""
-        bad, quotes = [], []
-        for t in tokenize.generate_tokens(io.StringIO(text).readline):
-            if quotes and t.type != tokenize.FSTRING_END and (
-                    any(q in t.string for q in quotes) and t.type != tokenize.FSTRING_MIDDLE
-                    or "\\" in t.string and (t.type != tokenize.FSTRING_MIDDLE or len(quotes) > 1)
-                    or t.type in (tokenize.NL, tokenize.COMMENT) and len(quotes[0]) == 1):
-                bad.append(t.start[0])
-            if t.type == tokenize.FSTRING_START:
-                quotes.append(t.string.lstrip("rRfFbBuU"))
-            elif t.type == tokenize.FSTRING_END:
-                quotes.pop()
-        return bad
-
-    @unittest.skipUnless(hasattr(tokenize, "FSTRING_START"), "this Python is old enough to reject such files itself")
-    def test_the_check_itself(self):
-        for text, bad in (("f'{x}'", 0), ("f'{x!r:>{w}} \\n'", 0), ('f"{d[\'a\']}"', 0), ('f"""{d["a"]}"""', 0), ('f"{d["a"]}"', 1), ("f'{re.sub(r\"\\w\", y)}'", 1), ("f'{a +\n b}'", 1)):
-            self.assertEqual(bad, len(self.newer(f"x = {text}\n")[:1]), text)
+    """pyproject.toml promises 3.12; most development happens on newer versions that accept more."""
 
     def test_every_file_parses(self):
         for path in sorted(p for p in ROOT.rglob("*.py") if not {".forge", ".git", "research", "__pycache__"} & set(p.relative_to(ROOT).parts)):
             with self.subTest(path.relative_to(ROOT).as_posix()):
-                text = path.read_text(encoding="utf-8")
-                ast.parse(text, feature_version=(3, 10))
-                if hasattr(tokenize, "FSTRING_START"):
-                    self.assertEqual([], self.newer(text), "needs Python 3.12")
+                ast.parse(path.read_text(encoding="utf-8"), feature_version=(3, 12))
+
+    def test_one_floor_everywhere(self):
+        """The version the package asks for is the one the installer, doctor and the documents name."""
+        floor = re.search(r'requires-python = ">=(3\.\d+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))[1]
+        for name in ("README.md", "Install.ps1", "src/fivemforge/server/host.py"):
+            named = set(re.findall(r"Python (3\.\d+) or newer", (ROOT / name).read_text(encoding="utf-8")))
+            self.assertEqual({floor}, named, name)

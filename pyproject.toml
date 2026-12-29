@@ -7,7 +7,7 @@ name = "fivem-forge"
 dynamic = ["version"]
 description = "Make, check, test and ship anything for FiveM: resources, frameworks, maps, vehicles, clothing, servers"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE", "THIRD-PARTY.md", "licenses/*"]
 authors = [{name = "SenjuWoo"}]

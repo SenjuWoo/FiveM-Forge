@@ -11,7 +11,7 @@ Built so that an AI agent never has to guess, and just as usable by hand.
 [![CI](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/codeql.yml/badge.svg)](https://github.com/SenjuWoo/FiveM-Forge/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/FiveM-Forge?color=ff4f8b)](https://github.com/SenjuWoo/FiveM-Forge/releases)
-[![Python](https://img.shields.io/badge/python-3.10%2B-38c6ff)](pyproject.toml)
+[![Python](https://img.shields.io/badge/python-3.12%2B-38c6ff)](pyproject.toml)
 [![Dependencies](https://img.shields.io/badge/python%20packages%20needed-0-ffb066)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff4f8b)](LICENSE)
 
@@ -112,7 +112,7 @@ Sounds come from the models on your own computer when [AssetForge](https://githu
 
 ## Install
 
-Python 3.10 or newer. Nothing else is needed to start; compilers, Blender and data are fetched or found when a command needs them.
+Python 3.12 or newer. Nothing else is needed to start; compilers, Blender and data are fetched or found when a command needs them.
 
 **Windows:** download the zip from the [latest release](https://github.com/SenjuWoo/FiveM-Forge/releases/latest), unpack it and run `START-HERE.bat`. Or from a shell:
 

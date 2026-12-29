@@ -26,11 +26,11 @@ Write-Host '== FiveM-Forge install =='
 Write-Host "root: $root"
 
 $py = Get-Command python -ErrorAction SilentlyContinue
-if (-not $py) { throw 'python not found on PATH. Install Python 3.10 or newer from https://www.python.org/downloads/, open a new shell and run this again.' }
+if (-not $py) { throw 'python not found on PATH. Install Python 3.12 or newer from https://www.python.org/downloads/, open a new shell and run this again.' }
 # Outer double, inner single quotes: Windows PowerShell 5.1 strips inner double quotes from native arguments.
-$probe = & $py.Source -c "import sys; print(getattr(sys, '_base_executable', sys.executable)); print(int(sys.version_info >= (3, 10)))"
+$probe = & $py.Source -c "import sys; print(getattr(sys, '_base_executable', sys.executable)); print(int(sys.version_info >= (3, 12)))"
 if ($LASTEXITCODE -ne 0 -or -not $probe) { throw "python probe failed with $($py.Source) (exit $LASTEXITCODE)" }
-if (([string]$probe[1]).Trim() -ne '1') { throw 'Python 3.10 or newer is needed' }
+if (([string]$probe[1]).Trim() -ne '1') { throw 'Python 3.12 or newer is needed' }
 $basePy = ([string]$probe[0]).Trim()
 if (-not (Test-Path -LiteralPath $basePy)) { $basePy = $py.Source }
 Write-Host "base python: $basePy"

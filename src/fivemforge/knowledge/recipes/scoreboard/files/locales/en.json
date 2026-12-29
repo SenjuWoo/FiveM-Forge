@@ -1,0 +1,12 @@
+{
+  "scoreboard_title": "The town now",
+  "scoreboard_count": "%d of %d people are here",
+  "scoreboard_town": "Town",
+  "scoreboard_people": "People",
+  "scoreboard_police": "Police",
+  "scoreboard_medics": "Medics",
+  "scoreboard_mechanics": "Mechanics",
+  "scoreboard_robbery": "Robberies are possible",
+  "scoreboard_yes": "yes",
+  "scoreboard_no": "no"
+}

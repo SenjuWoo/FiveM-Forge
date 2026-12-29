@@ -100,12 +100,12 @@
  },
  {
   "id": "wish-web-numbers",
-  "title": "Numbers of the server for a web page or a bot",
+  "title": "Numbers of the server for a web page or a bot: the module web-stats",
   "match": ["web panel with statistics", "http endpoint in my resource", "show players online on my website", "rest api for my server", "json for my website", "statistik webseite", "server daten für die webseite", "panel web con estadísticas", "endpoint http"],
   "steps": [
    {"run": "fivemforge native SetHttpHandler", "why": "the server answers under http://<address>:<port>/<resource>/"},
-   {"run": "fivemforge new script <name> --with economy,activity --set framework=<framework>", "why": "what players do and where the money goes, counted already"},
-   {"do": "server/main.lua: SetHttpHandler, compare a token from GetConvar with a header, answer numbers only"},
+   {"run": "fivemforge new script <name> --with web-stats,economy --set framework=<framework>", "why": "an answer in JSON with players, duty, what they did and the treasury, behind a token"},
+   {"run": "fivemforge add web-stats <resource>", "why": "instead, when it shall count what an existing script does"},
    {"run": "fivemforge check <resource>"},
    {"run": "fivemforge test <resource>"}
   ],

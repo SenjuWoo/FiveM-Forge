@@ -33,6 +33,8 @@ fivemforge test harbour                                                         
 | staff panel: reports, warnings, bans | `admin` |
 | where money comes from, taxes | `economy` |
 | an app in lb-phone, Quasar, yseries, gksphone or 17mov | `phone-app` |
+| who is online, how many police work | `scoreboard` |
+| numbers for a web page or a bot | `web-stats` |
 | a small game before something opens | `minigames`: lockpick, wires, code, memory, timing, rhythm, safe, slide |
 
 Three choices are ready: `new heist <name>`, `new quests <name>`, `new gathering <name>`; add more with `--with`.

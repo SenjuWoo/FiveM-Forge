@@ -1,0 +1,14 @@
+{
+  "title": "Who is on the server",
+  "group": "gameplay",
+  "version": 1,
+  "summary": "A window with the services on duty, what is possible right now, and the players: by id, by the name of the character, or not at all",
+  "wish": "a scoreboard with police on duty and what is possible now",
+  "words": ["scoreboard", "player list", "online", "duty", "who is online", "police count", "ems count", "tab list", "players"],
+  "page": true,
+  "needs": ["menu", "conditions"],
+  "globals": {},
+  "parts": {"guard": "", "framework": "", "town": ""},
+  "use": "nothing to call: the services and the list are in modules/scoreboard/",
+  "watch": ["on a roleplay server a list of names tells everybody who is awake: that is why it shows ids until you change it"]
+}

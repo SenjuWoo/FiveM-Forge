@@ -1,0 +1,12 @@
+{
+  "scoreboard_title": "Die Stadt gerade",
+  "scoreboard_count": "%d von %d Leuten sind da",
+  "scoreboard_town": "Stadt",
+  "scoreboard_people": "Leute",
+  "scoreboard_police": "Polizei",
+  "scoreboard_medics": "Rettungsdienst",
+  "scoreboard_mechanics": "Mechaniker",
+  "scoreboard_robbery": "Überfälle sind möglich",
+  "scoreboard_yes": "ja",
+  "scoreboard_no": "nein"
+}

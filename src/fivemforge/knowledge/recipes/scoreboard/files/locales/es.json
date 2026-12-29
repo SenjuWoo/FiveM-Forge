@@ -1,0 +1,12 @@
+{
+  "scoreboard_title": "La ciudad ahora",
+  "scoreboard_count": "Hay %d de %d personas",
+  "scoreboard_town": "Ciudad",
+  "scoreboard_people": "Gente",
+  "scoreboard_police": "Policía",
+  "scoreboard_medics": "Médicos",
+  "scoreboard_mechanics": "Mecánicos",
+  "scoreboard_robbery": "Se puede atracar",
+  "scoreboard_yes": "sí",
+  "scoreboard_no": "no"
+}

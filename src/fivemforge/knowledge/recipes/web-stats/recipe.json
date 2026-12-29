@@ -1,0 +1,14 @@
+{
+  "title": "Numbers for a web page",
+  "group": "server",
+  "version": 1,
+  "summary": "Answers a web page or a bot with numbers as JSON: players, duty, what players did today and the days before. No names, no identifiers",
+  "wish": "statistics of the server for a website or a bot",
+  "words": ["web", "website", "statistics", "stats", "http", "endpoint", "api", "json", "dashboard", "bot", "panel"],
+  "needs": ["activity", "economy?"],
+  "globals": {},
+  "parts": {"framework": "", "town": ""},
+  "use": "nothing to call: http://<address of the server>:30120/{{name}}/stats answers whoever sends the header x-token",
+  "setup": ["server.cfg: set {{ident}}_stats_token \"<a long word of your own>\"   (set, never setr or sets: players would get it). Without it nobody gets an answer"],
+  "watch": ["call it from the server of your web page, not from the page itself: a token in a page can be read by everybody"]
+}

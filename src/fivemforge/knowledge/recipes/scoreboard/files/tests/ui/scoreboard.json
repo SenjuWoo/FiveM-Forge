@@ -1,0 +1,14 @@
+{
+  "title": "Who is on the server",
+  "live": true,
+  "steps": [
+    {"command": "players"},
+    {"see": ".menu"},
+    {"shot": "town"},
+    {"click": "[data-key=people]"},
+    {"wait": 300},
+    {"shot": "people"},
+    {"press": "Escape"},
+    {"gone": ".menu"}
+  ]
+}

@@ -23,4 +23,4 @@
 
 ## To try in the game
 
-Places were checked against the map of the game, not walked to: `docs` of each module names its config. Fights, animations and the feel of the minigames need a person.
+Places were checked against the map of the game, not walked to: they stand in `modules/<name>/config.lua`. Fights, animations and the feel of the minigames need a person.

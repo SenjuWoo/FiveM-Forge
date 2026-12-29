@@ -16,6 +16,7 @@ names XML fields that vanished: treat it as an error in the XML.
 """
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import os
@@ -28,7 +29,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .util import ROOT, ForgeError, config, download, github_tar, home, offline, read_text, run_proc, tail, tools_dir, which, write_bytes
+from .util import ROOT, ForgeError, config, download, github_tar, home, offline, read_text, run_proc, shell_word, tail, tools_dir, which, write_bytes
 
 CODEWALKER = ("dexyfex/CodeWalker", "485d56bec00262ed7fa472261cce7bbc6202b96e")  # no licence grant: built here, never shipped
 TEXCONV = ("https://github.com/microsoft/DirectXTex/releases/download/dec2026/texconv.exe",
@@ -178,7 +179,7 @@ HASHED = dict.fromkeys((".ytyp", ".ymap", ".ymt", ".ymf"), _META) | {".ycd": {"H
 def lower_names(text: str, kind: str) -> str:
     """The XML with every name that becomes a hash in lower case. In sound files (.rel) that is every name, elsewhere the fields above."""
     if kind == ".rel":
-        parts = re.split(r"(<(ContainerPaths|Shape|ExplicitSpawn)>.*?</\2>)", text, flags=re.S)  # these three stay text
+        parts = re.split(r"(<(ContainerPaths|Shape|ExplicitSpawn|RadioName)>.*?</\2>)", text, flags=re.S)  # these four stay text
         names = r">[^<]*[A-Z][^<]*(?=<)|(?<=<Item name=\")[^\"]*"
         return "".join(re.sub(names, lambda m: m[0].lower(), p) if i % 3 == 0 else p if i % 3 == 1 else "" for i, p in enumerate(parts))
     fields = HASHED.get(kind)
@@ -200,12 +201,16 @@ def lower_names(text: str, kind: str) -> str:
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
 
 
+LOCKS = re.compile(r"\s*<(?:WholeFileEncrypt|SingleChannelEncrypt|MultiChannelEncrypt) value=\"\w+\"\s*/>")
+
+
 def to_bin(xml, out, tex=None, gen9: bool = False) -> dict:
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     xml = Path(xml)
     kind = Path(xml.name.lower().removesuffix(".xml").removesuffix(".pso").removesuffix(".rbf")).suffix
-    text = read_text(xml) if xml.is_file() and (kind in HASHED or kind == ".rel") else ""
-    lower = lower_names(text, kind)
+    text = read_text(xml) if xml.is_file() and (kind in HASHED or kind in (".rel", ".awc")) else ""
+    # A sound bank of the game says that it was encrypted. The converter would need the keys to write it so again, and the game plays an open one.
+    lower = lower_names(LOCKS.sub("", text), kind)
     if lower == text:
         return _without_doubles(xml, call("to-bin", xml, out, *_opts(tex, gen9=gen9)))
     with tempfile.TemporaryDirectory(prefix="forge-names-") as td:
@@ -338,7 +343,22 @@ def _archive(verb: str, path, *args) -> dict:
 
 def list_archive(path, match: str | None = None) -> dict:
     """The files of an RPF7 archive, nested archives included. Encrypted ones need `fivemforge config gta=<folder>`."""
-    return _archive("rpf-list", path, *(["--match", match] if match else []))
+    r = _archive("rpf-list", path, *(["--match", match] if match else []))
+    if match and not r["count"]:
+        raise nothing_like(path, match)
+    return r
+
+
+def nothing_like(path, match: str) -> ForgeError:
+    """No file for a pattern: which names come close."""
+    names = [e["path"] for e in _archive("rpf-list", path)["entries"]]
+    want = re.sub(r"[*?|]+", " ", match.lower()).replace("\\", "/").split("/")[-1].split()
+    last = {n.rsplit("/", 1)[-1].lower(): n for n in reversed(names)}
+    near = [n for n in names if all(w in n.lower() for w in want)] if want else []
+    near = near or [last[x] for x in difflib.get_close_matches(" ".join(want), last, 5, 0.5)]
+    folder = " A * stays in its folder: ** goes through all of them." if "/" in match else ""
+    return ForgeError(f"nothing in {Path(path).name} matches {match}", (f"near it: {', '.join(near[:5])}." if near else f"it has {len(names)} files.") + folder,
+                      next=f"fivemforge asset rpf list {shell_word(path)}")
 
 
 def extract_archive(path, out_dir, match: str | None = None, xml: bool = False) -> dict:

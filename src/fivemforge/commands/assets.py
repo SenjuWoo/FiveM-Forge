@@ -338,11 +338,7 @@ def archive(a) -> dict:
         raise ForgeError(f"{out} is not empty", "choose a new folder, or --force to write into it")
     r = rage.extract_archive(file, out, a.match, a.xml)
     if not r["count"] and not r["failed"]:
-        raise ForgeError(
-            f"nothing in {file.name} matches {a.match}",
-            "a pattern without / matches names anywhere, ** any folder",
-            next=f"fivemforge asset rpf list {quoted(file)}",
-        )
+        raise rage.nothing_like(file, a.match) if a.match else ForgeError(f"{file.name} is empty", "download it again")
     result = {
         "ok": not r["failed"],
         "folder": str(out),

@@ -243,6 +243,8 @@ class Xml(Built):
         self.assertRegex(rage.lower_names(clip, ".ycd"), "<Hash>wave_a</Hash><Name>pack:/Wave_A.clip</Name>")
         sounds = "<Dat54><ContainerPaths><Item>DLC_A</Item></ContainerPaths><Items><Item type=\"SimpleSound\"><Name>My_Hit</Name></Item></Items></Dat54>"
         self.assertEqual(rage.lower_names(sounds, ".rel"), sounds.replace("My_Hit", "my_hit"))
+        station = "<Dat151><Items><Item type=\"RadioStationSettings\"><Name>My_Fm</Name><RadioName>RADIO_90_MY_FM</RadioName></Item></Items></Dat151>"
+        self.assertEqual(rage.lower_names(station, ".rel"), station.replace("My_Fm", "my_fm"))  # the wheel looks for this text, it is no hash
         same = "<CMapTypes><archetypes><Item><name>hash_00AB12CD</name></Item></archetypes></CMapTypes>"
         self.assertIs(rage.lower_names(same, ".ytyp"), same)
 
@@ -400,6 +402,10 @@ class Rpf(Built):
         r = run("asset", "rpf", "extract", rpf, "--match", "*.meta", "--out", self.dir / "metas", code=0)
         self.assertEqual(r["files"]["items"], ["data/handling.meta"])
         self.assertIn("nothing", run("asset", "rpf", "extract", rpf, "--match", "*.yft", "--out", self.dir / "none", code=2)["error"])
+        for verb in (("list", rpf), ("extract", rpf, "--out", self.dir / "near")):
+            r = run("asset", "rpf", *verb, "--match", "handlin.meta", code=2)
+            self.assertIn("data/handling.meta", r["fix"])
+        self.assertIn("x64/levels/props.rpf/abc_crate.ydr", run("asset", "rpf", "list", rpf, "--match", "levels/abc_crate.ydr", code=2)["fix"])
         self.assertIn("not empty", run("asset", "rpf", "extract", rpf, "--out", out, code=2)["error"])
 
     def test_names_cannot_leave_the_folder(self):

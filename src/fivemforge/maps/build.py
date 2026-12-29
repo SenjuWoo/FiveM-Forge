@@ -9,7 +9,7 @@ The spec is json. Every field is optional except that something has to be placed
      "cars": [{"model": "police", "at": [..], "heading": 0}],
      "lights": [{"at": [..], "colour": "#ffd9a0", "reach": 8, "hours": [20, 6]}],
      "timecycle": [{"name": "int_extlight_small", "from": [..], "to": [..]}],
-     "remove": [{"model": "prop_bin_01a", "at": [..], "radius": 0.5}], "vanilla": ["hei_vb_38.ymap"]}
+     "remove": [{"model": "prop_bin_01a", "at": [..], "radius": 0.5}], "vanilla": "auto"}
 """
 from __future__ import annotations
 
@@ -195,10 +195,22 @@ def hide_script(removed: list) -> str:
     return HIDE % "".join(rows)
 
 
-def edit_vanilla(path: Path, removed: list) -> tuple[str, str, list, list]:
+def holding(removed: list) -> dict[str, Path]:
+    """{ymap: file} of the maps of the installed game that place what is to be removed."""
+    from .. import place, vanilla
+    if not vanilla.ready():
+        raise ForgeError('"vanilla": "auto" needs the index of your game', "about a minute, it only reads the game; or name the ymap files yourself",
+                         next="fivemforge vanilla index")
+    out: dict = {}
+    for r in removed:
+        out |= place.holders(r["model"], r["pos"], r["radius"])
+    return out
+
+
+def edit_vanilla(path: Path, removed: list, name: str = "") -> tuple[str, str, list, list]:
     """(ymap name, XML, removed entries that were found, notes) of a game ymap without some of its entities."""
     m = merge.read(path)
-    name = path.name.split(".")[0].lower()
+    name = name or path.name.split(".")[0].lower()
     found, notes, gone = [], [], set()
     for r in removed:
         near = [(math.dist(e["position"], r["pos"]), i) for i, e in enumerate(m["entities"])
@@ -209,7 +221,7 @@ def edit_vanilla(path: Path, removed: list) -> tuple[str, str, list, list]:
     for i in gone:
         e = m["entities"][i]
         if e["parentIndex"] >= 0 and e["flags"] & 8:
-            notes.append(f"{e['archetypeName']} in {name} has a far model in the parent map {m['parent']}: it stays visible from a distance until "
+            notes.append(f"{(models.find(e['archetypeName']) or {'name': e['archetypeName']})['name']} in {name} has a far model in the parent map {m['parent']}: it stays visible from a distance until "
                          f"that map is edited too")
     merge.drop(m, gone)
     return name, meta.to_xml(m), found, notes
@@ -334,11 +346,15 @@ def build(source, out, *, name: str | None = None, model: str | None = None, edi
             folder = tmp / f"{name}_txd"
             pack.add(f"{name}_txd.ytd", drawable.dictionary_xml(surfaces.encode(looks.values(), folder)), tmp)
         hidden = list(scene.removed)
-        for v in spec.get("vanilla") or []:
-            path = Path(v) if Path(v).is_absolute() else base / v
+        given = spec.get("vanilla") or []
+        if given in ("auto", ["auto"]):
+            sources = holding(scene.removed)
+        else:
+            sources = {Path(v).name.split(".")[0].lower(): Path(v) if Path(v).is_absolute() else base / v for v in ([given] if isinstance(given, str) else given)}
+        for vname, path in sources.items():
             if not path.is_file():
-                raise ForgeError(f"no file {v}", "extract the ymap that contains the prop with CodeWalker or OpenIV and give its path")
-            vname, xml, found, more = edit_vanilla(path, scene.removed)
+                raise ForgeError(f"no file {path}", 'write "vanilla": "auto": the forge finds the ymap in your installed game and takes it out')
+            vname, xml, found, more = edit_vanilla(path, scene.removed, vname)
             notes += more
             if not found:
                 notes.append(f"{vname}: none of the props to remove is in this ymap, it was left out")
@@ -350,7 +366,7 @@ def build(source, out, *, name: str | None = None, model: str | None = None, edi
             pack.client.append("client/hide.lua")
             if any((d := models.find(r["model"])) and d["lod"] >= 150 for r in hidden):
                 notes.append("a hidden prop of the game that is seen from afar keeps its far model: look from a distance, and take it out of the "
-                             "ymap when it shows (`vanilla` in the spec)")
+                             "ymap when it shows: \"vanilla\": \"auto\" in the spec")
             for r in hidden:
                 if any(meta.name_hash(i.model) == meta.name_hash(r["model"]) and math.dist(i.pos, r["pos"]) <= r["radius"] for i in items):
                     notes.append(f"{r['model']} is hidden and placed within {r['radius']} m of the same point: the new one disappears as well; edit "

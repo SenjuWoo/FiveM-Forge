@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 from .. import pictures, reload
+from ..maps import do
 from ..registry import arg, command
 from ..resources import find_resources, is_resource
 from ..util import ForgeError, fitting
@@ -24,6 +25,7 @@ ACTIONS = {
     "doors": "extract MLO door list, labels, entity sets and double-door pairs",
     "routes": "MLO portal paths from limbo, disconnected rooms and cut portals (.ytyp, .ytyp.xml or resource)",
     "density": "count overlapping .ymap streaming extents or find MapDataLoadedNode hotspots",
+    **do.actions(),
 }
 SCRIPTED = {".json": "json", ".lua": "lua", ".csv": "csv", ".xml": "menyoo"}
 PROP = ("scale", "height", "turn", "origin", "lod", "triangles", "lods", "collision", "collision_triangles", "material", "texture")
@@ -72,19 +74,20 @@ def _q(p) -> str:
                arg("--set", action="append", default=[], metavar="NAME", dest="sets", help="view/doors: show entity set (or all)"),
                arg("--vanilla", metavar="FILE", help="merge: vanilla ymap (auto-fetched if indexed)"),
                arg("--as", choices=sorted(set(SCRIPTED.values())), dest="kind", help="export: format"),
-               arg("--full", action="store_true", help="show everything instead of the first rows")],
+               arg("--full", action="store_true", help="show everything instead of the first rows"),
+               *do.args()],
          examples=["fivemforge map mlo bar.json --out resources/abc_bar",
                    "fivemforge map info resources/abc_bar --interior main --picture plan.png --annotate",
                    "fivemforge map routes resources/abc_bar --room kitchen --full",
                    "fivemforge map view resources/abc_bar --out pics --annotate --portal 0",
                    "fivemforge map refs server/resources --interior abc_bar",
                    "fivemforge map atlas server/resources hospital --picture atlas.png",
-                   "fivemforge map merge server/resources"],
+                   "fivemforge map merge server/resources", *do.examples()],
          notes="Start from: fivemforge new mlo <name>. Which tool: fivemforge guide maps")
 def map_(a) -> dict:
-    return {"build": _build, "mlo": _mlo, "prop": _prop, "check": _check, "info": _info, "view": _view, "merge": _merge,
-            "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas, "doors": _doors, "routes": _routes,
-            "density": _density}[a.action](a)
+    own = {"build": _build, "mlo": _mlo, "prop": _prop, "check": _check, "info": _info, "view": _view, "merge": _merge,
+           "edit": _edit, "export": _export, "refs": _refs, "atlas": _atlas, "doors": _doors, "routes": _routes, "density": _density}
+    return (own.get(a.action) or do.runner(a.action))(a)
 
 
 def _one(a, what: str) -> Path:
@@ -112,7 +115,7 @@ def _out(a, what: str) -> str:
 
 # ---- making ---------------------------------------------------------------------------------------------------------------
 
-def _finish(result: dict, out, look: str) -> dict:
+def finish(result: dict, out, look: str) -> dict:
     """Read back what was written and judge it with the rules everybody else's files get."""
     from ..maps import check
     files = check.load(check.files(out), Path(out))
@@ -131,7 +134,7 @@ def _build(a) -> dict:
     spec = {}
     if a.name:
         spec["name"] = a.name
-    return _finish(build.build(source, out, model=a.model, edition=a.edition or "both", keep_xml=a.xml, force=a.force, **spec), out,
+    return finish(build.build(source, out, model=a.model, edition=a.edition or "both", keep_xml=a.xml, force=a.force, **spec), out,
                    f"fivemforge map info {_q(out)} --picture plan.png")
 
 
@@ -140,7 +143,7 @@ def _mlo(a) -> dict:
     source, out = _file(a, "the description of an interior (json)"), _out(a, "resource folder")
     made = interior.generate(source, out, edition=a.edition or "legacy", keep_xml=a.xml, force=a.force)
     made["not_made"] = "audio occlusion (street noise inside) and navmesh (peds of scripts find no way): fivemforge guide mlo"
-    return _finish(made, out, f"fivemforge map view {_q(out)} --out pictures")
+    return finish(made, out, f"fivemforge map view {_q(out)} --out pictures")
 
 
 def _edit(a) -> dict:
@@ -165,7 +168,7 @@ def _prop(a) -> dict:
     source, out = _file(a, "a mesh"), _out(a, "resource folder")
     given = {k: getattr(a, k) for k in PROP if getattr(a, k) is not None}
     flags = {k: True for k in ("dynamic", "directx") if getattr(a, k)}
-    return _finish(props.generate(source, a.name or source.stem, out, edition=a.edition or "both", keep_xml=a.xml, force=a.force, **given, **flags),
+    return finish(props.generate(source, a.name or source.stem, out, edition=a.edition or "both", keep_xml=a.xml, force=a.force, **given, **flags),
                    out,
                    f"fivemforge map view {_q(out)} --out pictures")
 
@@ -288,6 +291,8 @@ def _merge(a) -> dict:
     if a.vanilla or all_ymap:
         return _merge_ymap(a)
     found = {n: x for n, (x, _) in _sets(a.paths).items()}
+    if a.out:
+        return _merge_all(a, found)
     rows = merge.conflicts(found)
     out = {"ok": not rows, "compared": sum(1 for x in found.values() if x.maps or x.types or x.bounds), "conflicts": rows if a.full else _fewer(rows)}
     n = len(rows) if a.full else fitting(out["conflicts"], None, 15, 6500)
@@ -298,31 +303,28 @@ def _merge(a) -> dict:
     return out
 
 
-def _merge_ymap(a) -> dict:
+def _from_game(stem: str) -> Path:
+    """The ymap of this name as the installed game has it."""
     from .. import place, vanilla
+    if not vanilla.ready():
+        raise ForgeError("no --vanilla given and the game is not indexed yet",
+                         "pass --vanilla <game x.ymap> or run `fivemforge vanilla index` for auto-fetch", next="fivemforge vanilla index")
+    got = place.extract("ymap", [stem])
+    if stem not in got:
+        raise ForgeError(f"vanilla game has no {stem}.ymap", "pass --vanilla <file> manually")
+    return got[stem]
+
+
+def _merge_ymap(a) -> dict:
     from ..maps import merge, meta
     from ..maps.package import Out, clean_name
     if len(a.paths) < 2:
         raise ForgeError("two or more edited versions of the ymap are needed",
                          "fivemforge map merge a/x.ymap b/x.ymap --out <resource>")
     out = _out(a, "resource folder")
-    if a.vanilla and a.vanilla.lower() != "auto":
-        vanilla_path = Path(a.vanilla)
-        stem = vanilla_path.name.split(".")[0].lower()
-    else:
-        stem = Path(a.paths[0]).name.split(".")[0].lower()
-        if not vanilla.ready():
-            raise ForgeError("no --vanilla given and the game is not indexed yet",
-                             "pass --vanilla <game x.ymap> or run `fivemforge vanilla index` for auto-fetch",
-                             next="fivemforge vanilla index")
-        hit = vanilla.file(stem, "ymap")
-        if not hit:
-            raise ForgeError(f"vanilla game has no {stem}.ymap", "pass --vanilla <file> manually")
-        got = place.fetch([hit["at"]])
-        if hit["at"] not in got:
-            raise ForgeError(f"could not extract {stem}.ymap from the game", "pass --vanilla <file> manually")
-        vanilla_path = got[hit["at"]]
-    base = merge.read(vanilla_path)
+    given = a.vanilla if a.vanilla and a.vanilla.lower() != "auto" else None
+    stem = Path(given or a.paths[0]).name.split(".")[0].lower()
+    base = merge.read(given or _from_game(stem))
     edits = {}
     for p in map(Path, a.paths):
         if p.name.split(".")[0].lower() != stem:
@@ -333,9 +335,39 @@ def _merge_ymap(a) -> dict:
     pack = Out(out, clean_name(Path(out).name), "legacy", a.xml, a.force)
     pack.add(f"{stem}.ymap", meta.to_xml(merged))
     done = pack.write()
-    return {"ok": not report.get("clashes"), "ymap": f"{stem}.ymap", "vanilla": "auto" if not a.vanilla or a.vanilla.lower() == "auto" else str(a.vanilla),
+    return {"ok": not report.get("clashes"), "ymap": f"{stem}.ymap", "vanilla": given or "auto",
             **report, "resource": done["resource"], "files": done["files"],
             "do": f"delete {stem}.ymap from: {', '.join(edits)}. Else the versions still fight", "next": f"fivemforge map info {_q(out)}"}
+
+
+def _merge_all(a, found: dict) -> dict:
+    """Every ymap of the game that several resources edit, as one resource."""
+    from ..maps import merge, meta, models
+    from ..maps.package import Out, clean_name
+    makers: dict[str, dict] = {}
+    for who, files in found.items():
+        for stem, (path, _) in files.maps.items():
+            makers.setdefault(stem, {})[who] = path
+    twice = {stem: who for stem, who in makers.items() if len(who) > 1}
+    ours = {stem: who for stem, who in twice.items() if models.vanilla("ymap", stem)}
+    rest = sorted(set(twice) - set(ours))
+    if not ours:
+        raise ForgeError("no two of these resources edit the same ymap of the game: there is nothing to merge",
+                         f"in several resources, but not of the game: {', '.join(rest[:6])}; keep one of each" if rest else
+                         "without --out the command lists every other clash", next=f"fivemforge map merge {' '.join(_q(p) for p in a.paths)}")
+    pack, rows = Out(a.out, clean_name(Path(a.out).name), "legacy", a.xml, a.force), []
+    for stem, who in sorted(ours.items()):
+        merged, report = merge.merge(merge.read(_from_game(stem)), {n: merge.read(p) for n, p in who.items()})
+        pack.add(f"{stem}.ymap", meta.to_xml(merged))
+        rows.append({"ymap": f"{stem}.ymap", **report, "delete_from": sorted(who)})
+    done = pack.write()
+    out = {"ok": not any(r.get("clashes") for r in rows), "merged": rows if a.full else rows[:12], "resource": done["resource"], "files": done["files"],
+           "do": "delete each of these ymaps from the resources in delete_from. Else the versions still fight", "next": f"fivemforge map check {_q(a.out)}"}
+    if len(rows) > len(out["merged"]):
+        out["not_shown"] = f"{len(rows) - len(out['merged'])} more: --full"
+    if rest:
+        out["not_of_the_game"] = rest[:12]
+    return out
 
 
 def _fewer(found: list) -> list:

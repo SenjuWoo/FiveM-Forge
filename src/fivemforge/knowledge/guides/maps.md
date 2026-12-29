@@ -80,9 +80,9 @@ Rotation is in degrees as `GetEntityRotation(entity, 2)` gives it. The builder t
 | Way | Good for | Limits |
 |---|---|---|
 | `remove` in the spec | a few small props | a client script with `CreateModelHide`; collision that is part of the ground stays, and so does the far model |
-| `remove` plus `"vanilla": ["path/hei_x.ymap"]` | many props, large ones | `fivemforge vanilla find hei_x` gives the command that takes the ymap out; it conflicts with every other resource that edits the same file |
+| `remove` plus `"vanilla": "auto"` | many props, large ones | the forge finds every ymap of your installed game that places them, takes it out and streams it without them; it conflicts with every other resource that edits the same file |
 
-`fivemforge vanilla at <x> <y> <z> <words>` names the model, its exact position, the ymap and the far model. Edit the file the game really loads: for many areas that is the one with the `hei_` prefix. `map check` says so (MAP-HEI). An entity that has a parent keeps its far model in the parent map: remove it there too, or it stays visible from a distance.
+`fivemforge vanilla at <x> <y> <z> <words>` names the model, its exact position, the ymap and the far model. Many maps have newer copies with a prefix (`hei_`, `lr_`, `apa_` ...), and the game uses the newest: `fivemforge data map-twins`. `"auto"` changes them all; `map check` names what is missing (MAP-TWIN). An entity that has a parent keeps its far model in the parent map: remove it there too, or it stays visible from a distance.
 
 ## Several maps on one server
 
@@ -90,10 +90,11 @@ One file per name wins, whole. Two resources that edit the same game ymap bring 
 
 ```bash
 fivemforge map merge server/resources
+fivemforge map merge server/resources --out resources/abc_merged
 fivemforge map merge a/stream/x.ymap b/stream/x.ymap --out resources/abc_merged
 ```
 
-The first line lists clashes: same files, `.ymt` scenario duplicates, models defined twice, two interiors in one spot. The second auto-fetches the game's original `x.ymap` (when indexed; pass `--vanilla <file>` otherwise) and writes one ymap with every removal, move and addition; delete the originals afterwards.
+The first line lists clashes: same files, `.ymt` scenario duplicates, models defined twice, two interiors in one spot. The second merges every ymap of the game that several resources edit, the third two files you name. Both fetch the original from your installed game (after `fivemforge vanilla index`; else `--vanilla <file>`) and write one ymap with every removal, move and addition; delete the originals afterwards.
 
 Keep conflicts rare: put additions into a ymap of your own, touch game files only to remove, and start every name with your prefix.
 

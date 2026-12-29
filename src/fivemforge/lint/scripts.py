@@ -34,7 +34,7 @@ rule("NET-EVENT-IN-LOOP", "error", "A client sends an event every frame",
      "The server accepts 50 events per second from one player with a burst of 200. More are dropped, and a flood gets the player kicked.")
 rule("EXPORT-DOT", "error", "exports.x.y(...) loses its first argument", "In Lua an export is a method: the value before the colon is dropped by the proxy.")
 rule("EXPORT-NIL", "error", "An export or callback returns nil before another value",
-     "The results are packed as one list and a hole ends it: `return nil, 'reason'` arrives as nothing, `true, nil, 'x'` as true. Return false, 'reason' or a table.")
+     "Several results arrive whole, only what stands behind a nil is lost: `return nil, 'reason'` arrives as nothing, `true, nil, 'x'` as true. Return false, 'reason' or a table.")
 rule("LATE-GLOBAL", "warning", "A file reads a global that an earlier file sets only after waiting",
      "Wait and .await work at the top level of a file, but while it waits the next file of the manifest already starts.")
 rule("CRON", "error", "A lib.cron expression that never runs, or on other days than it says",
@@ -50,7 +50,7 @@ rule("OLD-WAY", "info", "A call from an older tutorial that still works", "New c
 rule("SANDBOX", "error", "A function the sandbox blocks", "os.execute always fails, io.popen is limited to reading, and clients have neither io nor os.")
 rule("XOR", "warning", "^= is bitwise XOR, not power", "`a ^= 2` flips a bit. Power is a = a ^ 2.")
 rule("CLEANUP", "warning", "What the script creates stays behind when the resource stops",
-     "Blips, cameras, peds, objects and frozen players survive a restart. A second start then adds another set.")
+     "Peds, objects, vehicles and frozen players survive a restart, and a second start adds another set. Blips, cameras and looped particles go with the resource.")
 rule("CLEANUP-NAME", "warning", "A stop handler runs for every resource", "onResourceStop fires for each resource that stops; compare the name with GetCurrentResourceName().")
 rule("LOAD-TIMEOUT", "info", "A loading loop without a way out", "When the model or dictionary does not exist the loop never ends and the thread is lost.")
 rule("CONTROL-TIMEOUT", "warning", "A loop waits for network control without a limit", "Another player may never give the entity up. Try for a second, then go on or give up.")
@@ -66,9 +66,8 @@ FRAME = re.compile(r"ThisFrame|^Draw|^(Is|Get|Set|Enable|Disable)(Disabled|All)?
 ASSETS = re.compile(r"^Has\w+Loaded$|^HasStreamed|^RequestScriptAudioBank$|^HasCollision")
 CREATES = {
     "CreateObject": "DeleteEntity", "CreateObjectNoOffset": "DeleteEntity", "CreatePed": "DeleteEntity", "CreateVehicle": "DeleteEntity",
-    "CreateVehicleServerSetter": "DeleteEntity", "AddBlipForCoord": "RemoveBlip", "AddBlipForRadius": "RemoveBlip", "AddBlipForArea": "RemoveBlip", "CreateCam": "DestroyCam",
-    "CreateCamWithParams": "DestroyCam", "StartParticleFxLoopedAtCoord": "StopParticleFxLooped", "CreateDui": "DestroyDui",
-}
+    "CreateVehicleServerSetter": "DeleteEntity", "CreateDui": "DestroyDui",
+}  # blips, cameras and particles belong to the script thread of the game: they go with the resource
 CONTROL = re.compile(r"^NetworkHasControlOf")
 
 
@@ -98,6 +97,29 @@ def near(name: str, side: str) -> str:
     pool = [n for n, rows in natives.index()["by_lua"].items() if any(letter in r["s"] for r in rows) and abs(len(n) - len(name)) < 4]
     hit = get_close_matches(name, [*pool, *LUA_GLOBALS, *SIDE_GLOBALS[side]], 1, 0.86)
     return hit[0] if hit else ""
+
+
+def visible(n) -> set[str]:
+    """The names of the locals, parameters and loop variables that can be used where a node stands."""
+    out: set[str] = set()
+    while (up := n.up) is not None:
+        for d in (*getattr(up, "params", ()), *(getattr(up, "decls", ()) if up.k == "GenFor" else ()), *([up.decl] if up.k == "NumFor" else ())):
+            out.add(d.name)
+        blocks = [getattr(up, "body", None), getattr(up, "orelse", None), *(body for _, body in getattr(up, "clauses", ()))]
+        for body in blocks:
+            if isinstance(body, list) and any(x is n for x in body):
+                for x in body:
+                    if x is n:
+                        break
+                    out |= {d.name for d in x.decls} if x.k == "Local" else {x.name} if x.k == "LocalFunction" else set()
+        n = up
+    return out
+
+
+def _meant(name: str, n) -> str:
+    """The local a misspelled name stands for."""
+    have = visible(n)
+    return next((x for x in sorted(have) if x.lower() == name.lower()), "") or next(iter(get_close_matches(name, [x for x in have if len(x) > 3], 1, 0.84)), "")
 
 
 LIBRARY = {  # globals that a line in the manifest brings
@@ -173,11 +195,18 @@ def _look_up_names(ctx, report, lost) -> None:
                 report("GONE", s, n.line, f"`{name}` does not exist in FiveM's Lua", f"use {GONE[name]}")
             elif called or up.k in ("Index", "Method") and up.obj is n:
                 unknown.setdefault((s, name), []).append((side, n, called))
+            elif len(name) > 3 and not side.dynamic and side.name not in gaps and (up.k == "Bin" or up.k == "Call" and n in up.args) and (meant := _meant(name, n)):
+                report("UNKNOWN-GLOBAL", s, n.line, f"`{name}` is defined nowhere, did you mean `{meant}`?", meant)
     for (s, name), hits in unknown.items():
         if len({h[0].name for h in hits}) < len(s.sides) or all(h[0].dynamic for h in hits) and not near(name, hits[0][0].name):
             continue
         side, n, called = hits[0]
-        guess = near(name, side.name)
+        guess = _meant(name, n) or near(name, side.name)
+        if later := next((x for x in s.nodes if x.k in ("LocalFunction", "Local") and x.owner.k != "Func" and x.line > n.line
+                          and name in ([x.name] if x.k == "LocalFunction" else [d.name for d in x.decls])), None):
+            report("UNKNOWN-GLOBAL", s, n.line, f"`{name}` is made in line {later.line}, below this use: a local is only known from its own line on",
+                   f"local {name}  -- at the top of the file, and in line {later.line} without the word local")
+            continue
         if side.dynamic and not guess:
             continue
         if side.name in gaps and not guess:
@@ -624,10 +653,12 @@ def late_source(ctx):
     for e in code.entries(ctx.res):
         if e.side != "server" or e.kind not in ("event", "callback") or not e.fn:
             continue
-        for rel, line, since in traced(ctx, side, e).stale:
-            if (rel, line) not in seen:
-                seen.add((rel, line))
-                ctx.report("SOURCE-LATE", rel, line, f"`source` is read after the handler of '{e.name}' has waited (line {since})", "local src = source  -- first line of the handler")
+        late = [x for x in dict.fromkeys(traced(ctx, side, e).stale) if x[:2] not in seen]
+        if late:  # one line at the top of the handler repairs all of them
+            seen |= {x[:2] for x in late}
+            rel, line, since = late[0]
+            ctx.report("SOURCE-LATE", rel, line, f"`source` is read after the handler of '{e.name}' has waited (line {since})",
+                       "local src = source  -- first line of the handler", also=list(dict.fromkeys(f"{r}:{n}" for r, n, _ in late[1:])))
     for rel, sides, text in code.foreign(ctx.res):
         if "server" in sides and rel.endswith((".js", ".ts")) and not minified(text):
             for line, since in js_late_source(text):
@@ -833,14 +864,15 @@ def cleanup(ctx):
 
 
 def _given_away(side, s, c) -> bool:
-    """What this call makes belongs to somebody else: the player sits in it, or a function nobody here calls returns it to other resources."""
+    """What this call makes is gone when its function ends, or belongs to somebody else: the player sits in it, or a function nobody here calls returns it to other resources."""
     d = next((d for d, v in zip(c.up.decls, c.up.values) if v is c), None) if c.up.k == "Local" else \
         next((t.decl for t, v in zip(c.up.targets, c.up.values) if v is c and t.k == "Name"), None) if c.up.k == "Assign" else None
     if not d:
         return False
     for n in s.nodes:
         if n.k == "Name" and n.decl is d and n.owner is c.owner:
-            if n.up.k == "Call" and names_called(n.up) in ("TaskWarpPedIntoVehicle", "SetPedIntoVehicle"):
+            if n.up.k == "Call" and (names_called(n.up) in ("TaskWarpPedIntoVehicle", "SetPedIntoVehicle", "DeleteEntity", "DeleteObject", "DeletePed", "DeleteVehicle")
+                                      or names_called(n.up).endswith("AsNoLongerNeeded")):
                 return True
             if (
                 n.up.k == "Return"

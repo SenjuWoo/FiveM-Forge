@@ -57,6 +57,7 @@ rule("PLAYER-TABLE", "warning", "Data per player that is never removed", "It gro
 BUILTIN = re.compile(r"^(__cfx|onResource|onServerResource|onClientResource|onClientMap|onClientGame|onMap|onGame|player(Connecting|Joining|Dropped|EnteredScope|LeftScope)|entity|game"
                      r"|weaponDamage|explosion|fire|clearPed|give|remove|startProjectile|vehicleComponent|ptFx|populationPed|mumble|net|chat:|chatMessage|_chat|rconCommand|txAdmin"
                      r"|baseevents:|hostingSession|hostedSession|respawnPlayerPed|requestPlayerState|CEvent|rlUpdate|sessionInitialized|__)")
+PAPER = re.compile(r"card|licen[cs]e|passport|document|paper|receipt|\bid$|_id$", re.I)
 LIMITS = {"cooldown", "lock", "state", "funds", "paid", "check", "perm"}
 
 
@@ -436,6 +437,8 @@ def reward(report, s, way, trade):
                "take the item first: if not RemoveItem(...) then return end")
     elif not s.flags:
         verb = "use" if way.startswith("command ") else "send"
+        if s.kind == "item+" and PAPER.search(str(s.constant.get("item") or "")):
+            return  # a free card or document is a wish, not a hole
         report("REWARD-OPEN", s, f"any player can {verb} {way} at any time, from anywhere, and gets {s.what}",
                "check distance and a cooldown on the server, and what the player did to earn it")
     else:
@@ -627,16 +630,22 @@ def state_bags(ctx):
     for side in (client, server):
         for s in side.scripts:
             for n in s.nodes:
+                if n.k in ("Assign", "Method", "Index") and not side.live(n, s):
+                    continue  # a shared file with `if IsDuplicityVersion() then ... return end`
                 if n.k == "Assign":
                     for t in n.targets:
-                        if t.k == "Index" and t.obj.k == "Index" and t.obj.obj.k == "Index" and _bag(t.obj.obj) or t.k == "Index" and t.obj.k == "Index" and lp.dotted(t.obj.obj) == "GlobalState":
-                            where = t.obj.key.value if t.obj.key.k == "Str" else "key"
+                        if t.k == "Index" and (held := _kept(s, t.obj)) is not None:
+                            where = held.key.value if held.key.k == "Str" else "key"
                             report("STATE-NESTED", s, n.line, f"this changes a copy of `{where}`; the state keeps the old table", f"local v = state.{where}; v.x = ...; state.{where} = v")
                         elif t.k == "Index" and _bag(t.obj) and t.key.k == "Str":
                             if side is server:
                                 server_set.add(t.key.value)
                             elif _own(t.obj):
                                 plain.setdefault(t.key.value, (s, n.line))
+                elif n.k == "Call" and lp.callee(n) in ("table.insert", "table.remove", "table.sort") and n.args and side.live(n, s) and (held := _kept(s, n.args[0])) is not None:
+                    where = held.key.value if held.key.k == "Str" else "key"
+                    report("STATE-NESTED", s, n.line, f"{lp.callee(n)} changes a copy of `{where}`; the state keeps the old list",
+                           f"local list = {s.f.text[held.a:held.b]}; {lp.callee(n)}(list, ...); {s.f.text[held.a:held.b]} = list")
                 elif n.k == "Method" and n.name == "set" and _bag(n.obj) and n.args and n.args[0].k == "Str":
                     if side is server:
                         server_set.add(n.args[0].value)
@@ -666,12 +675,31 @@ def state_bags(ctx):
                 for a in c.args[:2]:
                     if a.k == "Str" and re.search(r"[*%]", a.value):
                         report("STATE-FILTER", s, c.line, f"'{a.value}' is compared as plain text, so this handler never fires", "AddStateBagChangeHandler(key, '', fn) and test bagName inside")
+                bag = side.text(c.args[1], s)
+                if bag and not re.search(r"[*%]", bag) and not BAG.fullmatch(bag):
+                    report("STATE-FILTER", s, c.line, f"no bag is called '{bag}', so this handler never fires", "AddStateBagChangeHandler(key, nil, fn)  -- and look at bagName inside; whole names are player:1, entity:1, global")
                 if c.args[0].k == "Str" and c.args[0].value:
                     for f, at in side.resolve(c.args[2], s):
                         waited = [x.line for x in at.calls if x.owner is f and side.call_yields(x, at) == 2]
                         for n in at.nodes:
                             if n.k == "Index" and n.owner is f and n.key.k == "Str" and n.key.value == c.args[0].value and _bag(n.obj) and n.up.k != "Assign" and not any(w <= n.line for w in waited):
                                 report("STATE-HANDLER-READ", at, n.line, f"`{n.key.value}` still has its old value here", "use the third argument of the handler")
+
+
+def _kept(s, n):
+    """The `state.key` behind `state.key.x = 1`: written there, or read into a local that never goes back into a state."""
+    if n.k == "Index":
+        return n if _bag(n.obj) else None
+    d = n.decl if n.k == "Name" else None
+    if d is None or d.kind != "local" or d.writes or d.value is None or d.value.k != "Index" or not _bag(d.value.obj):
+        return None
+    for x in s.nodes:  # handed on in any way, it may well be stored again
+        if x.k == "Name" and x.decl is d and x is not n and x.up.k not in ("Index", "Un", "If", "Bin") and not (x.up.k == "Call" and lp.callee(x.up) in ("pairs", "ipairs", "table.insert", "table.remove", "table.sort")):
+            return None
+    return d.value
+
+
+BAG = re.compile(r"global|(?:player|entity|localEntity):(?:-?\d+|\0.*)|\0.*")
 
 
 def _bag(n) -> bool:

@@ -530,7 +530,7 @@ def files(ctx):
                 if ref.startswith("http://") and secure:
                     ctx.report("NUI-HTTP", f.rel, line, f"{ref[:80]} is blocked: the page runs on https", "download the file into the resource")
                 elif needed or re.search(r"\.js($|\?)", ref):
-                    code = f.kind != ".css" and not re.search(r"\.css|fonts\.g|/css", ref)
+                    code = f.kind != ".css" and "integrity=" not in f.text[at:f.text.find(">", at)] and not re.search(r"\.css|fonts\.g|/css", ref)
                     ctx.report(
                         "NUI-REMOTE",
                         f.rel,

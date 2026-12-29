@@ -684,7 +684,7 @@ def _marked_late(ctx, side, s, fn: lp.Node, pauses: list) -> None:
             same = [r for r in reads if r.a < m.a and key_of(r.obj) == key_of(m.obj) and r.key.k == "Name" and SENDER.search(r.key.name)]
             words = text[same[0].a:same[0].b] if same else words
         asked = next((r for r in same if r.a < m.a and (_stops(r, m) or _named_first(r, m))), None)
-        between = [c for c in pauses if asked is not None and asked.b < c.a < m.up.b and not apart(c, m) and not _left(c, m)]
+        between = [c for c in pauses if asked is not None and asked.b < c.a < m.up.b and not apart(c, m) and not _left(c, m) and not _there_at_once(s, c)]
         if not between:
             continue
         if any(LOCKS.search(last_of(names_called(c))) for c in [*between, *_around(m)]):
@@ -707,6 +707,15 @@ def _marked_late(ctx, side, s, fn: lp.Node, pauses: list) -> None:
             fix = f"look at {words} again after the wait, or keep a promise in it before"
         ctx.report("WAIT-TWICE", s.rel, m.line, f"`{words}` was asked for in line {asked.line}, then line {first.line} waits: {harm}", fix,
                    None if lock else "info")
+
+
+def _there_at_once(s, wait: lp.Node) -> bool:
+    """`while not DoesEntityExist(car) do Wait(0) end` after CreateVehicleServerSetter, which gives a car that is there."""
+    loop = wait
+    while loop is not None and loop.k != "While":
+        loop = loop.up
+    asked = {x.args[0].decl for x in lp.walk(loop.cond) if x.k == "Call" and lp.callee(x) == "DoesEntityExist" and x.args and x.args[0].k == "Name"} if loop else set()
+    return any(d and d.value is not None and d.value.k == "Call" and lp.callee(d.value) == "CreateVehicleServerSetter" for d in asked)
 
 
 def _around(n: lp.Node) -> list[lp.Node]:

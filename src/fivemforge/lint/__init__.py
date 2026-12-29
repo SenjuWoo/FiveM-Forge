@@ -220,13 +220,14 @@ class Ctx:
     def lua(self) -> list[LuaFile]:
         return self.run.lua(self.res)
 
-    def report(self, id: str, file: str = "", line: int = 0, message: str = "", fix: str = "", level: str | None = None) -> None:
+    def report(self, id: str, file: str = "", line: int = 0, message: str = "", fix: str = "", level: str | None = None, **more) -> None:
+        """more: `also`, further places of the same mistake; `edit`, see repair.py."""
         r = RULES[id]
         if id in self._off or "*" in self._off or (file and self._silenced(id, file, line)):
             self.run.suppressed += 1
             return
         self.run.findings.append({"rule": id, "level": level or r.level, "resource": self.name, "file": file, "line": line,
-                                  "message": message or r.summary, **({"fix": fix} if fix else {})})
+                                  "message": message or r.summary, **({"fix": fix} if fix else {}), **{k: v for k, v in more.items() if v}})
 
     def _silenced(self, id: str, file: str, line: int) -> bool:
         known = next((f for f in self.__dict__.get("lua", []) if f.rel == file), None)

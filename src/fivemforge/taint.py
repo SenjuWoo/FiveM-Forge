@@ -75,19 +75,20 @@ NONE: frozenset = frozenset()
 
 class V:
     """An abstract value. leaves: parts of the client's arguments in it. t / f: what holds when it is truthy / falsy.
-    of: client values it was looked up with. store: (table, path, names, raw) when it came out of a table under a key only known at run time,
+    of: client values it was looked up with. among: (call, {first result: this value}) when a function in view gives another value with each of
+    its first results, `return 'pay', whole(p.amount)` and `return 'pin', code(p.pin)`: after `action == 'pay'` it is the one of that line. store: (table, path, names, raw) when it came out of a table under a key only known at run time,
     see Dispatch."""
-    __slots__ = ("leaves", "facts", "tags", "t", "f", "fn", "const", "direct", "node", "text", "fields", "of", "store")
+    __slots__ = ("leaves", "facts", "tags", "t", "f", "fn", "const", "direct", "node", "text", "fields", "of", "store", "among")
 
     def __init__(self, leaves=NONE, facts=NONE, tags=NONE, t=NONE, f=NONE, fn=None, const=None, direct=False, node=None, text=None, fields=None,
-                 of=NONE, store=None):
+                 of=NONE, store=None, among=None):
         self.leaves, self.facts, self.tags, self.t, self.f = leaves, facts, tags, t, f
         self.fn, self.const, self.direct, self.node = fn, const, direct, node
-        self.text, self.fields, self.of, self.store = text, fields, of, store
+        self.text, self.fields, self.of, self.store, self.among = text, fields, of, store, among
 
     def but(self, **changes) -> "V":
         out = V(self.leaves, self.facts, self.tags, self.t, self.f, self.fn, self.const, self.direct, self.node, self.text, self.fields, self.of,
-                self.store)
+                self.store, self.among)
         for k, v in changes.items():
             setattr(out, k, v)
         return out
@@ -269,6 +270,14 @@ def proven(v: V, st: State) -> frozenset:
     common = frozenset.intersection(*sets) if sets else NONE
     out = v.facts | (common if v.direct else common - {"string", "exists"})
     return out - {"min", "positive"} | {"max"} if "below" in out else out
+
+
+def decided(v: V, st: State):
+    """The one value this can have here: a constant, or what `p.action == 'pay'` proved. _MISSING when it can be several."""
+    if v.const:
+        return v.const[0]
+    sure = [st.facts.get(("case", leaf), NONE) for leaf in v.leaves] if v.direct else []
+    return next(iter(sure[0]))[1] if len(sure) == 1 and len(sure[0]) == 1 else _MISSING
 
 
 def settled(a: V, s: State, b: V, r: State) -> V:
@@ -502,6 +511,7 @@ class Dispatch:
 
 
 FINITE = frozenset(["finite"])
+NUMERIC = frozenset(["number"])
 
 
 class Trace:
@@ -947,13 +957,21 @@ class Trace:
                     if st.yielded and self.side.name == "server" and self.side.res is self.home:
                         self.stale.append((self.script.rel, n.line, st.yielded))
                 return V(tags=frozenset(["src", "mine"]))
-            return V(tags=self.field_tags(n.name) | {"server"}, fn=("g", n, self.script, self.side))
+            return self.latch(n, V(tags=self.field_tags(n.name) | {"server"}, fn=("g", n, self.script, self.side)))
         v = st.env.get("self" if d.kind == "self" else ("d", id(d)))
+        if v is not None and v.among and (sure := st.facts.get(("case", v.among[0]))):
+            return v.among[1][next(iter(sure))[1]]
         if v is not None:
             return v.but(const=None, fields=None, text=None) if d.writes and (v.const or v.fields) and id(d) in self.script.shared else v
         if d.kind == "local" and d.value is not None and not d.writes and d.value.k in ("Str", "Num", "True", "False"):  # an upvalue
             return self.eval(d.value, st)
-        return V(tags=self.field_tags(d.name) | {"server"}, fn=("g", n, self.script, self.side))
+        return self.latch(n, V(tags=self.field_tags(d.name) | {"server"}, fn=("g", n, self.script, self.side)))
+
+    def latch(self, n: lp.Node, v: V) -> V:
+        """`if robbed then return end ... robbed = true`: one name for all, turned round by the function that asks for it."""
+        turned = {x.up.values[i].k for x in self.script.nodes if x.k == "Name" and x.write and x.name == n.name and x.decl is n.decl and x.up.k == "Assign"
+                  and x.owner in self.stack and (i := x.up.targets.index(x)) < len(x.up.values)} if self.inside and (n.decl is None or n.decl.writes) else ()
+        return v.but(t=passed("lock")) if "False" in turned else v.but(f=passed("lock")) if "True" in turned else v
 
     def reached(self, base: V, n: lp.Node, st: State) -> None:
         """Items[name].price raises when name is unknown, so past it the lookup succeeded."""
@@ -1090,7 +1108,8 @@ class Trace:
                 if a.direct and n.l.k in ("Name", "Index"):
                     missing = a.f | {x for x in b.f if x[0] == "fact" and x[1] in a.leaves and x[2] in ("int", "finite")}
                 may = b.leaves and any(x[0] == "flag" and x[1] in ("perm", "job") for x in a.t)  # `IsAdmin(src) and target or src`
-                return V(b.leaves, b.facts | {"checked"} if may else b.facts, b.tags | a.tags & {"mine", "other", "money", "job", "perm"},
+                held = b.facts | (proven(b, rest) & FINITE if b.leaves else NONE)  # `n == n and floor(n) or 0`
+                return V(b.leaves, held | {"checked"} if may else held, b.tags | a.tags & {"mine", "other", "money", "job", "perm"},
                          a.t | b.t | more,
                          common([missing, a.t | b.f]) | _either(missing, a.t | b.f) if holds(b) is None else a.f, b.fn,
                          (False,) if holds(b) is False else None, b.direct, fields=b.fields, of=b.of, store=b.store)
@@ -1227,6 +1246,11 @@ class Trace:
                 t |= {("fact", x, y) for x in a.leaves for y in ("int", "finite", "number")}
             elif const is not None and not isinstance(const, bool) and a.direct and "size" not in a.tags and "other" not in b.tags:
                 t |= {("fact", x, "known") for x in a.leaves}
+        for x, y in ((a, b), (b, a)):
+            if x.among and y.const and y.const[0] in x.among[1]:
+                t.add(("fact", ("case", x.among[0]), ("=", y.const[0])))
+            if y.const and y.const[0] is not None and x.direct and len(x.leaves) == 1:
+                t |= {("fact", ("case", leaf), ("=", y.const[0])) for leaf in x.leaves}
         for x, y in ((a, b), (b, a)):  # lookup == nil and friends
             if y.const and (y.const[0] is None or y.const[0] is False and not (x.leaves and "player" not in x.tags)):
                 t |= x.f
@@ -1428,6 +1452,9 @@ class Trace:
                     extra[i] = join(extra[i], x)
                 else:
                     extra.append(x)
+        firsts = [decided(vals[0], s) if vals else None for vals, s in results]
+        if len(set(firsts)) > 1 and _MISSING not in firsts and extra:
+            value, extra = self.sorted_by_first(firsts, results, value, extra)
         end = merge([s for _, s in results])
         if any(side.res is not self.side.res and not side.waits(fn, script) for fn, script, side, _ in hits):
             end.yielded, end.yields = st.yielded, st.yields  # another resource waits only now and then, as when it loads something
@@ -1456,6 +1483,18 @@ class Trace:
         if mine and "mine" not in out.tags:
             out = out.but(tags=out.tags | {"about"})  # looked up for the sender: `#characters(license) >= 3`
         return out.but(t=t, f=f, const=const, node=extra or None)
+
+    @staticmethod
+    def sorted_by_first(firsts: list, results: list, value: V | None, extra: list[V]) -> tuple[V | None, list[V]]:
+        """The results of a function that stand together, for `local action, amount = parse(data)`."""
+        rows: dict = {}
+        for first, (vals, s) in zip(firsts, results):
+            row = [x.but(facts=x.facts | proven(x, s), t=NONE, f=NONE) if x.leaves else x for x in vals[1:]]
+            row += [NIL] * (len(extra) - len(row))
+            rows[first] = [join(a, b) for a, b in zip(rows[first], row)] if first in rows else row
+        group = object()
+        extra = [x.but(among=(group, {k: row[i] for k, row in rows.items()})) for i, x in enumerate(extra)]
+        return value and value.but(among=(group, {k: V(const=(k,)) for k in rows})), extra
 
     def asked(self, n: lp.Node, args: list[V]) -> str:
         """A call in the author's words, with the values that names have in this case: HasRight(src, 'bans')."""
@@ -1600,10 +1639,12 @@ class Trace:
             return V(src, facts, frozenset(["clientcoords" if src else "coords"]))
         if last == "format":
             parts = [base, *args] if n.k == "Method" else [*args]
-            safe = [proven(x, st) & {"number", "int", "known", "checked", "plain"} for x in parts if x.leaves]
+            specs = re.findall(r"%[-+ #0]*\d*(?:\.\d+)?([a-zA-Z])", known_text(parts[0])) if parts else []
+            safe = [proven(x, st) & {"number", "int", "known", "checked", "plain"} or (NUMERIC if 0 < i <= len(specs) and specs[i - 1] in "dixXfgeu" else NONE)
+                    for i, x in enumerate(parts) if x.leaves]  # %d raises for anything but a number
             values = iter(parts[1:])
             text = re.sub(r"%[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]", lambda m: known_text(next(values, UNKNOWN)), known_text(parts[0])) if parts else "\0"
-            whole = [spec in "di" for spec in re.findall(r"%[-+ #0]*\d*(?:\.\d+)?([a-zA-Z])", known_text(parts[0]))] if parts else []
+            whole = [spec in "di" for spec in specs]
             tags = frozenset().union(*[x.tags for x in parts]) & {"mine", "other", "plate", "bag"} | {"text"} | converted(
                 [x for i, x in enumerate(parts[1:]) if not (i < len(whole) and whole[i])])  # %d makes 1 of '01'
             return V(src, frozenset(["number"]) if safe and all(safe) else NONE, tags, const=(text,) if "\0" not in text and not src else None,

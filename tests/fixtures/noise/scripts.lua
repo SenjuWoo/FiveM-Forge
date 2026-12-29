@@ -90,16 +90,16 @@ exports('bill', function(player, amount)
 end)
 
 --@ CLEANUP bad client.lua
-local function marker(at)
-    local blip = AddBlipForCoord(at.x, at.y, at.z) --!
-    return blip
+local function bench(at)
+    local prop = CreateObject(`prop_bench_01a`, at.x, at.y, at.z, false, false, false) --!
+    return prop
 end
-local shop = marker(vector3(1.0, 2.0, 3.0))
-SetBlipSprite(shop, 52)
+local seat = bench(vector3(1.0, 2.0, 3.0))
+FreezeEntityPosition(seat, true)
 --@ CLEANUP good client.lua
-exports('marker', function(at)
-    local blip = AddBlipForCoord(at.x, at.y, at.z)
-    return blip
+exports('bench', function(at)
+    local prop = CreateObject(`prop_bench_01a`, at.x, at.y, at.z, false, false, false)
+    return prop
 end)
 RegisterNetEvent('case:car', function(model)
     local ped = PlayerPedId()

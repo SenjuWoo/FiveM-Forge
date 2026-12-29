@@ -339,13 +339,16 @@ size += 1
 print(size)
 
 --@ CLEANUP bad client.lua
-local blip = AddBlipForCoord(1.0, 2.0, 3.0) --!
+local bench = CreateObject(`prop_bench_01a`, 1.0, 2.0, 3.0, false, false, false) --!
+FreezeEntityPosition(bench, true)
+--@ CLEANUP good client.lua
+local blip = AddBlipForCoord(1.0, 2.0, 3.0)  -- the game removes blips with their resource
 SetBlipSprite(blip, 52)
 --@ CLEANUP good client.lua
-local blip = AddBlipForCoord(1.0, 2.0, 3.0)
-SetBlipSprite(blip, 52)
+local bench = CreateObject(`prop_bench_01a`, 1.0, 2.0, 3.0, false, false, false)
+FreezeEntityPosition(bench, true)
 AddEventHandler('onResourceStop', function(name)
-    if name == GetCurrentResourceName() then RemoveBlip(blip) end
+    if name == GetCurrentResourceName() then DeleteEntity(bench) end
 end)
 
 --@ CLEANUP-NAME bad server.lua

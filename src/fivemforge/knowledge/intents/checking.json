@@ -1,0 +1,78 @@
+[
+  {
+    "id": "repair-findings",
+    "title": "Repair what is wrong in a script, one mistake at a time, with a way back",
+    "match": [
+      "check my resource for errors", "find the mistakes in my script and fix them", "fix my script for me", "repair my script automatically", "what is wrong with my script", "my script has bugs please fix",
+      "next problem to fix", "apply the fix from check", "autofix findings", "fix all safe findings", "scrpt broken pls fix it", "clean up the errors one by one", "i want the errors gone from my script",
+      "hat mein script fehler", "repariere mein script", "finde die fehler in meinem script", "mach mein script heile", "script automatisch reparieren", "was ist kaputt an meinem script",
+      "arregla mi script", "mi script tiene errores", "corrige los errores de mi recurso", "encuentra los fallos de mi script", "reparar mi script automaticamente"
+    ],
+    "steps": [
+      {"run": "fivemforge check <resource> --next", "why": "the one finding to repair first, with the code around it and the edit when the forge knows it"},
+      {"run": "fivemforge check <resource> --apply", "why": "makes every edit that is safe, tests the resource before and after, and takes back what broke something"},
+      {"do": "repair by hand what needs a decision; the finding names the choices"},
+      {"run": "fivemforge check <resource> --run", "why": "uses everything once and shows what still goes wrong"},
+      {"run": "fivemforge check <resource> --undo", "why": "only when a repair was not wanted: the last one is taken back"}
+    ],
+    "guides": ["debugging", "security"],
+    "watch": ["work on a copy or a folder in git, not on the running server", "a finding with `sure: likely` can be right as it is: read the line first"],
+    "done": ["check has no error and no warning left, and check --run sees none"]
+  },
+  {
+    "id": "undo-repair",
+    "title": "Take back a repair that check --apply made",
+    "match": [
+      "undo the last fix", "undo what check changed", "take back the repair", "the automatic fix broke my script", "revert check --apply", "restore my file from before the fix",
+      "i dont want the change the forge made", "go back to before the repair", "the repair made it worse", "that fix made things worse", "undo autofix",
+      "letzte reparatur rueckgaengig machen", "mach die reparatur wieder weg", "die reparatur zuruecknehmen",
+      "deshacer la ultima reparacion", "deshacer el arreglo automatico", "quita el cambio que hizo check"
+    ],
+    "steps": [
+      {"run": "fivemforge check <resource> --undo", "why": "the files of the last repair as they were; again for the one before"},
+      {"run": "fivemforge check <resource> --next", "why": "what is open now"}
+    ],
+    "guides": ["debugging"],
+    "watch": ["a file that was changed by hand since the repair is left alone and named"],
+    "done": ["the answer lists the files that are back"]
+  },
+  {
+    "id": "try-everything",
+    "title": "Use everything in a script once, like a player and like a cheater, without the game",
+    "match": [
+      "test everything in my script", "does my script really work", "try my script without starting the game", "can you try out if my script works without the game", "run every command and event of my resource", "test all buttons of my script",
+      "press every button in my resource and see what breaks", "does it work when a cheater calls it", "simulate players using my script", "try out my resource automatically", "i cant test ingame can you test my script",
+      "does my script surive a restart", "is the bought script working at all",
+      "teste alles in meinem script", "funktioniert mein script wirklich", "probier mein script aus ohne das spiel",
+      "prueba mi script", "prueba todo en mi script sin abrir el juego", "funciona de verdad mi script"
+    ],
+    "steps": [
+      {"run": "fivemforge boot <resource> --drive", "why": "every event, callback, command, key, menu, target option and page message with good and with hostile values, then a stop and a start"},
+      {"run": "fivemforge check <resource> --run", "why": "the same together with the rules: each mistake once, with its line and what to do"},
+      {"run": "fivemforge surface <resource> --spec", "why": "writes the hostile calls down as tests that stay"},
+      {"run": "fivemforge test <resource>"}
+    ],
+    "guides": ["testing", "security"],
+    "watch": ["`called` says how much was reached: what is missing there was not tried", "a call marked as guessed proves nothing about the script when it fails"],
+    "done": ["nothing is found, `called` is complete, and the points under not_checked were looked at in the game"]
+  },
+  {
+    "id": "what-costs",
+    "title": "See what a script costs the server and the players, and what to change first",
+    "match": [
+      "which script is slow", "what makes my resource laggy", "how much resmon does my script need", "is my script too heavy", "make my script lighter", "why is my script using so many ms", "find the expensive loop",
+      "how good is the performance of my resource", "check performance of a script", "scrpt lags what costs so much",
+      "welches script macht den server langsam", "mein server ruckelt", "mein script braucht zu viel leistung", "was kostet mein script",
+      "que script va lento", "el servidor va lento", "mi script consume mucho", "por que va lento mi servidor"
+    ],
+    "steps": [
+      {"run": "fivemforge optimize <resource or resources folder>", "why": "the three most expensive places with what they cost each second, far away and at the script's own places"},
+      {"run": "fivemforge check <resource> --apply", "why": "makes the safe edits, the slow loops among them"},
+      {"run": "fivemforge optimize <resource>", "why": "the same numbers again: they have to be smaller"},
+      {"run": "fivemforge live perf --seconds 20", "why": "on the running server, when the cause is not one script"}
+    ],
+    "guides": ["optimization"],
+    "watch": ["models, textures and maps are measured by size here; what they cost a graphics card shows only the game"],
+    "done": ["no place in most_expensive is marked bad, and the script still does what it did: test or boot --drive"]
+  }
+]

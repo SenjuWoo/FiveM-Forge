@@ -554,7 +554,7 @@ def _simulated(rows: list[tuple[int, str]]) -> dict:
         plan.write_text(
             json.dumps(
                 {
-                    "mysql": (PKG / "sim" / "mysql.lua").as_posix(),
+                    "sim": (PKG / "sim").as_posix(),
                     "statements": [{"line": a, "sql": b} for a, b in rows],
                     "columns": COLUMNS,
                     "indexes": INDEXES,

@@ -1,9 +1,12 @@
 --[[
   cfxhost run dbcheck.lua <plan.json>: a schema, statement by statement, through the MySQL dialect. Prints one JSON document.
-  plan: { mysql = path, statements = { { line, sql } }, columns = query, indexes = query, links = query }
+  plan: { sim = this folder, statements = { { line, sql } }, columns = query, indexes = query, links = query }
 ]]
 local plan = json.decode((assert(rt.readfile(arg[1]), 'cannot read the plan')))
-local MySQL = assert(load(assert(rt.readfile(plan.mysql)), '@fivemforge/mysql.lua', 't'))()
+local function part(name, ...)
+  return assert(load(assert(rt.readfile(plan.sim .. '/' .. name)), '@fivemforge/' .. name, 't'))(...)
+end
+local MySQL = part('mysql.lua', part)
 local db = MySQL.open({ now = os.time, strict = true })
 
 local function pass()

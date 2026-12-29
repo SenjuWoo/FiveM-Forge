@@ -16,8 +16,8 @@ function joaat(s) -- the runtime's own literal hash, so the results cannot diffe
   return load('return `' .. tostring(s):gsub('[`\\\n]', '') .. '`')()
 end
 
-local World = part('host.lua')
-local natives = part('natives.lua', World)
+local World = part('host.lua', part)
+local natives = part('natives.lua', World, part)
 part('memory.lua', World, natives)
 part('view.lua', World, natives)
 part('entities.lua', World)

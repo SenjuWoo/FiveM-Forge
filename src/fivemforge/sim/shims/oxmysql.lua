@@ -6,7 +6,7 @@
   file next to a resource that creates a table somebody asks for (plan.sqlFiles).
 ]]
 local World, api = ...
-local MySQL = api.part('mysql.lua')
+local MySQL = api.part('mysql.lua', api.part)
 local Sim = api.Sim
 local readFile = rt.readfile
 

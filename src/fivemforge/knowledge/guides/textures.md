@@ -60,7 +60,7 @@ CreateThread(function()
 end)
 ```
 
-Anything with text, buttons or more than a few pictures belongs into a page (`fivemforge new ui <name>`), not into sprites.
+Anything with text, buttons or more than a few pictures belongs into a page (`fivemforge new page <name>`), not into sprites.
 
 ## Replace a texture of the game
 

@@ -5,7 +5,7 @@ group: ui
 keywords: hud, speedometer, health bar, armor, hunger, thirst, stress, fuel, gear, rpm, compass, street name, minimap, radar, safe zone, ultrawide, DisplayRadar, SETUP_HEALTH_ARMOUR, pma-voice, proximity, seatbelt, hide hud
 runs: yes
 ---
-`fivemforge new hud <name>` writes a finished one: health, armour, needs, air, voice, compass, street, speed, gear, revs and fuel, moved and chosen by each player. This guide is for changing it, or for repairing another.
+`fivemforge new hud <name>` writes a finished one: health, armour, needs, air, voice, compass, street, speed, gear, revs and fuel, moved and chosen by each player, in seven looks (`--look signs, glass, noir, terminal, paper, street, arcade`; `fivemforge ui wear noir --into <folder>` changes it later, `web/kit/hud.css` is its shape). This guide is for changing it, or for repairing another.
 
 ## One loop, only changes
 

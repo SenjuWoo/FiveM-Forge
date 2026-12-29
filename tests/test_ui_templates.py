@@ -1,4 +1,4 @@
-"""The templates ui, hud and loading-screen: every combination passes check and its specs, and its page plays its scenarios."""
+"""The templates with a page of the kit: every combination passes check and its specs, and its page plays its scenarios."""
 
 import importlib.util
 import json
@@ -12,8 +12,11 @@ sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import scaffold  # noqa: E402
 
 setUpModule = one_browser
-UI = [("ui", kind, stack) for kind in ("panel", "tablet", "shop", "dialog") for stack in ("vanilla", "react")]
-ALL = [*UI, ("hud",), ("loading-screen",)]
+BUILT = ("panel", "tablet", "shop", "dialog")  # these come with React too
+KINDS = scaffold.kinds()["page"]["vars"]["kind"]["choices"]
+UI = [("page", kind, stack) for kind in KINDS for stack in ("vanilla", "react") if stack == "vanilla" or kind in BUILT]
+APPS = [("phone-app", content) for content in scaffold.kinds()["phone-app"]["vars"]["content"]["choices"]]
+ALL = [*UI, *APPS, ("hud",), ("loading-screen",), ("characters",), ("podcast",), ("phone-game",), ("arcade-game",)]
 
 
 def builder():
@@ -25,7 +28,7 @@ def builder():
 
 class Templates(Temp):
     def make(self, template, kind=None, stack=None, *more):
-        options = [f"--set=kind={kind}", f"--set=stack={stack}"] if kind else []
+        options = [f"--set=content={kind}"] if template == "phone-app" else [f"--set=kind={kind}", f"--set=stack={stack}"] if kind else []
         name = "_".join(x.replace("-", "_") for x in (template, kind, stack) if x)
         run("new", template, name, "--in", self.dir, *options, *more, code=0)
         return self.dir / name
@@ -46,14 +49,14 @@ class Templates(Temp):
     def test_the_shop_takes_money_of_each_framework(self):
         for framework in ("esx", "qbcore", "qbox", "ox"):
             with self.subTest(framework):
-                run("test", self.make("ui", "shop", "vanilla", f"--set=framework={framework}", "--force"), "--framework", framework, code=0)
-        run("test", self.make("ui", "shop", "vanilla", "--set=framework=auto", "--force"), "--framework", "qbox", code=0)
+                run("test", self.make("page", "shop", "vanilla", f"--set=framework={framework}", "--force"), "--framework", framework, code=0)
+        run("test", self.make("page", "shop", "vanilla", "--set=framework=auto", "--force"), "--framework", "qbox", code=0)
 
     @needs("browser", "sim")
     def test_pages_play_their_scenarios(self):
         jobs = [(self.make(*t), "legacy") for t in ALL]
         if ready("browser-enhanced"):
-            jobs += [(path, "enhanced") for path, _ in jobs if path.name in ("ui_panel_vanilla", "ui_shop_react", "hud")]
+            jobs += [(path, "enhanced") for path, _ in jobs if path.name in ("page_panel_vanilla", "page_shop_react", "page_inventory_vanilla", "phone_app_shop", "hud")]
         sizes = ["1920x1080", "3440x1440", "1280x720", "2560x1440"]
 
         def play(i, path, edition):
@@ -74,13 +77,13 @@ class Templates(Temp):
                     build.digest(kind),
                     "run python tests/build_ui_templates.py",
                 )
-                made, _ = scaffold.files("ui", "my-page", {"kind": kind, "stack": "react", "title": "Mine"})
+                made, _ = scaffold.files("page", "my-page", {"kind": kind, "stack": "react", "title": "Mine"})
                 for f in (part / "files/web/built").rglob("*.js"):
                     self.assertEqual(made["web/built/" + f.relative_to(part / "files/web/built").as_posix()], f.read_bytes(), f.name)
 
     def test_only_react_brings_node_files(self):
         for _, kind, stack in UI:
-            files = {str(f.relative_to(self.dir).as_posix()) for f in self.make("ui", kind, stack).rglob("*") if f.is_file()}
+            files = {str(f.relative_to(self.dir).as_posix()) for f in self.make("page", kind, stack).rglob("*") if f.is_file()}
             self.assertEqual(any(f.endswith("package.json") for f in files), stack == "react")
             self.assertFalse([f for f in files if "node_modules" in f])
 

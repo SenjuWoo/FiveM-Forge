@@ -29,14 +29,19 @@ A scenario is a JSON file in `tests/ui/`. All of them run at every size; a findi
 | Step | Does |
 |---|---|
 | `send` | a message, as `SendNUIMessage` sends it |
-| `click`, `hover`, `drag` with `by: [x, y]`, `scroll` with `by` | the mouse on a target |
+| `click`, `rightclick`, `hover`, `drag` with `by: [x, y]` or `to` a target, `scroll` with `by` | the mouse on a target |
+| `touch`, `swipe` with `by: [x, y]` | a finger |
 | `type` with `into`, `press` with `times` | the keyboard: `Escape`, `Tab`, `Shift+Tab`, `ArrowDown`, `a` |
+| `hold` with `over`, `down`, `up` | a key for some milliseconds; a key that stays down |
+| `pad` | a button of the controller, as the pages of the forge get it: `up`, `accept`, `back`, `next` |
+| `play` | a game of the kit plays itself for so many milliseconds |
 | `see`, `gone`, `text`, `focused`, `js` | must be true within 6 seconds, or `within` milliseconds |
 | `called` with `with` and `times`, `not_called` | what the page has sent |
+| `sound` | this sound was played: `success`, or a file |
 | `wait`, `shot` | milliseconds; a picture together with the layout checks |
 | `load` with `over` | loading screens: progress up to this fraction |
 
-A target is a CSS selector or `text=...`. An answer can be `{"reply": ...}`, `{"status": 404}` or `{"never": true}`, `after` milliseconds. At the top: `focus` (whether the page has it; guessed from the steps), `radar` (draws the minimap), `closes: false` for a page that Escape does not close, `page: "loadscreen"` with `handover`, the values the server hands to a loading screen, and `languages: ["de-DE", "en-US"]`, what the page reads from `window.nuiSystemLanguages`: the languages of the player's Windows, the wanted one first.
+A target is a CSS selector or `text=...`. An answer can be `{"reply": ...}`, `{"status": 404}` or `{"never": true}`, `after` milliseconds. At the top: `focus` (whether the page has it; guessed from the steps), `radar` (draws the minimap), `blur` (the game behind the page is blurred; with `live` your scripts decide), `closes: false` for a page that Escape does not close, `page: "loadscreen"` with `handover`, the values the server hands to a loading screen, and `languages: ["de-DE", "en-US"]`, what the page reads from `window.nuiSystemLanguages`: the languages of the player's Windows, the wanted one first.
 
 ## Live
 

@@ -24,7 +24,7 @@ Then choose once and write it as CSS variables: three surface colours, one accen
 
 - The background is the game: white sky, black night, neon. Text needs a plate behind it, or an outline as a last resort. 4.5:1 for text, 3:1 for big text and icons. `fivemforge ui` measures it over a bright and a dark scene.
 - One accent, for the thing to press. Red only for danger, and never colour alone: add a word or a symbol.
-- Blurred glass does not work: the page cannot blur the game behind it.
+- Blurred glass: `backdrop-filter` cannot see the game. Blur the whole game with `Page.blur(true)` (`TriggerScreenblurFadeIn`), or draw the game behind the plate with `kit/glass.js` (Legacy). `fivemforge guide ui-looks#blur`.
 
 ## Type and icons
 

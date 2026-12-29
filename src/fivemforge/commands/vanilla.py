@@ -9,25 +9,25 @@ from ..assets import quoted
 from ..registry import arg, command
 from ..util import ForgeError, joaat
 
-ACTIONS = ("status", "index", "find", "at", "building", "view", "preview")
+ACTIONS = ("status", "index", "find", "at", "building", "view", "preview", "icons")
 
 
 @command(
     "vanilla",
-    "GTA V index: names, hashes, textures, props at a place, building shell fit, world renders and prop sheets",
+    "GTA V index: names, hashes, textures, props at a place, building shell fit, world renders, prop sheets, pictures of props for a shop or an inventory",
     "look up",
     args=[
-        arg("action", nargs="?", default="status", help="status, index, find, at, building, view or preview"),
-        arg("words", nargs="*", help="find: name/hash; at/building/view: x y [z] [words]; preview: model names (max 16)"),
+        arg("action", nargs="?", default="status", help="status, index, find, at, building, view, preview or icons"),
+        arg("words", nargs="*", help="find: name/hash; at/building/view: x y [z] [words]; preview: model names (max 16); icons: model names, or item=model (max 64)"),
         arg("--kind", help="find: only this kind (ytd, ydr, archetype, texture, vehicle, ped, weapon, sound)"),
         arg("--limit", type=int, default=20, help="names, or objects"),
         arg("--radius", type=float, metavar="M", help="at (15), building/view (35): search radius in metres"),
         arg("--square", type=float, default=10.0, metavar="M", help="at: side of the square free below the ground"),
-        arg("--server", metavar="DIR", help="building/view/preview: include custom maps, interiors or assets from this server"),
-        arg("--out", metavar="PATH", help="view: output folder; preview: output .png path"),
-        arg("--size", type=int, metavar="PX", help="view: picture width (960); preview: tile size (384)"),
+        arg("--server", metavar="DIR", help="building/view/preview/icons: include custom maps, interiors or assets from this server"),
+        arg("--out", metavar="PATH", help="view: output folder; preview: output .png path; icons: output folder"),
+        arg("--size", type=int, metavar="PX", help="view: picture width (960); preview: tile size (384); icons: 256"),
         arg("--full", action="store_true", help="building: show every candidate"),
-        arg("--force", action="store_true", help="view/preview: write over pictures the forge did not make"),
+        arg("--force", action="store_true", help="view/preview/icons: write over pictures the forge did not make"),
         arg("--rebuild", action="store_true", help="index: read every archive again"),
     ],
     examples=[
@@ -37,6 +37,7 @@ ACTIONS = ("status", "index", "find", "at", "building", "view", "preview")
         "fivemforge vanilla building 86.4 -227.1 56.6 --server .",
         "fivemforge vanilla view 86.4 -227.1 56.6 --out views --server .",
         "fivemforge vanilla preview prop_office_desk_01 prop_off_chair_01 --out sheet.png",
+        "fivemforge vanilla icons water=prop_ld_flow_bottle burger=prop_cs_burger_01 --out my_shop/web/images",
     ],
     notes="Reads GTA V Legacy without changing it (names, sizes, boxes cached locally). `data hash`, `check`, `map` and `clothing` use it.",
 )
@@ -55,6 +56,10 @@ def vanilla_(a) -> dict:
         return _view(a)
     if a.action == "preview":
         return _preview(a)
+    if a.action == "icons":
+        if not a.words or not a.out:
+            raise ForgeError("icons of what, and where to?", "model names, or <item>=<model>, and --out <folder>", next="fivemforge vanilla icons water=prop_ld_flow_bottle --out icons")
+        return place_view.icon_models(a.words, a.out, size=a.size, server=a.server, force=a.force)
     if a.action == "find":
         words = a.words
     elif a.action in vanilla.kinds() or not vanilla.ready():

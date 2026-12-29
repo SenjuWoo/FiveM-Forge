@@ -373,7 +373,7 @@ def pages(ctx):
                 "element.textContent = value, or a function that replaces & < > \" ' with entities around every value",
             )
         asked = _ASK.search(f.text)
-        if asked and not re.search(rf"\b(function|const|let|var|async)\s+{asked[1]}\b|[{{,]\s*{asked[1]}\s*[,}}]", f.text):
+        if asked and not re.search(rf"\b(function|const|let|var|async)\s+{asked[1]}\b|[{{,]\s*{asked[1]}\s*[,}}]|[{{,]\s*{asked[1]}\s*\([^()]*\)\s*\{{", f.text):
             ctx.report("NUI-DIALOG", f.rel, f.line(asked.start()), f"{asked[1]}() does nothing in the game", "draw the question in the page")
         kept = _VALUE.search(f.text)
         if kept:

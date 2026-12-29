@@ -2,6 +2,7 @@
 
 args: folder (with *.ydr.xml / *.yft.xml), textures (folder with *.dds),
       models: [{name, file, size: [w, d, h]}], out (png), size (tile px), columns
+      icons: a folder; every model becomes <name>.webp there, on clear ground, without floor, arrow and label
 """
 import math
 from pathlib import Path
@@ -136,6 +137,58 @@ def _setup_render():
     s.cavity_type = "BOTH"
 
 
+def _icon_light():
+    """What every icon shares: clear ground and a soft sky."""
+    r = SCENE.render
+    engines = [e.identifier for e in type(r).bl_rna.properties["engine"].enum_items]
+    r.engine = next((e for e in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT") if e in engines), "CYCLES")
+    r.film_transparent = True
+    r.image_settings.file_format = "WEBP"
+    r.image_settings.color_mode, r.image_settings.quality = "RGBA", 90
+    SCENE.world.use_nodes = True
+    sky = SCENE.world.node_tree.nodes["Background"].inputs
+    sky[0].default_value, sky[1].default_value = (0.9, 0.95, 1.0, 1.0), 0.55
+
+
+def _icon(meshes, out_path):
+    """The camera looks at the big sides of the thing, and the thing fills four fifths of the picture."""
+    import numpy as np
+    bpy.context.view_layer.update()
+    spots = []
+    for o in meshes:
+        flat = np.empty(len(o.data.vertices) * 3, dtype=np.float32)
+        o.data.vertices.foreach_get("co", flat)
+        world = np.array(o.matrix_world)
+        spots.append(flat.reshape(-1, 3) @ world[:3, :3].T + world[:3, 3])
+    spots = np.concatenate(spots)
+    lo, hi = spots.min(0), spots.max(0)
+    x, y, z = np.maximum(hi - lo, 0.001)
+    side = np.array([y * z, x * z, x * y])
+    side = 0.3 + side / side.max()
+    way = Vector((-side[0], -side[1], side[2] * 0.8)).normalized()
+    turn = way.to_track_quat("Z", "Y")
+    right, up = np.array(turn @ Vector((1, 0, 0))), np.array(turn @ Vector((0, 1, 0)))
+    across, high, deep = spots @ right, spots @ up, spots @ np.array(way)
+    mid = Vector(right * (across.min() + across.max()) / 2 + up * (high.min() + high.max()) / 2)
+    far = float(np.linalg.norm(hi - lo)) + 1
+    cam_data = bpy.data.cameras.new("cam")
+    cam_data.type, cam_data.ortho_scale = "ORTHO", float(max(np.ptp(across), np.ptp(high))) / 0.8
+    cam_data.clip_start, cam_data.clip_end = 0.01, far * 4
+    cam = bpy.data.objects.new("cam", cam_data)
+    cam.location, cam.rotation_euler = mid + way * (float(deep.max()) + far), turn.to_euler()
+    SCENE.collection.objects.link(cam)
+    SCENE.camera = cam
+    # A key from the upper left, a soft fill, a rim from behind: they turn with the camera, so all pictures belong together.
+    for name, strength, toward in (("key", 3.4, (-0.5, 0.75, 0.8)), ("fill", 1.1, (0.9, 0.1, 0.6)), ("rim", 2.6, (0.4, 0.8, -0.9))):
+        lamp = bpy.data.objects.new(name, bpy.data.lights.new(name, "SUN"))
+        lamp.data.energy, lamp.data.angle = strength, 0.3
+        lamp.rotation_euler = (turn @ Vector(toward)).to_track_quat("Z", "Y").to_euler()
+        SCENE.collection.objects.link(lamp)
+    SCENE.render.filepath = str(out_path)
+    bpy.ops.render.render(write_still=True)
+    return [round(float(v), 2) for v in (x, y, z)]
+
+
 def _render_tile(item, tex_map, out_path):
     _clear_scene()
     bpy.ops.sollumz.import_assets(directory=str(FOLDER), files=[{"name": item["file"]}], use_custom_settings=True, textures_mode="IMPORT_DIR")
@@ -144,6 +197,8 @@ def _render_tile(item, tex_map, out_path):
     for o in bpy.data.objects:
         if o.type == "MESH" and ("bound" in str(getattr(o, "sollum_type", "")) or "collision" in str(getattr(o, "sollum_type", ""))):
             o.hide_render = True
+    if args.get("icons"):
+        return _icon([o for o in meshes if o.data.vertices], out_path)
     lo, hi = _bounds(meshes)
     dim = hi - lo
     mid = (lo + hi) * 0.5
@@ -190,15 +245,18 @@ def _stitch(paths, cols, out_file):
 
 
 _setup_render()
+if args.get("icons"):
+    _icon_light()
 tex_map = {p.stem.lower(): p for p in Path(args["textures"]).rglob("*.dds")}
 tiles, sizes = [], {}
 tmp_dir = FOLDER / "_tiles"
 tmp_dir.mkdir(exist_ok=True)
 for i, item in enumerate(ITEMS):
-    tile_path = tmp_dir / f"tile_{i:02d}.png"
+    tile_path = Path(args["icons"]) / f"{item['name']}.webp" if args.get("icons") else tmp_dir / f"tile_{i:02d}.png"
     sizes[item["name"]] = _render_tile(item, tex_map, tile_path)
     tiles.append(tile_path)
 out_file = Path(args["out"])
-out_file.parent.mkdir(parents=True, exist_ok=True)
-_stitch(tiles, COLS, out_file)
+if not args.get("icons"):
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    _stitch(tiles, COLS, out_file)
 done({"sheet": str(out_file), "count": len(ITEMS), "sizes": sizes, "columns": COLS, "tile_px": SIZE})

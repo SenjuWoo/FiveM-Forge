@@ -360,3 +360,90 @@ AddEventHandler('playerSpawned', function() ShutdownLoadingScreenNui() end)
 loadscreen 'web/index.html'
 loadscreen_manual_shutdown 'yes'
 files { 'web/index.html' }
+--@ NUI-RATE bad web/index.html
+<script src="a.js"></script>
+--@ + web/a.js
+let x = 0;
+function frame() {
+  x += 4; //!
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html', 'web/a.js' }
+--@ NUI-RATE bad web/index.html
+<script src="a.js"></script>
+--@ + web/a.js
+const ball = { x: 0, vx: 2 };
+function step() {
+  ball.x += ball.vx; //!
+}
+const loop = () => {
+  step();
+  requestAnimationFrame(loop);
+};
+loop();
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html', 'web/a.js' }
+--@ NUI-RATE good web/index.html
+<script src="a.js"></script>
+--@ + web/a.js
+let x = 0, last = 0;
+function frame(time) {
+  x += 240 * (time - last) / 1000;
+  last = time;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html', 'web/a.js' }
+--@ NUI-RATE good web/index.html
+<script src="a.js"></script>
+--@ + web/a.js
+let last = performance.now(), y = 0;
+function step(dt) {
+  y += 90 * dt;
+}
+function frame() {
+  const now = performance.now();
+  step((now - last) / 1000);
+  last = now;
+  requestAnimationFrame(frame);
+}
+frame();
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html', 'web/a.js' }
+--@ NUI-GAMEPAD bad web/index.html
+<script src="a.js"></script>
+--@ + web/a.js
+setInterval(() => navigator.getGamepads(), 100); //!
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html', 'web/a.js' }
+--@ NUI-GAMEPAD good web/index.html
+<script src="a.js"></script>
+--@ + web/a.js
+window.addEventListener("message", (event) => console.log(event.data.pad));
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html', 'web/a.js' }
+--@ NUI-NAME bad client.lua
+exports['lb-phone']:AddCustomApp({ identifier = 'taxi', name = 'Taxi', ui = 'web/index.html' })
+--@ + web/index.html
+<script>fetch(`https://${GetParentResourceName()}/ready`)</script> //!
+--@ + manifest
+client_script 'client.lua'
+ui_page 'web/index.html'
+files { 'web/index.html' }
+--@ NUI-NAME good client.lua
+exports['lb-phone']:AddCustomApp({ identifier = 'taxi', name = 'Taxi', ui = 'web/index.html' })
+--@ + web/index.html
+<script>fetch(`https://${window.GetParentResourceName?.() ?? location.hostname}/ready`)</script>
+--@ + manifest
+client_script 'client.lua'
+ui_page 'web/index.html'
+files { 'web/index.html' }

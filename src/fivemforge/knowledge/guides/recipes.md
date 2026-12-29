@@ -29,7 +29,8 @@ Four ways to start, best first:
 | taxi with people who get in and out | `add taxi` |
 | an app in the phone of the server | `add phone-app` |
 | guards, a target, a way back in time | `new mission` |
-| page, tablet, HUD, loading screen | `new ui`, `new hud`, `new loading-screen` |
+| page, tablet, inventory, wheel, lock, map, HUD, loading screen | `new page --kind <kind> --look <look>`, `new hud`, `new loading-screen` |
+| phone app, phone game, arcade machine | `new phone-app`, `new phone-game`, `new arcade-game` |
 | TypeScript or C# | `new typescript`, `new csharp` |
 | radio with channels per job, calls, muting | `new radio-voice` |
 | `/goto`, `/bring`, `/dv`, `/announce` | `recipe admin-commands` |

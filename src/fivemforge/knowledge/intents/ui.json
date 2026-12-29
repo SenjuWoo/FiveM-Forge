@@ -1,149 +1,1245 @@
 [
   {
     "id": "ui-new",
-    "title": "Make an interface: menu, panel, tablet, shop page, scoreboard, phone app",
-    "match": ["make a ui for my script", "custom menu with html", "nui menu", "react ui for my script", "scoreboard ui", "custom phone app", "admin panel ui", "tablet for police", "build an html menu for fivem", "ui with vite and typescript",
-              "shop interface with cart", "job menu with a nice interface", "inventory style page", "make me a gui", "player list window", "vue ui fivem", "svelte nui", "f1 menu", "custom interface", "html css js page in game", "mdt tablet ui", "bank ui",
-              "menu for my shop", "scoreboard", "id card on screen", "quiz window", "leaderboard"],
-    "steps": [
-      {"run": "fivemforge new ui <name> --set kind=panel --in <resources folder>", "why": "kind is panel, tablet, shop or dialog; --set stack=react for React with TypeScript, built already. It passes check, test and ui as it is"},
-      {"do": "change texts in locales/, colours at the top of web/base.css, then the page and its callbacks for your purpose"},
-      {"run": "fivemforge ui <resource>", "why": "plays tests/ui/*.json at four screen sizes and names the pictures to look at"},
-      {"run": "fivemforge check <resource> --edition both"},
-      {"run": "fivemforge test <resource>"}
+    "title": "Make an interface: menu, panel, tablet, shop page, inventory, wheel, scoreboard, map",
+    "match": [
+      "make a ui for my script",
+      "custom menu with html",
+      "nui menu",
+      "react ui for my script",
+      "admin panel ui",
+      "tablet for police",
+      "build an html menu for fivem",
+      "ui with vite and typescript",
+      "job menu with a nice interface",
+      "make me a gui",
+      "vue ui fivem",
+      "svelte nui",
+      "f1 menu",
+      "custom interface",
+      "html css js page in game",
+      "mdt tablet ui",
+      "bank ui",
+      "menu for my shop",
+      "id card on screen",
+      "quiz window",
+      "ein menü für meinen shop",
+      "mach mir ein schönes menü",
+      "menu bonito para mi servidor"
     ],
-    "guides": ["ui", "ui-design", "security"],
-    "ask": ["What should the player do with it, and how does it open: key, command, place or another script?"],
-    "watch": ["the page sends wishes; the server checks price, place, amount and rights", "every open page needs Escape and SetNuiFocus(false, false)", "names from players go in with textContent, never innerHTML"],
-    "done": ["ui, check and test exit 0 and you have looked at every picture in look_at", "not proven: the controller and other resources on the same screen"]
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind panel --look signs --in <resources folder>",
+        "why": "kind: panel, tablet, shop, dialog, inventory, records, scoreboard, wheel, lock (picks and hacks), toasts, map. look: signs, glass, noir, terminal, paper, street, arcade. It passes check, test and ui as it is; --set stack=react for React with TypeScript, built already (panel, tablet, shop, dialog)"
+      },
+      {
+        "do": "change texts in locales/, one colour with Config.Accent, more at the top of web/kit/look.css, then the page and its callbacks for your purpose"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays tests/ui/*.json at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge check <resource> --edition both"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks",
+      "ui-design",
+      "security"
+    ],
+    "ask": [
+      "What should the player do with it, and how does it open: key, command, place or another script?"
+    ],
+    "watch": [
+      "the page sends wishes; the server checks price, place, amount and rights",
+      "every open page needs Escape and SetNuiFocus(false, false)",
+      "names from players go in with textContent, never innerHTML"
+    ],
+    "done": [
+      "ui, check and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and other resources on the same screen"
+    ]
+  },
+  {
+    "id": "ui-kind-wheel",
+    "title": "Radial menu: a wheel of actions on a key",
+    "match": [
+      "radial menu",
+      "a radial menu on F1",
+      "action wheel on a key",
+      "interaction wheel",
+      "circle menu",
+      "round menu with icons",
+      "quick actions wheel",
+      "emote wheel",
+      "vehicle actions wheel",
+      "wheel like in rockstar games",
+      "pie menu",
+      "radialmenü",
+      "rundes menü mit symbolen",
+      "aktionsrad",
+      "menu radial",
+      "rueda de acciones"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind wheel --look street --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "config/wheel.lua: each field runs a command, an event, a server event, or opens a second wheel"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks"
+    ],
+    "watch": [
+      "an event sent to the server can be sent by anybody: check it there"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-inventory",
+    "title": "Inventory with slots: pockets, ground, glove box, trunk",
+    "match": [
+      "slot inventory ui",
+      "drag and drop inventory",
+      "my own inventory",
+      "inventory with weight and slots",
+      "trunk and glovebox inventory window",
+      "stash window",
+      "inventory for a standalone server",
+      "make a pretty inventory",
+      "items in slots",
+      "inventar mit slots",
+      "schönes inventar",
+      "inventario con ranuras",
+      "quiero un inventario bonito",
+      "minecraft like inventory",
+      "tarkov inventory"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind inventory --look glass --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "config/inventory.lua: items, weights, slots, shared boxes. On a server with ox_inventory or qb-inventory restyle that one instead, never run two"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks"
+    ],
+    "watch": [
+      "the server owns every item: the page only asks to move it",
+      "one inventory on a server"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-records",
+    "title": "Records: files about people and vehicles for police, medics, court",
+    "match": [
+      "police records terminal",
+      "criminal records database ui",
+      "database terminal for cops",
+      "patient files for medics",
+      "case files for the court",
+      "files about people with photo",
+      "search people and plates",
+      "registry of citizens",
+      "police database computer",
+      "aktenverwaltung für die polizei",
+      "patientenakte",
+      "polizeicomputer mit akten",
+      "base de datos policial",
+      "expedientes de ciudadanos"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind records --look terminal --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "config/records.lua: sections and their fields, who may open and delete"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks"
+    ],
+    "watch": [
+      "who may read is decided on the server for every question"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-scoreboard",
+    "title": "Scoreboard: who is online and which jobs are on duty",
+    "match": [
+      "scoreboard",
+      "scoreboard ui",
+      "who is online list",
+      "player list window",
+      "list of players with ping",
+      "how many cops are online",
+      "tab menu with players",
+      "hold a key to see the players",
+      "online list with jobs",
+      "spielerliste",
+      "wer ist online",
+      "lista de jugadores",
+      "cuantos policias hay"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind scoreboard --look signs --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "config/scoreboard.lua: columns and the jobs that are counted"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks"
+    ],
+    "watch": [
+      "show names of characters, not of accounts"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-lock",
+    "title": "Small games for picking locks and hacking, checked by the server",
+    "match": [
+      "lockpick minigame with its own page",
+      "hacking minigame with wires",
+      "safe cracking minigame",
+      "crack a code minigame",
+      "minigame for the bank vault",
+      "hacky minigame for the bank vault",
+      "skill check with a needle",
+      "wires minigame",
+      "simon says minigame",
+      "thermite memory game",
+      "pin tumbler lock picking",
+      "schlossknacken minispiel",
+      "hacking minispiel für den tresor",
+      "minijuego de ganzua",
+      "minijuego para hackear"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind lock --look noir --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "from a server script: if exports.<name>:start(src, 'pins', { level = 3 }) then ... end; games: timing, pins, code, wires, sequence"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks"
+    ],
+    "watch": [
+      "give the loot in the server script after start() said true, never because a client says so"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-toasts",
+    "title": "Notifications: messages at the edge of the screen for all scripts",
+    "match": [
+      "notifications that look nice",
+      "toast notifications",
+      "custom notification script",
+      "pretty notify",
+      "replace the default notifications",
+      "announcement banner on screen",
+      "progress bar with its own design",
+      "press e to open hint",
+      "notification with sound and icon",
+      "own notify export",
+      "schöne benachrichtigungen",
+      "eigene notify",
+      "notificaciones bonitas",
+      "avisos en pantalla"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind toasts --look glass --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "exports.<name>:notify({ title, text, tone }), :progress({ label, seconds }), :prompt('E', 'Open'), :announce({ title })"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks",
+      "ui-sound"
+    ],
+    "watch": [
+      "texts from players are shown as text, never as HTML"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-map",
+    "title": "The city as a map in a page, with places and waypoints",
+    "match": [
+      "map of the city in a menu",
+      "city map with my shops on it",
+      "tourist map",
+      "interactive map ui",
+      "map page with pins",
+      "gps app with places",
+      "zoomable map in nui",
+      "map where i click to set a waypoint",
+      "stadtplan im menü",
+      "karte mit meinen läden",
+      "mapa de la ciudad en un menu",
+      "mapa interactivo"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind map --look paper --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "config/map.lua: the places; `fivemforge ui map --into <resource>` puts the real map of your own game behind them"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks",
+      "ui-map"
+    ],
+    "watch": [
+      "never send positions of players who should stay hidden"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-shop",
+    "title": "Shop page with goods, a basket and payment",
+    "match": [
+      "shop ui",
+      "shop page with basket",
+      "shop interface with cart",
+      "store menu with pictures",
+      "buy items in a nice menu",
+      "supermarket ui",
+      "gun store interface",
+      "shop menu with categories",
+      "schöner laden mit warenkorb",
+      "shop oberfläche",
+      "tienda con carrito",
+      "interfaz para mi tienda"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind shop --look signs --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "config/shop.lua: places, goods, prices. shop with money and items of your framework: --set framework=qbox (ox, esx, qbcore, own, auto)"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks"
+    ],
+    "watch": [
+      "the page only says what is wanted; price, place and money are the server's"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
+  },
+  {
+    "id": "ui-kind-tablet",
+    "title": "Tablet with apps on it",
+    "match": [
+      "tablet ui",
+      "tablet with apps",
+      "ipad in the game",
+      "job tablet",
+      "tablet for my gang",
+      "tablet for mechanics",
+      "home screen with apps and icons",
+      "tablet mit apps",
+      "tablet para mi trabajo"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new page <name> --kind tablet --look glass --in <resources folder>",
+        "why": "complete as it is. other looks: signs, glass, noir, terminal, paper, street, arcade"
+      },
+      {
+        "do": "an app is one entry in web/tablet.js and one file of its own; the places are in config/tablet.lua"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays it at four screen sizes and names the pictures to look at"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-looks"
+    ],
+    "watch": [
+      "an app that shows something secret asks the server first"
+    ],
+    "done": [
+      "ui and test exit 0 and you have looked at every picture in look_at",
+      "not proven: the controller and the feel in the game"
+    ]
   },
   {
     "id": "ui-dialog",
     "title": "Ask the player something: confirmation, input form, list to choose from",
-    "match": ["input dialog", "yes no popup", "confirm window before selling", "ask the player for a number", "form with text fields in game", "context menu for my script", "simple menu without a framework", "popup with buttons", "amount input box",
-              "are you sure dialog", "keyboard input for a reason", "replace qb-input", "replace ox_lib input dialog", "list menu with options", "progress bar", "loading circle while doing something"],
-    "steps": [
-      {"run": "fivemforge api lib.inputDialog", "why": "with ox_lib on the server, its dialogs, alerts and context menus need no page of your own"},
-      {"run": "fivemforge new ui <name> --set kind=dialog --in <resources folder>", "why": "for a look of your own: three exports, confirm, input and choose, for every script"},
-      {"run": "fivemforge ui <resource> --command <command that opens it>", "why": "a picture, also of the menus and dialogs of ox_lib"},
-      {"run": "fivemforge test <resource>"}
+    "match": [
+      "input dialog",
+      "yes no popup",
+      "confirm window before selling",
+      "ask the player for a number",
+      "form with text fields in game",
+      "context menu for my script",
+      "simple menu without a framework",
+      "popup with buttons",
+      "amount input box",
+      "are you sure dialog",
+      "keyboard input for a reason",
+      "replace qb-input",
+      "replace ox_lib input dialog",
+      "list menu with options",
+      "progress bar",
+      "loading circle while doing something"
     ],
-    "guides": ["ui", "ui-scenarios#menus-of-ox-lib"],
-    "watch": ["the answer comes from the player's PC: check type and limits on the server again", "a dialog that is closed answers nil; handle it"],
-    "done": ["ui and test exit 0, pictures looked at"]
+    "steps": [
+      {
+        "run": "fivemforge api lib.inputDialog",
+        "why": "with ox_lib on the server, its dialogs, alerts and context menus need no page of your own"
+      },
+      {
+        "run": "fivemforge new page <name> --kind dialog --in <resources folder>",
+        "why": "for a look of your own: three exports, confirm, input and choose, for every script"
+      },
+      {
+        "run": "fivemforge ui <resource> --command <command that opens it>",
+        "why": "a picture, also of the menus and dialogs of ox_lib"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-scenarios#menus-of-ox-lib"
+    ],
+    "watch": [
+      "the answer comes from the player's PC: check type and limits on the server again",
+      "a dialog that is closed answers nil; handle it"
+    ],
+    "done": [
+      "ui and test exit 0, pictures looked at"
+    ]
   },
   {
     "id": "ui-hud",
     "title": "Make or change a HUD: health, needs, speedometer, compass, voice",
-    "match": ["make a hud with health and hunger", "speedometer for cars", "carhud", "hud for my server", "show hunger and thirst", "fuel gauge on screen", "compass with street names", "status bars above the minimap", "voice range indicator", "custom health bar",
-              "hud like nopixel", "show speed in mph", "stress icon", "seatbelt and fuel hud", "hud thats not laggy", "move the hud", "player can customize hud", "rpm and gear display", "hud wrong position on ultrawide", "armor bar", "speedometer shows the wrong speed",
-              "make players hungry", "hunger and thirst", "speedometer", "fuel gauge", "stress bar", "status bars", "stamina bar", "new hud", "make a hud", "hud", "hunger bar", "thirst bar"],
-    "steps": [
-      {"run": "fivemforge new hud <name> --in <resources folder>", "why": "works with ESX, QBCore, Qbox, ox_core or alone; every player moves and hides its parts"},
-      {"run": "fivemforge ui <resource>", "why": "on foot, low on everything, driving, at four screen sizes with the minimap drawn in"},
-      {"run": "fivemforge test <resource>", "why": "among others, that nothing is sent while nothing changes"},
-      {"do": "stop the HUD that runs now, or both draw at the same place"}
+    "match": [
+      "make a hud with health and hunger",
+      "speedometer for cars",
+      "carhud",
+      "hud for my server",
+      "show hunger and thirst",
+      "fuel gauge on screen",
+      "compass with street names",
+      "status bars above the minimap",
+      "voice range indicator",
+      "custom health bar",
+      "hud like nopixel",
+      "show speed in mph",
+      "stress icon",
+      "seatbelt and fuel hud",
+      "hud thats not laggy",
+      "move the hud",
+      "player can customize hud",
+      "rpm and gear display",
+      "hud wrong position on ultrawide",
+      "armor bar",
+      "speedometer shows the wrong speed",
+      "make players hungry",
+      "hunger and thirst",
+      "speedometer",
+      "fuel gauge",
+      "stress bar",
+      "status bars",
+      "stamina bar",
+      "new hud",
+      "make a hud",
+      "hud",
+      "hunger bar",
+      "thirst bar"
     ],
-    "guides": ["hud", "hud#minimap", "ui-design"],
-    "watch": ["one loop with Wait(100) that sends only what changed; never SendNUIMessage every frame", "fuel scripts differ: Config.Fuel", "keep everything in the centred 16:9 area"],
-    "done": ["ui, check and test exit 0, pictures looked at", "not proven without the game: the exact border of the minimap on ultrawide, hiding the game's own bars"]
+    "steps": [
+      {
+        "run": "fivemforge new hud <name> --in <resources folder>",
+        "why": "works with ESX, QBCore, Qbox, ox_core or alone; every player moves and hides its parts"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "on foot, low on everything, driving, at four screen sizes with the minimap drawn in"
+      },
+      {
+        "run": "fivemforge test <resource>",
+        "why": "among others, that nothing is sent while nothing changes"
+      },
+      {
+        "do": "stop the HUD that runs now, or both draw at the same place"
+      }
+    ],
+    "guides": [
+      "hud",
+      "hud#minimap",
+      "ui-design"
+    ],
+    "watch": [
+      "one loop with Wait(100) that sends only what changed; never SendNUIMessage every frame",
+      "fuel scripts differ: Config.Fuel",
+      "keep everything in the centred 16:9 area"
+    ],
+    "done": [
+      "ui, check and test exit 0, pictures looked at",
+      "not proven without the game: the exact border of the minimap on ultrawide, hiding the game's own bars"
+    ]
   },
   {
     "id": "ui-hide-hud",
     "title": "Hide or show parts the game draws: minimap, health bar, street name, weapon wheel text",
-    "match": ["hide the minimap", "remove the radar when on foot", "hide default health bar", "disable gta hud", "remove street name bottom right", "hide area name", "minimap only in car", "remove default armor bar", "turn off the original hud", "hide vehicle name when entering",
-              "hide ammo counter", "hide money display of gta", "no crosshair", "disable reticle",
-              "crosshair off", "hide the reticle", "remove the crosshair"],
-    "steps": [
-      {"run": "fivemforge guide hud#hiding-what-the-game-draws"},
-      {"run": "fivemforge native \"hide hud component\"", "why": "the call and the list of parts by number"},
-      {"run": "fivemforge native DisplayRadar"},
-      {"run": "fivemforge test <resource>"}
+    "match": [
+      "hide the minimap",
+      "remove the radar when on foot",
+      "hide default health bar",
+      "disable gta hud",
+      "remove street name bottom right",
+      "hide area name",
+      "minimap only in car",
+      "remove default armor bar",
+      "turn off the original hud",
+      "hide vehicle name when entering",
+      "hide ammo counter",
+      "hide money display of gta",
+      "no crosshair",
+      "disable reticle",
+      "crosshair off",
+      "hide the reticle",
+      "remove the crosshair"
     ],
-    "guides": ["hud#hiding-what-the-game-draws"],
-    "watch": ["give everything back in onResourceStop", "HideHudComponentThisFrame needs a loop at every frame; SetHudComponentPosition is called once"],
-    "done": ["check exits 0; what the screen shows needs the game"]
+    "steps": [
+      {
+        "run": "fivemforge guide hud#hiding-what-the-game-draws"
+      },
+      {
+        "run": "fivemforge native \"hide hud component\"",
+        "why": "the call and the list of parts by number"
+      },
+      {
+        "run": "fivemforge native DisplayRadar"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "hud#hiding-what-the-game-draws"
+    ],
+    "watch": [
+      "give everything back in onResourceStop",
+      "HideHudComponentThisFrame needs a loop at every frame; SetHudComponentPosition is called once"
+    ],
+    "done": [
+      "check exits 0; what the screen shows needs the game"
+    ]
   },
   {
     "id": "ui-loading",
     "title": "Make or change a loading screen",
-    "match": ["loading screen with music", "custom loading screen", "loadscreen for my server", "loading screen with video background", "loading screen shows player name", "progress bar while joining", "change the loading screen picture", "loading screen with rules and tips",
-              "loadscreen html", "animated loading screen", "loading page with discord link", "loading screen volume slider", "multi language loading screen", "connecting screen"],
-    "steps": [
-      {"run": "fivemforge new loading-screen <name> --in <resources folder>", "why": "progress, welcome by name, tips, music with volume; closes itself when the player has spawned"},
-      {"do": "name, city, contact, background and music in web/config.js, texts and tips in locales/"},
-      {"run": "fivemforge ui <resource>", "why": "plays a whole join and takes pictures"},
-      {"run": "fivemforge check <resource> --edition both"},
-      {"do": "remove the loadscreen resource the server has now from server.cfg"}
+    "match": [
+      "loading screen with music",
+      "custom loading screen",
+      "loadscreen for my server",
+      "loading screen with video background",
+      "loading screen shows player name",
+      "progress bar while joining",
+      "change the loading screen picture",
+      "loading screen with rules and tips",
+      "loadscreen html",
+      "animated loading screen",
+      "loading page with discord link",
+      "loading screen volume slider",
+      "multi language loading screen",
+      "connecting screen"
     ],
-    "guides": ["loading-screen", "ui-design"],
-    "watch": ["players download it before they see it: megabytes, not a 200 MB video", "with loadscreen_manual_shutdown some client script must call ShutdownLoadingScreenNui"],
-    "done": ["ui, check and test exit 0, pictures looked at"]
+    "steps": [
+      {
+        "run": "fivemforge new loading-screen <name> --in <resources folder>",
+        "why": "progress, welcome by name, tips, music with volume; closes itself when the player has spawned"
+      },
+      {
+        "do": "name, city, contact, background and music in web/config.js, texts and tips in locales/"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays a whole join and takes pictures"
+      },
+      {
+        "run": "fivemforge check <resource> --edition both"
+      },
+      {
+        "do": "remove the loadscreen resource the server has now from server.cfg"
+      }
+    ],
+    "guides": [
+      "loading-screen",
+      "ui-design"
+    ],
+    "watch": [
+      "players download it before they see it: megabytes, not a 200 MB video",
+      "with loadscreen_manual_shutdown some client script must call ShutdownLoadingScreenNui"
+    ],
+    "done": [
+      "ui, check and test exit 0, pictures looked at"
+    ]
   },
   {
     "id": "ui-loading-stuck",
     "title": "The loading screen never ends, stays black, or ends too early",
-    "match": ["stuck on loading screen", "loading screen never goes away", "loading screen doesnt close", "infinite loading screen", "black screen after loading", "loading screen stays after spawning", "falling through the map while loading", "loadscreen not showing", "loading screen white page",
-              "ShutdownLoadingScreenNui", "game loaded but still loading screen", "loading screen stuck awaiting scripts"],
-    "steps": [
-      {"do": "read F8 and the client log for the first script error after the join; most endless screens are a spawn script that failed"},
-      {"run": "fivemforge explain \"<that error>\""},
-      {"run": "fivemforge check <loading screen resource> --edition both", "why": "missing files, and manual shutdown that nothing ends"},
-      {"run": "fivemforge boot <server or resources folder> --players 1", "why": "runs the spawn scripts and shows what fails"},
-      {"run": "fivemforge ui <loading screen resource>"}
+    "match": [
+      "stuck on loading screen",
+      "loading screen never goes away",
+      "loading screen doesnt close",
+      "infinite loading screen",
+      "black screen after loading",
+      "loading screen stays after spawning",
+      "falling through the map while loading",
+      "loadscreen not showing",
+      "loading screen white page",
+      "ShutdownLoadingScreenNui",
+      "game loaded but still loading screen",
+      "loading screen stuck awaiting scripts"
     ],
-    "guides": ["loading-screen#when-it-goes-wrong", "debugging"],
-    "watch": ["`Awaiting scripts` means the screen is fine and a client script or a download is not finished"],
-    "done": ["boot without errors, check without LOADSCREEN-END; a join in the game proves it"]
+    "steps": [
+      {
+        "do": "read F8 and the client log for the first script error after the join; most endless screens are a spawn script that failed"
+      },
+      {
+        "run": "fivemforge explain \"<that error>\""
+      },
+      {
+        "run": "fivemforge check <loading screen resource> --edition both",
+        "why": "missing files, and manual shutdown that nothing ends"
+      },
+      {
+        "run": "fivemforge boot <server or resources folder> --players 1",
+        "why": "runs the spawn scripts and shows what fails"
+      },
+      {
+        "run": "fivemforge ui <loading screen resource>"
+      }
+    ],
+    "guides": [
+      "loading-screen#when-it-goes-wrong",
+      "debugging"
+    ],
+    "watch": [
+      "`Awaiting scripts` means the screen is fine and a client script or a download is not finished"
+    ],
+    "done": [
+      "boot without errors, check without LOADSCREEN-END; a join in the game proves it"
+    ]
   },
   {
     "id": "ui-fix",
     "title": "An interface does not open, does nothing, or keeps the mouse",
-    "match": ["my nui does not open", "nui does not open", "my ui doesnt open", "nui focus", "nui focus problem", "nui page is stuck and mouse cursor stays", "menu wont close", "ui not showing", "cursor stuck on screen", "cant move after closing the menu", "html page is blank", "buttons in my ui do nothing", "nui callback not working", "fetch failed in nui",
-              "white screen after opening menu", "escape does not close the ui", "ui works in browser but not in game", "react build blank page fivem", "404 on index.js nui", "SendNUIMessage not received", "setnuifocus not working", "ui broken on enhanced", "page is black instead of transparent",
-              "images not loading in nui", "menu opens but is empty", "my hud flickers", "ui does not update", "page shows old data", "json is not updating in the ui"],
-    "steps": [
-      {"run": "fivemforge check <resource> --edition both", "why": "files that are not listed, wrong base path, focus that is never given back, callbacks without an answer"},
-      {"run": "fivemforge ui <resource> --command <command that opens it>", "why": "script and page together: console errors, failed requests, a picture, whether Escape works"},
-      {"run": "fivemforge explain \"<red line from F8>\""},
-      {"do": "write the failing case as a scenario in tests/ui/, then fix it"},
-      {"run": "fivemforge ui <resource>"}
+    "match": [
+      "my nui does not open",
+      "nui does not open",
+      "my ui doesnt open",
+      "nui focus",
+      "nui focus problem",
+      "nui page is stuck and mouse cursor stays",
+      "menu wont close",
+      "ui not showing",
+      "cursor stuck on screen",
+      "cant move after closing the menu",
+      "html page is blank",
+      "buttons in my ui do nothing",
+      "nui callback not working",
+      "fetch failed in nui",
+      "white screen after opening menu",
+      "escape does not close the ui",
+      "ui works in browser but not in game",
+      "react build blank page fivem",
+      "404 on index.js nui",
+      "SendNUIMessage not received",
+      "setnuifocus not working",
+      "ui broken on enhanced",
+      "page is black instead of transparent",
+      "images not loading in nui",
+      "menu opens but is empty",
+      "my hud flickers",
+      "ui does not update",
+      "page shows old data",
+      "json is not updating in the ui"
     ],
-    "guides": ["ui", "ui-scenarios"],
-    "watch": ["cb() without a value never answers the page", "a message sent before the page listens is lost", "a stuck player gets free with `restart <resource>`"],
-    "done": ["the scenario that failed passes at every size"]
+    "steps": [
+      {
+        "run": "fivemforge check <resource> --edition both",
+        "why": "files that are not listed, wrong base path, focus that is never given back, callbacks without an answer"
+      },
+      {
+        "run": "fivemforge ui <resource> --command <command that opens it>",
+        "why": "script and page together: console errors, failed requests, a picture, whether Escape works"
+      },
+      {
+        "run": "fivemforge explain \"<red line from F8>\""
+      },
+      {
+        "do": "write the failing case as a scenario in tests/ui/, then fix it"
+      },
+      {
+        "run": "fivemforge ui <resource>"
+      }
+    ],
+    "guides": [
+      "ui",
+      "ui-scenarios"
+    ],
+    "watch": [
+      "cb() without a value never answers the page",
+      "a message sent before the page listens is lost",
+      "a stuck player gets free with `restart <resource>`"
+    ],
+    "done": [
+      "the scenario that failed passes at every size"
+    ]
   },
   {
     "id": "ui-restyle",
     "title": "Make an existing interface look better",
-    "match": ["make the ui smaller", "hud is too big", "bigger text in the menu", "my menu is ugly make it look modern", "redesign my hud", "restyle this ui", "better looking interface", "change the colors of the menu", "make the ui match my server theme", "ui looks bad on 1440p", "text too small in menu", "make it look professional",
-              "improve design of this page", "ui scaling on ultrawide", "rebrand the ui", "make my ui pretty", "nicer inventory ui", "dark theme for the tablet", "give my inventory a new look", "prettier menu", "make the menu prettier", "menu looks old", "change the logo in the hud", "my logo in the ui",
-              "clean up a crowded panel", "tidy up this cluttered menu", "polish an existing admin panel", "declutter this ui layout", "clean up the layout of this panel"],
-    "steps": [
-      {"run": "fivemforge ui <resource>", "why": "pictures of how it is now, and what is measurably wrong. --new writes a first scenario when there is none"},
-      {"run": "fivemforge guide ui-design"},
-      {"do": "decide on one idea, write colours, fonts and spacings as CSS variables, then change the page, not its messages and callbacks"},
-      {"run": "fivemforge ui <resource>", "why": "compare the pictures; three rounds are normal"},
-      {"run": "fivemforge ui <resource> --edition enhanced"}
+    "match": [
+      "make the ui smaller",
+      "hud is too big",
+      "bigger text in the menu",
+      "my menu is ugly make it look modern",
+      "redesign my hud",
+      "restyle this ui",
+      "better looking interface",
+      "change the colors of the menu",
+      "make the ui match my server theme",
+      "ui looks bad on 1440p",
+      "text too small in menu",
+      "make it look professional",
+      "improve design of this page",
+      "ui scaling on ultrawide",
+      "rebrand the ui",
+      "make my ui pretty",
+      "nicer inventory ui",
+      "dark theme for the tablet",
+      "give my inventory a new look",
+      "prettier menu",
+      "make the menu prettier",
+      "menu looks old",
+      "change the logo in the hud",
+      "my logo in the ui",
+      "clean up a crowded panel",
+      "tidy up this cluttered menu",
+      "polish an existing admin panel",
+      "declutter this ui layout",
+      "clean up the layout of this panel",
+      "dark mode for my menu",
+      "change the colours of my ui",
+      "make it look like a police computer",
+      "give my menu a cyberpunk style",
+      "retro style for my page",
+      "elegant look for my casino menu",
+      "mein menü sieht hässlich aus",
+      "mi interfaz se ve fea"
     ],
-    "guides": ["ui-design", "ui"],
-    "watch": ["a page that only exists built (web/build, web/dist) is changed in its sources and built again; without them, rewrite it", "keep the names of messages and callbacks: the Lua side depends on them"],
-    "done": ["no findings, pictures looked at at 1280x720 and 3440x1440"]
+    "steps": [
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "pictures of how it is now, and what is measurably wrong. --new writes a first scenario when there is none"
+      },
+      {
+        "run": "fivemforge ui <resource> --look all --size 1920x1080",
+        "why": "a page the forge made: seven looks to choose from; then `fivemforge ui wear <look> --into <resource>`. Another page: go on with the next step"
+      },
+      {
+        "run": "fivemforge guide ui-design"
+      },
+      {
+        "do": "decide on one idea, write colours, fonts and spacings as CSS variables, then change the page, not its messages and callbacks"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "compare the pictures; three rounds are normal"
+      },
+      {
+        "run": "fivemforge ui <resource> --edition enhanced"
+      }
+    ],
+    "guides": [
+      "ui-design",
+      "ui"
+    ],
+    "watch": [
+      "a page that only exists built (web/build, web/dist) is changed in its sources and built again; without them, rewrite it",
+      "keep the names of messages and callbacks: the Lua side depends on them"
+    ],
+    "done": [
+      "no findings, pictures looked at at 1280x720 and 3440x1440"
+    ]
   },
   {
     "id": "ui-look",
     "title": "See or test a page without the game",
-    "match": ["screenshot of my html page", "test my ui without the game", "preview the nui in a browser", "take a picture of my menu", "automated ui test", "check the ui on different resolutions", "see how the hud looks", "nui dev without starting fivem", "visual test for the interface",
-              "does my ui work on 1280x720", "check contrast of my ui", "how much does my ui cost",
-              "picture of my ox_lib menu", "see the ox_lib context menu and dialogs of my script without the game",
-              "take a snapshot of my ui", "capture a snapshot of this menu"],
-    "steps": [
-      {"run": "fivemforge ui <resource> --new", "why": "writes a first scenario from what the client script registers"},
-      {"run": "fivemforge ui <resource>"},
-      {"run": "fivemforge ui <resource> --command <command that opens it>", "why": "without a file, with the real scripts behind the page; a script without a page is shown on the page of ox_lib, with its menus and dialogs"}
+    "match": [
+      "screenshot of my html page",
+      "test my ui without the game",
+      "preview the nui in a browser",
+      "take a picture of my menu",
+      "automated ui test",
+      "check the ui on different resolutions",
+      "see how the hud looks",
+      "nui dev without starting fivem",
+      "visual test for the interface",
+      "does my ui work on 1280x720",
+      "check contrast of my ui",
+      "how much does my ui cost",
+      "picture of my ox_lib menu",
+      "see the ox_lib context menu and dialogs of my script without the game",
+      "take a snapshot of my ui",
+      "capture a snapshot of this menu"
     ],
-    "guides": ["ui-scenarios", "ui-scenarios#menus-of-ox-lib"],
-    "watch": ["look at the pictures; the command finds what can be measured, not what is ugly"],
-    "done": ["exit 0 and pictures looked at"]
+    "steps": [
+      {
+        "run": "fivemforge ui <resource> --new",
+        "why": "writes a first scenario from what the client script registers"
+      },
+      {
+        "run": "fivemforge ui <resource>"
+      },
+      {
+        "run": "fivemforge ui <resource> --command <command that opens it>",
+        "why": "without a file, with the real scripts behind the page; a script without a page is shown on the page of ox_lib, with its menus and dialogs"
+      }
+    ],
+    "guides": [
+      "ui-scenarios",
+      "ui-scenarios#menus-of-ox-lib"
+    ],
+    "watch": [
+      "look at the pictures; the command finds what can be measured, not what is ugly"
+    ],
+    "done": [
+      "exit 0 and pictures looked at"
+    ]
+  },
+  {
+    "id": "phone-app",
+    "title": "Make an app for the phone: chat, store, dating or your own",
+    "match": [
+      "app for lb-phone",
+      "custom phone app",
+      "custom app for my phone script",
+      "tinder app",
+      "dating app for the phone",
+      "whatsapp in the phone",
+      "chat app with rooms",
+      "anonymous chat app",
+      "darkweb chat on the phone",
+      "store app with delivery",
+      "food delivery app",
+      "order items with the phone",
+      "app for qs smartphone",
+      "quasar phone app",
+      "app for gksphone",
+      "yseries custom app",
+      "17mov phone app",
+      "add my own app to the phone",
+      "taxi app like uber",
+      "instagram app",
+      "phone app without a phone script",
+      "marketplace app",
+      "eine app fürs handy",
+      "dating app fürs handy bauen",
+      "chat app fürs telefon",
+      "app para el telefono",
+      "una app de citas",
+      "tienda en el movil"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new phone-app <name> --content chat --in <resources folder>",
+        "why": "content: chat, shop or dating; take the one that is nearest to yours. It finds the running phone by itself, and has a phone of its own without one. shop: add --set framework=<yours>"
+      },
+      {
+        "do": "change Config.App in config/shared.lua and web/icon.svg, then one view in web/<content>.js with its question in server/<content>.lua"
+      },
+      {
+        "run": "fivemforge ui <resource>"
+      },
+      {
+        "run": "fivemforge ui <resource> --host lb",
+        "why": "the same inside a phone: lb, gks, qs, yseries, 17mov, frame"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "phone-apps",
+      "ui",
+      "security"
+    ],
+    "ask": [
+      "Which phone script runs on the server?"
+    ],
+    "watch": [
+      "never call SetNuiFocus for an app: the phone owns the focus",
+      "clean and limit every text on the server",
+      "names and messages go in with textContent"
+    ],
+    "done": [
+      "every picture in look_at was opened; ui, check and test exit 0",
+      "not proven: the phone script itself. Look once whether the icon is there, the app opens and closes"
+    ]
+  },
+  {
+    "id": "phone-game",
+    "title": "Make a game for the phone",
+    "match": [
+      "phone game",
+      "snake on the phone",
+      "game app for lb-phone",
+      "flappy bird on the phone",
+      "tetris on the phone",
+      "minigames in the phone",
+      "mobile game with highscores",
+      "candy crush for the phone",
+      "game to play while waiting",
+      "quiz app",
+      "trivia game with my own questions",
+      "blackjack on the phone",
+      "challenge a friend to a game",
+      "leaderboard game app",
+      "space invaders in the phone",
+      "ein spiel fürs handy",
+      "snake fürs handy",
+      "handyspiel mit bestenliste",
+      "juego para el telefono",
+      "un juego de la serpiente",
+      "juego con records"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new phone-game <name> --game all --in <resources folder>",
+        "why": "game: snake, runner, blocks, match, cards, racer, shooter, quiz, or all in one app"
+      },
+      {
+        "do": "for a game of your own copy web/games/snake.js and follow the guide"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "plays each game and takes pictures"
+      },
+      {
+        "run": "fivemforge ui <resource> --hz 60,144,240",
+        "why": "the same speed on every screen"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "games",
+      "phone-apps"
+    ],
+    "watch": [
+      "the score comes from the player's PC: the server only believes what the time of the round allows",
+      "move by time, never by picture",
+      "give no prizes of value without an own check"
+    ],
+    "done": [
+      "every picture in look_at was opened; ui, check and test exit 0",
+      "not proven: how it feels in the hand, and the phone script itself"
+    ]
+  },
+  {
+    "id": "arcade",
+    "title": "Put an arcade machine into the city",
+    "match": [
+      "arcade machine",
+      "arcade cabinet you can play",
+      "working arcade in the game",
+      "arcade hall",
+      "playable arcade machines",
+      "retro gaming machine in my bar",
+      "pay to play machine",
+      "game on a screen in the world",
+      "gaming hall with highscores",
+      "pinball or arcade game for my club",
+      "interactive screen on a prop",
+      "spielautomat zum spielen",
+      "arcade automat aufstellen",
+      "spielhalle",
+      "maquina arcade",
+      "sala de juegos",
+      "una maquina recreativa que funcione"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge new arcade-game <name> --game all --in <resources folder>",
+        "why": "game: snake, runner, blocks, match, cards, racer, shooter, quiz, or all. --set framework=<yours> takes the price from the wallet"
+      },
+      {
+        "do": "start the server and type /<name>_place snake classic where a machine should stand"
+      },
+      {
+        "run": "fivemforge ui <resource>"
+      },
+      {
+        "run": "fivemforge test <resource>"
+      }
+    ],
+    "guides": [
+      "games",
+      "ui"
+    ],
+    "watch": [
+      "machines of the same body share one picture: use different bodies side by side",
+      "a round with something to win has to be decided by the server"
+    ],
+    "done": [
+      "every picture in look_at was opened; ui, check and test exit 0",
+      "not proven: how the machine stands, the light on its glass, the animation of the player"
+    ]
+  },
+  {
+    "id": "ui-blur",
+    "title": "Blur the game behind a menu, frosted glass",
+    "match": [
+      "blur behind my menu",
+      "blurred background",
+      "backdrop-filter does not work in the game",
+      "backdrop blur not working",
+      "frosted glass ui",
+      "glassmorphism menu",
+      "blur the game when the ui is open",
+      "blur works in the browser but not in fivem",
+      "transparent blurred panel",
+      "hintergrund unscharf machen",
+      "menü mit milchglas",
+      "fondo borroso detras del menu",
+      "blur stays after closing the menu"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge guide ui-looks#blur"
+      },
+      {
+        "run": "fivemforge native TriggerScreenblurFadeIn",
+        "why": "blurs the whole game; fade out when the page closes and when the resource stops"
+      },
+      {
+        "run": "fivemforge new page <name> --kind panel --look glass --in <resources folder>",
+        "why": "a page that does it already: Config.Blur, or kit/glass.js for the plate alone"
+      },
+      {
+        "run": "fivemforge ui <resource>"
+      }
+    ],
+    "guides": [
+      "ui-looks"
+    ],
+    "watch": [
+      "backdrop-filter cannot see the game, whatever the browser shows",
+      "a blur that is not faded out stays until the player leaves"
+    ],
+    "done": [
+      "not proven: how it looks and what it costs in the game"
+    ]
+  },
+  {
+    "id": "ui-icons",
+    "title": "Find icons for a page",
+    "match": [
+      "icons for my menu",
+      "where do i get icons",
+      "svg icons for ui",
+      "font awesome for my nui",
+      "icon for a car key",
+      "replace emojis with icons",
+      "line icons",
+      "add an icon to my hud",
+      "icons without internet",
+      "symbole für mein menü",
+      "iconos para mi menu",
+      "icon pack for my interface"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge ui icons <what it shows>",
+        "why": "names of line icons that come with the forge"
+      },
+      {
+        "run": "fivemforge ui icons add <name> --into <resource>",
+        "why": "for pages the forge made: icon(\"name\") draws it"
+      },
+      {
+        "run": "fivemforge ui <resource>"
+      }
+    ],
+    "guides": [
+      "ui-looks",
+      "ui-design"
+    ],
+    "watch": [
+      "an icon alone needs a name for people who do not know it"
+    ],
+    "done": [
+      "every picture in look_at was opened; ui, check and test exit 0"
+    ]
+  },
+  {
+    "id": "ui-sound",
+    "title": "Sounds for a page: clicks, notifications",
+    "match": [
+      "click sound in my menu",
+      "sound when a notification comes",
+      "ui sounds",
+      "button sound",
+      "play a sound when the menu opens",
+      "beep in my page",
+      "sound effects for my interface",
+      "menu sound without files",
+      "ton beim klicken",
+      "klickgeräusch im menü",
+      "sonido al hacer clic",
+      "sonido para la notificacion"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge guide ui-sound"
+      },
+      {
+        "run": "fivemforge ui <resource>",
+        "why": "a scenario step {\"sound\": \"success\"} proves that it was played"
+      }
+    ],
+    "guides": [
+      "ui-sound",
+      "audio"
+    ],
+    "watch": [
+      "quiet, and only for what the player did or has to notice",
+      "a hidden page goes on playing: stop its files when it closes"
+    ],
+    "done": [
+      "not proven: how it sounds"
+    ]
   }
 ]

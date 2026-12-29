@@ -27,10 +27,12 @@ def call(argv: tuple) -> dict:
     return run(*argv, code=None)
 
 
-def pairs(options: dict[str, list]) -> list[dict]:
-    """Few rows in which every pair of values of two options occurs; every value of the longest option with all others equal."""
+def pairs(options: dict[str, list], fits=lambda row: row) -> list[dict]:
+    """Few rows in which every pair of values of two options occurs; every value of the longest option with all others equal.
+    `fits` gives the row as it makes sense, or None."""
     keys = sorted(options, key=lambda k: -len(options[k]))
-    rows = [dict(zip(keys, c)) for c in product(*(options[k] for k in keys))]
+    rows = [r for c in product(*(options[k] for k in keys)) if (r := fits(dict(zip(keys, c))))]
+    rows = [r for i, r in enumerate(rows) if r not in rows[:i]]
     left = {((a, r[a]), (b, r[b])) for r in rows for a, b in combinations(keys, 2)} or {((k, v),) for k in keys for v in options[k]}
     out = []
     while left:
@@ -41,8 +43,15 @@ def pairs(options: dict[str, list]) -> list[dict]:
 
 
 def rows(kind: dict) -> list[dict]:
-    options = {k: v["choices"] for k, v in (kind.get("vars") or {}).items() if v.get("choices")}
-    out = pairs(options)
+    spec = kind.get("vars") or {}
+    options = {k: v["choices"] for k, v in spec.items() if v.get("choices") and not v.get("alike")}
+
+    def fits(row: dict) -> dict | None:
+        if any(scaffold._truth(never, row) for never in kind.get("never") or {}):
+            return None
+        return {k: v if scaffold._truth(spec[k].get("for") or f"{k}={v}", row) else spec[k]["default"] for k, v in row.items()}
+
+    out = pairs(options, fits)
     return out + ([out[0] | {"repository": "somebody/some-script"}] if "repository" in (kind.get("vars") or {}) else [])
 
 

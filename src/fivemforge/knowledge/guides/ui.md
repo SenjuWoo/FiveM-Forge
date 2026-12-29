@@ -5,7 +5,7 @@ group: ui
 keywords: nui, ui_page, SendNUIMessage, RegisterNUICallback, SetNuiFocus, SetNuiFocusKeepInput, GetParentResourceName, fetch, cb, react, vite, html, menu, tablet, cursor stuck, escape, scenario, localStorage
 runs: yes
 ---
-A page is a normal web page in a transparent frame over the game. `fivemforge new ui <name> --set kind=panel|tablet|shop|dialog` starts from a finished one (`--set stack=react` for React, TypeScript and Vite), `new hud` and `new loading-screen` from the other two. `fivemforge ui <resource>` opens the page without the game and takes pictures.
+A page is a normal web page in a transparent frame over the game. `fivemforge new page <name> --kind panel|tablet|shop|dialog|inventory|records|scoreboard|wheel|lock|toasts|map --look <look>` starts from a finished one (`fivemforge guide ui-looks`; panel, tablet, shop and dialog also with `--set stack=react`: React, TypeScript and Vite). `new hud`, `new loading-screen`, `new phone-app`, `new phone-game` and `new arcade-game` make the others. `fivemforge ui <resource>` opens the page without the game and takes pictures.
 
 ## Manifest
 
@@ -96,18 +96,19 @@ A player who is stuck with a cursor: a page that crashed before it could close, 
 A page that shows nothing must do nothing. Hidden means `display: none` or `hidden`, not `opacity: 0`, and no timer, no `requestAnimationFrame` loop, no endless animation behind it.
 
 - Send what changed, when it changed. A HUD needs ten messages a second at most, a menu none.
+- Move by time, not by picture: a screen shows 60, 144 or 240 of them. `fivemforge ui <resource> --hz 60,144,240`, `fivemforge guide games#speed`.
 - Animate `transform` and `opacity`. Width, height, top, shadows and filters are painted again in every frame.
-- `backdrop-filter: blur` cannot blur the game, only the page itself, and costs anyway.
+- `backdrop-filter: blur` cannot blur the game, only the page itself, and costs anyway. What does blur the game: `fivemforge guide ui-looks#blur`.
 - Long lists: show the rows that are visible.
 
 ## The loop
 
-1. `fivemforge new ui <name>`, or `fivemforge ui <resource> --new` for a page that exists.
+1. `fivemforge new page <name>`, or `fivemforge ui <resource> --new` for a page that exists.
 2. `fivemforge ui <resource>`; exit 1 means a step or a check failed.
    A scenario is a JSON file with steps such as `{"click": "text=Buy"}`: `fivemforge guide ui-scenarios`.
 3. Open the pictures in `look_at`. Red marks are findings; everything a machine cannot judge you judge: `fivemforge guide ui-design`.
-4. Change, repeat. `--size 1920x1080` with a scenario name is quick; all four sizes before you finish.
-5. `fivemforge ui <resource> --edition enhanced`, then `check` and `test`.
+4. Change, repeat. `--size 1920x1080` with a scenario name is quick; all four sizes before you finish. `--scene street-night` or your own screenshot puts another picture of the game behind it, `--host lb` shows an app inside a phone.
+5. `fivemforge ui <resource> --edition both` shows what looks different on Enhanced; then `check` and `test`.
 
 What it does not prove: the real controller, other resources that draw at the same place, and the feel in the game.
 

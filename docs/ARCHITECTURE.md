@@ -55,6 +55,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/scaffold.py`, `templates/` | `new`: one folder per template; `_parts/` holds what several templates and recipes share |
 | `src/fivemforge/modules.py`, `merge.py`, `inside.py` | recipes that fit together: needs, order and clashes; writing them into a resource with a record; what is inside, update, removal |
 | `src/fivemforge/nativewishes.py`, `knowledge/native-wishes.txt` | natives by meaning: a wish in words leads to the natives for it |
+| `templates/_parts/kit`, `looks/<look>`, `games`, `phone` | the page kit: how parts are built (`kit.css`, `parts.js`, `nui.js`), the seven looks (only `look.css`, fonts, and the shapes of HUD and loading screen), the game kit, the bridge into phones. A template asks with `"look"`; a page takes no colour, font or corner from anywhere else, so `ui wear` can exchange them |
+| `src/fivemforge/uishot.py`, `uiplay.py`, `uireport.py`, `uihost.py`, `uiicons.py`, `uimap.py`, `ui/` | `ui`: the browser, a scenario, what it finds, the phone and the picture around a page, icons, the map of the city; `ui/clock.js` gives a page its own time for `--hz` |
 | `src/fivemforge/guides.py`, `knowledge/` | guides, planning intents, error table, native and data tables |
 | `.forge/` (ignored by git) | built tools, downloads, framework sources, test servers, caches |
 | `research/` (ignored by git) | the sourced dossiers the knowledge was made from |
@@ -109,6 +111,7 @@ inside the functions that need it; no `dataclasses`, `typing`, `subprocess`, `ha
 - Only what was verified: read in source at a commit, run, or stated in current official documentation. Anything else is marked "reported".
 - Written for an agent in the middle of a job: what to do, the exact call, the trap. No history, no marketing, no repetition of what a command can answer.
 - Every claim about an API names the version it was checked against. Legacy and Enhanced differences are stated where they matter.
+- A new look is a folder in `_parts/looks` with `look.css`, `hud.css`, `loading.css`, `fonts.css` and `fonts/`; `tests/test_looks.py` measures its contrast. A look differs in structure, not only in colour.
 - Code in guides runs: it is either in a template with specs or tested by a snippet test.
 - Facts from licensed or unlicensed third parties are restated, not copied; bundled data keeps its source and licence in the file and in `THIRD-PARTY.md`.
 

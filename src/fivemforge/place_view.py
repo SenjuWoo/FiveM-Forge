@@ -252,7 +252,55 @@ def preview_models(model_names: list[str], out_file, size: int | None = None, se
         return ped_catalog.view_peds([names[r] for r in asked], out_file, server=server, size=size, force=force)
     chosen = [raw for raw in asked if raw not in peds][:16]
     out_path = pictures.place(out_file, "prop_sheet.png", force)
+    res, shown, missing = _drawn(chosen, names, resources, {"out": str(out_path), "size": max(192, min(int(size or 384), 768))})
+    return {
+        "ok": True,
+        "sheet": pictures.sign(out_path),
+        "count": res.get("count", len(shown)),
+        "sizes": res.get("sizes", {}),
+        **({"missing": missing} if missing else {}),
+        **({"not_shown": f"{len(asked) - len(peds) - len(chosen)} more: 16 fit on a sheet"} if len(asked) - len(peds) > len(chosen) else {}),
+        **({"peds": peds, "next": f"fivemforge ped view {' '.join(peds[:16])} --out peds.png"} if peds else {}),
+        "note": "the red arrow is +Y of the model, where heading 0 points. Which side is the front the picture shows: chairs, machines and doors of the game "
+                "mostly look the other way, -Y, so they face you at the heading you look along",
+    }
 
+
+def icon_models(words: list[str], out, size: int | None = None, server=None, force: bool = False) -> dict:
+    """One picture per model on clear ground, for a shop or an inventory; `water=prop_ld_flow_bottle` names the file after the item."""
+    models = {}
+    for word in dict.fromkeys(w.strip() for w in words if w.strip()):
+        item, _, model = word.partition("=")
+        model = model or item
+        if not re.fullmatch(r"\w[\w-]*", item) or not re.fullmatch(r"\w[\w-]*", model):
+            raise ForgeError(f"{word!r} is no model", "a model name, or <file name>=<model name>: water=prop_ld_flow_bottle")
+        models[item] = model
+    if len(models) > 64:
+        raise ForgeError(f"{len(models)} models", "64 at a time")
+    folder = Path(out).resolve()
+    if folder.is_file() or folder.suffix:
+        raise ForgeError(f"{folder.name} is no folder", "--out <folder>: every model becomes a picture of its own")
+    for item in models:
+        pictures.fresh(folder / f"{item}.webp", force)
+    folder.mkdir(parents=True, exist_ok=True)
+    names = {item: _named(model) for item, model in models.items()}
+    resources = scope.of(server).resources if server else []
+    res, shown, missing = _drawn(list(models), names, resources, {"out": "", "icons": str(folder), "size": max(64, min(int(size or 256), 1024))})
+    made = [folder / f"{r['name']}.webp" for r in shown]
+    return {
+        "ok": not missing,
+        "folder": folder.as_posix(),
+        "pictures": [p.name for p in made],
+        "kilobytes": round(sum(p.stat().st_size for p in made) / 1024),
+        "size": f"{res['tile_px']}x{res['tile_px']}",
+        **({"missing": missing} if missing else {}),
+        "use": "a page of the kit: image = 'nui://<resource>/web/images/<name>.webp', with 'web/images/*.webp' in files{}; "
+               "ox_inventory: put them into its web/images, client = { image = '<name>.webp' }",
+    }
+
+
+def _drawn(chosen: list[str], names: dict[str, str], resources, how: dict) -> tuple[dict, list[dict], list[str]]:
+    """Gets these models and their textures out of the game or a server and has Blender draw them: (its answer, what was drawn, what was not found)."""
     files, books, missing, meta_items, local_items = {}, set(), [], [], []
     need_vehshare = False
     for raw in chosen:
@@ -329,17 +377,6 @@ def preview_models(model_names: list[str], out_file, size: int | None = None, se
             "folder": str(tmp),
             "textures": str(textures),
             "models": render_items,
-            "out": str(out_path),
-            "size": max(192, min(int(size or 384), 768)),
+            **how,
         })
-    return {
-        "ok": True,
-        "sheet": pictures.sign(out_path),
-        "count": res.get("count", len(render_items)),
-        "sizes": res.get("sizes", {}),
-        **({"missing": missing} if missing else {}),
-        **({"not_shown": f"{len(asked) - len(peds) - len(chosen)} more: 16 fit on a sheet"} if len(asked) - len(peds) > len(chosen) else {}),
-        **({"peds": peds, "next": f"fivemforge ped view {' '.join(peds[:16])} --out peds.png"} if peds else {}),
-        "note": "the red arrow is +Y of the model, where heading 0 points. Which side is the front the picture shows: chairs, machines and doors of the game "
-                "mostly look the other way, -Y, so they face you at the heading you look along",
-    }
+    return res, render_items, missing

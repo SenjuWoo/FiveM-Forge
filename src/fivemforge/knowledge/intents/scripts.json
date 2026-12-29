@@ -838,7 +838,7 @@
     "why": "the server starts it and judges the answer: too fast, too late or never started counts as lost"
    },
    {
-    "run": "fivemforge new ui <name>",
+    "run": "fivemforge new page <name>",
     "why": "a game page of your own, when the skill check of ox_lib is not enough"
    },
    {

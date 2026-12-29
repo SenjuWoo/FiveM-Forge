@@ -15,7 +15,7 @@ from fivemforge import leaks, lint
 from fivemforge.resources import Resource
 from fivemforge.util import read_text
 
-MODULES = ("manifest", "scripts", "logic", "network", "nui", "enhanced", "economy")
+MODULES = ("manifest", "scripts", "logic", "network", "nui", "motion", "enhanced", "economy")
 RULES = {m for name in MODULES for m in re.findall(r'^rule\("([A-Z0-9-]+)"', read_text(ROOT / "src/fivemforge/lint" / f"{name}.py"), re.M)}
 START = re.compile(r"^--@ ([A-Z][A-Z0-9-]+) (bad|good) (\S+)( enhanced)?$")
 MORE = re.compile(r"^--@ \+ (\S+)$")

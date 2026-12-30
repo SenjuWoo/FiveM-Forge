@@ -7,7 +7,7 @@ from unittest.mock import patch
 import test_mailbox as fixture
 from support import Temp, run
 
-from fivemforge.server import changes, mailbox, way
+from fivemforge.server import changes, mailbox, mailqueue, way
 from fivemforge.util import ForgeError
 
 
@@ -181,6 +181,21 @@ class LiveUpdate(Temp):
         self.assertFalse(session.is_alive())
         self.assertFalse((q / "busy.lock").exists())
         self.assertEqual(len(list((q / "out").glob("*.json"))), 3)
+
+    def test_a_session_that_is_just_beginning_is_waited_for(self):
+        for d in ("in", "out"):
+            (self.dir / "q" / d).mkdir(parents=True)
+        lock = self.write("q/busy.lock", "")
+        late = threading.Timer(0.3, lambda: lock.write_text("pid=1 started=1 session=abc\n", encoding="utf-8"))
+        late.start()
+        self.addCleanup(late.join)
+        with self.assertRaises(ForgeError) as e:
+            mailqueue.submit(self.dir / "q", {"op": "status"}, wait=1)
+        self.assertIn("no confirmed result", str(e.exception))      # asked, only nobody answers here
+        lock.write_text("pid=1\n", encoding="utf-8")
+        with self.assertRaises(ForgeError) as e:
+            mailqueue.submit(self.dir / "q", {"op": "status"}, wait=0.2)
+        self.assertIn("predates", str(e.exception))
 
     def test_moved_head_and_late_queue_jobs_cannot_deploy(self):
         self.edit()

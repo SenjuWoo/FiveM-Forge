@@ -19,6 +19,7 @@ SHADE = (0.12, 0.45)      # where the light in a corner changes, metres from it
 STEP = 1.6                # largest piece of a shaded face
 TREAD, RISER, HEADROOM = 0.28, 0.18, 2.05
 RAIL = 0.95
+LOWER = 1.1               # height of a second material on the lower part of a wall
 
 
 # ---- the plane ------------------------------------------------------------------------------------------------------------
@@ -289,7 +290,14 @@ class Shell:
         rows = [((s, 0.0), (0.0, 1.0)) for s in (*SHADE, wide - SHADE[0], wide - SHADE[1]) if 0.05 < s < wide - 0.05]
         rows += [((0.0, s), (1.0, 0.0)) for s in (*SHADE, h - SHADE[1], h - SHADE[0], h / 2)]
         rows += [((wide * k / n_, 0.0), (0.0, 1.0)) for n_ in [math.ceil(wide / STEP)] for k in range(1, n_)]
-        self.surface(cells(whole, holes, rows), place, look, n, cells(whole, holes))
+        low = self.room.looks.get("lower")
+        if low:
+            pieces = cells(whole, holes, [*rows, ((0.0, LOWER), (1.0, 0.0)), ((0.0, LOWER + 0.05), (1.0, 0.0))])
+            for look_, part in ((low, [p for p in pieces if centre(p)[1] < LOWER]), (look, [p for p in pieces if centre(p)[1] > LOWER + 0.05]),
+                                (self.room.looks["skirting"], [p for p in pieces if LOWER < centre(p)[1] < LOWER + 0.05])):
+                self.surface(part, place, look_, n)
+        else:
+            self.surface(cells(whole, holes, rows), place, look, n, cells(whole, holes))
         if not self.room.skirting:
             return
         # a strip along the floor that stops at every opening that reaches it; the corners are mitred by the inner outline
@@ -496,7 +504,7 @@ class Outside:
                 for a, b in edges(loop):
                     self._wall(a, b, z0, z1)
             self._level(loops, above, z1, looks["roof"], (0.0, 0.0, 1.0), looks["parapet"])
-            self._level(loops, below, z0, looks["wall"], (0.0, 0.0, -1.0), 0.0)
+            self._level(loops, below, z0 - (0.02 if i else 0), looks["wall"], (0.0, 0.0, -1.0), 0.0)
         for o in self.openings:
             reveal(self, o, o.normal, self.t, looks["trim"], looks["trim"], 0, outdoors)
             trim(self.mesh, o, o.normal, self.t, looks["trim"], outdoors, sill=o.kind == "window")

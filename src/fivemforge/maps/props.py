@@ -114,7 +114,7 @@ def convert(path, name: str, folder, **opts) -> dict:
         notes.append("a movable prop of this detail costs every client that sees it; most of the game's are below 3000 triangles")
     if r.get("moving"):
         notes.append(f"the file has an animation ({', '.join(r['moving'][:4])}): map prop makes a prop that stands still, fivemforge prop animate keeps it")
-    return {"archetype": a, "xml": model.to_xml(), "textures": textures, "report": report, "notes": notes}
+    return {"model": model, "archetype": a, "xml": model.to_xml(), "textures": textures, "report": report, "notes": notes}
 
 
 def _unlit(path: Path) -> list[str]:

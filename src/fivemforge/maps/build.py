@@ -62,27 +62,55 @@ def point(value, where: str) -> tuple:
 LIGHT_FIELDS = ("at", "colour", "color", "intensity", "reach", "kind", "direction", "cone", "shadows", "hours", "fixture", "flashiness")
 
 
-def light_model(name: str, d: dict, txd: str) -> tuple[drawable.Drawable, surfaces.Look]:
+# fixture: (size of what glows, what shines, metres it hangs down)
+FIXTURES = {"none": ((0.004, 0.004, 0.004), "Spot", 0), "bulb": ((0.09, 0.09, 0.09), "Point", 0), "panel": ((0.6, 0.6, 0.03), "Spot", 0),
+            "tube": ((1.2, 0.07, 0.05), "Spot", 0.06), "downlight": ((0.13, 0.13, 0.012), "Spot", 0), "pendant": ((0.1, 0.1, 0.12), "Spot", 0.75)}
+
+
+def _fixture(mesh, kind: str, txd: str):
+    """What holds the glowing part. The glow itself hangs around the origin."""
+    dark, steel = surfaces.surface("paint #1d1f21", txd), surfaces.surface("metal", txd)
+    if kind == "tube":
+        shell.block(mesh, (-0.65, -0.07, 0.025), (0.65, 0.07, 0.085), surfaces.surface("paint", txd), lambda *_: drawable.WHITE)
+        for x in (-0.625, 0.6):
+            shell.block(mesh, (x, -0.04, -0.03), (x + 0.025, 0.04, 0.025), steel, lambda *_: drawable.WHITE)
+    elif kind == "downlight":
+        for lo, hi in (((-0.09, -0.09), (0.09, -0.065)), ((-0.09, 0.065), (0.09, 0.09)), ((-0.09, -0.065), (-0.065, 0.065)), ((0.065, -0.065), (0.09, 0.065))):
+            shell.block(mesh, (*lo, -0.014), (*hi, 0.006), steel, lambda *_: drawable.WHITE)
+    elif kind == "pendant":
+        shell.block(mesh, (-0.006, -0.006, 0.2), (0.006, 0.006, 0.77), dark, lambda *_: drawable.WHITE)
+        shell.block(mesh, (-0.05, -0.05, 0.75), (0.05, 0.05, 0.77), dark, lambda *_: drawable.WHITE)
+        ring = [(math.cos(math.radians(30 * i)), math.sin(math.radians(30 * i))) for i in range(13)]
+        for (ax, ay), (bx, by) in zip(ring, ring[1:]):   # a shade like a bell, seen from outside and from below
+            for low, high, r0, r1 in ((-0.02, 0.10, 0.19, 0.16), (0.10, 0.20, 0.16, 0.03)):
+                pts = [(ax * r0, ay * r0, low), (bx * r0, by * r0, low), (bx * r1, by * r1, high), (ax * r1, ay * r1, high)]
+                out = geo.unit(geo.normal(pts))
+                shell.face(mesh, pts, dark, out, lambda *_: drawable.WHITE)
+                shell.face(mesh, [geo.scale(p, 0.985) for p in pts], steel, geo.scale(out, -1), lambda *_: drawable.WHITE)
+
+
+def light_model(name: str, d: dict, txd: str) -> tuple[drawable.Drawable, set]:
     """A lamp as a model of its own: the game has no free-standing lights in a ymap, a light always belongs to a drawable."""
     only(d, LIGHT_FIELDS, "light")
     colour = d.get("colour") or d.get("color") or "#ffd6aa"
     look = surfaces.surface(f"light {colour}", txd)
     fixture = d.get("fixture", "none")
-    if fixture not in ("none", "bulb", "panel"):
-        raise ForgeError(f"light: no fixture {fixture!r}", "none (only the light), bulb or panel")
-    kind = {"point": "Point", "spot": "Spot"}.get(str(d.get("kind", "point" if fixture == "bulb" else "spot")).lower())
+    if fixture not in FIXTURES:
+        raise ForgeError(f"light: no fixture {fixture!r}", "none (only the light), " + ", ".join(k for k in FIXTURES if k != "none"))
+    size, shines, _ = FIXTURES[fixture]
+    kind = {"point": "Point", "spot": "Spot", "capsule": "Capsule"}.get(str(d.get("kind", shines)).lower())
     if not kind:
         raise ForgeError(f"light: no kind {d['kind']!r}", "point or spot")
     out = drawable.Drawable(name)
-    size = {"none": (0.004, 0.004, 0.004), "bulb": (0.09, 0.09, 0.09), "panel": (0.6, 0.6, 0.03)}[fixture]
     shell.block(out.mesh(), geo.scale(size, -0.5), geo.scale(size, 0.5), look, lambda *_: drawable.WHITE)
+    _fixture(out.mesh(), fixture, txd)
     out.lights = [drawable.Light(
         (0.0, 0.0, -size[2] / 2 - 0.02), tuple(  # below the lamp: inside its own model it would light little else
             round(c * 255) for c in surfaces._hex(colour)),
         float(d.get("intensity", 12)),
         float(d.get("reach", 8)), kind, tuple(d.get("direction", (0, 0, -1))), tuple(d.get("cone", (30, 80))), bool(d.get("shadows", False)),
         hours_mask(d["hours"]) if d.get("hours") else 0xFFFFFF, int(d.get("flashiness", 0)))]
-    return out, look
+    return out, out.mesh().looks
 
 
 # ---- entities ------------------------------------------------------------------------------------------------------------
@@ -422,13 +450,13 @@ def _lamps(spec: dict, name: str, pack: Out, archetypes: list, own: dict, looks:
         key = json.dumps({k: v for k, v in d.items() if k != "at"}, sort_keys=True)
         if key not in kinds:
             lamp = f"{name}_lamp_{len(kinds)}"
-            model, look = light_model(lamp, d, name)
+            model, seen = light_model(lamp, d, name)
             lo, hi, _, _ = model.box()
             lod = max(60.0, float(d.get("reach", 8)) * 8)
             archetypes.append(archetype(lamp, lo, hi, lod, flags=8192 | STATIC, textures=f"{name}_txd"))
             own[joaat(lamp)] = {"name": lamp, "lo": lo, "hi": hi, "lod": lod, "kind": "prop"}
             pack.add(f"{lamp}.ydr", model.to_xml())
-            looks[look.key] = look
+            looks.update({s.key: s for s in seen})
             kinds[key] = lamp
         items.append(places.Item(kinds[key], where))
     return items

@@ -146,6 +146,9 @@ def interior(a: dict, rel: str) -> list[Finding]:
     return out
 
 
+SEAM = 0.002  # metres: corners in a .ybn are rounded, so two floors that meet can be a tenth of a millimetre apart
+
+
 def _room(rooms, i) -> str:
     return rooms[i]["name"] if i < len(rooms) else str(i)
 
@@ -237,7 +240,8 @@ def floors(a: dict, b: dict, rel: str) -> list[Finding]:
             d = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
             u = ((x - p[0]) * (r[1] - p[1]) - (y - p[1]) * (r[0] - p[0])) / d
             v = ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / d
-            if u >= -1e-4 and v >= -1e-4 and u + v <= 1.0001 and z - 1.0 <= p[2] + u * (q[2] - p[2]) + v * (r[2] - p[2]) <= z + 0.6:
+            near = SEAM * max(math.dist(p[:2], q[:2]), math.dist(p[:2], r[:2]), math.dist(q[:2], r[:2])) / abs(d)
+            if u >= -near and v >= -near and u + v <= 1 + near and z - 1.0 <= p[2] + u * (q[2] - p[2]) + v * (r[2] - p[2]) <= z + 0.6:
                 return True
         return False
     holes = []

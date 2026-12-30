@@ -17,6 +17,7 @@ import shutil
 import struct
 import zlib
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from .. import rage
@@ -217,6 +218,39 @@ def _paint():
     return [0.96 + 0.04 * f for f in fine], _flat(0), fine, [0.22 + 0.05 * f for f in fine]
 
 
+def _leather():
+    cells = [1 - abs(2 * v - 1) for v in layers((3, 34, 34), (2, 61, 61), seed=31)]
+    broad = layers((2, 4, 4), (1, 11, 11), seed=32)
+    return ([0.74 + 0.16 * b + 0.10 * c for b, c in zip(broad, cells)], _flat(0), [min(1.0, c * 1.4) for c in cells],
+            [0.26 + 0.12 * b for b in broad])
+
+
+def _fabric():
+    weave = [0.5 + 0.25 * math.sin(2 * math.pi * 64 * x / SIZE) + 0.25 * math.sin(2 * math.pi * 64 * y / SIZE) for y in range(SIZE) for x in range(SIZE)]
+    broad = layers((2, 5, 5), (1, 23, 23), seed=33)
+    return [0.78 + 0.12 * w + 0.10 * b for w, b in zip(weave, broad)], _flat(0), weave, _flat(0.03)
+
+
+WEAR = {"worn": 0.55, "filthy": 1.0}
+DIRT = (0.20, 0.155, 0.105)
+
+
+@lru_cache(maxsize=1)
+def _years() -> tuple:
+    """Where it is stained, and where the finish is gone."""
+    stain = [min(1.0, max(0.0, (v - 0.44) * 3.2)) for v in layers((4, 3, 3), (3, 7, 7), (2, 19, 19), (1, 60, 60), seed=91)]
+    gone = [1.0 if v > 0.70 else 0.0 for v in layers((3, 6, 6), (3, 17, 17), (2, 47, 47), seed=92)]
+    return stain, gone
+
+
+def used(planes, height, gloss, level: float):
+    """Years of use over a clean material: stains, a grey veil, and spots where the finish is gone."""
+    stain, gone = _years()
+    dirt = [level * (0.42 * s + 0.10) for s in stain]
+    planes = [[(v * (1 - 0.22 * level * g)) * (1 - d) + c * d for v, d, g in zip(p, dirt, gone)] for p, c in zip(planes, DIRT)]
+    return (planes, [h - 0.35 * level * g for h, g in zip(height, gone)], [v * (1 - 0.7 * level * max(s, g)) for v, s, g in zip(gloss, stain, gone)])
+
+
 @dataclass(frozen=True)
 class Recipe:
     paint: object
@@ -245,6 +279,8 @@ RECIPES = {
     "marble": Recipe(_marble, 2.4, 0.0004, "#e9e6e0", "#7d7a78", "MARBLE", "polished stone"),
     "asphalt": Recipe(_asphalt, 2.0, 0.006, "#5a5b5d", "#ffffff", "TARMAC", "flat roofs, yards"),
     "paint": Recipe(_paint, 1.0, 0.0004, "#e4e1d8", "#ffffff", "WOOD_SOLID_SMALL", "painted skirting and frames"),
+    "leather": Recipe(_leather, 0.6, 0.0012, "#6b3a2a", "#ffffff", "LEATHER", "upholstery of booths, sofas and stools"),
+    "fabric": Recipe(_fabric, 0.4, 0.0008, "#8a8f94", "#ffffff", "CLOTH", "curtains, table cloths, mattresses"),
     "glass": Recipe(None, 1.0, 0.0, "#c9d8d4", "#ffffff", "GLASS_SHOOT_THROUGH", "clear window glass", "glass_env"),
     "light": Recipe(None, 1.0, 0.0, "#fff4e0", "#ffffff", "GLASS_OPAQUE", "glowing lamp cover", "emissivestrong"),
 }
@@ -259,6 +295,7 @@ class Look:
     collision: str
     recipe: str = ""
     colour: str = ""
+    wear: str = ""           # worn, filthy
     images: tuple = ()       # (sampler, path, needs a flip) of the user's own files
 
 
@@ -277,11 +314,15 @@ def surface(spec, prefix: str, base: Path | None = None) -> Look:
     """A palette name ("brick", "brick #7a4030") or {"material", "colour", "size", "collision"}; own images as {"texture": "wall.png",
     "normal": "wall_n.png", "specular": "...", "size": 2, "collision": "BRICK", "shader": "..."}. Paths are relative to `base`."""
     if isinstance(spec, str):
-        words = spec.split()
-        spec = {"material": words[0] if words else "", **({"colour": words[1]} if len(words) > 1 else {})}
-    if not isinstance(spec, dict) or set(spec) - {"material", "colour", "color", "size", "collision", "texture", "normal", "specular", "shader"}:
+        name, *words = spec.split() or [""]
+        wear = next((w for w in words if w in WEAR), "")
+        words = [w for w in words if w != wear]
+        if len(words) > 1:
+            raise ForgeError(f"cannot read the material {spec!r}", 'a name, a colour and how old it is: "plaster #8fa3b0 worn" (or filthy)')
+        spec = {"material": name, **({"colour": words[0]} if words else {}), **({"wear": wear} if wear else {})}
+    if not isinstance(spec, dict) or set(spec) - {"material", "colour", "color", "size", "collision", "texture", "normal", "specular", "shader", "wear"}:
         raise ForgeError(f"cannot read the material {spec!r}",
-                         'write "brick", "plaster #8fa3b0" or {"texture": "wall.png", "size": 2, "collision": "BRICK"}')
+                         'write "brick", "plaster #8fa3b0", "plaster #8fa3b0 worn" or {"texture": "wall.png", "size": 2, "collision": "BRICK"}')
     if spec.get("texture"):
         return _own(spec, prefix, base or Path("."))
     name = str(spec.get("material", "")).lower()
@@ -291,7 +332,11 @@ def surface(spec, prefix: str, base: Path | None = None) -> Look:
     colour = spec.get("colour") or spec.get("color") or r.colour
     _hex(colour)
     tint = "" if colour.lower() == r.colour else "_" + colour.lstrip("#").lower()
-    stem = f"{prefix}_{name}"
+    wear = str(spec.get("wear") or "")
+    if wear and wear not in WEAR:
+        raise ForgeError(f"no wear {wear!r}", "worn or filthy")
+    wear = wear if r.paint else ""
+    stem = f"{prefix}_{name}" + ("_" + wear if wear else "")
     maps = {"DiffuseSampler": f"{stem}{tint}_d"}
     if r.shader in ("normal_spec", "glass_env"):
         maps |= {"BumpSampler": f"{stem}_n", "SpecSampler": f"{stem}_s"}
@@ -299,7 +344,7 @@ def surface(spec, prefix: str, base: Path | None = None) -> Look:
     collide = str(spec.get("collision") or r.collision).upper()
     material_id(collide)
     values = {"emissiveMultiplier": (6,)} if name == "light" else {"specularFalloffMult": (60,)} if r.shader == "normal_spec" else {}
-    return Look(stem + tint, Shader.of(r.shader, maps, values), (size, size), collide, name, colour.lower())
+    return Look(stem + tint, Shader.of(r.shader, maps, values), (size, size), collide, name, colour.lower(), wear)
 
 
 def _own(spec: dict, prefix: str, base: Path) -> Look:
@@ -328,8 +373,14 @@ def _own(spec: dict, prefix: str, base: Path) -> Look:
 
 # ---- files --------------------------------------------------------------------------------------------------------------
 
-def paint(recipe: str, colour: str, folder: Path) -> dict[str, Path]:
-    """The PNG files of one palette material: {"d", "n", "s"}."""
+@lru_cache(maxsize=2)
+def _shape(recipe: str) -> tuple:
+    """A material before it gets its colour: the slow part, shared by all colours."""
+    return RECIPES[recipe].paint()
+
+
+def paint(recipe: str, colour: str, folder: Path, wear: str = "", only_colour: bool = False) -> dict[str, Path]:
+    """The PNG files of one palette material: {"d", "n", "s"}. The last two are the same for every colour."""
     r = RECIPES[recipe]
     a, b = _hex(colour), _hex(r.second)
     if r.paint is None:
@@ -338,19 +389,26 @@ def paint(recipe: str, colour: str, folder: Path) -> dict[str, Path]:
             out["n"] = png(folder / "n.png", [_flat(0.5), _flat(0.5), _flat(1.0)])
             out["s"] = png(folder / "s.png", [_flat(0.9)] * 3)
         return out
-    light, mix, height, gloss = r.paint()
+    light, mix, height, gloss = _shape(recipe)
     planes = [[min(1.0, v * (p + (q - p) * m)) for v, m in zip(light, mix)] for p, q in zip(a, b)]
+    if wear:
+        planes, height, gloss = used(planes, height, gloss, WEAR[wear])
+    if only_colour:
+        return {"d": png(folder / "d.png", planes)}
     return {"d": png(folder / "d.png", planes), "n": png(folder / "n.png", normals(height, r.depth, r.metres)),
             "s": png(folder / "s.png", [gloss] * 3)}
 
 
-def _cached(recipe: str, colour: str) -> dict[str, Path]:
+def _cached(recipe: str, colour: str, wear: str = "") -> dict[str, Path]:
     """DDS files of a palette material, made once per PC."""
-    folder = home() / "cache" / "surfaces" / f"{recipe}_{colour.lstrip('#')}_v{VERSION}"
+    folder = home() / "cache" / "surfaces" / f"{recipe}_{colour.lstrip('#')}{wear and '_' + wear}_v{VERSION}"
     done = folder / "done"
     if not done.is_file():
-        for kind, image in paint(recipe, colour, folder).items():
+        twin = next((d.parent for d in folder.parent.glob(f"{recipe}_??????{wear and '_' + wear}_v{VERSION}/done")), None) if RECIPES[recipe].paint else None
+        for kind, image in paint(recipe, colour, folder, wear, only_colour=twin is not None).items():
             rage.dds(image, folder, "BC3" if recipe == "glass" and kind == "d" else "BC5" if kind == "n" else "BC1", name=kind)
+        for kind in "ns" if twin else "":
+            shutil.copyfile(twin / f"{kind}.dds", folder / f"{kind}.dds")
         write_bytes(done, b"ok")
     return {p.stem: p for p in folder.glob("*.dds")}
 
@@ -385,7 +443,7 @@ def encode(looks, folder: Path) -> list[Texture]:
                 alpha = SHADERS[look.shader.name][1] != 0
                 out[name] = rage.dds(src, folder, "BC5" if sampler == "BumpSampler" else "BC3" if alpha else "BC1", name=name)
             continue
-        made = _cached(look.recipe, look.colour)
+        made = _cached(look.recipe, look.colour, look.wear)
         for name in names.values():
             if name not in out:
                 folder.mkdir(parents=True, exist_ok=True)

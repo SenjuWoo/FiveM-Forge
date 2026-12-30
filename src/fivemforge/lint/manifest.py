@@ -52,6 +52,8 @@ rule("MANIFEST-CASE", "error", "The manifest spells a file name in another case 
      "Windows finds it, a Linux server does not. Most hosts run Linux.")
 rule("MANIFEST-GLOB", "warning", "A pattern in the manifest matches no file",
      "Patterns that match nothing give no message at all. A folder that waits for its files is fine; a misspelled one or another file ending is not.")
+rule("MANIFEST-STAR", "error", "A `*` in the name of a folder finds nothing",
+     "FXServer cuts off the last sign before the slash: `apps/*/server.lua` matches no file, and nothing says so. `**/` goes into the folders.")
 rule("MANIFEST-VALUE", "error", "A manifest value that is neither text nor a number",
      "The Legacy server stops reading the manifest at true, false, nil or a table inside a table, starts the resource with what came before, and prints nothing.")
 rule("MANIFEST-TWICE", "warning", "A script that two entries match runs twice",
@@ -188,7 +190,12 @@ def paths(ctx, res, m, where, missing):
                 ctx.report("MANIFEST-SCRIPT-TYPE", where, e.line, f"{key} '{value}': {what}", "list the built .js file" if ".ts" in value else "")
                 continue
             if is_glob(value):
-                if not res.expand(value):
+                *folders, name = value.split("/")
+                deep = "/".join(["**" if "*" in part or "?" in part else part for part in folders] + [name])
+                if deep != value and res.expand(deep) and not res.expand(value):
+                    ctx.report("MANIFEST-STAR", where, e.line, f"{key} '{value}' finds nothing: a star works in the name of a file, not of a folder",
+                               f"{key} '{deep}'", edit=[on_line(where, e.line, value, deep)])
+                elif not res.expand(value):
                     why, fix = no_match(res, m, value)
                     if why:
                         lost.setdefault(built(res, value) or why, []).append((key, e, fix))
@@ -303,6 +310,11 @@ def external(ctx, e, key, where):
     other = ctx.others.get(owner)
     if other and rel and not other.expand(rel):
         ctx.report("MANIFEST-FILE", where, e.line, f"{key} '{e.value}': `{owner}` has no file {rel}", f"look into {owner} for its name now, or remove the line")
+    elif other and rel and key in ("client_script", "shared_script") and other.manifest_path:
+        given = other.client_files()
+        if kept := [f for f in other.expand(rel) if f not in given]:
+            ctx.report("MANIFEST-FILE", where, e.line, f"{key} '{e.value}': `{owner}` does not give {kept[0]} to players, so the script is missing in their game",
+                       f"add '{kept[0]}' to files {{}} of {owner}")
 
 
 def shipped(ctx, res, key, e, where, hits):

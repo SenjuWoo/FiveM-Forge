@@ -41,7 +41,7 @@ dependencies { 'ox_lib', 'oxmysql', '/onesync' }
 | folder `stream/` | every player | loaded as game assets, needs no line |
 
 - Order matters: files start from top to bottom, first shared, then the own side. A file that waits at its top level (`MySQL.query.await`) lets the next file start before it is done.
-- `*` stays in one folder, `**/*` goes into all below it. A pattern that matches nothing gives no message.
+- `*` works in the name of a file, `**/` goes into all folders below. A `*` in the name of a folder (`apps/*/server.lua`) finds nothing on a real server: write `apps/**/server.lua`. A pattern that matches nothing gives no message.
 - **The s decides**: `client_scripts 'a.lua'` (plural with a single text) is ignored without a message. Plural with a table, singular with a text.
 - Upper and lower case count on Linux: `Client/Main.lua` is not `client/main.lua`.
 - `files { '**/*' }` sends your server code to every player. Name the folders.

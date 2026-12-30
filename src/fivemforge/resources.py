@@ -185,24 +185,27 @@ def read_manifest(path: Path) -> Manifest:
 # ---- globs ---------------------------------------------------------------------------------------------------------------
 
 def glob_regex(pattern: str) -> re.Pattern:
-    out, i = [], 0
-    while i < len(pattern):
-        if pattern.startswith("**/", i):
+    """How FXServer reads a pattern (ResourceMetaDataComponent.cpp, MatchFiles): `**/` is any number of folders, `*` and `?` belong into the
+    name of the file. In the name of a folder the last sign before the slash is cut off, so `apps/*/a.lua` finds nothing, without a word."""
+    def words(text: str) -> str:
+        return "".join("[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c) for c in text)
+
+    *folders, name = pattern.split("/")
+    out = []
+    for folder in folders:
+        if folder.startswith("**"):
             out.append("(?:[^/]+/)*")
-            i += 3
-        elif pattern.startswith("**", i):
-            out.append(".*")
-            i += 2
-        elif pattern[i] == "*":
-            out.append("[^/]*")
-            i += 1
-        elif pattern[i] == "?":
-            out.append("[^/]")
-            i += 1
+            if folder == "**":
+                continue
+            folder = folder[1:]
+        if "*" in folder:
+            folder = folder[:-1]
+            out.append(words(folder) + "/" if folder else "(?!)")
         else:
-            out.append(re.escape(pattern[i]))
-            i += 1
-    return re.compile("".join(out) + r"\Z")
+            out.append("(?!)" if "?" in folder else re.escape(folder) + "/")
+    if name.startswith("**"):
+        out.append("(?:[^/]+/)*")
+    return re.compile("".join(out) + words(name) + r"\Z")
 
 
 def is_glob(p: str) -> bool:
@@ -288,8 +291,9 @@ class Resource:
                     out.append({"chunk": f"@{name}/{pattern}", "path": "", "line": e.line, "owner": name, "rel": pattern, "missing": True, "external": True})
                     continue
             hits = res.expand(pattern)
+            given = res.client_files() if name and side == "client" and res is not self else None  # players get only what the other one hands out
             for f in hits:
-                put(res, f, e.line, alias=name)
+                put(res, f, e.line, missing=given is not None and f not in given, alias=name)
             if not hits and not is_glob(pattern):
                 put(res, pattern, e.line, missing=True, alias=name)
         return out

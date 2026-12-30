@@ -21,6 +21,8 @@ rule("INDEX-ZERO", "error", "A list is asked for place 0", "Lists begin with 1 i
 rule("NO-RESULT", "error", "A function gives nothing back and its result is used", "Without `return` a call is nil: a sum with it raises an error, a condition with it never holds.")
 rule("REMOVE-UP", "warning", "A list is shortened while it is walked from the front",
      "table.remove moves the rest up: the next entry is skipped, and at the end the loop reads places that are gone. Walk from the end to 1.")
+rule("PCALL-EARLY", "warning", "The pcall does not protect against a missing export",
+     "The name is looked up before the pcall begins. While the other resource is stopped, or still loading in the game of somebody who joins, the error ends this file.")
 rule("TEXT-FUNCTION", "error", "A function that texts or tables do not have in Lua", "split, trim and contains come from other languages or libraries. The call raises an error.")
 rule("SOURCE-TOP", "error", "`source` is read outside a handler", "While the file loads there is no player: `source` is nil or empty, and it stays that for every later call.")
 rule("FIRST-RESULT", "error", "The answer yes or no is taken for the value",
@@ -75,6 +77,7 @@ def slips(ctx):
                 _named(kinds, s, n, n.args[0], "ipairs", report)
             if n.k in ("Call", "Method"):
                 _missing_function(side, kinds, s, n, report)
+                _early(s, n, report)
                 _no_result(side, s, n, report)
         _first_results(kinds, s, report)
         if side.name == "server":
@@ -188,6 +191,14 @@ def _bodies(n) -> list[list]:
     if n.k == "If":
         return [b for _, b in n.clauses] + ([n.orelse] if n.orelse else [])
     return [n.body] if isinstance(getattr(n, "body", None), list) else []
+
+
+def _early(s, c, report) -> None:
+    """pcall(exports.shop.Open, ...)"""
+    what = c.args[0] if c.args and lp.callee(c) in ("pcall", "xpcall") else None
+    if what is not None and what.k == "Index" and what.obj.k == "Index" and what.obj.obj.k == "Name" and what.obj.obj.name == "exports":
+        report("PCALL-EARLY", s, c.line, f"`{shown(s, what, 50)}` is looked up before the pcall begins",
+               "put the call into a function: pcall(function() return exports.name:Export(...) end)")
 
 
 def _missing_function(side, kinds, s, c, report) -> None:

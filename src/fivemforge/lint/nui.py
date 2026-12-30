@@ -21,6 +21,13 @@ rule(
     "Only what files{}, ui_page and the script lines of the manifest name is downloaded; everything else is a 404 in the page.",
 )
 rule(
+    "NUI-ORDER",
+    "warning",
+    "The page needs a file of a resource that may not have started yet",
+    "The address of a resource exists only after its start. Players start everything in the order of the server, and a resource that was restarted goes to "
+    "the end of it. The page then stays without its script or its look. A loading screen opens before all others: it can only use its own files.",
+)
+rule(
     "FONT-WOFF2",
     "error",
     "A WOFF2 font file does not match its own length",
@@ -194,6 +201,20 @@ def fonts(ctx):
                        "copy or download the font again in binary mode; padding it does not repair it")
 
 
+def _order(ctx, f, at: int, line: int, other: str, said: set) -> None:
+    """A tag of the page itself that takes a script or a style from another resource."""
+    a, b = f.text.rfind("<", 0, at), f.text.find(">", at)
+    tag = f.text[a:b]
+    if f.kind not in (".html", ".htm") or not re.match(r"<(script|link)\b", tag, re.I) or (f.rel, other) in said:
+        return
+    said.add((f.rel, other))
+    if any(posixpath.normpath(p.split("?")[0]) == f.rel for p in ctx.manifest.values("loadscreen")):
+        ctx.report("NUI-ORDER", f.rel, line, f"the loading screen opens before {other} has started: this file never comes", "copy it into this resource", "error")
+    elif "onerror" not in tag and other not in ctx.manifest.values("dependency") + ctx.manifest.values("dependencie"):
+        ctx.report("NUI-ORDER", f.rel, line, f"when {other} starts after {ctx.name}, or was restarted before somebody joins, this file does not come",
+                   f"dependency '{other}' in the manifest, or let the page try again: onerror=\"setTimeout('location.reload()',1000)\"")
+
+
 @checker
 def files(ctx):
     pages = _pages(ctx)
@@ -203,6 +224,7 @@ def files(ctx):
     page_folders = [posixpath.dirname(p) for _, p in pages]
     secure = (ctx.manifest.first("fx_version") or "") == "cerulean"
     todo, known = [p for _, p in pages], {f.rel: f for f in _web(ctx)}
+    ordered: set = set()
     for rel in todo:  # grows: a page names a script, the script names the next one
         f = known.get(rel) or PageFile(res, rel)
         seen = set()
@@ -216,6 +238,7 @@ def files(ctx):
             path = re.split(r"[?#]", own[2] if own else ref)[0]
             if own and own[1] != ctx.name:
                 other = ctx.others.get(own[1])
+                _order(ctx, f, at, line, own[1], ordered)
                 if other and other.manifest_path and path not in other.client_files():
                     ctx.report(
                         "NUI-FILE",

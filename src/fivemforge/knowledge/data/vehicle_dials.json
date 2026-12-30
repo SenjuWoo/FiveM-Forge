@@ -1,0 +1,153 @@
+{
+ "about": "The game draws moving gauges into a texture with a fixed name. dashboardType in vehicles.meta picks the style, and the texture of that name has to be on the instrument panel.",
+ "source": "counted on every vehicle of an installed GTA V Legacy 1.0.3889.0 (2026-12-29): texture on the panel against dashboardType; area = where the gauges are in the picture, as parts of it: left, top, right, bottom",
+ "styles": {
+  "VDT_SULTAN": {
+   "texture": "script_rt_dials_sultan",
+   "vehicles": 14,
+   "words": "sporty saloon: rev counter and speedometer, four small gauges above",
+   "size": [512, 256],
+   "area": [0.12, 0.02, 0.84, 1.0]
+  },
+  "VDT_GENTAXI": {
+   "texture": "script_rt_dials_gen_taxi",
+   "vehicles": 21,
+   "words": "plain saloon: rev counter, speedometer, fuel and temperature",
+   "size": [512, 256],
+   "area": [0, 0.12, 1, 0.88]
+  },
+  "VDT_TAILGATER": {
+   "texture": "script_rt_schafter_dials",
+   "vehicles": 36,
+   "words": "executive saloon: three round black gauges",
+   "size": [512, 256],
+   "area": [0, 0.13, 1, 0.88]
+  },
+  "VDT_FEROCI": {
+   "texture": "script_rt_dials_feroci",
+   "vehicles": 21,
+   "words": "saloon and coupe: two large dials, fuel and temperature between them",
+   "size": [512, 256],
+   "area": [0, 0.13, 1, 0.86]
+  },
+  "VDT_FELTZER": {
+   "texture": "script_rt_dials_feltzer",
+   "vehicles": 7,
+   "words": "sports convertible, the same picture as the feroci",
+   "size": [512, 256],
+   "area": [0, 0.13, 1, 0.86]
+  },
+  "VDT_CAVALCADE": {
+   "texture": "script_rt_dials_cavalcade",
+   "vehicles": 65,
+   "words": "SUV: two large dials with a yellow ring, two small ones between",
+   "size": [512, 256],
+   "area": [0, 0.1, 1, 0.82]
+  },
+  "VDT_BOBCAT": {
+   "texture": "script_rt_dials_bobcat",
+   "vehicles": 26,
+   "words": "pick-up: two large dials, fuel and volts",
+   "size": [512, 256],
+   "area": [0, 0.16, 1, 0.84]
+  },
+  "VDT_TRUCK": {
+   "texture": "script_rt_dials_truck",
+   "vehicles": 104,
+   "words": "lorry and van: three large dials, brake pressure below",
+   "size": [512, 256],
+   "area": [0, 0.04, 1, 0.98]
+  },
+  "VDT_TRUCKDIGI": {
+   "texture": "script_rt_dials_digital",
+   "vehicles": 23,
+   "words": "digital display of the eighties: a rising bar and large figures",
+   "size": [512, 256],
+   "area": [0, 0.08, 1, 0.78]
+  },
+  "VDT_SPEEDO": {
+   "texture": "script_rt_dials_speedo",
+   "vehicles": 7,
+   "words": "panel van: rev counter left, speedometer right, warning lamps between",
+   "size": [512, 256],
+   "area": [0, 0.08, 1, 0.95]
+  },
+  "VDT_FUTO": {
+   "texture": "script_rt_dials_futo",
+   "vehicles": 9,
+   "words": "old japanese coupe: rev counter and speedometer",
+   "size": [512, 256],
+   "area": [0, 0, 1, 0.86]
+  },
+  "VDT_PEYOTE": {
+   "texture": "script_rt_dials_peyote",
+   "vehicles": 15,
+   "words": "american classic: one wide speedometer",
+   "size": [512, 256],
+   "area": [0, 0, 1, 0.56]
+  },
+  "VDT_DUKES": {
+   "texture": "script_rt_dials_dukes",
+   "vehicles": 136,
+   "words": "muscle car: two large dials, small extra gauges below",
+   "size": [512, 512],
+   "area": [0, 0.03, 1, 0.62]
+  },
+  "VDT_BANSHEE": {
+   "texture": "script_rt_dials_banshee",
+   "vehicles": 59,
+   "words": "sports car: two dials and a row of small ones",
+   "size": [1024, 512],
+   "area": [0, 0.12, 1, 0.9]
+  },
+  "VDT_SUPERGT": {
+   "texture": "script_rt_dials_supergt",
+   "vehicles": 19,
+   "words": "grand tourer: two dials, warning lamps between",
+   "size": [512, 512],
+   "area": [0, 0.03, 1, 0.5]
+  },
+  "VDT_RACE": {
+   "texture": "script_rt_dials_race",
+   "vehicles": 126,
+   "words": "race car: digital display with a bar of lamps",
+   "size": [1024, 512],
+   "area": [0, 0, 1, 1]
+  },
+  "VDT_ZTYPE": {
+   "texture": "script_rt_dials_ztype",
+   "vehicles": 20,
+   "words": "pre-war and chopper: six round chrome gauges",
+   "size": [512, 512],
+   "area": [0, 0.1, 1, 1]
+  },
+  "VDT_SPORTBK": {
+   "texture": "script_rt_dials_sportbk",
+   "vehicles": 26,
+   "words": "motorcycle: speedometer and rev counter side by side",
+   "size": [512, 256],
+   "area": [0, 0, 1, 1]
+  },
+  "VDT_MAVERICK": {
+   "texture": "script_rt_dials_maverick",
+   "vehicles": 40,
+   "words": "helicopter and light aircraft: nine flight instruments",
+   "size": [512, 512],
+   "area": [0, 0, 1, 1]
+  },
+  "VDT_LAZER": {
+   "texture": "script_rt_dials_lazer",
+   "vehicles": 30,
+   "words": "jet: flight instruments left, head-up display right",
+   "size": [1024, 512],
+   "area": [0, 0, 0.5, 1]
+  },
+  "VDT_LAZER_VINTAGE": {
+   "texture": "script_rt_dials_lazer_vintage",
+   "vehicles": 6,
+   "words": "old aircraft: flight instruments",
+   "size": [1024, 512],
+   "area": [0, 0, 0.5, 1]
+  }
+ }
+}

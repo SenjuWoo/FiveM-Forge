@@ -1,0 +1,20 @@
+{"table": "vehicle-lamps", "source": "docs.sollumz.org (2026-12-28)", "note": "the number of a lamp is the alpha of the vertex colour on the shader vehicle_lightsemissive; the same bone tells the game where the light comes from", "columns": ["id", "lamp"], "rows": [
+[0, "always on"],
+[1, "headlight_l"],
+[2, "headlight_r"],
+[3, "taillight_l"],
+[4, "taillight_r"],
+[5, "indicator_lf"],
+[6, "indicator_rf"],
+[7, "indicator_lr"],
+[8, "indicator_rr"],
+[9, "brakelight_l"],
+[10, "brakelight_r"],
+[11, "brakelight_m"],
+[12, "reversinglight_l"],
+[13, "reversinglight_r"],
+[14, "extralight_1"],
+[15, "extralight_2"],
+[16, "extralight_3"],
+[17, "extralight_4"]
+]}

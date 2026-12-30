@@ -1,0 +1,23 @@
+{"table": "vehicle-dials", "source": "counted on every vehicle of GTA V Legacy 1.0.3889.0 (2026-12-29)", "note": "dashboardType in vehicles.meta; the game draws the moving gauges into the texture of this name, which has to be on the instrument panel (vehicle_dash_emissive)", "columns": ["style", "texture", "width", "height", "vehicles", "look"], "rows": [
+["VDT_SULTAN", "script_rt_dials_sultan", 512, 256, 14, "sporty saloon: rev counter and speedometer, four small gauges above"],
+["VDT_GENTAXI", "script_rt_dials_gen_taxi", 512, 256, 21, "plain saloon: rev counter, speedometer, fuel and temperature"],
+["VDT_TAILGATER", "script_rt_schafter_dials", 512, 256, 36, "executive saloon: three round black gauges"],
+["VDT_FEROCI", "script_rt_dials_feroci", 512, 256, 21, "saloon and coupe: two large dials, fuel and temperature between them"],
+["VDT_FELTZER", "script_rt_dials_feltzer", 512, 256, 7, "sports convertible, the same picture as the feroci"],
+["VDT_CAVALCADE", "script_rt_dials_cavalcade", 512, 256, 65, "SUV: two large dials with a yellow ring, two small ones between"],
+["VDT_BOBCAT", "script_rt_dials_bobcat", 512, 256, 26, "pick-up: two large dials, fuel and volts"],
+["VDT_TRUCK", "script_rt_dials_truck", 512, 256, 104, "lorry and van: three large dials, brake pressure below"],
+["VDT_TRUCKDIGI", "script_rt_dials_digital", 512, 256, 23, "digital display of the eighties: a rising bar and large figures"],
+["VDT_SPEEDO", "script_rt_dials_speedo", 512, 256, 7, "panel van: rev counter left, speedometer right, warning lamps between"],
+["VDT_FUTO", "script_rt_dials_futo", 512, 256, 9, "old japanese coupe: rev counter and speedometer"],
+["VDT_PEYOTE", "script_rt_dials_peyote", 512, 256, 15, "american classic: one wide speedometer"],
+["VDT_DUKES", "script_rt_dials_dukes", 512, 512, 136, "muscle car: two large dials, small extra gauges below"],
+["VDT_BANSHEE", "script_rt_dials_banshee", 1024, 512, 59, "sports car: two dials and a row of small ones"],
+["VDT_SUPERGT", "script_rt_dials_supergt", 512, 512, 19, "grand tourer: two dials, warning lamps between"],
+["VDT_RACE", "script_rt_dials_race", 1024, 512, 126, "race car: digital display with a bar of lamps"],
+["VDT_ZTYPE", "script_rt_dials_ztype", 512, 512, 20, "pre-war and chopper: six round chrome gauges"],
+["VDT_SPORTBK", "script_rt_dials_sportbk", 512, 256, 26, "motorcycle: speedometer and rev counter side by side"],
+["VDT_MAVERICK", "script_rt_dials_maverick", 512, 512, 40, "helicopter and light aircraft: nine flight instruments"],
+["VDT_LAZER", "script_rt_dials_lazer", 1024, 512, 30, "jet: flight instruments left, head-up display right"],
+["VDT_LAZER_VINTAGE", "script_rt_dials_lazer_vintage", 1024, 512, 6, "old aircraft: flight instruments"]
+]}

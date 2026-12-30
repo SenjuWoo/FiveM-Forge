@@ -1,0 +1,19 @@
+{"table": "vehicle-shaders", "source": "samplers and buckets read from the game's own cars; paint3 from docs.sollumz.org (2026-12-28)", "note": "bucket 0 is solid, 1 is see-through. Dirt lies on the second UV map of paint1, mesh, glass, lamps and plate", "columns": ["name", "samplers", "bucket", "use"], "rows": [
+["vehicle_paint1", "Diffuse Dirt Spec", 0, "body in one paint layer"],
+["vehicle_paint3", "Diffuse Dirt Spec DiffuseSampler2", 0, "body with a livery: the picture lies on the second UV map"],
+["vehicle_paint4", "Diffuse Dirt Spec DiffuseSampler2", 0, "body with a second layer or a livery"],
+["vehicle_mesh", "Diffuse Dirt Bump Spec", 0, "plastic, metal, carbon"],
+["vehicle_vehglass", "Diffuse Dirt Spec", 1, "panes, outside"],
+["vehicle_vehglass_inner", "Diffuse Dirt Spec", 1, "panes, inside"],
+["vehicle_lightsemissive", "Diffuse Dirt Spec", 1, "lamps; the vertex alpha holds the lamp number"],
+["vehicle_licenseplate", "PlateBg PlateBgBump Font FontNormal Dirt", 0, "number plate; the game writes the text"],
+["vehicle_interior", "Diffuse Bump Spec", 0, "interior with bumps"],
+["vehicle_interior2", "Diffuse Spec", 0, "interior"],
+["vehicle_detail2", "Diffuse Detail Spec", 0, "leather, dashboard"],
+["vehicle_shuts", "Diffuse Bump Spec", 0, "door frames, in the primary colour"],
+["vehicle_badges", "Diffuse Bump Spec", 1, "badges"],
+["vehicle_decal", "Diffuse Spec", 1, "seams, stickers"],
+["vehicle_dash_emissive", "Diffuse Spec", 1, "dials; the texture has a fixed name, see vehicle-dials"],
+["vehicle_dash_emissive_opaque", "Diffuse Spec", 0, "displays"],
+["vehicle_tire", "Diffuse Dirt Bump Spec", 0, "tyres and rims; only wheels use it, rims with paint layer 4"]
+]}

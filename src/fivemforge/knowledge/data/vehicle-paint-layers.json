@@ -1,0 +1,10 @@
+{"table": "vehicle-paint-layers", "source": "docs.sollumz.org and the game's own cars (2026-12-28)", "note": "matDiffuseColor of a vehicle material is 2, n. Change a finished car: fivemforge vehicle edit <resource> --paint bonnet=secondary", "columns": ["id", "layer", "word", "set_with", "use"], "rows": [
+[0, "CUSTOM", "custom", "", "a fixed colour of the material itself"],
+[1, "PRIMARY", "primary", "SetVehicleColours, first; SetVehicleCustomPrimaryColour", "body"],
+[2, "SECONDARY", "secondary", "SetVehicleColours, second; SetVehicleCustomSecondaryColour", "roof, stripes, trim"],
+[3, "PEARLESCENT", "pearlescent", "SetVehicleExtraColours, first", "shine over the primary colour; a layer of its own is rare"],
+[4, "WHEEL", "wheel", "SetVehicleExtraColours, second", "rims"],
+[5, "DEFAULT", "none", "", "no paint: the texture shows; burns with the car"],
+[6, "INTERIOR_TRIM", "trim", "SetVehicleInteriorColor", "seats and door panels"],
+[7, "INTERIOR_DASH", "dash", "SetVehicleDashboardColor", "dashboard"]
+]}

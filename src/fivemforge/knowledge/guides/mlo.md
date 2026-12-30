@@ -6,6 +6,8 @@ keywords: mlo, interior, room, portal, shell, custom interior, house, shop, buil
 ---
 `fivemforge map mlo` builds the whole thing: closed walls with thickness, frames, skirting, stairs, textures, collision with a room number in every floor, portals, lights, doors, ytyp, ymap, manifest and a test script. The result imports into Sollumz and passes the rules the game's 391 interiors pass. Loading in the game was not tested.
 
+A furnished bar, police station or house by name: `fivemforge guide mlo-ready`. From your own model: `fivemforge guide mlo-from-model`. Not sure what you need: `fivemforge guide mlo-which`.
+
 ## Order of work
 
 1. `fivemforge new mlo <name>`, then edit `interior.json`. For `at`, `fivemforge vanilla at <x> <y> --square 20` tells the ground height, the doors near and where there is free room below ground.
@@ -44,15 +46,18 @@ Plan coordinates are metres on the floor plan, x to the east, y to the north. `a
 | room `outline` | any shape as a list of points, instead of `at` and `size` |
 | room `level` or `z` | storey number, or the floor height in metres |
 | room `walls`, `floor`, `ceiling`, `skirting`, `frame`, `trim` | materials; `false` leaves skirting or trim out |
+| room `kind`, `style`, top-level `style`, `wear` | furnishes the room, see `fivemforge map kinds` and `fivemforge guide mlo-ready` |
+| room `lower` | another material on the lower 1.1 m of the walls |
 | room `blocks` | solid boxes such as counters and pillars: `{"from": [x, y, z], "to": [x, y, z], "material": "wood"}` |
 | room `lights` | `"auto"`, `[]` for none, or a list, see below |
 | room `timecycle` | a timecycle modifier, for example `int_extlight_small`; `fivemforge data timecycles int` lists more |
-| opening `type` | `door`, `double_door`, `arch`, `window`; `at` is metres along the wall, without it the middle |
+| opening `type` | `door`, `double_door`, `glass_door`, `secure_door`, `cell_door`, `vault_door`, `lift_door`, `garage_door`, `big_garage_door`, `arch`, `window`; `at` is metres along the wall, without it the middle |
 | opening `width`, `height`, `sill`, `count`, `material` | size in metres, height of the lower edge, how many side by side |
 | opening `model` | a door of the game, for example `v_ilev_ph_gendoor004`, instead of a generated one |
 | opening `locked`, `hinge` | state at the start; `left` or `right` |
 | object `at` | [x, y] puts it on the floor, [x, y, z] sets the height |
 | object, more | `heading` or `rot` [pitch, roll, yaw], `room`, `lod`, `tint`, `scale`, `dynamic` (can be pushed), `static` (a door leaf that stays put) |
+| `lifts` | `[{"Ground floor": "lift", "First floor": "lift_up"}]`: rooms where E takes players to the next floor |
 | `outside` | `{"wall", "roof", "trim", "base", "parapet"}`, or `false` when it goes into an existing building or below ground |
 | `entrance`, `inside` | without a doorway to the street: the place [x, y, z, heading] in the world where a key press takes players in, and the spot [x, y] of the plan where they arrive |
 | `private` | true: with an `entrance`, everybody who goes in has the interior alone (a routing bucket per player, set by the server) |
@@ -64,12 +69,12 @@ Heights in a room (objects, lights, blocks) count from the floor of that room, o
 | Light | Values |
 |---|---|
 | `at` | [x, y] hangs it at the ceiling, [x, y, z] sets the height |
-| `fixture` | `panel` (the default, a shining plate of 0.6 x 0.6 m), `bulb` (9 cm), `none` (only the light, for a lamp model of your own) |
+| `fixture` | `panel` (the default, a shining plate of 0.6 x 0.6 m), `tube`, `downlight`, `pendant`, `bulb` (9 cm), `none` (only the light, for a lamp model of your own) |
 | `kind`, `direction`, `cone` | `spot` or `point`; [0, 0, -1] is down; [inner, outer] in degrees |
 | `colour`, `intensity`, `reach` | half of the game's lights have an intensity up to 10 and reach 2 m, one in ten goes above 32 and 6 m |
 | `shadows`, `hours`, `flashiness` | `true` costs most; [20, 6] is on from 20:00 to 06:00; a flicker number, 0 is steady |
 
-Materials are names with an optional colour (`brick #7a4030`), or your own images: `{"texture": "wall.png", "normal": "wall_n.png", "size": 2, "collision": "BRICK"}`, `size` in metres of one repeat. A wrong name lists the possible ones.
+Materials are names with an optional colour and age (`brick #7a4030 worn`, or `filthy`), or your own images: `{"texture": "wall.png", "normal": "wall_n.png", "size": 2, "collision": "BRICK"}`, `size` in metres of one repeat. A wrong name lists the possible ones.
 
 ## Changing an interior that exists
 
@@ -96,7 +101,7 @@ Somebody else's interior: `fivemforge guide mlo-edit`. Objects, light, sets, ope
 | lights | 36 | 293 | 1,039 |
 | textures in memory | 9 MB | 40 MB | 109 MB |
 
-Split the shell by room. One shell in limbo is always drawn, and the portals do nothing. Lights with shadows cost most: a few per room.
+`fivemforge map budget <resource>` puts an interior beside these numbers, room by room. Split the shell by room. One shell in limbo is always drawn, and the portals do nothing. Lights with shadows cost most: a few per room.
 
 ## Enhanced
 
@@ -114,7 +119,7 @@ escrow_ignore { 'stream/**/*.ymap', 'stream/**/*.ybn', 'shared/*.lua' }
 
 | Missing | You notice | Made by |
 |---|---|---|
-| audio occlusion (`<number>.ymt`) | street noise inside, voices through walls | `fivemforge audio room <resource>`, with the echo of the rooms; again after every move, the number holds the position. `guide place-sounds#rooms` |
-| navmesh (`.ynv`) | peds of scripts cannot find a way inside; players notice nothing | ragekit `rk navmesh` for one flat level, or CodeWalker |
+| audio occlusion (`<number>.ymt`) | street noise inside, voices through walls | `fivemforge map occlusion <resource>`, with the echo of the rooms; again after every move, the number holds the position. `guide place-sounds#rooms` |
+| navmesh (`.ynv`) | peds of scripts cannot find a way inside; players notice nothing | CodeWalker; clerks and walks along points need none: `fivemforge guide mlo-ready#people-inside` |
 
-The occlusion file is compared with those of the game, not heard. The navmesh was not tried here.
+The occlusion file is compared with those of the game, not heard.

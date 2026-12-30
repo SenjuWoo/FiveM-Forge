@@ -43,6 +43,11 @@ Bought maps with asset escrow (a `.fxap` file) have locked models, but their yty
 | `portal` | `portal` (number), `flags`, `opacity`, `audio` |
 | `set` | `set`, `on` (default state), `objects`, `drop` |
 | `place` | `world`, `heading`: moves the whole interior |
+| `light` | `room`, `at` or `world`, `fixture` (`panel`, `bulb`, `tube`, `downlight`, `pendant`, `none`), `colour`, `intensity`, `reach`, `shadows`, `hours`: a lamp that shines, `at` with two numbers hangs it under the ceiling |
+| `flip_portal`, `move_portal`, `remove_portal` | `portal`; `by` or `between` for a move. The last way into a room is only removed with `"even_if_closed": true` |
+| `rename_room`, `room_box` | `room` with `name`, or with `between`, two corners of the space it reaches over |
+| `remove_room` | `room`, `into`: objects, openings and the floor numbers in the collision go to the other room |
+| `occluder` | `between`, two corners in the world, `heading`: a box that hides what is behind it, so it belongs inside a solid wall; `number` with `drop` removes one |
 
 - `object` is the number from `map info --room`, or a model name together with `room`, `near`, `portal`, `set` or `"every": true`.
 - `at` with two numbers stands the object on the floor found in the collision. `world` takes the coordinates a player reads in the game.

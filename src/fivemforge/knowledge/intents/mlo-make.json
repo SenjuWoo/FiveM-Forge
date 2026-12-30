@@ -1,0 +1,402 @@
+[
+ {
+  "id": "mlo-ready",
+  "title": "A furnished room or building by name: bar, police station, hospital, house and 40 more",
+  "match": [
+   "make me a bar interior",
+   "i want a bar",
+   "build a police station i can walk into",
+   "make a gang hideout interior",
+   "nightclub mlo",
+   "make a hospital interior",
+   "a furnished office for my company",
+   "shop interior with shelves and a counter",
+   "luxury apartment for players",
+   "a jail with cells inside",
+   "a church you can go into",
+   "gun shop interior",
+   "restaurant with a kitchen",
+   "drug lab interior",
+   "gym interior for my server",
+   "furnish my empty rooms",
+   "put furniture into my mlo by itself",
+   "mlo with several floors and an elevator",
+   "the elevator between two floors",
+   "interior with a basement and a balcony",
+   "garage a car can drive into",
+   "ich will eine bar bauen",
+   "bau mir ein krankenhaus von innen",
+   "polizeiwache mit zellen als mlo",
+   "wohnung fuer spieler mit moebeln",
+   "innenraum einrichten",
+   "quiero hacer un interior de bar",
+   "hacer una comisaria con celdas",
+   "interior de una casa con muebles",
+   "un club nocturno por dentro",
+   "make a cool looking interior i cant model",
+   "car workshop interior with a lift",
+   "worn down old diner interior",
+   "bank with a vault"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge map kinds",
+    "why": "rooms, whole buildings and styles; with a name: what stands in it"
+   },
+   {
+    "run": "fivemforge map mlo --kind <name> --style <style> --name abc_place --out <resource>",
+    "why": "walls, floor, lamps, furniture, doors, stairs; --wear 0.6 makes it old"
+   },
+   {
+    "run": "fivemforge map view <resource> --out pictures",
+    "why": "every room, every storey from above, the outside: look at every one"
+   },
+   {
+    "do": "change <resource>/interior.json: rooms, sizes, `kind` and `style` per room, openings, lifts",
+    "why": "then `fivemforge map mlo <resource>/interior.json --out <resource>`"
+   },
+   {
+    "run": "fivemforge map occlusion <resource>",
+    "why": "echo of the rooms, the street muffled by walls and doors"
+   },
+   {
+    "run": "fivemforge map place <resource> <x> <y> <z> --out <city>",
+    "why": "or `map open` behind a wall of the game"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   }
+  ],
+  "guides": [
+   "mlo-ready",
+   "mlo-which",
+   "mlo"
+  ],
+  "watch": [
+   "furniture is of the installed game: `fivemforge vanilla index` shows it in the pictures",
+   "the plan stands on an airfield until you place it"
+  ],
+  "done": [
+   "every picture was looked at",
+   "check has no error",
+   "in the game: walk through every door"
+  ]
+ },
+ {
+  "id": "mlo-from-model",
+  "title": "A house you modelled becomes an interior with rooms, portals and doors",
+  "match": [
+   "import my blender house as mlo",
+   "convert my house.fbx to a building",
+   "turn my glb model into an mlo with rooms and portals",
+   "make my sketchfab house enterable",
+   "3d model to interior",
+   "i have a model of a building and want to walk inside",
+   "sketchup house to fivem interior",
+   "obj file to mlo",
+   "my model has rooms how do i make portals",
+   "room detection for a model",
+   "aus meinem blender modell ein mlo machen",
+   "mein haus als glb begehbar machen",
+   "convertir mi casa de blender en mlo",
+   "importar un modelo glb como interior",
+   "make an mlo out of a blend file"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge map mlo --from <model.glb> --picture rooms.png",
+    "why": "the plan: which rooms and openings it finds, what it is unsure of; writes nothing"
+   },
+   {
+    "do": "look at rooms.png: a room missing or two in one? Name boxes room_<name> and planes portal_<room>_<room> in the model, a door leaf door_1"
+   },
+   {
+    "run": "fivemforge map mlo --from <model.glb> --out <resource>"
+   },
+   {
+    "do": "give rooms a \"kind\" in <resource>/interior.json to furnish them, then build it again"
+   },
+   {
+    "run": "fivemforge map view <resource> --out pictures",
+    "why": "every room, every storey from above, the outside: look at every one"
+   },
+   {
+    "run": "fivemforge map occlusion <resource>",
+    "why": "echo of the rooms, the street muffled by walls and doors"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   }
+  ],
+  "guides": [
+   "mlo-from-model",
+   "mlo-which"
+  ],
+  "done": [
+   "the plan names every room of the model",
+   "every picture was looked at"
+  ]
+ },
+ {
+  "id": "mlo-rework",
+  "title": "Change an interior that exists: portals, rooms, lamps, occluders, objects",
+  "match": [
+   "a portal in my mlo is the wrong way round",
+   "flip a portal",
+   "move a portal",
+   "remove a portal i walled up",
+   "rename a room of my mlo",
+   "merge two rooms of an interior",
+   "add a light to an existing mlo",
+   "my bought mlo is too dark add a lamp",
+   "add an occluder",
+   "make the room box bigger",
+   "portal umdrehen",
+   "eine lampe in ein fertiges mlo setzen",
+   "raum umbenennen im mlo",
+   "anadir una luz a un mlo",
+   "cambiar un portal de un interior"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge map info <resource> --full",
+    "why": "rooms, portals and objects with their numbers"
+   },
+   {
+    "do": "write changes.json: {\"changes\": [{\"do\": \"light\", \"room\": \"bar\", \"at\": [3, 2], \"fixture\": \"panel\"}]}",
+    "why": "flip_portal, move_portal, remove_portal, rename_room, room_box, remove_room, occluder: the guide has one line each"
+   },
+   {
+    "run": "fivemforge map edit <resource> changes.json",
+    "why": "says what would happen, writes nothing"
+   },
+   {
+    "run": "fivemforge map edit <resource> changes.json --out <copy>",
+    "why": "read back; what you did not name stays as it was"
+   },
+   {
+    "run": "fivemforge map view <copy> --out pictures"
+   }
+  ],
+  "guides": [
+   "mlo-edit"
+  ],
+  "watch": [
+   "with asset escrow (.fxap) the models are locked, their ytyp and ymap stay open: all of these changes work"
+  ],
+  "done": [
+   "the answer says read back as written",
+   "new_findings: none"
+  ]
+ },
+ {
+  "id": "mlo-weight",
+  "title": "How heavy an interior is and what to make lighter",
+  "match": [
+   "how heavy is my interior",
+   "my mlo eats fps",
+   "is my interior optimized",
+   "too many lights in my mlo",
+   "fps drop inside the building",
+   "how many triangles may an interior have",
+   "performance check for an mlo",
+   "mein mlo frisst fps",
+   "wie schwer ist mein interior",
+   "mi mlo baja los fps",
+   "optimize my mlo",
+   "check polygons textures lights and portals of an interior"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge map budget <resource>",
+    "why": "every room beside the 391 interiors of the game, the heaviest models, what to do"
+   },
+   {
+    "run": "fivemforge map check <resource>"
+   },
+   {
+    "run": "fivemforge asset textures <resource>/stream",
+    "why": "too large pictures"
+   }
+  ],
+  "guides": [
+   "mlo#size",
+   "performance"
+  ],
+  "done": [
+   "no room says very heavy or extreme"
+  ]
+ },
+ {
+  "id": "map-water",
+  "title": "Water where there is none: a pool, a pond, a flooded cellar",
+  "match": [
+   "add water to a swimming pool",
+   "fill my pool with water",
+   "make a pond",
+   "water inside my mlo",
+   "a lake on my map",
+   "flood a room",
+   "wasser in den pool",
+   "schwimmbad mit wasser",
+   "einen teich machen",
+   "poner agua en una piscina",
+   "swimmable water at my house",
+   "raise the water in a pool",
+   "my pool has no water"
+  ],
+  "steps": [
+   {
+    "do": "stand at the edge of the pool and copy your coordinates; the height is where the water shall end"
+   },
+   {
+    "run": "fivemforge map water <x> <y> <height> --pool 12x6 --out <resource>",
+    "why": "again with the same --out adds another one"
+   },
+   {
+    "run": "fivemforge check <resource>"
+   },
+   {
+    "do": "in the game: jump in, you swim"
+   }
+  ],
+  "guides": [
+   "mlo-ready#water"
+  ],
+  "watch": [
+   "one resource per server can load a list of water",
+   "the ground of the game has no hole: the basin comes from your map"
+  ],
+  "done": [
+   "check has no error",
+   "in the game: you swim in it"
+  ]
+ },
+ {
+  "id": "mlo-way-inside",
+  "title": "People of scripts find no way inside an interior, or traffic none over a new road",
+  "match": [
+   "npcs cannot walk inside my mlo make a navmesh",
+   "make a navmesh for my interior",
+   "peds run against the wall in my mlo",
+   "npc stuck in my custom interior",
+   "traffic drives through my new road",
+   "ai cars ignore my road",
+   "navmesh fuer mein interior",
+   "npcs laufen nicht im mlo",
+   "los npc no caminan dentro de mi mlo",
+   "ynv file for my map",
+   "cars need paths on my new street"
+  ],
+  "steps": [
+   {
+    "do": "a clerk or guard that stands or plays an animation needs no navmesh: place him, freeze him, and be done",
+    "why": "this is enough for most shops"
+   },
+   {
+    "do": "a walk along fixed points: TaskGoStraightToCoord from point to point goes without a navmesh; the points lie in the middle of the doors",
+    "why": "`fivemforge map doors <resource>` lists where they are"
+   },
+   {
+    "run": "fivemforge native TaskGoStraightToCoord"
+   },
+   {
+    "do": "free walking needs a .ynv, traffic a .ynd: the forge does not write them, CodeWalker's project window edits both",
+    "why": "the change replaces a file of the game for everybody: test it with traffic"
+   }
+  ],
+  "guides": [
+   "mlo-ready#people-inside",
+   "peds"
+  ],
+  "watch": [
+   "the forge has no command that makes a navmesh or road paths; do not promise one"
+  ],
+  "done": [
+   "the ped stands where he belongs, or walks from point to point in the game"
+  ]
+ },
+ {
+  "id": "mlo-which",
+  "title": "Which kind of interior is the right one",
+  "match": [
+   "which kind of interior do i need",
+   "shell interiors for housing",
+   "mlo or shell or ipl",
+   "difference between shell and mlo",
+   "how do i start with an interior",
+   "interior far away or in the house",
+   "welche art interior brauche ich",
+   "was ist der unterschied zwischen mlo und shell",
+   "que tipo de interior necesito",
+   "housing interiors for many players",
+   "should i use a teleport or a real door",
+   "every player his own apartment",
+   "instanced apartment for each player"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge guide mlo-which",
+    "why": "one page: seven wishes and the command for each"
+   },
+   {
+    "run": "fivemforge map kinds",
+    "why": "what can be furnished by name"
+   }
+  ],
+  "guides": [
+   "mlo-which"
+  ],
+  "done": [
+   "one line of the table fits the wish"
+  ]
+ },
+ {
+  "id": "map-terrain",
+  "title": "Ground of the game changed: a tunnel, a hole, a hill",
+  "match": [
+   "make a tunnel under the road",
+   "dig a hole in the ground",
+   "radio tower on the hill with terrain changes",
+   "flatten a hill",
+   "terrain edit",
+   "change the ground of the map",
+   "ein loch in den boden",
+   "tunnel unter der strasse",
+   "gelaende veraendern",
+   "hacer un tunel",
+   "cambiar el terreno",
+   "underground bunker entrance in the ground"
+  ],
+  "steps": [
+   {
+    "do": "most of these wishes need no change of the ground: a tower stands on a base that reaches 2 m into the slope, a bunker is an interior with a hatch and a key press"
+   },
+   {
+    "run": "fivemforge map place <interior or model> <x> <y> <z> --out <resource>",
+    "why": "says slope and height of the ground there; --instance: an interior under the map with a key press"
+   },
+   {
+    "run": "fivemforge vanilla at <x> <y>",
+    "why": "which file of the game the ground is"
+   },
+   {
+    "run": "fivemforge map cut <x> <y> <z> --width 3 --out <resource>",
+    "why": "an opening in a wall or slope that is steep enough to walk through; a flat ground is refused"
+   },
+   {
+    "do": "a new hill or a hole in flat ground: the ground's model, its far models, collision and navmesh change together: CodeWalker and Blender, not one command here"
+   }
+  ],
+  "guides": [
+   "mlo-which",
+   "maps"
+  ],
+  "watch": [
+   "the forge does not shape terrain; do not promise it"
+  ],
+  "done": [
+   "the person knows what works without a change of the ground"
+  ]
+ }
+]

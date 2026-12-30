@@ -2,7 +2,7 @@
 
 The one release path. The archive is `git archive` of the tagged tree, so every tracked file ships and nothing else does.
 
-1. Bump `__version__` in `src/fivemforge/__init__.py` `version` in `.claude-plugin/plugin.json` (agents update their plugin only when it changes) and both versions in `server.json`, write the `CHANGELOG.md` entry headed `## X.Y.Z - YYYY-MM-DD`, update the header of `QUALITY.md` and the first lines of `STATE.md`. Patch for fixes, minor when commands or behaviour change.
+1. Bump `__version__` in `src/fivemforge/__init__.py`, `version` in `.claude-plugin/plugin.json` (agents update their plugin only when it changes) and both versions in `server.json`, write the `CHANGELOG.md` entry headed `## X.Y.Z - YYYY-MM-DD`, update the header of `QUALITY.md` and the first lines of `STATE.md`. Patch for fixes, minor when commands or behaviour change.
 2. Refresh what ages: `fivemforge sync`, then the pins in `upstreams.json` that moved (each with its test run).
 3. Local gate on the committed, unchanged tree, with every component set up: `python tests/run_tests.py --offline --report <file outside the repository>`, `python tests/quality.py --types` and `python forge_mcp.py --check` all exit 0. The report holds the exit code, every failure in full and every skip with its reason; quote it, not a shortened log. Then once more with `FIVEM_FORGE_HOME` on a folder that holds only what CI sets up (`tools/sim`, `frameworks/{libs,esx,qbcore,qbox}`): a missing `@needs` shows there first.
 4. Search the built archive for private words (`git archive HEAD | tar -xO | grep -iF -f <private words file>` finds nothing).

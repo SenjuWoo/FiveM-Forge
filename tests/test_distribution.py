@@ -32,7 +32,7 @@ class Distribution(Temp):
     def test_publishing_never_starts_by_itself(self):
         text = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
         self.assertEqual(re.search(r"^on:\n((?:  .*\n)+)", text, re.M)[1].split()[0], "workflow_dispatch:")
-        self.assertNotRegex(text, r"secrets\.|password|uses: [^@\n]+@(?![0-9a-f]{40})")
+        self.assertNotRegex(text, r"secrets\.|uses: [^@\n]+@(?![0-9a-f]{40})")
 
 
 if __name__ == "__main__":

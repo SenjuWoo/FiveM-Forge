@@ -14,6 +14,7 @@ Before the release four small models worked with it on real jobs, and it was hel
 - `find` goes on when one of its lists is not on the PC and cannot be fetched, and names it.
 - `entityRemoved` in the simulator comes as on FXServer: the entity can still be read in the handler, only `DoesEntityExist` already says no.
 - `find` shows one answer per kind of thing and how many variants it has, not five times the same bench. Files with a password are readable by their owner only.
+- `asset optimize` takes the smaller picture that is in the file already, bit for bit, and only draws one when there is none; white and grey keep their colour then.
 - The first words people type lead on: `code check`, the name of a way of `plan` typed as a command, `--help` behind a kind of `new` or a module of `add`, `guide phone`.
 
 ### Install, commands, agents, safety

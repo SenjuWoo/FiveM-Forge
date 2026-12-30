@@ -12,6 +12,8 @@ let rooms = [];
 let state = { name: "", rooms: {}, moderator: false };
 let view = "rooms"; // rooms, name, or the id of a room
 let messages = [];
+const mine = new Set(); // what this player wrote, as "room/id": the answer and the message itself come in either order
+const own = (room, message) => { if (mine.has(`${room}/${message.id}`)) message.mine = true; return message; };
 const read = { ...settings.read }; // the newest message this player has seen in each room
 
 const time = (at) => new Date(at * 1000).toLocaleTimeString(settings.language, { hour: "2-digit", minute: "2-digit" });
@@ -83,19 +85,21 @@ async function openRoom(id) {
   field.focus();
   const answer = say(await ask("read", { room: id }));
   if (view !== id || answer.problem) return;
-  messages = answer.messages;
+  const there = new Set(answer.messages.map((one) => one.id));
+  messages = [...answer.messages, ...messages.filter((one) => !there.has(one.id))]; // one may have come while the room was read
   drawTalk();
 }
 
 async function send() {
-  const text = field.value.trim();
+  const text = field.value.trim(), room = view;
   if (!text) return;
-  const answer = say(await ask("write", { room: view, text }));
+  const answer = say(await ask("write", { room, text }));
   if (answer.problem) return;
+  mine.add(`${room}/${answer.id}`); // the message itself goes to everybody, without a word whose it is
+  if (view !== room) return;
   field.value = "";
   field.style.height = "auto";
-  const mine = messages.find((one) => one.id === answer.id);
-  if (mine) mine.mine = true; // the message itself came to everybody
+  messages.forEach((one) => own(room, one));
   drawTalk();
 }
 
@@ -109,7 +113,7 @@ listen({
   },
   close() { app.hidden = true; },
   message({ room, message }) {
-    state.rooms[room] = { last: message, newest: message.id };
+    state.rooms[room] = { last: own(room, message), newest: message.id };
     if (view === room) {
       if (!messages.some((one) => one.id === message.id)) messages.push(message);
       drawTalk();

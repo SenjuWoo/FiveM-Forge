@@ -119,8 +119,9 @@ def _build(src: Path, cxx: list[str], cc: list[str], name: str) -> dict:
     inc = [lua, lua / "libs" / "glm-binding", src / "glm", src / "lua-cmsgpack" / "src", src / "lua-rapidjson" / "src",
            src / "msgpack-c" / "include", src / "rapidjson" / "include", src / "sqlite"]
     flags = ["-O2", "-w", "-fno-sanitize=undefined"] + [f"-I{p}" for p in inc]
-    if toolchain.target().startswith("x86_64"):
-        flags.append("-DGLM_FORCE_SSE2")
+    # Lua takes the header of Intel's instructions wherever the compiler has the file; clang has it on an ARM Mac too, where it does not compile
+    flags += ["-DGLM_FORCE_SSE2"] if toolchain.target().startswith("x86_64") else \
+        ["-D__X86INTRIN_H", "-D__rdtsc()=__builtin_readcyclecounter()", "-D__rdtscp(x)=__builtin_readcyclecounter()"]
     defs = [f"-D{d}" for d in DEFINES]
     obj = src / "obj"
     obj.mkdir(parents=True, exist_ok=True)

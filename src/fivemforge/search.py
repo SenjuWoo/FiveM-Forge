@@ -13,65 +13,15 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from . import data, data_sources, guides, natives
+from . import data, data_sources, guides, natives, registry
+from .route.reading import english, plain
 from .util import KNOWLEDGE, PKG, TEMPLATES, ForgeError, home, joaat, load_json, replace_retry, short
 
-VERSION = "4"
-KINDS = ["route", "guide", "native", "framework", "function", "data", "error", "rule", "template", "concept"]
+VERSION = "5"
+KINDS = ["route", "guide", "native", "framework", "function", "data", "error", "rule", "template", "recipe", "command", "concept"]
 HANDLING = KNOWLEDGE / "data" / "vehicle_fields.json"
 # Too many rows that say little; `data <table> <words>` searches them.
 BULK = {"places", "strings", "speeches", "clothing", "entity-sets"}
-
-# Words people use -> words the texts use. The original always stays in the query.
-SAME = {
-    "car": "vehicle",
-    "cars": "vehicle",
-    "auto": "vehicle",
-    "npc": "ped",
-    "npcs": "ped",
-    "gun": "weapon",
-    "guns": "weapon",
-    "color": "colour",
-    "colors": "colour",
-    "clothes": "clothing",
-    "eup": "clothing",
-    "drip": "clothing",
-    "position": "coords",
-    "location": "coords",
-    "teleport": "coords",
-    "keybind": "key",
-    "hotkey": "key",
-    "db": "database",
-    "sql": "database",
-    "mysql": "database",
-    "lag": "resmon",
-    "laggy": "resmon",
-    "fps": "resmon",
-    "hitch": "resmon",
-    "ui": "nui",
-    "hud": "nui",
-    "menu": "nui",
-    "interior": "mlo",
-    "mlo": "interior",
-    "kick": "drop",
-    "ban": "drop",
-    "permission": "ace",
-    "permissions": "ace",
-    "admin": "ace",
-    "handcuffs": "cuff",
-    "anim": "animation",
-    "animation": "anim",
-    "animations": "anim",
-    "ptfx": "particle",
-    "texture": "ytd",
-    "livery": "ytd",
-    "police": "cop",
-    "cop": "police",
-    "couch": "sofa",
-    "fuel": "gas",
-    "petrol": "gas",
-}
-
 
 def _files() -> list[Path]:
     folders = [(KNOWLEDGE, "**/*"), (TEMPLATES, "*/template.json"), (PKG / "lint", "*.py"), (data_sources.tables_dir(), "*.gz")]
@@ -118,7 +68,7 @@ def documents():
             " ".join(i["match"]),
             " ".join(s.get("why", "") for s in i.get("steps", [])),
             short(" / ".join(s.get("run") or s.get("do", "") for s in i.get("steps", [])), 150),
-            f'fivemforge plan "{i["title"]}"',
+            f"fivemforge plan --route {i['id']}",
         )
     for topic, g in guides.guides().items():
         for n, (head, text) in enumerate(guides.sections(g["body"])):
@@ -174,12 +124,13 @@ def documents():
             )
     for e in guides.errors():
         plain = re.sub(r"\\[bwds][+*?]?|[\\^$()\[\]?+*|]+", " ", e["match"])
+        means, fix = (re.sub(r"\{\d\}", "...", e[k]) if e.get("general") else e[k] for k in ("means", "fix"))
         yield (
             "error",
-            e["means"],
+            means,
             plain,
-            e["fix"],
-            short(e["fix"], 150),
+            fix,
+            short(fix, 150),
             f"fivemforge guide {e['guide']}" if e.get("guide") else f'fivemforge explain "{" ".join(plain.split())}"',
         )
     from . import lint
@@ -197,6 +148,21 @@ def documents():
             short(text, 150),
             f"fivemforge new {f.parent.name} <name>",
         )
+    yield from _parts()
+
+
+def _parts():
+    """The recipes, and every command with each of its actions."""
+    for f in sorted((KNOWLEDGE / "recipes").glob("*/recipe.json")):
+        r, name = load_json(f), f.parent.name
+        text = f"{r['title']}: {r['summary']}"
+        yield "recipe", f"{name.replace('-', ' ')} recipe", " ".join([name, *r["words"]]), text, short(text, 150), f"fivemforge recipe {name}"
+    registry.load()
+    for c in registry.COMMANDS.values():
+        for action in [""] if c.open else ["", *c.actions]:
+            does = c.does(action) if action else f"{c.help}. {c.notes}"
+            call = f"{c.name} {action}".strip()
+            yield "command", f"{call} command", call.replace("-", " "), does, short(does, 150), f"fivemforge capabilities {call}"
 
 
 def native_line(rows: list[dict]) -> str:
@@ -271,11 +237,15 @@ def connect() -> sqlite3.Connection:
 
 
 def terms(text: str) -> list[list[str]]:
-    """The words to look for, each with its synonyms; the typo-proofing happens in `find`."""
+    """The words to look for, each with what guides and tables call the same thing: `cop` also finds `police`. One table for this and for
+    `plan`: knowledge/route/english.json. A question in another language is translated first."""
+    said, lang, _ = plain(text)
+    text, words = text if lang == "en" else said, english()
     out = []
     for w in dict.fromkeys(re.findall(r"[a-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text).lower())):
         if w not in guides.STOP and w not in natives.FILLER:
-            out.append([w, *([SAME[w]] if w in SAME else [])])
+            idea = words["same"].get(w, w)
+            out.append(list(dict.fromkeys([w, idea, *words["texts"].get(idea, ())])))
     return out
 
 
@@ -339,7 +309,7 @@ def find(text: str, limit: int = 12, kind: str | None = None) -> dict:
 
 
 # A guide or a route answers more of a question than one native does.
-_BOOST = {"guide": 1.4, "route": 1.3, "function": 1.25, "template": 1.1, "rule": 0.8}
+_BOOST = {"guide": 1.4, "route": 1.3, "function": 1.25, "recipe": 1.2, "template": 1.1, "command": 1.0, "rule": 0.8}
 
 
 def _docs(db: sqlite3.Connection, words: list[list[str]], kind: str | None, joiner: str) -> list[dict]:

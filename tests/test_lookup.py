@@ -332,6 +332,12 @@ class Search(unittest.TestCase):
         self.assertTrue(all(h["open"].startswith("fivemforge ") for h in hits))
         self.assertEqual(len({h["open"] for h in hits}), len(hits))
 
+    def test_recipes_actions_and_other_languages(self):
+        self.assertEqual("fivemforge recipe safezone", self.hits("recipe safezone")[0]["open"])
+        self.assertIn("fivemforge capabilities texture extract", [h["open"] for h in self.hits("extract a texture")])
+        self.assertIn("fivemforge plan --route door-lock", [h["open"] for h in self.hits("türschloss")])
+        self.assertNotIn("{1}", dumps(self.hits("attempt to index a nil value", "--kind", "error")))
+
     def test_kind_and_exact_name(self):
         self.assertEqual({h["kind"] for h in self.hits("state bag", "--kind", "native")}, {"native"})
         self.assertEqual(self.hits("GetEntityCoords")[0]["title"], "GetEntityCoords")

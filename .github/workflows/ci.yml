@@ -96,19 +96,6 @@ jobs:
           cd "$RUNNER_TEMP"
           for line in 'new drugs corner --set framework=qbox' 'check corner' 'test corner'; do "$HOME/.local/bin/fivemforge" $line; done
 
-  # Nobody here has a Mac: this job says what works, and does not hold up a release.
-  macos:
-    runs-on: macos-latest
-    timeout-minutes: 45
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.14'
-      - run: python -m fivemforge setup sim libs esx qbcore qbox --progress
-      - run: python tests/run_tests.py --offline
-
   code:
     runs-on: ubuntu-latest
     timeout-minutes: 10

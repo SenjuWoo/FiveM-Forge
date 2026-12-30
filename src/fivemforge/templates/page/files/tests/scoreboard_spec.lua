@@ -1,7 +1,11 @@
 local sim, ann, bob
 
 before_each(function()
-    sim = Sim.new{ convars = { sv_maxclients = '64' }, jobs = { police = { 'Recruit', 'Officer', 'Sergeant', 'Chief' } } } -- ox_core brings no job at all
+--@if framework=standalone
+    sim = Sim.new{ convars = { sv_maxclients = '64' } }
+--@else
+    sim = Sim.new{ convars = { sv_maxclients = '64' }, jobs = { police = { 'Cadet', 'Officer', 'Chief' } } }
+--@end
 --@if framework=standalone
     ann, bob = sim:join('Ann'), sim:join('Bob')
 --@else

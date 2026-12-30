@@ -47,7 +47,11 @@ RegisterKeyMapping(KEY, locale('key_name'), 'keyboard', Config.Key)
 
 -- The page asks for its texts when it has loaded; messages sent before that are lost.
 RegisterNUICallback('ready', function(_, cb)
+--@if example=full
+    cb({ use = locale('page_use'), close = locale('page_close'), intro = locale('page_intro'), searching = locale('searching') })
+--@else
     cb({ use = locale('page_use'), close = locale('page_close'), intro = locale('page_intro') })
+--@end
 end)
 
 RegisterNUICallback('use', function(_, cb)

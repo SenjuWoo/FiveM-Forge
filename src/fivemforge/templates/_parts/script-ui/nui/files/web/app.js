@@ -44,7 +44,7 @@ const actions = {
   },
 //@if example=full
   search({ seconds }) {
-    say("");
+    say(texts.searching);
     progress(seconds);
   },
 //@end

@@ -13,7 +13,11 @@ end
 local function file(values) return { section = 'vehicles', values = values } end
 
 before_each(function()
-    sim = Sim.new{ jobs = { police = { 'Recruit', 'Officer', 'Sergeant', 'Chief' } } } -- ox_core brings no job at all
+--@if framework=standalone
+    sim = Sim.new()
+--@else
+    sim = Sim.new{ jobs = { police = { 'Cadet', 'Officer', 'Sergeant', 'Chief' } } }
+--@end
 --@if framework=standalone
     ann, bob = sim:join('Ann'), sim:join('Bob')
     ann:allow('{{name}}.open')

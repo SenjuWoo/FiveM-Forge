@@ -84,8 +84,10 @@ Files are found, never listed: a new module, guide, intent file, error file, tem
 | a word or an idea | an entry in `knowledge/atlas/<group>.json` | `words` are what beginners type, no word twice; every line in `run` is tried by a test, and one of a command that is not there is left out of the answer |
 | a word for `find` | `knowledge/words.json` | `same`: everyday word to the words the names of the game use; `kinds`: which list a word means; `picks`: the right answer by hand, after looking at its picture |
 | a row the source of a table lacks | `knowledge/data/additions.json` | laid over the downloaded table; each block names where its rows were read |
-| a route for `plan` | `knowledge/intents/<area>.json` | phrases people type, then commands in order; `"lookup": true` marks a route that only answers a question |
-| an error | `knowledge/errors/<area>.json` | regex on the text the platform prints, meaning, fix; `reload` names a row of `knowledge/data/reload.json` when the fix changes files |
+| a route for `plan` | `knowledge/intents/<area>.json`, a line in `knowledge/route/cards/<area>.json`, a place in `knowledge/route/areas.json` | phrases people type, then commands in order; `"lookup": true` marks a route that only answers a question. "The router" below |
+| a wish no tool can do | `knowledge/route/gaps.json` | what people type, the truth in `say`, the `nearest` routes, what a person can do `by_hand` |
+| a word for `plan` and `search` | `knowledge/route/english.json`, `german.json`, `spanish.json`, `names.json` | a word stands in one row only |
+| an error | `knowledge/errors/<area>.json` | regex on the text the platform prints, meaning, fix; `general.json` answers for a whole family when no exact row fits, the first one wins; `reload` names a row of `knowledge/data/reload.json` when the fix changes files |
 | a data table | `knowledge/data/<table>.json` + the entry `data` needs | source, version and licence in the file |
 | a ready sound | `knowledge/data/sound_recipes.json` (layers for the synthesizer) and `knowledge/data/sound_prompts.json` (words for the model) | the same name in both; null as words for pure tones; tested: it renders, a loop closes |
 | a ready animation | `knowledge/data/ped_motions.json` | header of `anims/compose.py`; tested: no joint too far, no limb short of its target, every sound exists |
@@ -113,6 +115,22 @@ Files are found, never listed: a new module, guide, intent file, error file, tem
 inside the functions that need it; no `dataclasses`, `typing`, `subprocess`, `hashlib`, `urllib`, `zipfile` at the top of what every start loads (`util`,
 `registry`, `calls`, `cli`, `prepared`, `guides`, `planning`); a table that takes more than a few milliseconds to make goes through `prepared()`.
 `tests/test_calls.py` fails when a start loads more.
+
+## The router
+
+`plan` reads a request in five steps, each a file in `route/`:
+
+1. `route/words.py`: the language, and the request in English words. German compounds come apart. `route/names.py`: cars, weapons and peds become their kind, and their names fill `<model>` in the commands.
+2. `route/reading.py`: one word stands for all with the same meaning (`cop`, `sheriff` -> `police`); what is not wanted (`without esx`), the framework, whether something is broken or asked for; typing errors.
+3. `route/ranking.py`: every route gets a score from its best phrase, from how much of the request it knows, and from what it is mostly about. Rare words weigh more. What follows `with`, `that` or `when` only describes and weighs less.
+4. `route/decide.py`: `do` when the score, the lead over the second and the known part say that it is right (`SURE`), else `choose`; `ask` when no thing was named; `gap` for a wish without a tool. A request that is a phrase of a route word for word goes there.
+5. `route/answer.py`: the steps with names and framework filled in, or the lines to choose from.
+
+A card says two things about a route: `if`, the line a person reads when he has to choose ("Players shall park their own cars and take them out again"), and `also`, more ways to ask. `not` holds words that lead elsewhere. A route without a card or an area works, with its title as the line; `tests/test_route.py` asks for both.
+
+The requests in `tests/fixtures/plan_unseen.json` were written before anybody tuned a word and are never read, only counted. Tune on `plan_spoken.json` (`python -X utf8 tests/test_route.py --misses`), then look at the totals of both: right at first in 80 of 100, among the first three in 95, sure and wrong in fewer than 5.
+
+The way to finished work: `work/job.py` the job file of a folder with wishes, steps and checks, `work/made.py` the memory of a template, `work/after.py` the one place behind every command (`cli.answer`) that ticks steps and adds `still_the_template`. A command needs to do nothing for it; `check`, `test`, `boot` and `package` are judged by their `path`.
 
 ## Rules for knowledge
 

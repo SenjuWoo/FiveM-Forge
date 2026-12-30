@@ -259,7 +259,9 @@ def _spec(title, description, props, required=(), read_only=True):
 
 TOOLS = {
     "plan": (tool_plan, _spec("Plan a task", "Call first for any FiveM task. Routes a plain-language request to the exact commands, the guide to read "
-                              "and the traps.", {"request": {"type": "string", "description": "What to make or fix, in plain words"}}, ["request"])),
+                              "and the traps, or to a few ways to choose from.",
+                              {"request": {"type": "string", "description": "One wish in English: the thing (car, shop, interior, menu, error text), what "
+                                           "should happen, the framework"}}, ["request"])),
     "capabilities": (tool_capabilities, _spec("List commands", "Discover commands or get options for e.g. 'live place' or 'server mailbox push'. Page full lists with offset/limit.",
                                               {"command": {"type": "string"}, "full": {"type": "boolean"},
                                                "offset": {"type": "integer"}, "limit": {"type": "integer"}})),

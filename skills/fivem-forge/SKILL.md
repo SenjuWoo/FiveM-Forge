@@ -6,7 +6,7 @@ description: Use for anything FiveM or Cfx.re - making, editing, fixing, reviewi
 
 Use the `fivemforge` command, not memory: FiveM's platform and frameworks changed a lot in 2026.
 
-1. `fivemforge plan "<the request>"` gives the route, the guide and the traps. `fivemforge survey <folder>` first when the server or resource already exists. `fivemforge context <server> <name>` before you change an export, event or callback.
+1. `fivemforge plan "<the request>"` gives the route, the guide and the traps. Write it in English, one wish for each call: the thing and what should happen. `kind` says what to do with the answer: `do` the steps; `choose` a line; `ask` the person; `gap`: no tool makes it, say so. `--start <folder>` keeps the steps, `fivemforge next` says what comes now. `fivemforge survey <folder>` first when the server or resource already exists. `fivemforge context <server> <name>` before you change an export, event or callback.
 2. Look things up: `fivemforge native`, `api`, `data`, `search`, `guide`, `vanilla`, `catalog`, `explain "<error text>"`.
 3. Start from what already passes: `fivemforge new --list`; graphics (`new`, `check`, `presets`), cars, maps (`refs`, `atlas`, `doors`, `merge`), clothing, peds, weapons, sounds (`audio make`, `say`, `edit`, `car`, `engine`), animations (`anim make`, `edit`, `timing`, `preview`), `new radio` and `new podcast` have their own commands.
 4. Prove it: `fivemforge check <path>`, `optimize <path> --deep`, `catalog --check`, `test`, `boot`, `ui`, `asset view`/`lod`, `live` (`look`, `orbit`, `pins`, `ui`, `attach`, `ped`, `place`), and look at the pictures.

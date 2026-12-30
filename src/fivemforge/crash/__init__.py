@@ -6,15 +6,19 @@
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
+import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 from ..util import ForgeError
 from . import logs, meaning, minidump
 
+LARGEST = 512 * 1024 * 1024  # of one file in a zip somebody sent
 NEAR = 60           # metres around the player
 SIDES = {"player": "one player: his PC, his drivers, his plugins. Nothing to repair on the server",
          "server": "the server, when it happens to more than one player at the same action or place",
@@ -78,6 +82,44 @@ def of_dump(path: Path, server: Path | None = None, log: Path | None = None) -> 
     out["whose"] = SIDES["server" if full or said.get("problems") and _names_a_resource(said) else whose.get("side", "any")]
     out |= _go_on(out, server)
     return {k: v for k, v in out.items() if v not in (None, [], {})}
+
+
+def of_zip(path: Path, server: Path | None = None) -> dict:
+    """What "Save information" of the crash window writes: a dump, the client log and crashometry.json. Read in a folder that goes away again."""
+    try:
+        with zipfile.ZipFile(path) as z, tempfile.TemporaryDirectory(prefix="forge-crash-") as d:
+            there: dict[str, Path] = {}
+            for row in z.infolist():
+                name = Path(row.filename.replace("\\", "/")).name  # only the name: a zip of a stranger decides no folder
+                kind = Path(name).suffix.lower()
+                if row.is_dir() or kind not in (".dmp", ".log", ".json", ".gamelog") or row.file_size > LARGEST or kind in there:
+                    continue
+                there[kind] = Path(d) / (f"crash.dmp{kind}" if kind == ".gamelog" else name)
+                there[kind].write_bytes(z.read(row))
+            if ".dmp" in there and ".gamelog" in there:
+                there[".gamelog"].replace(there[".dmp"].with_name(there[".dmp"].name + ".gamelog"))
+            if ".dmp" not in there and ".log" not in there:
+                raise ForgeError(f"{path.name} holds no crash dump and no log", "the zip of the crash window is named CfxCrashDump_<date>.zip")
+            out = of_dump(there[".dmp"], server, there.get(".log")) if ".dmp" in there else of_log(there[".log"], server)
+            facts = _measured(there.get(".json"))
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as e:
+        raise ForgeError(f"{path.name} cannot be opened: {e}", "ask for the file once more") from None
+    out["file"] = str(path)
+    if out.get("log"):
+        out["log"] = f"{Path(out['log']).name}, in the zip"
+    if d in str(out.get("next", "")):
+        out["next"] = f'fivemforge crash "{path}" --server <server folder>'
+    return {**out, **facts}
+
+
+def _measured(path: Path | None) -> dict:
+    """crashometry.json: the name of the crash the forum and the support ask for, and the graphics card"""
+    try:
+        d = json.loads(path.read_text(encoding="utf8", errors="replace")) if path else {}
+    except ValueError:
+        d = {}
+    rows = {"name": d.get("crash_hash_key"), "card": d.get("crashometry_gpu_name"), "server_version": d.get("crashometry_last_server_ver")} if isinstance(d, dict) else {}
+    return {"crash": found} if (found := {k: v for k, v in rows.items() if v}) else {}
 
 
 def _same_place(path: Path, d: minidump.Dump) -> str:

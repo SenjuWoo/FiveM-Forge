@@ -12,7 +12,7 @@ from ..util import ForgeError
     "Why the game or the server crashed, in words: reads the crash dump, the log of that time and the place where the player stood",
     "server",
     args=[
-        arg("file", nargs="?", metavar="file | server folder", help="a .dmp, a client or server log, or a server folder (default: the newest crash of FiveM on this PC)"),
+        arg("file", nargs="?", metavar="file | server folder", help="a .dmp, the CfxCrashDump_*.zip a player sends, a client or server log, or a server folder (default: the newest crash of FiveM on this PC)"),
         arg("--log", metavar="FILE", help="the client log of that time, when it does not lie in the logs folder beside the crashes folder"),
         arg("--server", metavar="DIR", help="the server the player was on: names its maps at the place of the crash"),
         arg("--list", action="store_true", help="every crash of FiveM on this PC in one line"),
@@ -44,10 +44,12 @@ def crash(a) -> dict:
             raise ForgeError(f"{path.name} does not lie beside its .gamelog", "take both files")
     with open(path, "rb") as f:
         head = f.read(4)
+    if head == b"PK\x03\x04":
+        return reading.of_zip(path, server)
     if head == b"MDMP":
         return reading.of_dump(path, server, log)
     if path.suffix.lower() == ".dmp" or b"\0" in head:
-        raise ForgeError(f"{path.name} is no crash dump of Windows and no text", "give a .dmp, a client log or a server log")
+        raise ForgeError(f"{path.name} is no crash dump of Windows and no text", "give a .dmp, the zip of the crash window, a client log or a server log")
     return reading.of_log(path, server)
 
 

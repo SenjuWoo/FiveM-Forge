@@ -16,6 +16,7 @@ rule("OLD-PED", "warning", "The ped of the player is asked for once and then kep
 rule("PLAYER-NIL", "warning", "A player is used without asking whether he is there", "The function gives nil for somebody who is not online or an id that was typed wrong, and the next line raises an error.")
 rule("CLOSEST-NOBODY", "error", "Nobody near looks like somebody very near", "GetClosestPlayer answers -1, -1 when there is no other player, and -1 is smaller than every distance.")
 rule("PAID-NOTHING", "warning", "The money is taken although the thing may not fit", "AddItem answers false when the pockets are full. Look with CanCarryItem before the money goes, or give the money back.")
+rule("PED-BARE", "warning", "A new person nobody can see", "SetPlayerModel makes a person with no clothes chosen. Many models of the game stay invisible, or half there, until SetPedDefaultComponentVariation.")
 
 PED = {"PlayerPedId": 0, "GetPlayerPed": 1}
 FINDS = re.compile(r"(?:^|\.)(?:GetPlayer|GetPlayerByCitizenId|GetPlayerByPhone|GetPlayerFromId|GetPlayerFromIdentifier|GetPlayerByLicense)$"
@@ -136,3 +137,46 @@ def _for_nothing(side, e, report) -> None:
                    f"if not exports.ox_inventory:CanCarryItem({', '.join(shown(e.script, a, 30) for a in c.args[:3])}) then return end  -- before line {paid.line}"
                    if "ox_inventory" in names_called(c) else "if not ... then give the money back end")
             return
+
+
+# ---- a person nobody can see --------------------------------------------------------------------------------------------------------------------
+
+DRESSES = re.compile(r"(?i)ComponentVariation|HeadBlend|skin|appearance|cloth|outfit|component|look|dress|variation|wear")
+ONLY_ONLINE = re.compile(r"(?i)freemode|mp_[mf]_")
+
+
+@checker
+def bare_person(ctx):
+    report = once(ctx)
+    for side, s in scripts_of(ctx):
+        for c in s.calls if side.name == "client" else ():
+            if lp.callee(c) != "SetPlayerModel" or c.fn.k != "Name" or c.fn.decl:
+                continue
+            fn = c.owner
+            dresses = [x for x in lp.walk(fn) if x is not c and DRESSES.search(_words(x))]
+            if not dresses and fn.k == "Func" and any(x.k == "Return" and x.values and x.owner is fn for x in lp.walk(fn)):
+                continue  # gives the new person back: who asked for it dresses it
+            if not dresses:
+                report("PED-BARE", s, c.line, "SetPlayerModel, and nothing here puts clothes on: many models stay invisible",
+                       "SetPedDefaultComponentVariation(PlayerPedId())  -- below it, then the saved look")
+            elif all(_only_online(s, x, fn) for x in dresses):
+                report("PED-BARE", s, c.line, "SetPlayerModel, but only the two people of GTA Online get clothes: other models stay invisible",
+                       "SetPedDefaultComponentVariation(PlayerPedId())  -- for every model, outside of the `if`")
+
+
+def _words(x) -> str:
+    """What it calls, the event it asks with, or a function handed on: pcall(SetPedDefaultComponentVariation, ped)"""
+    if x.k == "Name":
+        return x.name if x.decl is None else ""
+    if x.k not in ("Call", "Method"):
+        return ""
+    first = bare(x.args[0]) if x.args else None
+    return f"{names_called(x)} {first.value if first is not None and first.k == 'Str' else ''}"
+
+
+def _only_online(s, x, fn) -> bool:
+    n = x
+    while (n := n.up) is not None and n is not fn:
+        if n.k == "If" and ONLY_ONLINE.search(shown(s, n.clauses[0][0], 200)):
+            return True
+    return False

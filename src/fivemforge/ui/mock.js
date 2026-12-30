@@ -123,9 +123,12 @@
   const target = want => {
     let list;
     if (want.startsWith('text=')) {
-      const t = want.slice(5).toLowerCase(), all = [...document.body.querySelectorAll('*')].filter(e => shown(e) && (e.innerText || e.value || '').trim().toLowerCase().includes(t));
-      const exact = all.filter(e => (e.innerText || '').trim().toLowerCase() === t);
-      list = (exact.length ? exact : all).filter((e, _, a) => !a.some(o => o !== e && e.contains(o)));
+      // Innermost first, seen or not: while a window fades in, its text must not count as text of the page around it.
+      const t = want.slice(5).toLowerCase(), says = e => (e.innerText || e.value || '').trim().toLowerCase();
+      const all = [...document.body.querySelectorAll('*')].filter(e => e.getClientRects().length && css(e).visibility === 'visible' && says(e).includes(t));
+      list = all.filter((e, _, a) => !a.some(o => o !== e && e.contains(o))).filter(shown);
+      const exact = list.filter(e => says(e) === t);
+      if (exact.length) list = exact;
       list = list.map(e => e.closest(CONTROL) || e);
     } else list = [...document.querySelectorAll(want)];
     return list;

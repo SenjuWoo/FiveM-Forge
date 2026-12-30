@@ -226,6 +226,11 @@ class Page(Temp):
         self.assertIn({"send": {"action": "open", "count": 0}}, s["steps"])
         self.assertTrue(self.ui(self.dir / "c", "recorded", *SMALL)["scenarios"][0]["ok"])
 
+    def test_a_window_that_fades_in_is_not_clicked_in_the_middle_of_the_page(self):
+        body = """<main><section id="w" style="animation: in 900ms linear 300ms both"><button style="position: absolute; left: 20px; top: 20px" onclick="this.textContent = 'gone'">Go in</button></section></main>
+            <style>@keyframes in { from { opacity: 0 } }</style>"""
+        self.assertEqual(self.ui(self.page(body, [{"click": "text=Go in"}, {"see": "text=gone"}]), "--size", "1280x720", code=None)["scenarios"][0].get("failed"), None)
+
     def test_hands_of_every_kind(self):
         """Mouse, finger, held keys and the controller arrive as a player's would."""
         body = """<main tabindex="0" id="m" style="user-select: none"><p id="a" draggable="false">box</p><p id="b">shelf</p><p id="log">.</p></main><script>

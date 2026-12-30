@@ -39,7 +39,7 @@ export function wheel({ items, pick, middle }) {
   const text = h("small");
   const hub = h("button.k-hub", { type: "button", "aria-live": "polite", data: { first: "" }, onclick: () => (on >= 0 ? choose() : middle.back?.()) }, title, text);
   const element = h("div.k-wheel", { role: "menu", onclick: (/** @type {any} */ e) => {
-    if (!e.target.closest(".k-field-of")) return;
+    if (!e.target.closest(".k-field-of, .k-spoke")) return;
     pointer(e.clientX, e.clientY); // the wheel may have opened under a mouse that never moved
     choose();
   } },

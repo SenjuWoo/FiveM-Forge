@@ -23,6 +23,6 @@ Repaired:
 - `map view` shows a whole storey from above; its edges were cut off.
 - `map info` says the names of game models and parent maps instead of `hash_...`.
 
-Needs: an installed GTA V Legacy (`vanilla index`), Blender for the pictures.
+Needs: an installed GTA V Legacy (`vanilla index`), Blender for the pictures (`--world` takes about 6 GB of free memory).
 
 Not seen in a running game yet: loading, the walk through the door, which copy of a map the game takes, sound.

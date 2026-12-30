@@ -13,7 +13,7 @@ function fit() {
   const over = (part) => part && (part.scrollHeight > part.clientHeight + 1 || part.scrollWidth > part.clientWidth + 1);
   const words = board.querySelector(".words");
   let low = 4;
-  let high = Math.min(board.clientHeight, board.clientWidth) / 7;
+  let high = Math.min(board.clientHeight, board.clientWidth) / (board.matches(".is-poster") ? 15 : 7); // a poster is its picture
   for (let i = 0; i < 9; i++) {
     const middle = (low + high) / 2;
     root.style.fontSize = `${middle}px`;

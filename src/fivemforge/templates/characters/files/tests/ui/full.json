@@ -24,7 +24,7 @@
     {"click": "text=Mia Wójcik"},
     {"called": "preview", "with": {"id": "C3"}},
     {"shot": "four"},
-    {"click": ".actions .go"},
+    {"click": ".actions .is-go"},
     {"called": "play", "with": {"id": "C3"}},
     {"send": {"action": "open", "data": {"view": "place", "places": [{"key": "last"}, {"key": "square", "label": "Legion Square"}, {"key": "airport", "label": "Los Santos Airport"}]}}},
     {"click": "text=Legion Square"},

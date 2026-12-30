@@ -19,11 +19,11 @@
     {"type": "Irish", "into": "[name=nationality]"},
 //@end
     {"click": "text=Female"},
-    {"click": "button.go"},
+    {"click": "button.is-go"},
     {"see": "text=Names have 2 to 20 letters"},
     {"shot": "refused"},
     {"type": "nn", "into": "[name=first_name]"},
-    {"click": "button.go"},
+    {"click": "button.is-go"},
     {"see": "text=Where do you wake up?"},
     {"shot": "place"},
     {"lua": "player:allow('command.relog')"},

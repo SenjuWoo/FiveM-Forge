@@ -24,7 +24,7 @@ function reset(api) {
 
 function ask(next) {
   busy = false;
-  if (!next || next.problem) return;
+  if (!next?.answers) return; // the server refused
   view = next;
   result = null;
   chosen = 0;

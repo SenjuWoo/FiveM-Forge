@@ -39,7 +39,7 @@
     {"see": "text=Ann Lee"},
     {"click": "text=Delete"},
     {"see": "text=Delete Ann Lee for good?"},
-    {"focused": ".actions .btn"},
+    {"focused": ".actions .k-btn"},
     {"shot": "delete"},
     {"click": "text=Keep"},
     {"click": "text=Play"},

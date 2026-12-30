@@ -91,14 +91,15 @@ def upgrade(res: Resource, names: list[str], force: bool = False) -> dict:
         if lacks and (have[name].get("files") or {}):
             raise ForgeError(f"the new version of {name} needs {', '.join(lacks)}", "put that in first", next=f"fivemforge add {','.join(lacks)} {quote(res.path)}")
     written, left, mine_before = [], {}, dict(kept.get("parts") or {})
-    plan: dict = {"added": looked, "files": {}, "parts": {}, "kept": [], "texts": {}, "values": {}}
+    plan: dict = {"added": looked, "files": {}, "parts": {}, "kept": [], "texts": {}, "values": {}, "of": {}}
     for name in looked:
         row, vals = have[name], _values(res, kept, name, have[name])
         plan["values"][name], plan["texts"][name] = vals, modules.texts(modules.own_files(name, vals))
         need, same = merge.shared_parts(res.path, name, modules.parts(name, vals), vals, mine_before, force)
         plan["parts"].update(need)
         fresh, noted = _now(res, kept, name, row), dict(row.get("files") or {})
-        plan["kept"] += [*same, *noted]  # a file that is new goes below these in the manifest
+        plan["kept"] += same
+        plan["of"][name] = {**noted, **fresh}
         for path, data in fresh.items():
             file, mark = res.path / path, merge.digest(data)
             mine = merge.digest(file.read_bytes()) if file.is_file() else None

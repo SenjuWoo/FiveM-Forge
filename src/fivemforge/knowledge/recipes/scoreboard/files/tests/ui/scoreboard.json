@@ -10,7 +10,7 @@
   "live": {"framework": "{{framework}}", "lua": "player:login()"},
 //@end
   "steps": [
-    {"command": "players"},
+    {"command": "who"},
     {"see": ".menu"},
     {"shot": "town"},
     {"click": "[data-key=tab-people]"},

@@ -122,6 +122,12 @@ def _page_clash(res: Resource) -> None:
                          next=f"fivemforge new script {res.name}-more --with <modules>")
 
 
+def _rank(path: str) -> tuple[int, bool, str]:
+    """The order in which the files of one module load."""
+    first = ("config.lua", "config_server.lua", "shared.lua")
+    return next((i for i, r in enumerate(first) if path.endswith("/" + r)), 9), not path.startswith("shared/"), path
+
+
 def work_out(name: str, wanted: list[str], given: list[str], adapter: str, core: str, folder: Path | None = None, force: bool = False,
              kept: dict | None = None) -> dict:
     """Everything that would be written, without writing: {"added", "files" (in the order they load), "of", "kept", "texts", "options", "values"}."""
@@ -155,10 +161,9 @@ def work_out(name: str, wanted: list[str], given: list[str], adapter: str, core:
         if clash:
             raise ForgeError(f"two recipes write {', '.join(sorted(clash))}", "report it: a forge bug", code=3)
         own.update(of[n])
-    ranks = ("config.lua", "config_server.lua", "shared.lua")
     ordered = dict(sorted(shared.items(), key=lambda x: (not x[0].startswith("shared/"), "/framework/" not in x[0], x[0])))
     for n in added:
-        ordered.update(sorted(of[n].items(), key=lambda x: (next((i for i, r in enumerate(ranks) if x[0].endswith("/" + r)), 9), not x[0].startswith("shared/"), x[0])))
+        ordered.update(sorted(of[n].items(), key=lambda x: _rank(x[0])))
     return {"added": added, "files": ordered, "of": of, "parts": shared, "kept": stay, "texts": texts, "options": opts, "values": vals}
 
 
@@ -253,12 +258,14 @@ def _take_out(text: str, files: set[str]) -> tuple[str, list[str]]:
 def _placed(text: str, early: list[str], plan: dict, kept: dict) -> tuple[str, list[str], set[str]]:
     """(the manifest, the lines to put in, the scripts they go below). New modules load after what they use, and before the older
     ones that use them: those move down with them, for `if Skills then` is asked only once."""
-    new = plan["added"]
+    named = {x.split("'")[1] for x in early}
+    new = [n for n in plan["added"] if named & set(plan["of"][n])]
     old = {n: set(m.get("files") or {}) for n, m in kept.items() if n in modules.known() and n not in new}
     everybody = [*old, *new]
     under = {n: modules.below(n, everybody) for n in everybody}
     movers = [n for n in old if under[n] & set(new)]
-    text, moved = _take_out(text, {f for n in movers for f in old[n] if modules.side_of(f) and not f.endswith("/config.lua")})
+    again = {f for n in movers for f in old[n]} | {f for n in new for f in plan["of"][n]}  # an upgrade: the rest of a module that gets one more file
+    text, moved = _take_out(text, {f for f in again if modules.side_of(f) and not f.endswith("/config.lua")})
     row: list[str] = []
 
     def visit(n: str) -> None:
@@ -272,7 +279,7 @@ def _placed(text: str, early: list[str], plan: dict, kept: dict) -> tuple[str, l
     for n in [*new, *movers]:
         visit(n)
     of = {f: row.index(n) for n in row for f in (old.get(n) or plan["of"][n])}
-    lines = sorted([*early, *moved], key=lambda x: of.get(x.split("'")[1], -1))
+    lines = sorted([*early, *moved], key=lambda x: (of.get(f := x.split("'")[1], -1), *(_rank(f) if f in of else ())))
     needed = {f for n in row for other in under[n] & set(old) - set(movers) for f in old[other]}
     return text, lines, set(plan["parts"]) | set(plan["kept"]) | needed
 

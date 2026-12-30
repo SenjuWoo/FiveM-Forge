@@ -770,3 +770,10 @@ RegisterCommand('ground', function()
 +>>    local _, z = GetGroundZFor_3dCoord(c.x, c.y, c.z, false)
     SetEntityCoords(PlayerPedId(), c.x, c.y, z + 1.0, false, false, false, false)
 end, false)
+=== early-pcall | reliability | a missing export ends the file although a pcall stands around the call
+--- client.lua
+RegisterCommand('early-pcall', function()
+-<<    local ok, count = pcall(exports.counter.Count, 'visitors')
++>>    local ok, count = pcall(function() return exports.counter:Count('visitors') end)
+    print(ok and count or 'nobody counts')
+end)

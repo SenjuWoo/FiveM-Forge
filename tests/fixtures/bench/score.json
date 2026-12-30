@@ -127,6 +127,9 @@
   "door-never-opens": [
    "DEFER-OPEN"
   ],
+  "early-pcall": [
+   "PCALL-EARLY"
+  ],
   "event-every-frame": [
    "CLIENT-IDLE-LOOP",
    "NET-EVENT-IN-LOOP"

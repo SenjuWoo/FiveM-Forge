@@ -98,6 +98,7 @@ Both start by themselves in the game (a normal browser waits for a click). mp3, 
 | No mouse | `loadscreen_cursor 'yes'` |
 | No mouse in the character screen that follows | first `ShutdownLoadingScreenNui()`, then `SetNuiFocus(true, true)`; a page that took the focus before can lose it when the loading screen goes |
 | The bar jumps back | show the largest `loadFraction` so far |
+| The pictures are blurry | they were made smaller than the screens they are shown on. 2560 wide for a full picture, and compare at that size before you shrink a file: `fivemforge ui <resource> --size 2560x1440` |
 | It ends, the picture stays black | nobody calls `DoScreenFadeIn`; look at the script that spawns the player |
 
 `SetManualShutdownLoadingScreenNui` is in the native list, but the client prints that it is not supported. Use the manifest line.

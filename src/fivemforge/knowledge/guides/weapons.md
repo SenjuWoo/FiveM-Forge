@@ -113,5 +113,7 @@ Attachments: `GiveWeaponComponentToPed(ped, GUN, component)` on the server as we
 | it kills with one shot | another damage script, or `headshot` |
 | silent | the base weapon's sounds are used; own ones: `fivemforge audio gun <resource> shot.wav` |
 | fine alone, broken with other packs | double names or a limit: `weapon check` on the whole resources folder |
+| in a vehicle: one shot after reloading, then a pause, then the rest | `MakePedReload` does nothing there, and the game puts only one new round in until it is fired: `SetPedAmmo`, then `RefillAmmoInstantly(ped)` every frame until `GetAmmoInClip` is full, half a second at most |
+| in a vehicle an empty gun jumps to the fists and back | the game takes it out of the hand at 0 rounds: keep one round in reserve while somebody sits, forbid the shot yourself, take it away again on foot |
 
 No offline tool can prove how it feels: recoil, animation and sound in the hand are tested on a server.

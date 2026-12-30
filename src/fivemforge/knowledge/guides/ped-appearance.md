@@ -107,3 +107,5 @@ Fields: `tshirt` 8, `torso` 11, `decals` 10, `arms` 3 (no `_1`), `pants` 4, `sho
 | uniform gone after respawn or `/reloadskin` | the saved look was loaded over it: `exports['<outfits resource>']:reapply()`, or react to the event above |
 | clothes right for the player, wrong for others | the other client has not loaded the pack: it joined before the resource started |
 | arms missing or through the sleeve | slot 3 (`uppr`, `arms`) does not fit the top |
+| a ped of the story cannot be seen | `SetPedDefaultComponentVariation` missing, or called only for the two freemode models: `check` says `PED-BARE` |
+| choosing or saving such a ped fails: `exception at address`, native 262b14f48d29de80 | it has fewer parts than a freemode ped and answers -1 for the rest; `SetPedComponentVariation` with -1 throws, and some add-on peds throw at the piece they already wear. Skip numbers outside of 0 to `GetNumberOfPedDrawableVariations - 1` and what is on already |

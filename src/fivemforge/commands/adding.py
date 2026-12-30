@@ -21,7 +21,8 @@ KINDS = ("job", "gang", "item", "vehicle", "owned-vehicle", "shop", "stash")
 
 @command("add", "Add a job, gang, item, shop, stash, shop vehicle or a character's car to a server, or a module such as fishing to a script",
          "server",
-         args=[arg("kind", help=f"{', '.join(KINDS)}; items: all that the modules of a script need; or modules for a script, with a comma between them (`fivemforge recipe` lists them)"),
+         args=[arg("action", metavar="KIND", help=f"{', '.join(KINDS)}, items; items: all that the modules of a script need; another word: modules for a script, "
+                                                  "with a comma between them (`fivemforge recipe` lists them)"),
                arg("name", help="the key scripts use: lower case, no spaces (the model name for a vehicle); for modules the folder of the script"),
                arg("--server", metavar="DIR", help="server or resources folder"),
                arg("--for", dest="ship", metavar="RESOURCE",
@@ -60,6 +61,7 @@ KINDS = ("job", "gang", "item", "vehicle", "owned-vehicle", "shop", "stash")
                    "fivemforge add owned-vehicle sultan --server C:/server --character ABC12345 --garage pillboxgarage"],
          notes="Lua files keep everything else as it is and get a .bak copy. SQL goes to <server>/sql/ and may run more than once.")
 def add(a) -> dict:
+    a.kind = a.action
     if a.kind == "items":
         return _items(a)
     if a.kind not in KINDS:

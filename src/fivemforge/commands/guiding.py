@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .. import guides
 from ..registry import arg, command
-from ..util import ForgeError, clip, read_text, short
+from ..util import ForgeError, clip, dumps, read_text, short
 
 BIG = 9000   # characters of a guide printed without --full
 
@@ -103,7 +103,10 @@ def _hits(text: str, n: int = 6) -> list[dict]:
 def guide(a) -> dict:
     known = guides.guides()
     if not a.topic:
-        groups = {g: {t: (m["summary"] if a.full else short(m["summary"], 56)) for t, m in known.items() if m["group"] == g} for g in guides.GUIDE_GROUPS}
+        for wide in (56, 44, 34, 24):     # one line each, and all of them in one answer
+            groups = {g: {t: (m["summary"] if a.full else short(m["summary"], wide)) for t, m in known.items() if m["group"] == g} for g in guides.GUIDE_GROUPS}
+            if a.full or len(dumps(groups).encode()) < 7600:
+                break
         return {"guides": {g: v for g, v in groups.items() if v}, "next": "fivemforge guide <topic>"}
     topic, _, sec = a.topic.partition("#")
     sec = sec or " ".join(a.section)

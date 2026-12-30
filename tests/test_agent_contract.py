@@ -418,8 +418,7 @@ class Warm(Temp):
         self.until(lambda: self.answers("short"))
         self.assertFalse(self.answers("long"), "a long call does not hold up a short one")
         pid = int(self.until(lambda: note.is_file() and note.read_text()))
-        pulse = self.until(lambda: [m for m in self.sent if m.get("method") == "notifications/progress"])[0]
-        self.assertEqual("long", pulse["params"]["progressToken"])
+        self.until(lambda: [m for m in self.sent if m.get("method") == "notifications/progress" and m["params"]["progressToken"] == "long"])
         forge_mcp.handle(cancel)
         self.until(lambda: not forge_mcp._calls and self.gone(pid))
         self.assertFalse(self.answers("long"))

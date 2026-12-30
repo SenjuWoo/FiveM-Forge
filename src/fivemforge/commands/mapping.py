@@ -35,7 +35,7 @@ def _q(p) -> str:
     return f'"{p}"' if " " in str(p) else str(p)
 
 
-@command("map", "Maps, interiors (MLO), props, refs and atlas: " + ", ".join(ACTIONS), "assets",
+@command("map", "Maps, interiors (MLO) and props: build, open a building of the city, cut, place, view, check, repair and merge", "assets",
          args=[arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
                arg("paths", nargs="*", metavar="path", help="file, resource, folder, or atlas query"),
                arg("--out", metavar="PATH", help="output resource folder or file"),

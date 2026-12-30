@@ -118,7 +118,7 @@ def read(c: Command, words: list[str]) -> SimpleNamespace:
             continue
         name, eq, given = word.partition("=")
         x = _find(mine, name)
-        if not x:
+        if not x or name not in x.names and any(name in other.names for other in c.args):     # an option of another action is no short form
             raise _no_option(c, action, name, at)
         seen.add(x.dest)
         if x.flag:

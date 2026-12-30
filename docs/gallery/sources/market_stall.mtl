@@ -1,0 +1,34 @@
+newmtl wood
+Kd 0.3112 0.1390 0.0446
+Ks 0.02 0.02 0.02
+Ns 20
+
+newmtl counter
+Kd 0.1062 0.0446 0.0170
+Ks 0.02 0.02 0.02
+Ns 20
+
+newmtl red
+Kd 0.4535 0.0254 0.0210
+Ks 0.02 0.02 0.02
+Ns 20
+
+newmtl cream
+Kd 0.8434 0.7667 0.6121
+Ks 0.02 0.02 0.02
+Ns 20
+
+newmtl orange
+Kd 0.7969 0.2120 0.0119
+Ks 0.02 0.02 0.02
+Ns 20
+
+newmtl green
+Kd 0.1390 0.3112 0.0385
+Ks 0.02 0.02 0.02
+Ns 20
+
+newmtl yellow
+Kd 0.8434 0.5605 0.0415
+Ks 0.02 0.02 0.02
+Ns 20

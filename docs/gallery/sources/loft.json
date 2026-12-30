@@ -1,0 +1,277 @@
+{
+ "name": "harbour_loft",
+ "at": [
+  -1366,
+  -3048,
+  14
+ ],
+ "height": 3,
+ "materials": {
+  "wall": "plaster #b8a387",
+  "floor": "wood_floor #a87a4c",
+  "ceiling": "plaster #6d655a"
+ },
+ "rooms": {
+  "living": {
+   "at": [
+    0,
+    0
+   ],
+   "size": [
+    8,
+    7
+   ],
+   "walls": {
+    "west": "brick #a5563f"
+   },
+   "blocks": [
+    {
+     "from": [
+      0.5,
+      1.2,
+      0
+     ],
+     "to": [
+      1.4,
+      4,
+      0.42
+     ],
+     "material": "carpet #2f5d62"
+    },
+    {
+     "from": [
+      0.25,
+      1.2,
+      0.42
+     ],
+     "to": [
+      0.55,
+      4,
+      0.85
+     ],
+     "material": "carpet #2f5d62"
+    },
+    {
+     "from": [
+      2,
+      2,
+      0
+     ],
+     "to": [
+      2.9,
+      3.3,
+      0.38
+     ],
+     "material": "wood #6e4a2c"
+    },
+    {
+     "from": [
+      0.3,
+      5.9,
+      0
+     ],
+     "to": [
+      4.2,
+      6.6,
+      0.92
+     ],
+     "material": "wood #39424e"
+    },
+    {
+     "from": [
+      0.25,
+      5.8,
+      0.92
+     ],
+     "to": [
+      4.3,
+      6.7,
+      0.97
+     ],
+     "material": "marble"
+    },
+    {
+     "from": [
+      2,
+      4.3,
+      0
+     ],
+     "to": [
+      4.2,
+      4.95,
+      0.95
+     ],
+     "material": "wood #39424e"
+    },
+    {
+     "from": [
+      1.9,
+      4.2,
+      0.95
+     ],
+     "to": [
+      4.3,
+      5.05,
+      1.0
+     ],
+     "material": "marble"
+    }
+   ],
+   "lights": [
+    {
+     "at": [
+      2,
+      2
+     ],
+     "colour": "#ffe2b8",
+     "intensity": 4,
+     "reach": 6,
+     "fixture": "bulb"
+    },
+    {
+     "at": [
+      2,
+      5.2
+     ],
+     "colour": "#ffe2b8",
+     "intensity": 4,
+     "reach": 6,
+     "fixture": "bulb"
+    },
+    {
+     "at": [
+      5.8,
+      2
+     ],
+     "colour": "#ffe2b8",
+     "intensity": 4,
+     "reach": 6,
+     "fixture": "bulb"
+    },
+    {
+     "at": [
+      5.8,
+      5.2
+     ],
+     "colour": "#ffe2b8",
+     "intensity": 4,
+     "reach": 6,
+     "fixture": "bulb"
+    }
+   ]
+  },
+  "sleeping": {
+   "at": [
+    0,
+    0
+   ],
+   "size": [
+    8,
+    7
+   ],
+   "level": 1,
+   "wall": "plaster #4f6472",
+   "blocks": [
+    {
+     "from": [
+      0.4,
+      2.3,
+      0
+     ],
+     "to": [
+      2.5,
+      4.3,
+      0.5
+     ],
+     "material": "carpet #e8dcc6"
+    },
+    {
+     "from": [
+      0.22,
+      2.1,
+      0.3
+     ],
+     "to": [
+      0.4,
+      4.5,
+      1.15
+     ],
+     "material": "wood #4a3322"
+    },
+    {
+     "from": [
+      0.5,
+      5,
+      0
+     ],
+     "to": [
+      3.6,
+      5.6,
+      2.1
+     ],
+     "material": "wood #4a3322"
+    }
+   ],
+   "lights": [
+    {
+     "at": [
+      2,
+      2
+     ],
+     "colour": "#ffd9a0",
+     "intensity": 4,
+     "reach": 6,
+     "fixture": "bulb"
+    },
+    {
+     "at": [
+      5.5,
+      5
+     ],
+     "colour": "#ffd9a0",
+     "intensity": 4,
+     "reach": 6,
+     "fixture": "bulb"
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "type": "door",
+   "from": "living",
+   "to": "outside",
+   "side": "south",
+   "at": 5.4
+  },
+  {
+   "type": "window",
+   "from": "living",
+   "to": "outside",
+   "side": "south",
+   "at": 2.2,
+   "width": 2.4,
+   "height": 2,
+   "sill": 0.4
+  },
+  {
+   "type": "window",
+   "from": "sleeping",
+   "to": "outside",
+   "side": "south",
+   "count": 2,
+   "width": 1.8
+  }
+ ],
+ "stairs": [
+  {
+   "from": "living",
+   "to": "sleeping",
+   "at": [
+    7.2,
+    1
+   ],
+   "direction": "north"
+  }
+ ]
+}

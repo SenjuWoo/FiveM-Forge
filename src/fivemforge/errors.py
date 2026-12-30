@@ -34,7 +34,7 @@ def known(lines: list[str], numbered: bool = False, pasted: bool = False) -> lis
                     "count": 0,
                     **({"line": n} if numbered else {}),
                     **({"at": f"{at[1]}/{at[2]}:{at[3]}"} if at else {}),
-                    **{k: _named(row, row[k], m) for k in ("means", "fix", "where", "guide") if row.get(k)},
+                    **{k: named(row, row[k], m) for k in ("means", "fix", "where", "guide") if row.get(k)},
                     **({"here": mine} if mine else {}),
                     **(_reload(row["reload"]) if row.get("reload") else {}),
                 }
@@ -58,7 +58,7 @@ def _plain(line: str) -> str:
     return re.sub(r"\b(does|could|did|is|was|ca|do)nt\b", r"\1n't", line, flags=re.I)
 
 
-def _named(row: dict, text: str, m: re.Match) -> str:
+def named(row: dict, text: str, m: re.Match) -> str:
     """`{1}` in a general row is what the line says at that place."""
     return re.sub(r"\{(\d)\}", lambda x: short(m[int(x[1])] or "", 80) or "it", text) if row.get("general") else text
 

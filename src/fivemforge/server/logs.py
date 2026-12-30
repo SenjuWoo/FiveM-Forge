@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from .. import guides
+from .. import errors
 from ..util import short
 from .cfg import mask
 
@@ -69,8 +69,8 @@ def parse(line: str) -> dict:
 
 def explain(text: str) -> dict:
     """{means, fix, guide} from the error table, or {}."""
-    row = next((r for r in guides.errors() if r["rx"].search(text)), None)
-    return {k: row[k] for k in ("means", "fix", "guide") if row.get(k)} if row else {}
+    _, row, m = next(iter(errors.fitting(text)), (0, {}, None))
+    return {k: errors.named(row, row[k], m) for k in ("means", "fix", "guide") if row.get(k)}
 
 
 class _Reading:

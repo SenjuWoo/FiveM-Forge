@@ -53,6 +53,7 @@ class Reading(unittest.TestCase):
             "[      script:monitor] > price (@monitor/s.lua:2)",
             "[      script:monitor] next line",
         )
+        self.assertIn("in front of `a`", r["errors"][0].pop("fix"), "the advice names the field")
         self.assertEqual(
             r["errors"],
             [

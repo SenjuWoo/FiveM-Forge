@@ -101,6 +101,7 @@
  "steps": [
   {"run": "fivemforge guide audio#music-and-radio"},
   {"run": "fivemforge new radio <name>", "why": "speakers at places and in vehicles, in sync for late comers, volume by distance, allowed addresses on the server"},
+  {"do": "to have it on the wheel of every car as well: guide radio-stations#a-web-stream-on-the-wheel"},
   {"run": "fivemforge check <name>"},
   {"run": "fivemforge test <name>"},
   {"run": "fivemforge ui <name>"}],

@@ -103,6 +103,7 @@ The first form follows a sound of a script to its samples in your own copy of th
 | only a zone, or a part of it, is silent | `fivemforge audio check <resource>` names the missing link |
 | silent outside, right inside | `--size` is the box; its height counts too |
 | echo, but walls let everything through | the number of the `.ymt` does not fit: the interior was moved |
+| right on GTA V Legacy, silent on Enhanced | reported there: sound banks of resources do not load. A page plays on both: `new radio` |
 | a speaker stops when another one is closer | one emitter for scripts, see above |
 
 What only the game shows: whether the loudness fits, and how a room feels. Stand in the middle, then at the edge, then behind a closed door.

@@ -412,7 +412,7 @@
   },
   {
    "run": "fivemforge audio radio talk <radio resource> show.txt --as talk",
-   "why": "a voice model on this computer speaks them, each speaker with an own voice; --as advert or jingle for those"
+   "why": "a voice model on this computer speaks them, each speaker with an own voice; a resource that does not exist becomes a new station; --as advert or jingle for those"
   },
   {
    "run": "fivemforge audio radio list <radio resource>"

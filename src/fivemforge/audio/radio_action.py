@@ -11,7 +11,7 @@ from . import radio, stations
 VERBS = {
     "new": "a station on the wheel of every car: radio new resources/night_fm ./music --label \"Night FM\"; folders called talk, ads and jingles inside it are used as such; --silent instead of music for a place on the wheel that a page fills",
     "add": "more tracks: radio add resources/night_fm new_song.mp3, or --as talk spot.wav",
-    "talk": "a talk show, a DJ or an advert from a text: radio talk resources/night_fm show.txt; lines like Anna (calm young woman): Good evening.",
+    "talk": "a talk show, a DJ or an advert from a text, for a station or as a new one: radio talk resources/night_fm show.txt; lines like Anna (calm young woman): Good evening.",
     "icon": "a picture for the station on the wheel: radio icon resources/night_fm logo.png; with --remove without it again",
     "remove": "take tracks out by title or file: radio remove resources/night_fm \"North Star\"; or a whole station with --station",
     "update": "after a change in radio.json (titles, names, order): radio update resources/night_fm",
@@ -65,17 +65,21 @@ def _talk(a, dest: Path, more: list[str]) -> dict:
     if len(more) != 1:
         raise ForgeError("which text?", VERBS["talk"], next=f"fivemforge audio radio talk {shell_word(dest)} show.txt")
     path = Path(more[0])
-    script, station = show.read(path), radio.pick(radio.load(dest), a.station)
+    script = show.read(path)
+    station = radio.pick(radio.load(dest), a.station) if radio.started(dest, a.force) else None  # before the voices: they take minutes
     s, said = show.speak(script, path, a.language, a.seed - 1, a.engine)
     wav = path.with_name(show.file_name(script.title) + ".wav")
     if wav.exists() and not a.force and not wave.ours(wav):
         raise ForgeError(f"{wav} is there and was not made by the forge", "another title: in the text, or --force to write over it")
     wave.write(wav, s)
-    old = [t["id"] for t in station["tracks"] if t.get("from") == wav.name]
-    made = radio.add(dest, [wav], station["id"], a.kind or "talk", tuple(old))
+    old = [t["id"] for t in station["tracks"] if t.get("from") == wav.name] if station else []
+    if station:
+        made = radio.add(dest, [wav], station["id"], a.kind or "talk", tuple(old))
+    else:
+        made = radio.new(dest, [wav], a.label or script.title[:40], a.genre or "talk", a.order, a.kind or "talk", a.loudness, a.only, a.force)
     speakers = {p.who.lower(): p.who for p in script.lines if p.who}
     plain = [n for k, n in speakers.items() if not script.voices.get(k)]
-    out = _answer(dest, "add", made, a.full)
+    out = _answer(dest, "add" if station else "new", made, a.full)
     return {**out, "piece": str(wav), "spoken": clip(said, 10**6 if a.full else 20, "--full"),
             **({"replaced": old} if old else {}), **({"tip": f"describe the voice of {', '.join(plain)} once in brackets behind the name: {plain[0]} (warm low voice, tired): ..."} if plain and any(not p.file for p in script.lines) else {}),
             "listen": f"nobody has heard it: play {wav.name} once from beginning to end; to say one line another way change it and run this again, or add --seed 2"}

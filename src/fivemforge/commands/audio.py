@@ -45,7 +45,7 @@ ACTIONS = {
                arg("--engine", choices=["auto", "local", "synth", *local.SPEAKERS], default="auto", help="make: auto asks a local model through AssetForge and falls back to the synthesizer; local, synth: only that one. say: which voice model (auto: qwen3-tts for words, the effect model for (laughs))"),
                arg("--seconds", type=float, metavar="S", help="make: length to ask a local model for, 0.5 to 30"),
                arg("--loop", action="store_true", help="make: a sound in your own words as a loop"),
-               arg("--voice", default="", metavar="WORDS", help="say: how the voice sounds, for example \"calm young woman, radio dispatcher\"; kokoro: a preset such as af_heart"),
+               arg("--voice", default="", metavar="WORDS", help="say: how the voice sounds, for example \"calm young woman, radio dispatcher\"; kokoro: takes a ready voice for man or woman, or the one you name (af_heart)"),
                arg("--language", default="English", metavar="NAME", help="say, radio talk: the language of the lines"),
                arg("--show", action="store_true", help="make: print the description of a ready sound, to change it in a .json file"),
                arg("--distance", type=float, metavar="M", help="sounds, emitter: metres until a sound is silent (40; emitter 20)"),

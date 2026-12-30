@@ -112,14 +112,21 @@ def pick(data: dict, wanted: str | None) -> dict:
 
 # ---- changing it --------------------------------------------------------------------------------------------------------------
 
-def new(dest: Path, files: list[Path], label: str | None, genre: str | None = None, order: str | None = None, kind: str | None = None, lufs: float | None = None,
-        only: bool = False, force: bool = False, silent: bool = False) -> dict:
+def started(dest: Path, force: bool = False) -> bool:
+    """Whether there is a radio already; refuses a folder that cannot become one."""
     if not re.fullmatch(r"[a-z][a-z0-9_-]{2,31}", dest.name):
         raise ForgeError(f"{dest.name!r} cannot be the name of the resource", "3 to 32 characters: a-z, 0-9, _ and -, starting with a letter; the name on the wheel is --label")
     if (dest / FILE).is_file():
-        data = load(dest)
-    elif dest.exists() and any(dest.iterdir()) and not force:
+        return True
+    if dest.exists() and any(dest.iterdir()) and not force:
         raise ForgeError(f"{dest} exists and is not a radio of the forge", "choose another name, or add --force to write into it")
+    return False
+
+
+def new(dest: Path, files: list[Path], label: str | None, genre: str | None = None, order: str | None = None, kind: str | None = None, lufs: float | None = None,
+        only: bool = False, force: bool = False, silent: bool = False) -> dict:
+    if started(dest, force):
+        data = load(dest)
     else:
         h = joaat(dest.name)
         # The game tells folders apart by eight letters, and keeps the number of a title as a float: whole up to 16,777,216.

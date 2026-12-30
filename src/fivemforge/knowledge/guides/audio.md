@@ -116,7 +116,7 @@ fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room ha
 
 ## Music and radio
 
-`fivemforge new radio car_radio` is a small player for cars, boomboxes and places: the server decides what plays where and since when, every client mixes volume by distance, late comers land in the middle of the song.
+`fivemforge new radio car_radio` is a small player for cars, boomboxes and places: the server decides what plays where and since when, every client mixes volume by distance, late comers land in the middle of the song. Behind a wall or a car door it is dull (web streams only quieter).
 
 `fivemforge new podcast talk_show` is a player for one listener: shows and episodes from files in `web/audio/` or web links, kept on each player's PC with where they stopped, their speed, 15 second jumps and the next episode playing when one ends. `fivemforge data radio-stations` lists the game's own station names for `SetVehRadioStation`; `fivemforge audio car <model>` shows which sounds a game car uses.
 
@@ -124,6 +124,7 @@ fivemforge audio edit wav/door_knock_1.wav --do "cut 0 0.8; muffled 0.6; room ha
 - A file of your own resource cannot be sought in: FiveM sends it whole. Load it with `fetch` into a blob first; the radio and podcast templates do.
 - Volume by distance: send the page a number a few times per second, not every frame, and let it fade there.
 - `PannerNode` and other Web Audio effects need a server that allows it (CORS); without it the page plays silence. Plain volume always works.
+- The game's walls, echo and radio effect do not touch the sound of a page: submixes (`SetAudioSubmixEffectParamInt`) work on voices only. What a page shall sound like, the page has to do.
 - **xsound** (MIT) is the usual ready resource: `exports.xsound:PlayUrlPos(name, url, volume, coords, loop)`, `Distance`, `Destroy`. Use it when the server has it; `interact-sound` is its old, simpler sister.
 - An own station on the game's radio wheel, chosen like any other, without a page: `fivemforge audio radio new`, `fivemforge guide radio-stations`.
 

@@ -16,8 +16,13 @@ from ..util import KNOWLEDGE, ForgeError, home, load_json, run_proc, tail, which
 from . import effects, wave
 
 RUNTIMES = {"audio-sfx": "sfx", "audio-voice": "speech"}
-# this model wants one letter for a language
-KOKORO = {"english": "a", "american english": "a", "british english": "b", "spanish": "e", "french": "f", "hindi": "h", "italian": "i", "portuguese": "p", "japanese": "j", "chinese": "z"}
+# Kokoro has ready voices instead of descriptions: language -> (women, men), the best rated ones of its own list. The first letter is the language.
+KOKORO = {"english": ("af_heart af_bella bf_emma", "am_michael am_fenrir am_puck"), "american english": ("af_heart af_bella", "am_michael am_fenrir am_puck"),
+          "british english": ("bf_emma bf_isabella", "bm_george bm_fable"), "spanish": ("ef_dora", "em_alex"), "french": ("ff_siwis", "ff_siwis"),
+          "hindi": ("hf_alpha hf_beta", "hm_omega hm_psi"), "italian": ("if_sara", "im_nicola"), "portuguese": ("pf_dora", "pm_alex"),
+          "japanese": ("jf_alpha jf_gongitsune", "jm_kumo"), "chinese": ("zf_xiaobei zf_xiaoni", "zm_yunjian zm_yunxi")}
+WOMAN = re.compile(r"woman\b|\b(?:female|girl|lady|frau|weiblich\w*|mujer|chica)\b", re.I)
+MAN = re.compile(r"man\b|\b(?:male|guy|boy|mann|m(?:ä|ae)nnlich\w*|hombre|chico)\b", re.I)
 SPEAKERS = {"qwen3-tts": "Qwen3-TTS", "dia": "Dia", "kokoro": "Kokoro"}
 LONGEST = 30  # seconds the effect model can do
 TAKES = 8  # of one sound in one run
@@ -45,6 +50,17 @@ class Wish:
     def key(self) -> str:
         parts = [self.text, self.seed, self.speaker, self.voice, self.language] + ([] if self.speaker else [self.asked()])
         return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+def ready_voice(said: str, language: str, seed: int) -> str:
+    """A voice of Kokoro for a description. Without a hint the seed chooses, so that two speakers differ."""
+    if re.fullmatch(r"[a-z][fm]_[a-z]+", said):
+        return said
+    women, men = (row.split() for row in KOKORO.get(language.lower(), ("", "")))
+    if not women:
+        raise ForgeError(f"kokoro does not speak {language}", "it speaks " + ", ".join(k.title() for k in KOKORO))
+    fits = women if WOMAN.search(said) else men if MAN.search(said) else women + men
+    return fits[seed % len(fits)]
 
 
 @lru_cache(None)
@@ -102,9 +118,9 @@ def _ask(exe: str, recipe: str, wishes: list[Wish]) -> None:
     if recipe == "audio-sfx":
         argv += ["--input", f"prompts={listed}", "--set", f"seconds={first.asked()}"]
     else:
-        language = KOKORO.get(first.language.lower(), first.language) if first.speaker == "kokoro" else first.language
-        argv += ["--input", f"lines={listed}", "--set", f"engine={first.speaker}", "--set", f"language={language}"]
-        argv += ["--set", f"voice={first.voice}"] if first.voice else []
+        voice = ready_voice(first.voice, first.language, first.seed) if first.speaker == "kokoro" else first.voice
+        argv += ["--input", f"lines={listed}", "--set", f"engine={first.speaker}", "--set", f"language={first.language}"]
+        argv += ["--set", f"voice={voice}"] if voice else []
         argv += ["--set", "check=false"] if not any(c.isalpha() for w in wishes for c in re.sub(r"\([^)]*\)", "", w.text)) else []  # a cough has no words to check
     r = run_proc(argv, cwd=project, timeout=1800)
     got = _json(r["stdout"])

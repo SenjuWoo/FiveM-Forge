@@ -1,5 +1,6 @@
 """What a station gets besides songs: a spoken piece from a text, and a picture on the wheel."""
 import struct
+import unittest
 from unittest import mock
 
 from test_audio_radio import song
@@ -18,6 +19,16 @@ Ben (old "mechanic"): Is this thing on?
 It is on.
 Anna: Then it is 10:30.
 """
+
+
+class Voices(unittest.TestCase):
+    def test_a_description_becomes_a_ready_voice(self):
+        for said, language, start in (("calm young woman", "English", ("af_", "bf_")), ("tired policeman", "English", ("am_",)), ("af_sky", "English", ("af_sky",)),
+                                      ("alter Mann", "Italian", ("im_nicola",)), ("Sprecherin, Frau", "Spanish", ("ef_dora",))):
+            self.assertTrue(local.ready_voice(said, language, 7).startswith(start), said)
+        self.assertNotEqual(local.ready_voice("", "English", 1), local.ready_voice("", "English", 2))
+        with self.assertRaises(ForgeError):
+            local.ready_voice("", "Klingon", 1)
 
 
 class Text(Temp):
@@ -79,7 +90,11 @@ class Talk(Temp):
         self.write("late.txt", "title: Mine\nAnna: One.\nBen: Two.\n")
         self.assertIn("not made by the forge", run("audio", "radio", "talk", res, path, code=2)["error"])
         self.assertIn("show.txt", run("audio", "radio", "talk", res, code=2)["next"])
-
+        self.write("late.txt", "title: Night Owls\nAnna: One.\nBen: Two.\n")  # without a station it starts one
+        got = run("audio", "radio", "talk", self.dir / "owls", path, code=0)
+        self.assertEqual([(s["label"], s["talks"]) for s in got["stations"]], [("Night Owls", 1)])
+        self.assertEqual(run("audio", "check", self.dir / "owls", code=0)["findings"], [])
+        self.assertIn("not a radio", run("audio", "radio", "talk", self.dir / "music", path, code=2)["error"])
 
     def test_a_silent_station_is_a_place_for_a_page(self):
         res = self.dir / "web_fm"

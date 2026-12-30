@@ -76,7 +76,9 @@ Anna: (laughs) It is on, Ben.
 Ben: That was not me.
 ```
 
-`fivemforge audio radio talk resources/night_fm show.txt` speaks it with a voice model on this computer, one voice for each name, sets short gaps, writes `Good Night, Los Santos.wav` beside the text and puts it into the programme. `--as advert` or `--as jingle` for those. The same title replaces the old piece.
+`fivemforge audio radio talk resources/night_fm show.txt` speaks it with a voice model on this computer, one voice for each name, sets short gaps, writes `Good Night, Los Santos.wav` beside the text and puts it into the programme. `--as advert` or `--as jingle` for those. The same title replaces the old piece. A resource that does not exist yet becomes a new station, called like the title or `--label`; music can follow with `radio add`.
+
+Little graphics memory? `--engine kokoro` is a small model with ready voices: it takes one for a man or a woman from the words in brackets, or the one you name (`af_heart`).
 
 **No voice model?** Recordings do the same: a folder named like the text, `show/01.wav`, `show/02.wav`, numbered like the spoken lines. They are cut, levelled and put together. Recordings and voices can be mixed, so one bad line is replaced by your own.
 
@@ -118,6 +120,7 @@ SetVehRadioStation(vehicle, 'RADIO_NIGHT_DRIVE_FM')    -- tune a car
 
 | You see | Reason |
 |---|---|
+| there on GTA V Legacy, not on Enhanced | reported there: sound banks of resources do not load. A page plays on both: `fivemforge new radio` |
 | no station at all | the list is not called `radio_stations_dlc`; the .rel files are not in `files {}`; players did not reconnect |
 | it is there, without a name or with RADIO_... as its name | no `AddTextEntry` with exactly this name |
 | natives do not find it | RadioName is compared in capitals |

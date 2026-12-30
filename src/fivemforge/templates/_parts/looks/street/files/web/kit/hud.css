@@ -14,8 +14,8 @@
 .blade strong { font-size: 2.1rem; line-height: 0.9; }
 .blade span { color: #101012; font-weight: 700; }
 .vehicle { grid-template-columns: auto 14rem; gap: 0.35rem; }
-.speed { width: 14rem; height: 7rem; padding: 0 1.4rem 0 1.8rem; border-radius: 0; grid-auto-flow: column; align-items: end; justify-content: end; gap: 0.5rem; clip-path: polygon(1.2rem 0, 100% 0, calc(100% - 1.2rem) 100%, 0 100%); }
-.speed output { font-size: 7rem; font-weight: 900; line-height: 0.82; letter-spacing: -0.02em; transform: skewX(-8deg); color: var(--accent); }
+.speed { width: 17rem; height: 7rem; padding: 0 1.4rem 0 1.8rem; border-radius: 0; grid-auto-flow: column; align-items: end; justify-content: end; gap: 0.5rem; clip-path: polygon(1.2rem 0, 100% 0, calc(100% - 1.2rem) 100%, 0 100%); }
+.speed output { font-size: 6.5rem; font-weight: 900; line-height: 0.82; letter-spacing: -0.02em; transform: skewX(-8deg); color: var(--accent); }
 .speed small { margin-bottom: 0.35rem; font: 900 1.35rem/1 var(--display); text-transform: uppercase; color: #fff; }
 .gear { left: 1.6rem; bottom: 0.7rem; min-width: 0; transform: skewX(-8deg); color: #fff; font-size: 2rem; font-weight: 900; }
 .rpm { grid-area: 2 / 2; width: auto; height: 0.875rem; margin: 0; border-radius: 0; background: linear-gradient(90deg, var(--mark, var(--accent)) var(--rpm), var(--plate) 0); transform: skewX(-12deg); -webkit-mask: none; mask: none; }

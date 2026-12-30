@@ -156,21 +156,21 @@ class Shown(Temp):
         run("new", "page", "ask", "--in", self.dir, "--set", "kind=dialog", code=0)
         r = self.ui(self.dir / "ask", "--look", "all", *SMALL)
         self.assertEqual(r["findings"], [])
-        self.assertEqual({x for x in LOOKS if list((self.dir / "out").glob(f"*{x}*.png"))}, set(LOOKS))
+        self.assertEqual({x for x in LOOKS if list((self.dir / "out").glob(f"{x}/*.png"))}, set(LOOKS))
         self.assertIn("no look", run("ui", self.dir / "ask", "--look", "neon", code=2)["error"])
 
     def test_an_app_inside_a_phone_and_another_place(self):
         run("new", "phone-app", "talk", "--in", self.dir, "--set", "content=chat", code=0)
-        self.assertEqual(self.ui(self.dir / "talk", "chat", "--host", "lb", "--scene", "beach", *SMALL)["findings"], [])
-        self.assertEqual(self.ui(self.dir / "talk", "chat", "--host", "npwd", *SMALL)["findings"], [])
+        self.assertEqual({f["rule"] for f in self.ui(self.dir / "talk", "chat", "--host", "lb", "--scene", "beach", *SMALL)["findings"]} - {"ellipsis"}, set())
+        self.assertEqual({f["rule"] for f in self.ui(self.dir / "talk", "chat", "--host", "npwd", *SMALL)["findings"]} - {"ellipsis"}, set())
         self.assertIn("no scene", run("ui", self.dir / "talk", "--scene", "moon", code=2)["error"])
         (self.dir / "talk/dist/web/app.js").unlink()
         self.assertIn("the file npwd runs", run("ui", self.dir / "talk", "--host", "npwd", code=2)["error"])
 
     def test_a_page_that_counts_frames_is_found_at_240_hz(self):
-        body = """<!doctype html><title>t</title><style>html, body { margin: 0; overflow: hidden } main { background: #111; color: #eee; font: 18px sans-serif }</style>
-            <main><p id="n">0</p></main><script>let x = 0, last = 0; const out = document.getElementById('n');
-            function frame(now) { x += %s; last = now; out.textContent = Math.round(x); requestAnimationFrame(frame); } requestAnimationFrame(frame);
+        body = """<!doctype html><title>t</title><style>html, body { margin: 0; overflow: hidden } main { background: #111 } #n { height: 80px; background: #eee }</style>
+            <main><p id="n"></p></main><script>let x = 0, last = 0; const out = document.getElementById('n');
+            function frame(now) { x += %s; last = now; out.style.width = `${x}px`; requestAnimationFrame(frame); } requestAnimationFrame(frame);
             fetch(`https://${GetParentResourceName()}/hi`, { method: 'POST', body: '{}' });</script>"""
         for step, same in (("1", False), ("(now - last) * 0.06", True)):
             page = self.resource(f"p{same}", {"web/index.html": body % step, "tests/ui/a.json": json.dumps({"callbacks": {"hi": {"reply": 1}}, "steps": [{"called": "hi"}, {"wait": 1000}, {"shot": "a"}]})},

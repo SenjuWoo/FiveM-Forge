@@ -13,7 +13,7 @@
 .is-first .bubble { border-top-left-radius: 0.3rem; }
 .bubble b { display: block; font-size: 0.85rem; color: var(--muted); }
 .bubble p { display: inline; line-height: 1.35; }
-.bubble small { float: right; margin: 0.45rem 0 0 0.6rem; font-size: 0.75rem; opacity: 0.8; }
+.bubble small { float: right; margin: 0.35rem 0 0 0.6rem; font-size: 0.875rem; opacity: 0.8; }
 .talk .is-mine { flex-direction: row-reverse; padding-left: 0; }
 .is-mine .bubble { border-radius: 1.1rem; background: var(--accent); color: var(--on-accent); }
 .is-mine.is-first .bubble { border-top-right-radius: 0.3rem; }

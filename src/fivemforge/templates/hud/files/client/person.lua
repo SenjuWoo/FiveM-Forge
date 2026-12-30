@@ -43,7 +43,8 @@ end)
 
 CreateThread(function() -- this script was started while the player was already playing
     if GetResourceState('es_extended') == 'started' then
-        fromESX(exports.es_extended:getSharedObject().PlayerData or {})
+        local ESX = exports.es_extended:getSharedObject()
+        if ESX.IsPlayerLoaded() then fromESX(ESX.PlayerData) end
     elseif GetResourceState('qbx_core') == 'started' then
         fromQB(exports.qbx_core:GetPlayerData() or {})
     elseif GetResourceState('qb-core') == 'started' then

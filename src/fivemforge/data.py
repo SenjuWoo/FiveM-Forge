@@ -220,6 +220,8 @@ CATALOG = {
               "policy pla rules-of-the-platform terms-of-service mod-guidelines tos licence-rules", ("id", "topic", "rule", "clause", "document_date", "link")),
         Entry("enhanced-breaks", "platform", "what works on Legacy and not on GTA V Enhanced today, with the way around it, who saw it, when, link",
               "enhanced-state enhanced-bugs enhanced-problems broken-on-enhanced", ("id", "area", "breaks", "do", "state", "link")),
+        Entry("proven", "platform", "which kinds of assets of the forge were seen working in the real game, by date and build",
+              "proof golden-results", ("kind", "edition", "date", "build", "forge")),
         Entry("pools", "platform", "increase_pool_size names and their limits", "pool-sizes pool-size"),
         Entry("languages", "platform", "ids of GetCurrentLanguage", "locales language locale"),
         Entry("task-types", "platform", "ids of GetIsTaskActive", "tasks"),

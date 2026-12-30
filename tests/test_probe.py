@@ -3,6 +3,7 @@
 Nothing here runs in the game. What the simulator answers for the game's natives is written in fixtures/probe/probe_spec.lua.
 """
 import json
+import re
 import shutil
 import unittest
 from pathlib import Path
@@ -18,8 +19,9 @@ from fivemforge.util import ForgeError
 
 LIST = [
     {"kind": "placed", "name": "their_prop", "coords": [100.0, 200.0, 30.0], "look": "?"},
-    {"kind": "prop", "name": "my_prop", "collision": True, "look": "?"},
-    {"kind": "interior", "name": "my_room", "coords": [-1300.0, -3000.0, 15.0], "rooms": 3, "portals": 1, "room": "main", "look": "?"},
+    {"kind": "prop", "name": "my_prop", "collision": True, "moves": True, "look": "?"},
+    {"kind": "interior", "name": "my_room", "coords": [-1300.0, -3000.0, 15.0], "rooms": 3, "portals": 1, "room": "main", "look": "?",
+     "through": [[-1310.0, -3000.0, 15.0], [-1300.0, -3000.0, 15.0]]},
     {"kind": "car", "name": "mycar", "mass": 1500.0, "seats": 4, "mods": {"0": 2}, "look": "?"},
     {"kind": "ped", "name": "myped", "look": "?"},
     {"kind": "clothing", "name": "my_pack_m", "model": "mp_m_freemode_01", "component": 11, "count": 2, "look": "?"},
@@ -27,6 +29,8 @@ LIST = [
     {"kind": "weapon", "name": "WEAPON_MINE", "damage": 30.0, "components": ["COMPONENT_X"], "look": "?"},
     {"kind": "sound", "name": "ding", "set": "my_set", "bank": "audiodirectory/my_bank", "look": "?"},
     {"kind": "anim", "name": "my@dict", "clip": "wave", "look": "?"},
+    {"kind": "radio", "name": "RADIO_MINE", "look": "?"},
+    {"kind": "page", "name": "probed", "look": "?"},
     {"kind": "effect", "name": "my_fx", "effect": "spark", "look": "?"},
     {"kind": "texture", "name": "my_signs", "pictures": ["sign"]},
 ]
@@ -37,12 +41,12 @@ MANIFEST = "description 'x'\n"
 class InTheSimulator(Temp):
     def test_specs(self):
         res = self.resource("probed", {"tests/probe_spec.lua": (FIXTURES / "probe" / "probe_spec.lua").read_text(encoding="utf-8")}, MANIFEST)
-        probe.add(res, LIST)
+        probe.add(res, LIST, {"what": "golden", "forge": "1.0.0", "edition": "legacy"})
         for edition in ("legacy", "enhanced"):
             d = run("check", res, "--edition", edition)
             self.assertEqual((d["errors"], d["warnings"]), (0, 0), d["findings"])
         d = run("test", res)
-        self.assertEqual((d["failed"], d["passed"]), (0, 7), d)
+        self.assertEqual((d["failed"], d["passed"]), (0, 8), d)
 
     def test_through_forge_live(self):
         copy = self.dir / live.NAME
@@ -255,9 +259,12 @@ class Read(Temp):
                 "stands on its wheels",
                 "rolls",
             ],
-            "prop": ["model known", "model loaded", "has a size", "spawns", "is solid"],
+            "prop": ["model known", "model loaded", "has a size", "spawns", "is solid", "comes to rest on the ground", "moves when it is pushed"],
             "placed": ["model known", "the map loads it"],
-            "interior": ["interior exists", "interior ready", "rooms", "portals", "floor", "player is in the room", "did not fall"],
+            "interior": ["interior exists", "interior ready", "rooms", "portals", "floor", "player is in the room", "did not fall", "outside is no room",
+                         "walked through the door", "is inside"],
+            "radio": ["a car to listen in", "the station plays", "has a name on the wheel", "it is still on after 3 seconds"],
+            "page": ["the page answers", "browser", "covers the screen", "loads its picture", "sees the game"],
             "clothing": ["ped loaded", "pieces of component 11", "piece 0 of component 11", "the other pieces"],
             "weapon": ["weapon known", "weapon loaded", "ped has it", "visible in the hand", "damage", "takes X"],
             "sound": ["bank loaded", "plays"],
@@ -267,7 +274,7 @@ class Read(Temp):
             "ped": ["model known", "model loaded", "is a ped", "spawns", "stands"],
             "tattoo": ["picture loaded"],
         }
-        lua = (live.SOURCE / "probe.lua").read_text(encoding="utf-8")
+        lua = "".join(f.read_text(encoding="utf-8") for f in (live.SOURCE / "probe.lua", probe.STARTER / "page.lua")).replace("ForgeProbe.probes", "probes")
         for kind, names in kinds.items():
             self.assertIn(f"function probes.{kind}(", lua)
             for n in names:
@@ -403,22 +410,26 @@ class Golden(Temp):
         self.assertEqual((entry["name"], entry["set"], entry["bank"]), ("bell", "gold_audio_sounds", "audiodirectory/gold_audio_1"))
         self.assertIn("--force", run("probe", "golden", "--out", out, "--only", "sound", code=2)["fix"])
 
-    @needs("rage", "ffmpeg", "blender", "texconv", "sim")
+    @needs("rage", "ffmpeg", "blender", "texconv", "sim", "gamedata")
     def test_all_samples(self):
         out = self.dir / "gold"
         d = run("probe", "golden", "--out", out, code=0)
         self.assertEqual(set(d["samples"]), set(golden.PARTS), d)
         self.assertEqual(set(d["left_out"]), set(golden.NOT_MADE))
         self.assertEqual(
-            d["assets"], {"placed": 2, "prop": 6, "interior": 1, "car": 1, "clothing": 2, "tattoo": 2, "weapon": 1, "sound": 1, "anim": 1}
+            d["assets"], {"placed": 2, "prop": 13, "interior": 3, "car": 1, "clothing": 2, "tattoo": 2, "weapon": 1, "sound": 3, "radio": 1,
+                          "anim": 1, "page": 1}
         )
         self.assertEqual(run("check", out)["findings"], [])
+        self.assertEqual(run("audio", "check", out)["findings"], [])
         text = (out / "CHECKLIST.md").read_text(encoding="utf-8")
         self.assertIn("localGame gold", text)
+        street = re.search(r"through = (.+)", (out / "probe" / "list.lua").read_text(encoding="utf-8"))
+        self.assertEqual(len(re.findall(r"-?[\d.]+", street[1])), 6)      # from the street through the opened wall
         for e in probe.assets(Resource(out))[0]:
             if e.get("look"):
                 self.assertIn(e["look"], text)
-        booted = run("boot", out, "--players", "1", "--seconds", "60", "--full")
+        booted = run("boot", out, "--players", "1", "--seconds", "240", "--full")
         self.assertEqual(booted.get("errors", []), [])
         self.assertTrue(any("PROBE|-|-|measured" in line for line in booted["log"]), booted["log"][-5:])
 

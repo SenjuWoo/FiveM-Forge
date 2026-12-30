@@ -135,7 +135,8 @@ ACTIONS = {
     "golden": "one small asset of every type the forge makes, in one test resource with a checklist",
     "make": "a copy of your resource that tests itself in the game, with or without a server",
     "run": "load every asset of a resource in the game of a player who is on your test server (needs `live install`)",
-    "read": "what a run found and what to do about it: a result.json, a client log, or without a path the newest log of this PC",
+    "read": "what a run found and what to do about it: a result.json, a client log, or without a path the newest log of this PC; --out writes a page",
+    "proven": "which kinds of assets were seen working in the game, and which were only read back on a PC",
 }
 
 
@@ -146,31 +147,39 @@ ACTIONS = {
     args=[
         arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
         arg("path", nargs="?", help="make, run: the resource; read: the result"),
-        arg("--out", metavar="DIR", help="golden, make: folder of the test resource; its name becomes the name of the resource"),
+        arg("--out", metavar="DIR", help="golden, make: folder of the test resource; its name becomes the name of the resource. read, run: a page with all measurements and pictures"),
         arg("--only", action="append", default=[], metavar="TYPE", help="golden: only this type; repeat it"),
         arg("--edition", choices=["legacy", "enhanced"], default="legacy", help="golden: which game the files are for"),
         arg("--server", metavar="DIR", help="run: server folder (default: the one you are in, else the one started last)"),
         arg("--player", type=int, metavar="ID", help="run: in whose game (default the first player)"),
         arg("--pictures", metavar="DIR", help="run: also take a picture of every asset in the game"),
         arg("--full", action="store_true", help="read, run: every failure and every measured value"),
-        arg("--force", action="store_true", help="golden, make: replace a folder that this command made"),
+        arg("--force", action="store_true", help="golden, make: replace a folder that this command made; read, run: write over a page of somebody else"),
     ],
     examples=[
         "fivemforge probe golden --out forge_golden",
         "fivemforge probe make resources/[cars]/mycar --out mycar_probe",
-        "fivemforge probe read",
+        "fivemforge probe read --out report",
+        "fivemforge probe proven",
         "fivemforge probe run resources/[cars]/mycar --server myserver --pictures shots",
     ],
     notes="A person starts the game; the forge never does. The test resource moves the player around, so it works only without a server or "
     "on one with up to 10 slots. More: fivemforge guide proof",
 )
 def probing(a) -> dict:
-    from .. import golden, probe
+    from .. import golden, probe, proven
     from ..server import locate_server, quote
 
+    def told(d: dict) -> dict:
+        page = {"page": probe.report(d, Path(a.out), a.force)} if a.out else {}
+        kept = proven.keep(d)
+        return {**probe.read(d, a.full), **page, **({"golden": kept} if kept else {})}
+
+    if a.action == "proven":
+        return {**proven.status(), "means": "a kind counts when every measurement of its golden sample was right in the game", "next": "fivemforge probe golden --out forge_golden"}
     if a.action == "read":
         file, d = probe.load(a.path)
-        return {"from": str(file), **probe.read(d, a.full)}
+        return {"from": str(file), **told(d)}
     if a.action in ("make", "run") and not a.path:
         raise ForgeError(f"probe {a.action} needs a resource", ACTIONS[a.action], next="fivemforge probe --help")
     if a.action == "run":
@@ -178,7 +187,7 @@ def probing(a) -> dict:
         server = locate_server(a.server)
         probe.servers_ready(server)
         file, d = probe.drive(server, res.path, a.player, Path(a.pictures) if a.pictures else None)
-        return {"result": str(file), **probe.read(d, a.full)}
+        return {"result": str(file), **told(d)}
     if not a.out:
         raise ForgeError(
             f"probe {a.action} needs --out", "a new folder for the test resource, for example --out forge_golden", next="fivemforge probe --help"

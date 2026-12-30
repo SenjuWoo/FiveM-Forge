@@ -47,16 +47,8 @@ def _new(a) -> dict:
 
 
 def _save(folder: str, name: str, text: str, force: bool) -> str:
-    """Only over a file this command wrote itself."""
-    path = Path(folder) / name
-    mark = path.with_name(".economy")
-    if path.exists() and not force and not (mark.is_file() and name in mark.read_text(encoding="utf-8").split("\n")):
-        raise ForgeError(f"{path} is there and was not made by this command", "another --out, or --force")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    had = mark.read_text(encoding="utf-8").split("\n") if mark.is_file() else []
-    mark.write_text("\n".join(sorted({*had, name} - {""})), encoding="utf-8", newline="\n")
-    return str(path)
+    from .. import sheet
+    return sheet.save(sheet.mine(folder, name, force) / name, text)
 
 
 def _play(a, path: Path) -> dict:

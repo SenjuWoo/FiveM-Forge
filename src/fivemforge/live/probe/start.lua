@@ -8,7 +8,7 @@ local busy = false
 local crashed = {} ---@type table<string, string> what the server saw the game go away on
 local online = GetCurrentServerEndpoint() ~= nil -- nil in localGame
 
----@param message string
+---@param message string?
 local function tell(message)
     text = message
 end
@@ -24,7 +24,8 @@ end
 
 ---@param phase 'started'|'measured'|'finished'
 local function report(phase)
-    local value = phase == 'started' and ('%s %s %d'):format(GetCurrentResourceName(), GetConvar('gamename', 'gta5'), GetGameBuildNumber())
+    local about = ForgeProbeAbout and (' %s/%s/%s'):format(ForgeProbeAbout.what, ForgeProbeAbout.forge, ForgeProbeAbout.edition) or ''
+    local value = phase == 'started' and ('%s %s %d%s'):format(GetCurrentResourceName(), GetConvar('gamename', 'gta5'), GetGameBuildNumber(), about)
         or ('%d steps, %d failed'):format(steps, failed)
     print(('PROBE|-|-|%s|%s|%s'):format(phase, failed == 0 and 'ok' or 'FAIL', value))
     if online then TriggerServerEvent('forge-probe:phase', phase, GetConvar('gamename', 'gta5'), GetGameBuildNumber()) end
@@ -38,6 +39,26 @@ local function measure()
         add(reason and { { kind = entry.kind, name = entry.name, step = 'the game went away', ok = false, value = reason } } or ForgeProbe.run(entry))
     end
     report('measured')
+end
+
+-- One picture of every asset, for the report. Without a server nobody could keep them.
+local function photograph()
+    if not online or not ForgeProbe.picture then return end
+    local taken = 0
+    for i, entry in ipairs(ForgeProbeList) do
+        if entry.look and entry.kind ~= 'sound' and not crashed[entry.kind .. ' ' .. entry.name] and ForgeProbe.show(entry, true) then
+            tell(nil)
+            Wait(1500) -- textures of the first moment are the small ones
+            local picture = ForgeProbe.picture()
+            if picture then
+                taken = taken + 1
+                TriggerLatentServerEvent('forge-probe:picture', 1500000, i, picture)
+            end
+            tell(('Pictures: %d'):format(taken))
+        end
+    end
+    ForgeProbe.clean()
+    report('pictured')
 end
 
 ---@return boolean? yes nil ends the questions
@@ -68,7 +89,10 @@ local function run(questions_only)
     if busy then return end
     busy, steps, failed = true, 0, 0
     report('started')
-    if not questions_only then measure() end
+    if not questions_only then
+        measure()
+        photograph()
+    end
     look()
     report('finished')
     ForgeProbe.leave()

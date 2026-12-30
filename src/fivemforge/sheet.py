@@ -10,6 +10,8 @@ import mimetypes
 from pathlib import Path
 from urllib.parse import unquote
 
+from .util import ForgeError
+
 COLOURS = 3                                 # more lines than this on one chart cannot be told apart by everybody
 CSS = """
 :root{color-scheme:light;--page:#f6f6f4;--card:#fff;--ink:#191919;--soft:#666;--line:#e4e4e0;--c1:#257de0;--c2:#f47230;--c3:#00b894;--bad:#c5221f;--good:#0a7d24}
@@ -148,6 +150,27 @@ def shots(rows: list[tuple[str, str]]) -> str:
 def page(title: str, sub: str, parts: list[str]) -> str:
     return (f'<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>{CSS}</style></head>'
             f'<body><main><h1>{esc(title)}</h1><p class="sub">{esc(sub)}</p>{"".join(parts)}</main><script>{HOVER}</script></body></html>\n')
+
+
+MARK = ".sheets"                             # the names of the files this module wrote into a folder
+
+
+def mine(folder, name: str, force: bool = False) -> Path:
+    """The folder for a page; refused before the work when a file of that name is somebody else's."""
+    folder = Path(folder)
+    listed = (folder / MARK).read_text(encoding="utf-8").split("\n") if (folder / MARK).is_file() else []
+    if (folder / name).exists() and name not in listed and not force:
+        raise ForgeError(f"{folder / name} is there and was not made by this command", "another --out, or --force")
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def save(path: Path, text: str) -> str:
+    path.write_text(text, encoding="utf-8", newline="\n")
+    mark = path.with_name(MARK)
+    had = mark.read_text(encoding="utf-8").split("\n") if mark.is_file() else []
+    mark.write_text("\n".join(sorted({*had, path.name} - {""})), encoding="utf-8", newline="\n")
+    return str(path)
 
 
 def picture(text: str, folder: Path, out: Path, width: int = 1080, height: int | None = None, dark: bool = False, scale: float = 1) -> Path:

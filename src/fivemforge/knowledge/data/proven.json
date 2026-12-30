@@ -1,0 +1,1 @@
+{"table": "proven", "source": "runs of `fivemforge probe golden` in the game", "date": "2026-12-29", "note": "Empty means: nobody has run the golden samples in the game and sent in the result. `fivemforge probe proven` adds what this PC has seen", "columns": ["kind", "edition", "date", "build", "forge", "steps", "person"], "rows": []}

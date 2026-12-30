@@ -140,7 +140,7 @@ function probes.car(want)
     SetModelAsNoLongerNeeded(hash)
 end
 
----@param want { collision: boolean? }
+---@param want { collision: boolean?, moves: boolean? }
 function probes.prop(want)
     local hash = load()
     if not hash then return end
@@ -157,6 +157,19 @@ function probes.prop(want)
         local hit, entity = ray(middle + reach, middle - reach, 0)
         note('is solid', hit and entity == prop, hit and entity == prop and 'hit from above' or 'nothing hit')
     end
+    if want.moves then
+        SetEntityCoordsNoOffset(prop, SPOT.x + 4.0, SPOT.y, SPOT.z + 0.3 - low.z, false, false, false)
+        FreezeEntityPosition(prop, false)
+        ActivatePhysics(prop)
+        Wait(1500)
+        local at = GetEntityCoords(prop)
+        local height = at.z + low.z - SPOT.z
+        note('comes to rest on the ground', height > -1.0 and height < 0.2, ('%.2f m above it'):format(height))
+        SetEntityVelocity(prop, 5.0, 0.0, 1.0)
+        Wait(1000)
+        local away = #(GetEntityCoords(prop) - at)
+        note('moves when it is pushed', away > 0.3 and away < 20.0, ('%.1f m'):format(away))
+    end
     SetModelAsNoLongerNeeded(hash)
 end
 
@@ -167,7 +180,29 @@ function probes.placed(want)
     arrives('the map loads it', function() return HasModelLoaded(model) end)
 end
 
----@param want { coords: number[], rooms: integer?, portals: integer?, room: string? }
+-- Walks from the street through the door. `through` holds a point before it and one behind it.
+---@param from vector3
+---@param to vector3
+local function walk_in(from, to)
+    local ped = PlayerPedId()
+    go(from)
+    FreezeEntityPosition(ped, false)
+    Wait(1000)
+    note('outside is no room', GetInteriorFromEntity(ped) == 0)
+    TaskGoStraightToCoord(ped, to.x, to.y, to.z, 1.0, 10000, 0.0, 0.3)
+    local started, jump, last = GetGameTimer(), 0.0, GetEntityCoords(ped)
+    while GetGameTimer() - started < 10000 and #(GetEntityCoords(ped).xy - to.xy) > 0.8 do
+        Wait(0)
+        local now = GetEntityCoords(ped)
+        jump, last = math.max(jump, #(now - last)), now
+    end
+    Wait(500)
+    note('walked through the door', #(GetEntityCoords(ped).xy - to.xy) < 1.5, ('%.1f s, longest step %.2f m'):format((GetGameTimer() - started) / 1000, jump))
+    note('is inside', GetInteriorFromEntity(ped) ~= 0)
+    ClearPedTasksImmediately(ped)
+end
+
+---@param want { coords: number[], rooms: integer?, portals: integer?, room: string?, through: number[][]? }
 function probes.interior(want)
     local at, ped = vector3(want.coords[1], want.coords[2], want.coords[3]), PlayerPedId()
     go(at)
@@ -185,6 +220,7 @@ function probes.interior(want)
     local right = want.room and key == joaat(want.room) & 0xffffffff
     note('player is in the room', key ~= 0 and (not want.room or right), right and want.room or ('%08x'):format(key))
     note('did not fall', #(GetEntityCoords(ped) - at) < 4.0)
+    if want.through then walk_in(vector3(table.unpack(want.through[1])), vector3(table.unpack(want.through[2]))) end
     UnpinInterior(id)
 end
 
@@ -253,6 +289,30 @@ function probes.sound(want)
     PlaySoundFrontend(sound, name, want.set, true)
     Wait(50)
     note('plays', not HasSoundFinished(sound))
+end
+
+-- A car with the engine on, for whoever listens to a station.
+local function radio_car()
+    local hash <const> = `blista`
+    RequestModel(hash)
+    if not arrives('a car to listen in', function() return HasModelLoaded(hash) end) then return nil end
+    made = CreateVehicle(hash, SPOT.x, SPOT.y, SPOT.z + 0.5, 0.0, false, false)
+    SetModelAsNoLongerNeeded(hash)
+    SetPedIntoVehicle(PlayerPedId(), made, -1)
+    SetVehicleEngineOn(made, true, true, false)
+    SetVehicleRadioEnabled(made, true)
+    Wait(500)
+    SetVehRadioStation(made, name)
+    return made
+end
+
+function probes.radio()
+    if not radio_car() then return end
+    arrives('the station plays', function() return GetPlayerRadioStationName() == name end)
+    local label = GetLabelText(name)
+    note('has a name on the wheel', label ~= 'NULL' and label ~= '', label)
+    Wait(3000)
+    note('it is still on after 3 seconds', GetPlayerRadioStationName() == name, ('text of the track %d'):format(GetAudibleMusicTrackTextId()))
 end
 
 ---@param want { clip: string }
@@ -341,15 +401,40 @@ end
 
 -- ---- what a person looks at ------------------------------------------------------------------------------------------------
 
+---@param from vector3
+---@param to vector3
+local function look_at(from, to)
+    camera = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', from.x, from.y, from.z, 0.0, 0.0, 0.0, 50.0, false, 2)
+    PointCamAtCoord(camera, to.x, to.y, to.z)
+    RenderScriptCams(true, false, 0, true, true)
+end
+
 ---@param entity integer
 ---@param hash integer
 local function filmed(entity, hash)
     local low, high = GetModelDimensions(hash)
     local reach = math.max(#(high - low), 0.5)
-    local from, to = GetOffsetFromEntityInWorldCoords(entity, reach * 0.8, reach * 0.9, reach * 0.4), GetEntityCoords(entity) + (low + high) / 2
-    camera = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', from.x, from.y, from.z, 0.0, 0.0, 0.0, 50.0, false, 2)
-    PointCamAtCoord(camera, to.x, to.y, to.z)
-    RenderScriptCams(true, false, 0, true, true)
+    look_at(GetOffsetFromEntityInWorldCoords(entity, reach * 0.8, reach * 0.9, reach * 0.4), GetEntityCoords(entity) + (low + high) / 2)
+end
+
+-- In a room: from the middle into the direction where most can be seen. Before a map: from the side.
+---@param want { kind: string, coords: number[]?, through: number[][]? }
+local function film_place(want)
+    local at = vector3(want.coords[1], want.coords[2], want.coords[3])
+    if want.through then
+        local door, inside = vector3(table.unpack(want.through[1])), vector3(table.unpack(want.through[2]))
+        return look_at(door + (door - inside) * 1.6 + vector3(0.0, 0.0, 0.8), inside + vector3(0.0, 0.0, 0.3))
+    end
+    if want.kind == 'placed' then return look_at(at + vector3(4.0, 4.0, 2.5), at + vector3(0.0, 0.0, 0.4)) end
+    local best, far = vector3(1.0, 0.0, 0.0), 0.0
+    for i = 0, 7 do
+        local way = vector3(math.cos(i * math.pi / 4), math.sin(i * math.pi / 4), 0.0)
+        for reach = 1, 12 do
+            if ray(at, at + way * reach, PlayerPedId()) then break end
+            if reach > far then best, far = way, reach end
+        end
+    end
+    look_at(at - best * 0.8 + vector3(0.0, 0.0, 0.7), at + best * 3.0)
 end
 
 local shows = {}
@@ -393,6 +478,8 @@ function shows.sound(want)
     end
 end
 
+function shows.radio() radio_car() end
+
 function shows.anim(want)
     TaskPlayAnim(PlayerPedId(), name, want.clip, 8.0, 8.0, -1, 1, 0.0, false, false, false)
     dancing = true
@@ -406,6 +493,9 @@ function shows.effect(want)
         fx = StartParticleFxLoopedAtCoord(want.effect, SPOT.x, SPOT.y, SPOT.z + 1.0, 0.0, 0.0, 0.0, 1.0, false, false, false, false)
     end
 end
+
+-- Other files of the probe add kinds of their own to these.
+ForgeProbe.probes, ForgeProbe.shows, ForgeProbe.note, ForgeProbe.arrives = probes, shows, note, arrives
 
 -- What an asset needs in memory before it can be shown.
 local LOAD <const> = {
@@ -435,7 +525,15 @@ function ForgeProbe.show(entry, film)
     end
     shows[entry.kind](entry)
     FreezeEntityPosition(PlayerPedId(), false)
-    if film and made then filmed(made, GetEntityModel(made)) end
+    if film then
+        if made then
+            filmed(made, GetEntityModel(made))
+        elseif entry.coords then
+            film_place(entry)
+        elseif entry.kind == 'weapon' or entry.kind == 'anim' then
+            filmed(PlayerPedId(), GetEntityModel(PlayerPedId()))
+        end
+    end
     return true
 end
 

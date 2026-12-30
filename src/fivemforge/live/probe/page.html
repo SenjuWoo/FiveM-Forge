@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>probe</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; }
+  #card { position: fixed; right: 4vw; top: 22vh; width: 21rem; padding: 1.25rem 1.4rem; border-radius: 12px; background: rgba(17, 20, 24, .92); color: #f2f3f5; }
+  #card[hidden] { display: none; }
+  h1 { margin: 0 0 .75rem; font-size: 1.1rem; font-weight: 600; }
+  .row { display: flex; gap: .6rem; }
+  .row i { flex: 1; height: 3.2rem; border-radius: 6px; }
+  #clock { margin-top: .75rem; font-variant-numeric: tabular-nums; color: #b8bec7; }
+</style>
+</head>
+<body>
+<div id="card" hidden>
+  <h1>A page over the game</h1>
+  <div class="row"><i style="background:#e5484d"></i><i style="background:#30a46c"></i><i style="background:#3e7bfa"></i></div>
+  <div id="clock">0.0 s</div>
+</div>
+<script src="shot.js"></script>
+<script>
+  'use strict';
+  const card = document.getElementById('card');
+  const clock = document.getElementById('clock');
+  let since = 0;
+  setInterval(() => { if (!card.hidden) clock.textContent = ((performance.now() - since) / 1000).toFixed(1) + ' s'; }, 100);
+
+  const send = (page, name, data) => fetch(`https://${page}/${name}`, { method: 'POST', body: JSON.stringify(data) }).catch(() => {});
+
+  function picture() {
+    return new Promise((done) => {
+      const image = new Image();
+      image.onload = () => done(image.naturalWidth === 2);
+      image.onerror = () => done(false);
+      image.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="red"/></svg>');
+    });
+  }
+
+  window.addEventListener('message', async ({ data }) => {
+    if (!data) return;
+    if (data.card !== undefined) {
+      card.hidden = !data.card;
+      since = performance.now();
+    }
+    if (data.measure) {
+      const answer = { id: data.id, width: innerWidth, height: innerHeight, picture: await picture(), browser: Number((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]) };
+      try {
+        const shot = await take({ width: 320, quality: 0.7 });
+        answer.view = shot.image.length > 1000;
+        answer.why = `${shot.width} x ${shot.height}`;
+      } catch (error) {
+        answer.view = false;
+        answer.why = String(error.message || error);
+      }
+      send(data.page, 'page', answer);
+    }
+  });
+</script>
+</body>
+</html>

@@ -30,12 +30,17 @@ LOOK = {
     "clothing": "Watch the ped walk: does the piece follow the body, with no skin through it?",
     "tattoo": "Is the picture on the skin, at the right place and the right way up?",
     "weapon": "Aim and shoot: do hand, sights, flash and sound fit?",
+    "radio": "Listen to the car radio: is it the right music, clean and as loud as other stations?",
+    "page": "Is there a dark card on the right with a red, a green and a blue field and a running clock?",
     "sound": "Did you hear it three times, clean and not too quiet?",
     "anim": "Is this the movement you made, with the feet on the ground?",
     "effect": "Do you see the effect, in the right size?",
 }
 
 # ---- what there is to test ------------------------------------------------------------------------------------------------------
+
+
+DYNAMIC, DOOR = 131072, 67108864             # flags of an archetype: falls and can be pushed; hangs on a hinge
 
 
 def _cars(res: Resource, used: set) -> tuple[list, list]:
@@ -80,7 +85,8 @@ def _maps(res: Resource, used: set) -> tuple[list, list]:
 
     for a in archetypes:
         if a["_type"] != "CMloArchetypeDef" and {meta.name_hash(a["name"]), meta.name_hash(a["drawableDictionary"] or "")} & models:
-            props.append({**named("prop", a["name"]), **({"collision": True} if a["physicsDictionary"] else {}),
+            falls = a["physicsDictionary"] and a["flags"] & DYNAMIC and not a["flags"] & DOOR
+            props.append({**named("prop", a["name"]), **({"collision": True} if a["physicsDictionary"] else {}), **({"moves": True} if falls else {}),
                           **({"look": ""} if meta.name_hash(a["name"]) in inside else {})})  # seen with its interior
         used.update(x.lower() for x in (a["textureDictionary"], a["name"]) if x)
     for stem, (_, m) in files.maps.items():
@@ -188,17 +194,31 @@ def _weapons(res: Resource, used: set) -> tuple[list, list]:
 
 
 def _sounds(res: Resource, used: set) -> tuple[list, list]:
-    from .audio import check
+    """Every sound of a set that plays from a bank of this resource; what a set borrows from the game is not its business."""
+    from .audio import bank, check
 
     if not any(f.endswith(".rel") for f in res.files):
         return [], []
-    info, _ = check.contents(res)
-    packs, rows, notes = check.banks(res), [], []
-    for name, s in info["sets"].items():
-        rows += [{"kind": "sound", "name": n, "set": name, **({"bank": next(iter(packs))} if len(packs) == 1 else {})} for n in s["names"]]
-    if len(packs) > 1 and rows:
-        notes.append(f"{len(packs)} sound banks: the probe asks for none of them, so a sound that needs its bank first counts as failed")
+    words = check.words(res) | {f"{Path(f).name.split('.')[0].lower()}_sounds" for f in res.files if f.endswith(".rel")}
+    packs, rows, notes = {check.key(b): b for b in check.banks(res)}, [], []
+    for f in [f for r in check.declared(res) if r["type"] == "AUDIO_SOUNDDATA" for f in r["files"]]:
+        d = bank.read_dat54(res.path / f, words)
+        own = {check.key(n): packs.get(check.key(s["container"])) for n, s in d["sounds"].items()}
+        for name, sounds in d["sets"].items():
+            for n, child in sounds.items():
+                home = own.get(check.key(child))
+                if home and not n.startswith("hash_"):
+                    rows.append({"kind": "sound", "name": n, "set": name, "bank": home})
+                elif home:
+                    notes.append(f"the set {name} has a sound without a readable name ({n}), so it cannot be asked for")
     return rows, notes
+
+
+def _radio(res: Resource, used: set) -> tuple[list, list]:
+    """Stations that `audio radio` made; they are listed in data/radio.lua."""
+    file = res.path / next((f for f in res.files if f.endswith("data/radio.lua")), "none")
+    names = re.findall(r"name = '(RADIO_\w+)'", read_text(file)) if file.is_file() else []
+    return [{"kind": "radio", "name": n} for n in dict.fromkeys(names)], []
 
 
 def _anims(res: Resource, used: set) -> tuple[list, list]:
@@ -238,7 +258,7 @@ def _textures(res: Resource, used: set) -> tuple[list, list]:
 def assets(res: Resource) -> tuple[list[dict], list[str]]:
     """(every asset the game can be asked for, in the order it is tried; what the probe leaves out)"""
     entries, notes, used = [], [], set()  # used: texture and clip dictionaries that belong to something else
-    for find in (_maps, _cars, _peds, _clothes, _tattoos, _weapons, _sounds, _anims, _effects, _textures):
+    for find in (_maps, _cars, _peds, _clothes, _tattoos, _weapons, _sounds, _radio, _anims, _effects, _textures):
         try:
             rows, said = find(res, used)
         except (ForgeError, ValueError) as e:
@@ -275,19 +295,23 @@ def found(path) -> tuple[Resource, list[dict], list[str]]:
 # ---- into a resource ------------------------------------------------------------------------------------------------------------
 
 
-def add(folder: Path, entries: list[dict]) -> None:
-    """Put the probe and its list into a resource."""
+def add(folder: Path, entries: list[dict], about: dict | None = None) -> None:
+    """Put the probe and its list into a resource. A page of its own takes the pictures, where the resource has none."""
     text = (
         "-- What the probe loads, in this order, and what the files promise. Written by `fivemforge probe`.\nForgeProbeList = "
         + content.lua(entries)
         + "\n"
+        + (f"ForgeProbeAbout = {content.lua(about)}\n" if about else "")
     )
     write_text(folder / FOLDER / "list.lua", text)
-    for f in (live.SOURCE / "probe.lua", STARTER / "start.lua", STARTER / "server.lua"):
-        write_text(folder / FOLDER / f.name, read_text(f))
     manifest = folder / "fxmanifest.lua"
+    page = not Resource(folder).manifest.meta.get("ui_page")
+    for f in (live.SOURCE / "probe.lua", STARTER / "start.lua", STARTER / "server.lua", *((STARTER / "page.lua", STARTER / "page.html", live.SOURCE / "ui" / "shot.js") if page else ())):
+        write_text(folder / FOLDER / f.name, read_text(f))
+    write_text(folder / "pictures" / "README.txt", "The probe puts a picture of every asset here when it runs on a test server.\n")
+    ui = f"ui_page '{FOLDER}/page.html'\nfiles {{ '{FOLDER}/page.html', '{FOLDER}/shot.js' }}\n" if page else ""
     write_text(manifest, read_text(manifest).rstrip("\n") + f"\n\n{MARK}\nshared_script '{FOLDER}/list.lua'\n"
-               f"client_scripts {{\n    '{FOLDER}/probe.lua',\n    '{FOLDER}/start.lua',\n}}\nserver_script '{FOLDER}/server.lua'\n")
+               f"client_scripts {{\n    '{FOLDER}/probe.lua',\n" + (f"    '{FOLDER}/page.lua',\n" if page else "") + f"    '{FOLDER}/start.lua',\n}}\nserver_script '{FOLDER}/server.lua'\n{ui}")
 
 
 def make(source, out, force: bool = False) -> dict:
@@ -450,6 +474,18 @@ WHY = [
     ),
     ("car", r"^stands", "it fell through the ground or hangs in the air", "no collision in the model, or wheel bones at the wrong height"),
     ("car", r"^rolls", "it does not roll as a car does: {value}", "its collision touches the ground, or the wheels stick in the body"),
+    ("prop", r"^comes to rest", "it fell through the ground or hangs in the air ({value})", "its collision is open or too thin: build it again with --collision convex"),
+    ("prop", r"^moves", "it stands like a rock ({value})", "the .ytyp needs the flag for dynamic things: fivemforge map prop <file> --dynamic"),
+    ("interior", r"^outside is", "the game puts the street before the door into the room", "the shell reaches too far out: the room has to end at the wall"),
+    ("interior", r"^walked", "somebody who walks to the door does not get in ({value})",
+     "the wall of the game still has its collision there, a leaf is locked, or there is a step: `fivemforge map check`"),
+    ("interior", r"^is inside", "behind the door the game still says street", "the portal of the door is turned the wrong way, or stands beside the opening"),
+    ("radio", r"^a car", "the car to listen in never came", "nothing to do with the station: run it again"),
+    ("radio", r"^(the station|it is still)", "the car does not play this station",
+     "AUDIO_GAMEDATA and AUDIO_SOUNDDATA name <file>.dat without .rel, and the player has to join after the resource started"),
+    ("radio", r"^has a name", "there is no text for the station", "AddTextEntry('<station>', '<name>') in a client script; `audio radio` writes it"),
+    ("page", r"^the page answers", "the page did not load", "look for red lines of the page in F8; `files` has to list it"),
+    ("page", r"^(browser|covers|loads its|sees)", "the page works only in part: {value}", "an old client, or another page that lies over the whole screen"),
     ("prop", r"^has a size", "the game reads a size of zero", "the .ytyp has empty bounds; build it again"),
     (
         "prop",
@@ -539,8 +575,10 @@ def from_log(lines: list[str]) -> dict:
         if step == "started":
             words = value.split()
             out, at, start = {"finished": False, "steps": [], "resource": words[0] if words else ""}, None, i
-            if len(words) == 3 and words[2].isdigit():
+            if len(words) >= 3 and words[2].isdigit():
                 out.update(game=words[1], build=int(words[2]))
+            if len(words) == 4 and words[3].count("/") == 2:
+                out["about"] = dict(zip(("what", "forge", "edition"), words[3].split("/")))
         elif kind == "-":
             out["finished"] = out["finished"] or step == "finished"
             out["measured"] = True
@@ -576,6 +614,7 @@ def load(path) -> tuple[Path, dict]:
             next="fivemforge probe read",
         )
     if file.suffix.lower() == ".json":
+        base = file.parent
         try:
             d = load_json(file)
         except ValueError as e:
@@ -586,6 +625,8 @@ def load(path) -> tuple[Path, dict]:
             or not all(isinstance(s, dict) and {"kind", "name", "step"} <= set(s) for s in d["steps"])
         ):
             raise ForgeError(f"{file.name} is no result of the probe", "it is called result.json and lies in the resource that has the probe")
+        d["pictures"] = [{**p, "file": str(base / Path(p["file"]).name if (base / Path(p["file"]).name).is_file() else base / "pictures" / Path(p["file"]).name)}
+                         if isinstance(p, dict) and isinstance(p.get("file"), str) else str(p) for p in d.get("pictures") or []]
         return file, d
     d = from_log(read_text(file).splitlines())
     if not d:
@@ -640,10 +681,40 @@ def read(d: dict, full: bool = False) -> dict:
         out["measured"] = shown
     if d.get("log"):
         out["log"] = d["log"][:6]
-    for k in ("pictures", "left_out"):
-        if d.get(k):
-            out["look_at" if k == "pictures" else k] = d[k][:20]
+    if d.get("pictures"):
+        out["look_at"] = [p if isinstance(p, str) else p["file"] for p in d["pictures"]][: None if full else 20]
+    if d.get("left_out"):
+        out["left_out"] = d["left_out"][:20]
     return out
+
+
+def report(d: dict, out: Path, force: bool = False) -> str:
+    """The result as a page: what was measured, what a person said, a picture of every asset that has one."""
+    from . import sheet
+
+    said = read(d, full=True)
+    rows: dict[tuple, list] = {}
+    for s in d["steps"]:
+        rows.setdefault((s["kind"], s["name"]), []).append(s)
+    parts = [sheet.tiles([(len(rows), "assets"), (said["assets"]["steps"], "measurements and answers"), (said["assets"]["failed"], "assets with a fault"),
+                          (said.get("game", "unknown"), "the game")])]
+    if said.get("stopped_at"):
+        parts.append(sheet.section("The game went away", sheet.words([f"{said['stopped_at']['asset']}: {said['stopped_at'].get('reason', '')}", said["stopped_at"]["fix"]])))
+    if said.get("failed"):
+        parts.append(sheet.section("What failed", sheet.table(["asset", "step", "the game said", "it means", "do"], [[b["asset"], b["step"], b.get("value", ""), b.get("means", ""), b.get("fix", "")] for b in said["failed"]])))
+    folder = sheet.mine(out, "report.html", force)
+    shown = []
+    for p in d.get("pictures") or []:
+        file, text = (Path(p), Path(p).stem) if isinstance(p, str) else (Path(p["file"]), f"{p['kind']} {p['name']}")
+        if file.is_file():
+            shutil.copy2(file, folder / file.name)
+            shown.append((file.name, text))
+    if shown:
+        parts.append(sheet.section("Seen by the game's own camera", sheet.shots(shown)))
+    parts.append(sheet.section("Everything that was measured", sheet.table(["asset", "step", "", "the game said"], [
+        [f"{k} {n}", s["step"], "ok" if s["ok"] else "FAILED", s.get("value") or ""] for (k, n), steps in rows.items() for s in steps], 3000)))
+    title = f"{d.get('resource', 'A resource')} in the game"
+    return sheet.save(folder / "report.html", sheet.page(title, f"Measured by the game itself {str(d.get('at', ''))[:16].replace('T', ' ')}. What a person answered is marked `person`.", parts))
 
 
 def servers_ready(server: Path) -> None:

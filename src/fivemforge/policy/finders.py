@@ -6,6 +6,7 @@ them fit the rule, "look" = only a person can tell. Nothing here is certain, and
 from __future__ import annotations
 
 import re
+import time
 from collections import Counter
 from collections.abc import Iterator
 from functools import cached_property, lru_cache
@@ -44,9 +45,11 @@ def named(group: str, cased: bool = True) -> re.Pattern:
 class Texts:
     """The readable files of one resource, cut into what a person would see or what the code calls."""
 
-    def __init__(self, res: Resource):
+    def __init__(self, res: Resource, until: float = 0):
         self.res = res
         self.locked: list[str] = []
+        self.until = until                      # texture files are opened up to this moment of time.monotonic(); 0 = all of them
+        self.unread = 0
 
     @cached_property
     def files(self) -> dict[str, str]:
@@ -136,7 +139,7 @@ def money(t: Texts) -> Iterator[Finding]:
                                            ("crypto", COIN, "look", "an invented coin inside the game is another thing than a real one: rename it so that nobody mixes them up"),
                                            ("adverts", SPONSOR, "look", "outside promotion")):
             m = pattern.search(text)
-            if m:
+            if m and not (text in ("crypto", "node:crypto") and f.endswith((".js", ".ts", ".mjs"))):
                 yield topic, sure, f, i, m[0], note
 
 
@@ -195,6 +198,9 @@ def streamed(t: Texts) -> Iterator[Finding]:
         if TITLES.search(spaced):
             yield "titles", "look", f, 0, stem, "the name of the file is another game"
         if low.endswith(".ytd"):
+            if t.until and time.monotonic() > t.until:
+                t.unread += 1
+                continue
             try:
                 inside = [x.name for x in rsc.textures(t.res.path / f)]
             except Exception:  # noqa: BLE001 - escrowed, of the other edition or broken: `asset check` is there for that

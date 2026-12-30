@@ -6,6 +6,7 @@ looked for in knowledge/policy_words.json, how they are looked for in finders.py
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
 from .. import data, survey
@@ -34,6 +35,7 @@ DO = {
     "notice": "put the notice and an e-mail address on the website, the shop and the loading screen",
     "listing": "set it in the Cfx Portal (portal.cfx.re)",
 }
+PATIENCE = 40                                   # seconds for the names inside texture files; a big clothing server has 50,000 of them
 ASK = [
     "Does the shop sell money of the game, chances, or cars, clothes and weapons that Rockstar made? The files do not show what a package contains.",
     "Do website, shop and Discord carry the notice and an e-mail address?",
@@ -133,7 +135,8 @@ def look(path: str, full: bool = False, only: list[str] = (), pictures_to: str |
     root, found = locate(path)
     server = next((p for p in (root, *root.parents[:1]) if is_server(p)), None)
     found = [r for r in found if r.name not in survey.redm(found)] or found
-    texts, rows, good = [finders.Texts(r) for r in found], [], []
+    until = 0 if full else time.monotonic() + PATIENCE
+    texts, rows, good = [finders.Texts(r, until) for r in found], [], []
     for t in texts:
         for find in finders.ALL:
             rows += [(topic, sure, f"{t.res.name}/{f}", line, what, note) for topic, sure, f, line, what, note in find(t)]
@@ -174,6 +177,7 @@ def look(path: str, full: bool = False, only: list[str] = (), pictures_to: str |
     out["ask_yourself"] = ASK
     out["not_checked"] = [
         *([f"{len(locked)} resources with files that are encrypted and cannot be read: {', '.join(list(locked)[:6])}. You answer for them all the same (4)"] if locked else []),
+        *([f"the names inside {unread} texture files (it stopped after {PATIENCE} seconds): --full reads all"] if (unread := sum(t.unread for t in texts)) else []),
         *([] if pictures_to else ["badges and logos in pictures and textures: look at them with --pictures <folder>"]),
         "sales packages, websites and Discord, models in the game",
     ]

@@ -1,0 +1,108 @@
+"""Words of people for the rows of the tables in data.py: other names, spellings and prefixes of names in the game."""
+from __future__ import annotations
+
+SAME = {
+    "car": "vehicle",
+    "cars": "vehicle",
+    "gun": "weapon",
+    "couch": "sofa",
+    "sofa": "couch",
+    "fuel": "gas",
+    "petrol": "gas",
+    "gas": "fuel",
+    "trash": "bin",
+    "cop": "police",
+    "police": "cop",
+    "phone": "phone",
+    "medic": "paramedic",
+    "doctor": "paramedic",
+    "girl": "female",
+    "woman": "female",
+    "man": "male",
+    "grey": "gray",
+    "gray": "grey",
+    "tire": "tyre",
+    "bike": "motorcycle",
+    "motorbike": "motorcycle",
+    "helicopter": "heli",
+    "smoke": "smoking",
+    "dance": "dancing",
+    "sit": "seat",
+    "chair": "seat",
+}
+
+# What people call a row -> a word that is in it.
+CALLED = {
+    "weapons": {
+        "ak": "assaultrifle",
+        "ak47": "assaultrifle",
+        "m4": "carbinerifle",
+        "m4a1": "carbinerifle",
+        "ar15": "carbinerifle",
+        "deagle": "pistol50",
+        "mp5": "smg",
+        "uzi": "microsmg",
+        "taser": "stungun",
+        "tazer": "stungun",
+    },
+    "blips": {
+        "gas station": "jerry",
+        "fuel station": "jerry",
+        "petrol station": "jerry",
+        "fuel": "jerry",
+        "dealership": "sports car",
+        "car dealer": "sports car",
+        "pdm": "sports car",
+        "clothing store": "clothes store",
+    },
+}
+
+# Prefixes nobody types.
+PREFIX = (
+    "radar",
+    "input",
+    "hud colour",
+    "weapon",
+    "component",
+    "flag",
+    "eventtype",
+    "zone",
+    "lodtypes depth",
+    "exp tag",
+    "explosion",
+    "prop",
+    "pv comp",
+    "anchor",
+    "vmt",
+)
+
+# What the game has no name for -> names of the same table that are near by meaning.
+LIKE = {
+    "blips": {
+        "fish fishing fisherman bait": "boat scuba_gear shark dock",
+        "marina harbour harbor pier jetty anchor": "dock boat yacht ship_wheel",
+        "beach": "scuba_gear seashark triathlon_swimming",
+        "mechanic tuning": "car_mod_shop repair auto_shop_property bennys",
+        "pharmacy": "hospital weapon_health",
+        "prison jail": "police_station playerstate_custody custody_dropoff",
+        "court lawyer judge": "bail_bonds_office reg_papers office",
+        "gym fitness": "testosterone yoga arm_wrestling",
+        "restaurant food burger coffee": "pizza_this bar supplies",
+        "farm farming": "tractor production_weed dog",
+        "mining quarry": "drill truck",
+        "lumber lumberjack sawmill": "trailer truck",
+        "atm": "cash_pickup bat_cash_reg safe",
+        "hotel motel apartment flat": "property property_for_sale safehouse real_estate",
+        "impound": "tow_truck illegal_parking seized_asset_sales",
+        "recycling dump scrap": "garbage trashbag junkyard salvage_yard",
+        "furniture": "property warehouse",
+        "market kiosk": "smoke_shop supplies package",
+        "dealer": "car_showroom luxury_car_showroom sports_car",
+        "morgue cemetery grave": "dead zombie_disease",
+        "ambulance ems": "hospital medical_courier incapacitated",
+        "hair hairdresser": "barber",
+        "clothing": "clothes_store mask",
+        "job": "business office on_mission",
+        "delivery post parcel": "package alpha_mail medical_courier truck",
+    },
+}

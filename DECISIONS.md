@@ -18,7 +18,7 @@ Newest first. One entry per choice that a later agent might want to undo.
 - **`real` holds one resource.** Without a licence key the genuine server starts in monitor mode only, and that mode runs exactly one resource. Loading a dependency beside it would need a key; copying its files into the resource would no longer be the genuine thing. With several resources: the simulator, or `live` on a server with the person's own key.
 - **A server is tested from its own `server.cfg`.** Four of five strangers lost their time because `boot` and `test` chose the framework and the order themselves. A setting of one resource never changes the start of the whole server.
 - **The forge's own framework is a target like the others.** Templates that knew only foreign frameworks made its owners write jobs, bank and radio again.
-- **What stands outside a room is a note of the builder, no rule.** In the game's own 366 interiors 22,329 of 49,919 objects lie more than a metre outside the box of their room.
+- **What stands outside a room is a note of the builder, no rule.** In the 366 interiors of the game measured for this (its files name 390) 22,329 of 49,919 objects lie more than a metre outside the box of their room.
 - **Test servers listen on 127.0.0.1.** `server start` refuses a server.cfg that listens beyond this PC unless `--public` is given: no surprise in the firewall, nothing open by accident.
 
 ## 2026-12-24

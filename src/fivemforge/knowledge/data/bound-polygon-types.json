@@ -1,0 +1,7 @@
+{"table": "bound-polygon-types", "title": "shapes inside one collision geometry", "group": "world", "aliases": "polygon-types", "source": "CodeWalker source, dev branch, BoundPolygonType", "note": "one capsule or box is cheaper than its triangles", "columns": ["id", "name", "use"], "rows": [
+[0, "triangle", "any surface"],
+[1, "sphere", "a ball"],
+[2, "capsule", "railings, pipes: smooth to walk along"],
+[3, "box", "walls, crates"],
+[4, "cylinder", "pillars, bins"]
+]}

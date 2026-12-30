@@ -1,0 +1,23 @@
+{"table": "light-flashiness", "title": "how a light in a model flickers", "group": "world", "aliases": "flashiness flicker light-flicker", "source": "names of CodeWalker source, dev branch, eLightFlashiness", "note": "what each looks like is to be tried in the game", "columns": ["id", "name"], "rows": [
+[0, "constant"],
+[1, "random"],
+[2, "random when wet"],
+[3, "once per second"],
+[4, "twice per second"],
+[5, "five per second"],
+[6, "random flashiness"],
+[7, "off"],
+[8, "unused"],
+[9, "alarm"],
+[10, "on when raining"],
+[11, "cycle 1"],
+[12, "cycle 2"],
+[13, "cycle 3"],
+[14, "disco"],
+[15, "candle"],
+[16, "plane"],
+[17, "fire"],
+[18, "threshold"],
+[19, "electric"],
+[20, "strobe"]
+]}

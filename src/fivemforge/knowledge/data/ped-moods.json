@@ -1,0 +1,19 @@
+{"table": "ped-moods", "title": "faces: expressions a ped keeps", "group": "people", "aliases": "moods expressions facial-expressions faces", "source": "clips of facials@gen_male@base in the animation table", "note": "the women's faces are in facials@gen_female@base under the same names", "columns": ["name", "looks"], "rows": [
+["mood_normal_1", "neutral"],
+["mood_happy_1", "happy"],
+["mood_angry_1", "angry"],
+["mood_sulk_1", "sad, sulking"],
+["mood_stressed_1", "stressed"],
+["mood_smug_1", "smug"],
+["mood_drunk_1", "drunk"],
+["mood_injured_1", "in pain"],
+["mood_aiming_1", "concentrated, as when aiming"],
+["mood_excited_1", "excited"],
+["mood_frustrated_1", "frustrated"],
+["mood_talking_1", "talking"],
+["mood_sleeping_1", "eyes closed"],
+["mood_knockout_1", "knocked out"],
+["dead_1", "dead"],
+["shocked_1", "shocked"],
+["effort_1", "strained"]
+]}

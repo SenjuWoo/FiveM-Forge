@@ -7,14 +7,14 @@ import sys
 import unittest
 import zlib
 
-from support import FIXTURES, Temp, needs, run
+from support import FIXTURES, ROOT, Temp, needs, run
 from test_weapons import glb
 
 sys.path.insert(0, str(FIXTURES / "assets"))
 import files  # noqa: E402
 
 from fivemforge import rage  # noqa: E402
-from fivemforge.assets import images  # noqa: E402
+from fivemforge.assets import images, show  # noqa: E402
 from fivemforge.clothing import images as pixels, rsc  # noqa: E402
 from fivemforge.lint import streams  # noqa: E402
 from fivemforge.util import ForgeError, joaat  # noqa: E402
@@ -62,6 +62,20 @@ class Built(Temp):
         return out
 
 
+class Frame(unittest.TestCase):
+    def test_the_frame_of_models_agrees_with_the_games_own_cars(self):
+        bones = json.loads((ROOT / "src/fivemforge/knowledge/data/vehicle_skeleton.json").read_text(encoding="utf-8"))["bones"]
+        said = show.axes(([-1.0, -2.4, -0.5], [1.0, 2.4, 0.9]))
+        self.assertLess(bones["wheel_lf"][1], 0, "left is -X")
+        self.assertGreater(bones["wheel_rf"][1], 0, "right is +X")
+        self.assertGreater(bones["wheel_lf"][3], bones["wheel_lr"][3], "the front is where Y grows")
+        self.assertEqual(said["wheel_sides"], "-X (left) and +X (right)")
+        self.assertIn("+Y front", said["frame"])
+        self.assertEqual(said["longest_axis"], "Y")
+        guide = (ROOT / "src/fivemforge/knowledge/guides/assets.md").read_text(encoding="utf-8")
+        self.assertIn("`+Y` front and length", guide)
+
+
 @needs("rage")
 class Info(Built):
     def test_model(self):
@@ -81,7 +95,7 @@ class Info(Built):
             "centre": [0.0, 0.0, 0.4], "size_m": [0.8, 0.8, 0.8],
         })
         self.assertEqual(m["axes"]["extent_m"], {"X": 0.8, "Y": 0.8, "Z": 0.8})
-        self.assertEqual((m["axes"]["top_face"], m["axes"]["wheel_sides"]), ("+Z", "+Y and -Y"))
+        self.assertEqual((m["axes"]["top_face"], m["axes"]["wheel_sides"]), ("+Z", "-X (left) and +X (right)"))
         self.assertIn("model origin", m["axes"]["frame"])
         home = self.room()
         ybn = run("asset", "info", home / "stream" / "abc_room.ybn", code=0)

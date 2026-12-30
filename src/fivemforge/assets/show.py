@@ -33,14 +33,14 @@ def axes(box) -> dict:
     ext = dict(zip("XYZ", bounds(box)["size_m"]))
     order = sorted(ext, key=ext.get, reverse=True)
     return {
-        "frame": "GTA V model space: +X length, +Y width, +Z up; [0,0,0] is the model origin used by offsets and attachment",
+        "frame": "GTA V model space: +Y front and length, +X right side and width, +Z up; [0,0,0] is the model origin used by offsets and attachment",
         "extent_m": ext,
         "longest_axis": order[0],
         "middle_axis": order[1],
         "shortest_axis": order[2],
         "top_face": "+Z",
-        "wheel_sides": "+Y and -Y",
-        "note": "A model built to the GTA frame has length on X, width on Y, height/thickness on Z, its top at max Z and wheels (if any) on the two Y faces. The measured axes show when a prop was authored differently; offset from bounds_m.centre for arithmetic placement.",
+        "wheel_sides": "-X (left) and +X (right)",
+        "note": "A vehicle has its front at max Y, its wheels at both ends of X and its top at max Z. A weapon points along +X. Props differ. The measured axes show when a prop was made differently; offset from bounds_m.centre for arithmetic placement.",
     }
 
 

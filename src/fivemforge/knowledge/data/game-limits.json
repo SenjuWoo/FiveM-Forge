@@ -1,0 +1,21 @@
+{"table": "game-limits", "title": "limits of the game and of FiveM: the number and what happens beyond it", "group": "platform", "aliases": "limits maximum max-players engine-limits hard-limits", "source": "as named in each row", "columns": ["limit", "number", "beyond_it", "source", "how_sure"], "rows": [
+["free player slots", 48, "more needs a paid plan for the licence key", "FiveM documentation, 2026-12", "sure"],
+["player slots at most", 2048, "with OneSync", "FiveM documentation, 2026-12", "sure"],
+["distance at which others exist for a client", 424, "units on the ground; height does not count", "FiveM documentation and server source", "sure"],
+["players one client sees at once", 128, "in a bigger crowd some stay invisible", "server source", "likely"],
+["networked things on one server", 65534, "new cars, peds and props do not appear for others; usually a script that never deletes", "server source, big mode", "likely"],
+["ambient cars around players", 60, "a traffic density of 1.0 cannot give more", "gameconfig of the FiveM client, 2026-08", "sure"],
+["parked cars", 100, "", "gameconfig of the FiveM client, 2026-08", "sure"],
+["ambient and script peds the city counts", 200, "", "gameconfig of the FiveM client, 2026-08", "sure"],
+["one streamed file in memory", 16, "MiB; above it the server warns, above 48 textures get lost", "server source", "sure"],
+["map files loaded at one place", 1100, "the client stops with `MapDataLoadedNode Pool Full`", "gameconfig of the FiveM client, 2026-08", "sure"],
+["corners in one collision geometry", 32767, "split it; a bigger one is read wrongly", "index of 15 bits in the file format", "sure"],
+["corners in one mesh of a model", 65535, "split it by material", "index of 16 bits in the file format", "sure"],
+["breakable parts of a yft", 255, "further ones are lost", "count of one byte in the file format", "sure"],
+["rooms with collision in one interior", 31, "collision of further rooms belongs to none", "room number of 5 bits in the collision file", "sure"],
+["view distance of an entity", 65535, "", "native documentation, SetEntityLodDist", "sure"],
+["pictures of one piece of clothing", 26, "letters a to z", "names of the texture files", "sure"],
+["radio stations", 96, "about 90 are used by the game; more crash the wheel", "citizenfx/fivem issue 2517", "likely"],
+["weapon components", 2048, "can be raised with increase_pool_size", "gameconfig of the FiveM client, 2026-08", "sure"],
+["letters of a number plate", 8, "", "the plate texture has eight places", "sure"]
+]}

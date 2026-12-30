@@ -1,0 +1,9 @@
+{"table": "rel-types", "title": "kinds of .rel sound files", "group": "effects", "aliases": "rel dat-files", "source": "CodeWalker source, dev branch, RelDatFileType", "columns": ["file", "holds", "data_file"], "rows": [
+["dat4", "speech: which voice line is in which file", "AUDIO_SPEECHDATA"],
+["dat10", "patches of the synthesizer: sirens, some engines", "AUDIO_SYNTHDATA"],
+["dat15", "the mixer: audio scenes", "AUDIO_DYNAMIXDATA"],
+["dat16", "curves: volume over distance", "AUDIO_CURVEDATA"],
+["dat22", "categories: music, speech, vehicles", ""],
+["dat54", "sounds and sound sets", "AUDIO_SOUNDDATA"],
+["dat151", "what has a sound: vehicles, weapons, radio, places, interiors, doors", "AUDIO_GAMEDATA"]
+]}

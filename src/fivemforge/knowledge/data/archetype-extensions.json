@@ -1,0 +1,15 @@
+{"table": "archetype-extensions", "title": "extensions of a model in a ytyp: ladder, seat, effect, light shaft, door", "group": "world", "aliases": "extensions ladder-extension prop-extensions", "source": "CodeWalker source, dev branch, the CExtensionDef structures", "columns": ["name", "does", "fields"], "rows": [
+["CExtensionDefLadder", "a ladder that can be climbed", "bottom, top, normal (the side to climb), materialType, template, canGetOffAtTop, canGetOffAtBottom"],
+["CExtensionDefSpawnPoint", "a scenario point on the prop: sit on a bench, lean, use a cash machine", "spawnType (scenario name), offsetPosition, offsetRotation, start, end (hours), flags, availableInMpSp"],
+["CExtensionDefSpawnPointOverride", "changes the scenario points of a model", "ScenarioType, iTimeStartOverride, iTimeEndOverride, Group, ModelSet"],
+["CExtensionDefParticleEffect", "an effect that plays on the prop: steam, flame, water", "fxName, fxType, boneTag, scale, probability, flags, color"],
+["CExtensionDefLightEffect", "lights kept in the ytyp instead of the model", "the list of lights"],
+["CExtensionDefLightShaft", "a beam of light through a window", "cornerA to cornerD, direction, length, intensity, color, fade times, densityType, volumeType"],
+["CExtensionDefDoor", "how a door behaves", "enableLimitAngle, limitAngle, startsLocked, canBreak, doorTargetRatio, audioHash"],
+["CExtensionDefAudioEmitter", "a sound the prop makes", "effectHash"],
+["CExtensionDefAudioCollisionSettings", "how it sounds when something hits it", "settings (the name of a ModelAudioCollisionSettings)"],
+["CExtensionDefExplosionEffect", "what explodes when it breaks", "explosionName, explosionTag, explosionType, boneTag"],
+["CExtensionDefBuoyancy", "floats", ""],
+["CExtensionDefProcObject", "scatters small objects around it", ""],
+["CExtensionDefExpression", "expressions that move bones", ""]
+]}

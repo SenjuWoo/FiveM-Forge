@@ -16,6 +16,7 @@ import re
 from collections import namedtuple
 
 from . import data_sources, natives
+from .data_words import CALLED, LIKE, PREFIX, SAME
 from .util import ForgeError, load_json, signed32
 
 GROUPS = {
@@ -190,6 +191,7 @@ CATALOG = {
         Entry("camera-shakes", "effects", "names for ShakeGameplayCam", "cam-shakes"),
         Entry("radio-stations", "effects", "radio station ids and names", "radio radios"),
         Entry("audio-scenes", "effects", "names for StartAudioScene"),
+        Entry("audio-flags", "effects", "names for SetAudioFlag"),
         Entry("audio-banks", "effects", "names for RequestScriptAudioBank"),
         Entry("music-events", "effects", "names for TriggerMusicEvent"),
         Entry("alarms", "effects", "names for StartAlarm"),
@@ -242,6 +244,20 @@ def _described_by_file() -> None:
 _described_by_file()
 
 # How a value of the table is used; tests check every call against the native table.
+
+
+def _described_by_file() -> None:
+    """A shipped table whose file has a "title" describes itself: a new one needs no line above. Only the start of the file is read."""
+    for p in sorted(data_sources.SHIPPED.glob("*-*.json")):
+        if p.stem not in CATALOG:
+            with p.open(encoding="utf-8") as f:
+                about = dict(re.findall(r'"(title|group|aliases)": "([^"]*)"', f.read(700)))
+            if "title" in about:
+                CATALOG[p.stem] = Entry(p.stem, about.get("group", "world"), about["title"], about.get("aliases", ""))
+
+
+_described_by_file()
+
 USE = {
     "scaleforms": "RequestScaleformMovie(movie), wait until HasScaleformMovieLoaded(handle), BeginScaleformMovieMethod(handle, method), "
     "one ScaleformMovieMethodAddParam... per value, EndScaleformMovieMethod(), DrawScaleformMovieFullscreen(handle, 255, 255, 255, 255, 0) in every frame",
@@ -291,6 +307,10 @@ USE = {
     "entity-sets": "ActivateInteriorEntitySet(interior, name), then RefreshInterior(interior)",
     "ipls": "RequestIpl(name); RemoveIpl(name)",
     "zones": "GetNameOfZone(x, y, z) returns the code",
+    "weather-types": "every client: SetWeatherTypeNowPersist(name), with a name the server sends to all",
+    "ped-moods": "SetFacialIdleAnimOverride(ped, name, 0); ClearFacialIdleAnimOverride(ped)",
+    "relationship-groups": "SetPedRelationshipGroupHash(ped, `name`); SetRelationshipBetweenGroups(5, `COP`, `name`) once for each direction",
+    "audio-flags": "SetAudioFlag(name, true)",
     "props": "CreateObject(`name`, x, y, z, networked, false, false) once the model is loaded; "
     "IsModelInCdimage(`name`) says whether this build has it",
     "door-states": "DoorSystemSetDoorState(door, id, false, false)",
@@ -328,6 +348,7 @@ USE = {
 
 # Tables that follow from the native docs without being an enum block there.
 _LISTED = {
+    "audio-flags": ("SetAudioFlag", "Flags used", "List of", r"^\| (\w+) \|\s*([^|]*?)\s*\|\s*$", ["name", "note"]),
     "vehicle-classes": ("GetVehicleClass", "", "", r"^(\d+): ([A-Z][\w -]+?)\s*$", ["id", "name"]),
     "paint-types": ("SetVehicleModColor_1", "", "", r"^(\d+): (\w+)\s*$", ["id", "name"]),
     "vehicle-types": ("GetVehicleType", "", "", r"^\*\s+((\w+))\s*$", ["name"]),
@@ -408,7 +429,37 @@ def _enums() -> dict[str, dict]:
 
 @functools.lru_cache(maxsize=None)
 def table(name: str, download: bool = True) -> Table | None:
-    """The table by its catalogue name. A missing one is downloaded, or None when download is off."""
+    """The table by its catalogue name, with what the forge adds to it. A missing one is downloaded, or None when download is off."""
+    t = _load(name, download)
+    if t:
+        for key, more in _additions().items():
+            if key.partition("#")[0] == name:
+                _add(t, more)
+    return t
+
+
+@functools.lru_cache(maxsize=1)
+def _additions() -> dict:
+    return load_json(data_sources.SHIPPED / "additions.json")["tables"]
+
+
+def _add(t: Table, more: dict) -> None:
+    """A column such as `use` and missing rows, for a table that comes from another source. `more` maps a cell of the row to the new text."""
+    if more.get("upper"):
+        t.rows = sorted({r[0].upper(): [r[0].upper(), *r[1:]] for r in t.rows}.values())
+    have = {str(r[0]) for r in t.rows}
+    t.rows = [list(r) for r in t.rows] + [r + [None] * (len(t.columns) - len(r)) for r in more.get("rows", []) if str(r[0]) not in have]
+    if more.get("upper"):
+        t.rows.sort()
+    said = more["more"]
+    t.columns = [*t.columns, more["column"]]
+    for r in t.rows:
+        r.append(next((said[str(c)] for c in r[:2] if str(c) in said), None if more["column"] == "base" else ""))
+    if more.get("source"):
+        t.source += "; " + more["source"]
+
+
+def _load(name: str, download: bool) -> Table | None:
     e = CATALOG.get(name)
     if (e and e.enum) or name in enums():
         x = enums().get(e.enum if e else name)
@@ -476,36 +527,6 @@ def available() -> list[str]:
 
 
 # ---- searching a table ----------------------------------------------------------------------------------
-
-SAME = {
-    "car": "vehicle",
-    "cars": "vehicle",
-    "gun": "weapon",
-    "couch": "sofa",
-    "sofa": "couch",
-    "fuel": "gas",
-    "petrol": "gas",
-    "gas": "fuel",
-    "trash": "bin",
-    "cop": "police",
-    "police": "cop",
-    "phone": "phone",
-    "medic": "paramedic",
-    "doctor": "paramedic",
-    "girl": "female",
-    "woman": "female",
-    "man": "male",
-    "grey": "gray",
-    "gray": "grey",
-    "tire": "tyre",
-    "bike": "motorcycle",
-    "motorbike": "motorcycle",
-    "helicopter": "heli",
-    "smoke": "smoking",
-    "dance": "dancing",
-    "sit": "seat",
-    "chair": "seat",
-}
 
 
 def _cell(x) -> str:
@@ -598,92 +619,13 @@ def search(t: Table, text: str) -> tuple[list, list, bool]:
     return exact, [f[3] for f in pick], partial
 
 
-# What people call a row -> a word that is in it.
-CALLED = {
-    "weapons": {
-        "ak": "assaultrifle",
-        "ak47": "assaultrifle",
-        "m4": "carbinerifle",
-        "m4a1": "carbinerifle",
-        "ar15": "carbinerifle",
-        "deagle": "pistol50",
-        "mp5": "smg",
-        "uzi": "microsmg",
-        "taser": "stungun",
-        "tazer": "stungun",
-    },
-    "blips": {
-        "gas station": "jerry",
-        "fuel station": "jerry",
-        "petrol station": "jerry",
-        "fuel": "jerry",
-        "dealership": "sports car",
-        "car dealer": "sports car",
-        "pdm": "sports car",
-        "clothing store": "clothes store",
-    },
-}
-
-
-# Prefixes nobody types.
-_PREFIX = (
-    "radar",
-    "input",
-    "hud colour",
-    "weapon",
-    "component",
-    "flag",
-    "eventtype",
-    "zone",
-    "lodtypes depth",
-    "exp tag",
-    "explosion",
-    "prop",
-    "pv comp",
-    "anchor",
-    "vmt",
-)
-
-
 def _prefixed(t: Table, cell: str, want: str) -> bool:
-    return _norm(cell).removesuffix(" " + want) in _PREFIX
+    return _norm(cell).removesuffix(" " + want) in PREFIX
 
 
 def _number(text: str) -> int | None:
     m = re.fullmatch(r"-?\d+|-?0x[0-9a-fA-F]+", text.strip())
     return int(text, 0 if "x" in text.lower() else 10) if m else None
-
-
-# What the game has no name for -> names of the same table that are near by meaning.
-LIKE = {
-    "blips": {
-        "fish fishing fisherman bait": "boat scuba_gear shark dock",
-        "marina harbour harbor pier jetty anchor": "dock boat yacht ship_wheel",
-        "beach": "scuba_gear seashark triathlon_swimming",
-        "mechanic tuning": "car_mod_shop repair auto_shop_property bennys",
-        "pharmacy": "hospital weapon_health",
-        "prison jail": "police_station playerstate_custody custody_dropoff",
-        "court lawyer judge": "bail_bonds_office reg_papers office",
-        "gym fitness": "testosterone yoga arm_wrestling",
-        "restaurant food burger coffee": "pizza_this bar supplies",
-        "farm farming": "tractor production_weed dog",
-        "mining quarry": "drill truck",
-        "lumber lumberjack sawmill": "trailer truck",
-        "atm": "cash_pickup bat_cash_reg safe",
-        "hotel motel apartment flat": "property property_for_sale safehouse real_estate",
-        "impound": "tow_truck illegal_parking seized_asset_sales",
-        "recycling dump scrap": "garbage trashbag junkyard salvage_yard",
-        "furniture": "property warehouse",
-        "market kiosk": "smoke_shop supplies package",
-        "dealer": "car_showroom luxury_car_showroom sports_car",
-        "morgue cemetery grave": "dead zombie_disease",
-        "ambulance ems": "hospital medical_courier incapacitated",
-        "hair hairdresser": "barber",
-        "clothing": "clothes_store mask",
-        "job": "business office on_mission",
-        "delivery post parcel": "package alpha_mail medical_courier truck",
-    },
-}
 
 
 def _alike(t: Table, text: str) -> list[str]:

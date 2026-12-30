@@ -1,0 +1,19 @@
+{"table": "weather-types", "title": "weather types and what one sees", "group": "effects", "aliases": "weather weathers", "source": "native documentation, SetWeatherTypeNow", "note": "snow on the ground comes with XMAS only. A sync script on the server decides the weather for everybody: change it there, not with these natives", "columns": ["name", "looks", "wet"], "rows": [
+["EXTRASUNNY", "clear sky", "dry"],
+["CLEAR", "sunny, few clouds", "dry"],
+["CLOUDS", "cloudy", "dry"],
+["OVERCAST", "grey sky", "dry"],
+["SMOG", "hazy", "dry"],
+["FOGGY", "fog", "dry"],
+["CLEARING", "light rain that ends", "rain"],
+["RAIN", "rain", "rain"],
+["THUNDER", "storm with lightning", "rain"],
+["XMAS", "snow lies on the ground", "snow"],
+["SNOW", "snow falls", "snow"],
+["SNOWLIGHT", "light snow falls", "snow"],
+["BLIZZARD", "heavy snow, poor sight", "snow"],
+["HALLOWEEN", "dark, coloured sky", "dry"],
+["RAIN_HALLOWEEN", "Halloween with rain", "rain"],
+["SNOW_HALLOWEEN", "Halloween with snow", "snow"],
+["NEUTRAL", "plain light, for tests", "dry"]
+]}

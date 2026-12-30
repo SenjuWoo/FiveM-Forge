@@ -9,6 +9,7 @@ Before the release four small models worked with it on real jobs, and it was hel
 - **As strict as the real server.** `check`, `boot` and `test` read a manifest exactly like FXServer: `apps/*/server.lua` finds nothing there, without a word (`MANIFEST-STAR`, with its repair). A client file borrowed from another resource has to be handed out by it. The simulated database refuses a reserved word behind `AS`.
 - **`NUI-ORDER`**: a page that takes a script or a style from another resource stays without it when that one starts later, or was restarted before somebody joins; a loading screen can only use its own files.
 - **`PCALL-EARLY`**: `pcall(exports.shop.Open, ...)` looks the export up before the `pcall` begins and protects nothing.
+- On a PC with nothing on it: `server create --ready` asks for every tool the first job and the first map need before it begins, and `setup gamedata` is not stopped by one small site that turns some networks away.
 - The first words people type lead on: `code check`, the name of a way of `plan` typed as a command, `--help` behind a kind of `new` or a module of `add`, `guide phone`.
 
 ### Install, commands, agents, safety

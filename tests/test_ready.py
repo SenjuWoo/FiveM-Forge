@@ -101,7 +101,7 @@ class Ready(Temp):
             run("server", "create", self.dir / "a", code=2)
         self.assertEqual([], list(self.dir.iterdir()))
 
-    @needs("libs")
+    @needs("libs", "rage", "texconv")
     def test_a_step_that_fails_names_itself_and_keeps_the_server(self):
         with mock.patch.object(ready, "missing", return_value=[]), mock.patch.object(ready, "_check", side_effect=ready.ForgeError("2 errors", "read them")):
             d = run("server", "create", self.dir / "a", "--ready", code=1)

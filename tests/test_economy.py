@@ -119,7 +119,7 @@ class Design(unittest.TestCase):
         self.assertGreaterEqual(min(d["players"] for d in one["days"]), 1)
 
 
-@needs("browser")
+@needs("browser", "texconv")
 class Pictures(Temp):
     def test_a_page_as_a_picture(self):
         from fivemforge import sheet

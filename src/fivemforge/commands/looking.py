@@ -466,7 +466,7 @@ def install_natives() -> dict:
 
 
 def _gamedata_probe() -> dict:
-    want = [n for b in data_sources.default_jobs() for n in b.tables]
+    want = [n for b in data_sources.default_jobs() if b.source not in data_sources.EXTRA for n in b.tables]
     missing = [n for n in want if not (data_sources.tables_dir() / f"{n}.json.gz").is_file()]
     if missing:
         return {"ready": False, "fix": f"{len(missing)} of {len(want)} tables are not on this PC; they are also fetched one by one when asked"}
@@ -481,6 +481,16 @@ def _gamedata_probe() -> dict:
     default=True,
 )
 def install_gamedata() -> dict:
-    got = data_sources.fetch(data_sources.default_jobs())
+    got, later = {}, []
+    jobs = data_sources.default_jobs()
+    for extra in (False, True):
+        some = [b for b in jobs if (b.source in data_sources.EXTRA) == extra]
+        try:
+            got |= data_sources.fetch(some)
+        except ForgeError:
+            if not extra:
+                raise
+            later = [n for b in some for n in b.tables]
     data.forget()
-    return {"tables": len(got), "rows": sum(len(t["rows"]) for t in got.values())}
+    note = {"later": f"{', '.join(later)}: that site did not answer; they are fetched when somebody asks for them"} if later else {}
+    return {"tables": len(got), "rows": sum(len(t["rows"]) for t in got.values()), **note}

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .. import frameworks
 from ..resources import find_resources
+from ..registry import COMPONENTS
 from ..util import ForgeError, short, which
 from . import admins, artifacts, changes, create, database, libraries, live, quote, scan, startup
 from .process import KEY_PAGE
@@ -20,9 +21,11 @@ FIRST = ("job", "map")      # what a server begins with when nobody names a reso
 JOB = "mechanic"            # the job of the template; ESX, QBCore and Qbox bring one
 
 
-def missing(framework: str, edition: str) -> list[str]:
+def missing(framework: str, edition: str, templates: tuple[str, ...] = ()) -> list[str]:
     """What has to be downloaded first; asked for at once, not step by step."""
-    need = [s for s in ["libs", *([framework] if framework not in ("none", "own") else [])] if not frameworks.probe(s)["ready"]]
+    tools = ["sim", *(["rage", "texconv"] if "map" in templates else [])]
+    need = [t for t in tools if not COMPONENTS[t].probe().get("ready")]
+    need += [s for s in ["libs", *([framework] if framework not in ("none", "own") else [])] if not frameworks.probe(s)["ready"]]
     if framework != "none" and not database.probe()["ready"]:
         need.append("mariadb")
     if not artifacts.probe(edition)["ready"]:
@@ -34,7 +37,7 @@ def make(folder: Path, framework: str, edition: str, name: str | None, port: int
     wanted = [_wanted(r) for r in resources or (FIRST if framework != "none" else FIRST[1:])]
     if admin:
         admin = admins.identifier(admin if ":" in admin else f"fivem:{admin}", folder)
-    if absent := missing(framework, edition):
+    if absent := missing(framework, edition, tuple(t for t, _ in wanted)):
         cmd = "fivemforge setup " + " ".join(absent)
         raise ForgeError(f"not downloaded yet: {', '.join(absent)}", f"{cmd}, then the same line again; nothing was written", next=cmd)
     folder = Path(folder).resolve()

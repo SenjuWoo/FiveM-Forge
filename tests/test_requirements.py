@@ -19,7 +19,7 @@ class Requirements(Temp):
         self.write(".fivemforge.json", '{"server": {"build": 4400}}')
         r = run("requirements", self.dir, code=1)
         self.assertEqual(("fail", "the build this server folder starts = 4400, minimum 4500"), (r["items"][0]["status"], r["items"][0]["evidence"]))
-        with mock.patch("fivemforge.requirements.artifacts.installed", return_value=[38435]):
+        with mock.patch("fivemforge.requirements.artifacts.installed", return_value=[38435]), mock.patch("fivemforge.requirements.artifacts.require", return_value=(38435, self.dir)):
             self.write(".fivemforge.json", "{}")
             self.assertEqual(1, run("requirements", self.dir, code=0)["counts"]["pass"])
 

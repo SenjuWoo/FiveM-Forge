@@ -922,7 +922,7 @@ def latest(source: Source) -> tuple[str, str]:
     return m[1], m[2]
 
 
-DEFAULT = ("dumps", "enums")
+DEFAULT, EXTRA = ("dumps", "enums"), ("enums",)     # EXTRA: one small private site that turns some networks away: nothing else waits for it
 
 
 def default_jobs() -> list[Build]:

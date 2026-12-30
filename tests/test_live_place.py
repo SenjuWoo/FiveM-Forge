@@ -129,6 +129,7 @@ class Apply(Temp):
         self.assertEqual(1, self.go("--to", self.dir / "props.lua")["rows"])
         self.assertNotIn("till", (self.dir / "props.lua").read_text())
 
+    @needs("rage", "texconv")
     def test_a_map_imports_the_list_and_keeps_its_own_lines(self):
         run("new", "map", "market", "--in", self.dir, code=0)
         spec = self.dir / "market/map.json"

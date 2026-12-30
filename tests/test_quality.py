@@ -1,6 +1,5 @@
 """The code keeps its own limits (tests/quality.py), and the list of what is above them only gets shorter."""
 import json
-import os
 import re
 import shutil
 import unittest
@@ -15,7 +14,7 @@ def changed(**parts) -> dict:
 
 
 class Limits(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("ruff") or os.environ.get("CI"), "ruff is not installed")
+    @unittest.skipUnless(shutil.which("ruff"), "ruff is not installed")      # in CI the job `code` looks
     def test_nothing_is_above_the_list(self):
         self.assertEqual([], quality.worse(quality.measure(), json.loads(quality.FILE.read_text(encoding="utf-8"))))
 

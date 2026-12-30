@@ -4,7 +4,7 @@ import re
 import sys
 import unittest
 
-from support import ROOT, Temp, run
+from support import ROOT, Temp, needs, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import data, finder
@@ -15,6 +15,7 @@ QUESTIONS = json.loads((ROOT / "tests/find_questions.json").read_text(encoding="
 WORDS = load_json(KNOWLEDGE / "words.json")
 
 
+@needs("gamedata")
 class Questions(unittest.TestCase):
     def test_most_are_answered_first_and_nearly_all_among_five(self):
         """A change of the word file may win some and lose one: the floor is the share of all."""
@@ -32,6 +33,7 @@ class Questions(unittest.TestCase):
         self.assertGreaterEqual(five / len(QUESTIONS), 0.97, lost)
 
 
+@needs("gamedata")
 class Words(unittest.TestCase):
     def test_every_picked_answer_exists(self):
         for kind, _, name, _ in WORDS["picks"]:
@@ -65,6 +67,7 @@ class Words(unittest.TestCase):
                 self.assertEqual({*names, *more} - {*data.table(table).columns}, set(), kind)
 
 
+@needs("gamedata")
 class Command(Temp):
     def test_the_answer_can_be_used(self):
         r = run("find", "cash", "register", code=0)

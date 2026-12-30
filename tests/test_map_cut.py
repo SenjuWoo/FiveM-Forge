@@ -7,7 +7,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from unittest import mock
 
-from support import ROOT, Temp, run
+from support import ROOT, Temp, needs, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import data, place
@@ -270,6 +270,7 @@ class Tables(unittest.TestCase):
 
 
 class Merging(Temp):
+    @needs("rage")
     def test_out_with_a_server_folder_merges_every_ymap_or_says_why_not(self):
         def edited(gone):
             rows = [meta.new("CEntityDef", archetypeName="prop_bench_01a", guid=i, position=(float(i), 0.0, 0.0), rotation=(0.0, 0.0, 0.0, 1.0), parentIndex=-1,
@@ -288,6 +289,7 @@ class Merging(Temp):
         r = run("map", "merge", self.dir / "abc_a", self.dir / "abc_b", "--out", self.dir / "abc_more", code=2)
         self.assertIn("nothing to merge", r["error"])
 
+    @needs("rage")
     def test_the_ymap_of_a_prop_is_found_in_the_game(self):
         e = meta.new("CEntityDef", archetypeName="prop_bench_01a", position=(5.0, 5.0, 5.0), rotation=(0.0, 0.0, 0.0, 1.0), parentIndex=-1, lodLevel="LODTYPES_DEPTH_ORPHANHD")
         files = {n: self.write(f"{n}.ymap", meta.to_xml(meta.new("CMapData", name=n, contentFlags=1, entities=rows)))

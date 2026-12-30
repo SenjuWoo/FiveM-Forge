@@ -184,6 +184,9 @@ class Lines(Temp):
         for thing, word in ((["RADIO_02_POP"], "exports['my_speakers']:play('RADIO_02_POP'"), ([tone(self.dir / "ding.wav")], "playAt('ding'"), (["https://example.com/a.mp3"], "setSpeaker")):
             with self.subTest(thing):
                 self.assertIn(word, "\n".join(run("audio", "play", *thing, code=0)["lines"]))
+
+    @needs("gamedata")
+    def test_a_sound_that_does_not_exist(self):
         self.assertIn("nothing called", run("audio", "play", "no_such_thing_here", code=2)["error"])
 
     @needs("rage")

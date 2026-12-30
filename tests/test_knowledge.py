@@ -6,7 +6,7 @@ import sys
 import unittest
 import unittest.mock
 
-from support import ROOT, Temp, run
+from support import ROOT, Temp, needs, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import data, guides, natives
@@ -45,12 +45,14 @@ class Connecting(Temp):
 
 
 class Tables(unittest.TestCase):
+    @needs("gamedata")
     def test_no_name_of_the_documentation_is_missing_from_the_shakes(self):
         text = " ".join(row.get("does") or row.get("d") or json.dumps(row) for row in natives.load() if "ShakeGameplayCam" in json.dumps(row))
         said = set(re.findall(r"\b[A-Z][A-Z0-9_]+_SHAKE(?:_[XZ])?\b", text))
         self.assertGreater(len(said), 60)
         self.assertEqual(said - {row[0] for row in data.table("camera-shakes").rows}, set())
 
+    @needs("gamedata")
     def test_rows_that_were_added_are_there(self):
         added = json.loads((data.data_sources.SHIPPED / "additions.json").read_text(encoding="utf-8"))["tables"]
         for name, more in added.items():

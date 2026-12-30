@@ -444,6 +444,19 @@ class Sync(Home):
         self.assertIn("new shape", r["failed"]["gamedata"])
         self.assertEqual(len(data.table("sounds").rows), 1000)
 
+    def test_a_site_that_turns_us_away_holds_nothing_up(self):
+        from fivemforge.commands import looking
+        self.sounds(1000)
+        jobs = [b for b in data_sources.BUILDS if b.tables == ["sounds"] or b.source in data_sources.EXTRA]
+        with mock.patch.object(data_sources, "default_jobs", lambda: jobs), mock.patch.object(data_sources, "PINS", {}):
+            r = looking.install_gamedata()
+            self.assertEqual((r["tables"], r["rows"]), (1, 1000))
+            self.assertIn("task-types", r["later"])
+            self.assertTrue(looking._gamedata_probe()["ready"])
+        self.web.clear()
+        with mock.patch.object(data_sources, "default_jobs", lambda: jobs), self.assertRaises(ForgeError):
+            looking.install_gamedata()
+
     def test_no_network_is_a_named_failure(self):
         r = run("sync", "docs", "gamedata", code=1)
         self.assertEqual(set(r["failed"]), {"docs", "gamedata"})

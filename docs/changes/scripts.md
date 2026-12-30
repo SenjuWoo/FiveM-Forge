@@ -10,6 +10,7 @@
 - **For your own code**: `Activity`, `Reward`, `Can`, `Cooldown`, `Work`, `Menu`, `Objective`, `Peds`, each one line to call (`fivemforge guide modules`).
 - **Items**: `fivemforge add items <resource> --server <server>` puts every item of the parts into the inventory of the server and leaves those that are there.
 - **What is inside**: `fivemforge recipe --in <resource>` lists the parts, what you changed and what is newer; `--upgrade` takes the new version and keeps your files; `--remove` takes a part out.
+- **Parts load in the right order**, also when they come one by one: `add` puts a part below what it uses and above what uses it.
 - **The framework is remembered**: a script made for Qbox gets Qbox parts later without being told. `--set framework=standalone` works for every module, and `test --framework none` runs it without one.
 - **Natives by meaning**: `fivemforge native "make a car invisible"` finds natives whose name has none of these words, for some 590 wishes.
 - **`api` says when it is unsure** and names the closest calls, in place of an answer about something else.

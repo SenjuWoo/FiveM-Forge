@@ -26,6 +26,7 @@ FILE = ".fivemforge-jobs.json"
 SLOT = re.compile(r"<[^<>]+>")
 ANEW = {"<name>", "<id>", "<n>", "<x>", "<y>", "<z>", "<file>", "<path>"}     # these mean another thing in every command
 UP = 6      # folders above the current one that are searched
+OTHER_WAY = re.compile(r"\binstead\b", re.I)
 
 
 def find(folder: Path) -> Path | None:
@@ -144,7 +145,8 @@ def tick(jobs: dict, argv: list[str], path: str = "") -> bool:
             got = matches(filled(j, s["run"]), argv) if s.get("run") and not s.get("state") else None
             if got is None:
                 continue
-            s |= {"state": "done", "when": now(), "ran": " ".join(["fivemforge", *map(shell_word, argv)])}
+            close(j, s, "done")
+            s["ran"] = " ".join(["fivemforge", *map(shell_word, argv)])
             for slot, value in got.items():
                 if slot == "<resource>" and Path(value).is_dir():
                     path = path or value
@@ -154,9 +156,20 @@ def tick(jobs: dict, argv: list[str], path: str = "") -> bool:
                 j["at"] = Path(path).resolve().as_posix()
             for before in j["steps"][:j["steps"].index(s)]:
                 if before.get("run") and not before.get("state"):
-                    before |= {"state": "left out", "when": now()}      # the work went on without it
+                    close(j, before, "left out")      # the work went on without it
             return True
     return False
+
+
+def close(j: dict, s: dict, state: str) -> None:
+    """Marks a step. One that is done makes the other ways to the same thing needless: the steps behind it whose `why` says `instead`."""
+    s |= {"state": state, "when": now()}
+    if state != "done":
+        return
+    for other in j["steps"][j["steps"].index(s) + 1:]:
+        if other.get("state") or not (other.get("run") and OTHER_WAY.search(other.get("why", ""))):
+            break
+        other |= {"state": "left out", "when": now()}
 
 
 def mark(folder: Path) -> int:

@@ -125,5 +125,5 @@
  "find-thing": {"if": "You know what it is or looks like and need its name in the game",
   "also": ["model name of a bench", "what is this prop called", "name of a sound that fits", "which model is a vending machine", "prop name for a barrel", "list of props for a kitchen", "need the model of a fridge", "which animation looks like someone is waiting", "search a prop by description", "spawn name of a chair", "find me a prop for a table", "what is the id of the trash can prop"]},
  "what-is": {"if": "You read a word and want to know what it means",
-  "also": ["what does nui mean", "what is a framework", "what is a resource", "explain the word ytd", "what is the difference between esx and qbcore", "what do these words mean", "what is a convar", "what is escrow", "what are state bags", "glossary of fivem words", "what does streaming mean", "what is a ped", "what is an export"]}
+  "also": ["what does nui mean", "what is a framework", "what is a resource", "explain the word ytd", "what is the difference between esx and qbcore", "what do these words mean", "what is a convar", "what is escrow", "what are state bags", "glossary of fivem words", "what does streaming mean", "what is a ped", "what is an export", "what is a resource, i am new"]}
 }

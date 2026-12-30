@@ -31,7 +31,7 @@ def _table(part: str) -> str:
     spare = filler | ASK | MAKE | FRAMEWORKS.keys() | {"spawn", "server", "map", "model", "models", "called"}
     if len(words) > 3 and not ASK & set(words):
         return ""
-    for n, i in [(n, i) for n in (2, 1) for i in range(len(words) - n + 1)]:
+    for n, i in [(size, at) for size in (2, 1) for at in range(len(words) - size + 1)]:
         pair = words[i:i + n]
         table = None if all(w in filler or w in ASK and n == 1 for w in pair) else data.known("-".join(pair))
         if table:

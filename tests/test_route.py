@@ -66,7 +66,7 @@ class Answers(unittest.TestCase):
         self.assertLessEqual({"<name>", "<resource>"}, r["fill_in"].keys())
 
     def test_a_doubt_is_a_choice(self):
-        r = run("plan", "a hospital", code=0)
+        r = run("plan", "make the thing with the lights better", code=0)
         self.assertEqual(r["kind"], "choose")
         self.assertGreaterEqual(len(r["choose"]), 3)
         for line in r["choose"]:

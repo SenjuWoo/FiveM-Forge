@@ -125,6 +125,7 @@
     "match": ["els sirens for a police car", "add sirens to my car", "police lights on my addon car", "flashing lights", "light bar pattern", "siren pattern", "sirensettings", "make the ambulance lights blue", "change siren colours",
               "amber lights for a tow truck", "lights do not flash", "siren lights not working", "wigwag headlights", "strobe lights for a police car", "undercover police lights", "firetruck lights", "non els police car", "blue lights on the roof", "siren setup for a police car", "blaulicht und sirene", "patrol cars with sirens"],
     "steps": [
+      {"run": "fivemforge vehicle new <name> <game car> --class emergency", "why": "only when there is no car yet: a copy of a car of the game under its own name; a car you have needs no such step"},
       {"run": "fivemforge vehicle model <resource>", "why": "sirens has to be above 0: the lamps are bones siren1 to siren20 of the model"},
       {"run": "fivemforge vehicle siren <resource> --pattern <alternate|double|triple|strobe|sweep|rotate> --colors red,blue", "why": "writes the setting with a free id and shows the rhythm of each lamp"},
       {"run": "fivemforge vehicle check <resource>"}

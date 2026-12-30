@@ -68,6 +68,13 @@ class Jobs(Work):
             r = run("next", "--done", code=0)
         self.assertIn("next", run("next", "--done", code=2))
 
+    def test_another_way_to_the_same_thing_is_no_step(self):
+        """`new script --with fishing`, or `instead` `add fishing` to a script that is there."""
+        run("plan", "--route", "module-fishing", "esx", "--start", ".", code=0)
+        run("new", "script", "pier", "--with", "fishing", code=0)
+        steps = self.jobs()["jobs"][0]["steps"]
+        self.assertEqual([s.get("state") for s in steps[:3]], ["done", "left out", None])
+
     def test_several_jobs(self):
         self.begin()
         self.assertEqual(run("plan", "--route", "vehicle-new", "--start", ".", code=0)["job"], 2)

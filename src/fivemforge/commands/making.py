@@ -6,7 +6,7 @@ from pathlib import Path
 from .. import merge, modules, scaffold
 from ..server import libraries
 from ..registry import arg, command
-from ..util import ForgeError
+from ..util import ForgeError, shell_word
 from . import recipes
 
 
@@ -33,7 +33,8 @@ def new(a) -> dict:
         return {"templates": {g: v for g, v in groups.items() if v}, "next": "fivemforge new <template>"}
     a.kind = scaffold.real(a.kind)
     if a.kind not in known:
-        raise ForgeError(f"no template {a.kind!r}", f"kinds: {', '.join(known)}", next="fivemforge new")
+        raise ForgeError(f"no template {a.kind!r}", f"kinds: {', '.join(known)}; `plan` also knows what is made out of parts",
+                         next=f"fivemforge plan {shell_word(f'make {a.kind} script')}")
     t = known[a.kind]
     options = t.get("vars") or {}
     if a.modules or "modules" in t and a.name:

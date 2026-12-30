@@ -52,7 +52,7 @@ def _change(a, jobs: dict, j: dict) -> str:
         n, s = job.step(j)
         if not n:
             raise ForgeError("no step is open", "`fivemforge next --finish` ends the job once it was seen in the game", next="fivemforge next")
-        s |= {"state": "left out" if a.skip else "done", "when": job.now()}
+        job.close(j, s, "left out" if a.skip else "done")
         said.append(f"step {n} is {s['state']}")
     if a.finish:
         j["finished"] = job.now()

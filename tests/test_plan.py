@@ -142,6 +142,11 @@ class Guide(unittest.TestCase):
         self.assertIn("text", run("guide", "natives#hashes", code=0))
         self.assertIn("natives", run("guide", "natvies", code=0)["topic"])
 
+    def test_no_template_of_that_name_leads_back_to_plan(self):
+        r = run("new", "racing", "x", code=2)
+        self.assertEqual(r["next"], 'fivemforge plan "make racing script"')
+        self.assertEqual(run("plan", "make racing script", code=0)["route"], "module-race")
+
     def test_unknown_topic(self):
         self.assertEqual('fivemforge search "quantum"', run("guide", "quantum", code=2)["next"])
 

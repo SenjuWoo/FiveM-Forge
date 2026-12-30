@@ -45,8 +45,8 @@ def fold(text: str) -> tuple[str, dict[str, str]]:
     said = WORDS.split(text)     # words at the odd places, what stands between them at the even ones
     for i in range(1, len(said), 2):
         w, pair = said[i], i + 2 < len(said) and said[i + 1] == " " and said[i] + said[i + 2]
-        row = t.get(pair) if pair else None     # `combat pistol`
-        if row and row[0] == "weapon":
+        row = t.get(pair) if pair else None     # `combat pistol`, `sultan rs`
+        if row:
             said[i + 1] = said[i + 2] = ""
         else:
             row = ("ped", "npc", w) if PED.fullmatch(w) else t.get(w)

@@ -86,8 +86,8 @@ Files are found, never listed: a new module, guide, intent file, error file, tem
 | a row the source of a table lacks | `knowledge/data/additions.json` | laid over the downloaded table; each block names where its rows were read |
 | a route for `plan` | `knowledge/intents/<area>.json`, a line in `knowledge/route/cards/<area>.json`, a place in `knowledge/route/areas.json` | phrases people type, then commands in order; `"lookup": true` marks a route that only answers a question. "The router" below |
 | a wish no tool can do | `knowledge/route/gaps.json` | what people type, the truth in `say`, the `nearest` routes, what a person can do `by_hand` |
-| a word for `plan` and `search` | `knowledge/route/english.json`, `german.json`, `spanish.json`, `names.json` | a word stands in one row only |
-| an error | `knowledge/errors/<area>.json` | regex on the text the platform prints, meaning, fix; `general.json` answers for a whole family when no exact row fits, the first one wins; `reload` names a row of `knowledge/data/reload.json` when the fix changes files |
+| a word for `plan` and `search` | `knowledge/route/english.json`, `knowledge/route/german.json`, `knowledge/route/spanish.json`, `knowledge/route/names.json` | a word stands in one row only |
+| an error | `knowledge/errors/<area>.json` | regex on the text the platform prints, meaning, fix; `knowledge/errors/general.json` answers for a whole family when no exact row fits, the first one wins; `reload` names a row of `knowledge/data/reload.json` when the fix changes files |
 | a data table | `knowledge/data/<table>.json` + the entry `data` needs | source, version and licence in the file |
 | a ready sound | `knowledge/data/sound_recipes.json` (layers for the synthesizer) and `knowledge/data/sound_prompts.json` (words for the model) | the same name in both; null as words for pure tones; tested: it renders, a loop closes |
 | a ready animation | `knowledge/data/ped_motions.json` | header of `anims/compose.py`; tested: no joint too far, no limb short of its target, every sound exists |
@@ -128,7 +128,7 @@ inside the functions that need it; no `dataclasses`, `typing`, `subprocess`, `ha
 
 A card says two things about a route: `if`, the line a person reads when he has to choose ("Players shall park their own cars and take them out again"), and `also`, more ways to ask. `not` holds words that lead elsewhere. A route without a card or an area works, with its title as the line; `tests/test_route.py` asks for both.
 
-The requests in `tests/fixtures/plan_unseen.json` were written before anybody tuned a word and are never read, only counted. Tune on `plan_spoken.json` (`python -X utf8 tests/test_route.py --misses`), then look at the totals of both: right at first in 80 of 100, among the first three in 95, sure and wrong in fewer than 5.
+The requests in `tests/fixtures/plan_unseen.json` were written before anybody tuned a word and are never read, only counted. Tune on `tests/fixtures/plan_spoken.json` (`python -X utf8 tests/test_route.py --misses`), then look at the totals of both: right at first in 80 of 100, among the first three in 95, sure and wrong in fewer than 5.
 
 The way to finished work: `work/job.py` the job file of a folder with wishes, steps and checks, `work/made.py` the memory of a template, `work/after.py` the one place behind every command (`cli.answer`) that ticks steps and adds `still_the_template`. A command needs to do nothing for it; `check`, `test`, `boot` and `package` are judged by their `path`.
 

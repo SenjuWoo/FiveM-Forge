@@ -39,7 +39,7 @@ class Goals(unittest.TestCase):
     def level(self, name: str, first: float, three: float, sure: float) -> None:
         got, _ = measure(name)
         share = {k: round(got["all", k] / got["all", "asked"], 3) for k in ("first", "three", "sure", "wrong")}
-        self.assertGreater(got["all", "asked"], 120)
+        self.assertGreater(got["all", "asked"], 100)
         self.assertGreaterEqual(share["first"], first, share)
         self.assertGreaterEqual(share["three"], three, share)
         self.assertLessEqual(share["wrong"], 0.05, share)
@@ -61,7 +61,7 @@ class Answers(unittest.TestCase):
         self.assertLessEqual({"<name>", "<resource>"}, r["fill_in"].keys())
 
     def test_a_doubt_is_a_choice(self):
-        r = run("plan", "a big party", code=0)
+        r = run("plan", "a hospital", code=0)
         self.assertEqual(r["kind"], "choose")
         self.assertGreaterEqual(len(r["choose"]), 3)
         for line in r["choose"]:

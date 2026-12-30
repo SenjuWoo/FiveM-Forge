@@ -1,6 +1,6 @@
 {
  "about": "glue: small words that keep the shape of a sentence. words: English on the left, what people type on the right. phrases: fixed expressions, rewritten first. stop: words that say nothing.",
- "stop": "yo tu tú el él ella nosotros ellos ellas usted ustedes mi mis su sus tus nuestro nuestra nuestros nuestras un una uno unos unas los las lo la le les de del al y e o u pero con sin para pa por en a que qué como cómo cual cuál cuales cuando cuándo donde dónde quien quién quienes quiénes es son era fue ser sea sean esta está están estan estar este estos estas ese esa eso esos esas hay haya hayan tengo tiene tienen tener tenga tengan tenía puede pueden puedan pueda puedo podemos poder podría quiero quiere quieren queremos querer quisiera quería necesito necesita necesitan necesitamos necesitar deseo desearía gustaría hacer hago hace haz hagan haga hacerlo hecho hacen me te se nos os muy mas más ya todo todos toda todas cada algo nada nadie alguien si sí no ni dentro sobre desde hasta entre también tambien tampoco porque pues así asi solo sólo aún aun todavía ahora luego después antes mientras siempre nunca mucho mucha muchos muchas poco poca pocos tan tanto demasiado bien mal mejor hola buenas gracias favor porfa ayuda ayúdame ayudame dame dar da dan dé den deme pon pone ponen va van voy ir ha han he hemos había quede queda quedan cosa cosas gente persona personas chido chida padre chulo chula guay bonito wey bro tío vez veces otro otra otros otras mismo misma hacia según dos tres cuatro cinco parte manera forma tipo modo estilo listo etc saber sé sabe alguna alguno algún algun ningún ningun ninguna cualquier cualquiera sale salen salir saco saca sacar vamos dejar deja deje suele quizá quizás tal poquito tenerlo tenerla hecha dice dicen vea ver verse aquí allí ahí allá oye mira amigo amigos vato compa primera primer segundo tercero propio propia mio mía hoy ayer cuanto cuantos mexico españa agrego casi recibir reciba reciban reciben siquiera además encima parece creo igual rato super súper bastante sería posible ojalá compadre parce che vale noches días tardes",
+ "stop": "yo tu tú el él ella nosotros ellos ellas usted ustedes mi mis su sus tus nuestro nuestra nuestros nuestras un una uno unos unas los las lo la le les de del al y e o u pero con sin para pa por en a que qué como cómo cual cuál cuales cuando cuándo donde dónde quien quién quienes quiénes es son era fue ser sea sean esta está están estan estar este estos estas ese esa eso esos esas hay haya hayan tengo tiene tienen tener tenga tengan tenía puede pueden puedan pueda puedo podemos poder podría quiero quiere quieren queremos querer quisiera quería necesito necesita necesitan necesitamos necesitar deseo desearía gustaría hacer hago hace haz hagan haga hacerlo hecho hacen me te se nos os muy mas más ya todo todos toda todas cada algo nada nadie alguien si sí no ni dentro sobre desde hasta entre también tambien tampoco porque pues así asi solo sólo aún aun todavía ahora luego después antes mientras siempre nunca mucho mucha muchos muchas poco poca pocos tan tanto demasiado bien mal mejor hola buenas gracias favor porfa ayuda ayúdame ayudame dame dar da dan dé den deme pon pone ponen va van voy ir ha han he hemos había quede queda quedan cosa cosas gente persona personas chido chida padre chulo chula guay bonito wey bro tío vez veces otro otra otros otras mismo misma hacia según dos tres cuatro cinco parte manera forma tipo modo estilo listo etc saber sé sabe alguna alguno algún algun ningún ningun ninguna cualquier cualquiera sale salen salir saco saca sacar vamos dejar deja deje suele quizá quizás tal poquito tenerlo tenerla hecha dice dicen vea ver verse aquí allí ahí allá oye mira amigo amigos vato compa primera primer segundo tercero propio propia mio mía hoy ayer cuanto cuantos mexico españa agrego casi recibir reciba reciban reciben siquiera además encima parece creo igual rato super súper bastante sería posible ojalá compadre parce che vale noches días tardes funciona funcionan funcionar sirve sirven",
  "glue": {
   "and": "y, e",
   "or": "o, u",
@@ -268,7 +268,8 @@
   "proteger el código": "hide source code",
   "puerta trasera": "hacked",
   "no sé nada": "beginner",
-  "aviso a la policía": "warning alarm"
+  "aviso a la policía": "warning alarm",
+  "no me funciona": "does not work"
  },
  "words": {
   "add": "añadir, anadir, añado, añade, añadirle, agregar, agrego, agregue, meter, meto, meterla, meterlo, incluir, incorporar, poner, pongo, ponerle, ponerla, ponga, colocar",
@@ -404,7 +405,7 @@
   "shop": "tienda, tiendas, negocio, negocios, comercio, local, mercado, supermercado, puesto",
   "price": "precio, precios, caro, barato",
   "money": "dinero, plata, efectivo, lana, pasta, saldo",
-  "bank": "banco, bancos, cajero, cajeros, transferencia, transferir",
+  "bank": "banco, cajero, cajeros, transferencia, transferir",
   "tax": "impuesto, impuestos",
   "salary": "sueldo, sueldos, salario, salarios, nómina, nomina, paga semanal",
   "invoice billing": "factura, facturas, multa, multas, facturar",
@@ -450,7 +451,7 @@
   "weight": "peso, pesa",
   "food": "comida, comer, hambre, sed, beber, bebida, bebidas, hamburguesa, hamburguesas, pan, tacos, agua, refresco, vino, café, helado, jugo, zumo",
   "alcohol drunk": "alcohol, borracho, cerveza",
-  "medicine": "medicina, botiquín, vendas, venda, medicinas",
+  "medicine": "medicina, botiquín, vendas, medicinas",
   "phone": "teléfono, telefono, móvil, movil, celular, celu, teléfonos",
   "call": "llamada, llamadas, llamar, llamen, llame",
   "message": "mensaje, mensajes, notificación, notificacion, notificaciones",

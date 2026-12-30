@@ -145,7 +145,8 @@ end)
 case('thread: a callable table', function()
     local hit
     CreateThread(setmetatable({}, { __call = function() hit = true end }))
-    Wait(100)
+    local till = GetGameTimer() + 3000
+    while not hit and GetGameTimer() < till do Wait(0) end      -- a busy PC has one frame in 100 ms, and then either of the two may come first
     return hit
 end)
 

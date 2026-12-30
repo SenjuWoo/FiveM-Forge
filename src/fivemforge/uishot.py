@@ -98,7 +98,7 @@ FLAGS = [
     "--disable-site-isolation-trials",
     "--disable-features=IsolateOrigins,site-per-process,Translate,MediaRouter,OptimizationHints,HardwareMediaKeyHandling,PrintCompositor,"
     "WebUSB,WebBluetooth,WebHID,SerialAPI,Spellcheck,LiveCaption,ComputePressure,msEdgeSidebarV2,CalculateNativeWinOcclusion",
-    "--disable-blink-features=WidthAndHeightAsPresentationAttributesOnNestedSvg,SelectionAndFocusedVisiblePositionMatch,SpellcheckAPI,DocumentPictureInPictureAPI",
+    "--disable-blink-features=WidthAndHeightAsPresentationAttributesOnNestedSvg,SelectionAndFocusedVisiblePositionMatch,SpellcheckAPI,DocumentPictureInPictureAPI,BlockingFocusWithoutUserActivation",  # the last: a framed page takes the keyboard by itself, as in the client
 ]
 
 

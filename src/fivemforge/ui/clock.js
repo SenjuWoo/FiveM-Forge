@@ -21,6 +21,11 @@
     return;
   }
 
+  // Movements of the style sheet follow the clock of the PC and not this one: on a slow PC they stood somewhere else at every rate. They are over at once.
+  const still = new CSSStyleSheet();
+  still.replaceSync('*, ::before, ::after { transition: none !important; animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }');
+  document.adoptedStyleSheets = [still];
+
   let now = 0, id = 0, next = 1000 / hz, seed = 20; // chance is the same in every run
   const frames = new Map(), timers = new Map(), started = Date.now();
   const later = (fn, ms, every, args) => { timers.set(++id, { at: now + Math.max(1, +ms || 0), fn, every: every && Math.max(1, +ms || 0), args }); return id; };

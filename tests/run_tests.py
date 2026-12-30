@@ -80,6 +80,7 @@ def main() -> int:
     p.add_argument("--slow", type=int, default=0, metavar="N", help="name the N slowest tests")
     p.add_argument("--report", type=Path, help="write the whole result to this JSON file (outside the repository or ignored by it)")
     a = p.parse_args()
+    sys.stdout.reconfigure(errors="replace")      # a console of Windows does not know every letter of a test
     if a.offline:
         os.environ["FIVEM_FORGE_OFFLINE"] = "1"
     before = tree() if a.report else None

@@ -1,0 +1,321 @@
+{
+ "gap-other-game": {
+  "title": "Another game or another platform than FiveM",
+  "match": [
+   "mod for gta 6",
+   "script for gta 6",
+   "redm script",
+   "red dead script",
+   "ragemp",
+   "rage mp server",
+   "alt v server",
+   "altv",
+   "gta san andreas mta",
+   "samp server",
+   "roblox script",
+   "minecraft server",
+   "garrys mod",
+   "skyrim mod",
+   "script hook v",
+   "singleplayer mod only",
+   "mod for story mode",
+   "lspdfr plugin",
+   "gta 5 mod menu for story mode"
+  ],
+  "say": "The forge makes things for FiveM only: GTA V Legacy and Enhanced with FXServer. A model, texture or sound of another game can be brought over when you have its file.",
+  "nearest": [
+   "port-framework",
+   "prop-convert",
+   "make-server"
+  ],
+  "by_hand": [
+   "scripts for RAGE MP, alt:V, RedM or single player are written against other functions and have to be written anew"
+  ]
+ },
+ "gap-console": {
+  "title": "FiveM on a console, phone or Mac",
+  "match": [
+   "fivem on ps5",
+   "fivem on ps4",
+   "fivem on xbox",
+   "play fivem on console",
+   "crossplay with playstation",
+   "fivem on mac",
+   "fivem on android",
+   "fivem on switch",
+   "fivem mobile",
+   "play fivem on ipad",
+   "geforce now fivem"
+  ],
+  "say": "FiveM runs on a Windows PC with a bought GTA V only. No tool changes that.",
+  "nearest": [
+   "make-server",
+   "wish-web-numbers",
+   "ui-hud"
+  ],
+  "by_hand": [
+   "a web page beside the server can show numbers to people without a PC"
+  ]
+ },
+ "gap-cheat": {
+  "title": "A mod menu or a cheat for other people's servers",
+  "match": [
+   "make a mod menu",
+   "mod menu for fivem",
+   "lua executor",
+   "aimbot for fivem",
+   "wallhack for me",
+   "cheat for fivem servers",
+   "money hack",
+   "bypass an anticheat",
+   "bypass a ban",
+   "spoofer",
+   "get unbanned from a server",
+   "crash somebody else's server",
+   "injector"
+  ],
+  "say": "The forge makes no cheats against other people's servers. For your own server it has staff tools, and it shows what cheaters could do to it.",
+  "nearest": [
+   "admin-commands",
+   "module-admin-panel",
+   "protect-server"
+  ],
+  "by_hand": []
+ },
+ "gap-unlock": {
+  "title": "Open an encrypted script",
+  "match": [
+   "decrypt fxap",
+   "remove escrow",
+   "unlock an escrowed script",
+   "open an encrypted resource",
+   "crack a tebex script",
+   "deobfuscate escrow",
+   "edit an escrowed script",
+   "bypass escrow",
+   "decrypt a script"
+  ],
+  "say": "Files under Asset Escrow (.fxap) can not be read or changed by any tool here. What such a script leaves open, its config, exports and events, can be used.",
+  "nearest": [
+   "other-scripts",
+   "change-script",
+   "new-script"
+  ],
+  "by_hand": [
+   "ask the seller for the change or for an open version"
+  ]
+ },
+ "gap-players": {
+  "title": "Bring players to a server",
+  "match": [
+   "get more players",
+   "how do i get players on my server",
+   "advertise my server",
+   "nobody plays on my server",
+   "make my server popular",
+   "trailer for my server",
+   "grow my community",
+   "server advertising text",
+   "fill my server with bots",
+   "fake players"
+  ],
+  "say": "The forge can not bring players. It can make the first minutes of your server good: joining, loading screen, spawn, tasks for new players.",
+  "nearest": [
+   "publish-server",
+   "ui-loading",
+   "module-dailies"
+  ],
+  "by_hand": [
+   "advertising, trailers and a community on Discord are work of people"
+  ]
+ },
+ "gap-world": {
+  "title": "A whole new city, island or ground",
+  "match": [
+   "a whole new city",
+   "own island",
+   "new map like liberty city",
+   "add liberty city",
+   "change the terrain",
+   "own terrain",
+   "build a mountain",
+   "heightmap",
+   "make a lake",
+   "change the water level",
+   "flood the city permanently",
+   "vice city map",
+   "replace the whole map",
+   "new road through the city",
+   "own streets with traffic",
+   "paths for traffic on my map",
+   "add a new street",
+   "add a street to the map",
+   "own road"
+  ],
+  "say": "There is no tool that makes terrain, roads with traffic or a whole city. Buildings, interiors, props and models you have as a file can be placed anywhere, also on the sea.",
+  "nearest": [
+   "map-set-down",
+   "prop-convert",
+   "map-place"
+  ],
+  "by_hand": [
+   "ground and roads: a 3D program, then `map-set-down`",
+   "traffic paths: CodeWalker"
+  ]
+ },
+ "gap-ai-talk": {
+  "title": "People of the game that talk with an AI",
+  "match": [
+   "npc with chatgpt",
+   "ai npc that answers",
+   "talk to npc with my microphone",
+   "npc that understands speech",
+   "llm npc",
+   "ai chat for npcs",
+   "chatbot in the game",
+   "npc with real conversation ai",
+   "voice recognition"
+  ],
+  "say": "No finished module. The parts are there: a person to talk to with a text field, and a server script that asks a service of yours over HTTP. The key for the service belongs into server.cfg.",
+  "nearest": [
+   "module-npc",
+   "ui-dialog",
+   "voice-control"
+  ],
+  "by_hand": [
+   "an account and a key of the AI service, and its cost per question"
+  ]
+ },
+ "gap-face": {
+  "title": "Moving faces and lips",
+  "match": [
+   "lip sync",
+   "facial animation",
+   "npc mouth moves when he talks",
+   "facial expressions animation",
+   "face capture",
+   "lipsync for cutscene"
+  ],
+  "say": "The forge makes body animations, no facial ones. The game's own talking and mood animations can be played.",
+  "nearest": [
+   "anim-play",
+   "sound-make",
+   "camera"
+  ],
+  "by_hand": []
+ },
+ "gap-destroy": {
+  "title": "Things that break: buildings, walls, new damage models",
+  "match": [
+   "destroy buildings",
+   "breakable walls",
+   "building collapses",
+   "destructible map",
+   "explode a house and it stays broken",
+   "fragment prop that breaks",
+   "realistic car deformation",
+   "beamng damage",
+   "soft body physics",
+   "cloth physics",
+   "cape that moves"
+  ],
+  "say": "No tool for things that break or bend by themselves. One can swap: hide the whole one, show a broken one, with smoke and sound, for everybody.",
+  "nearest": [
+   "map-remove",
+   "particles",
+   "vehicle-handling"
+  ],
+  "by_hand": []
+ },
+ "gap-real-money": {
+  "title": "Real money: a shop on the web, payments, casino for money",
+  "match": [
+   "accept paypal in game",
+   "sell for real money in game",
+   "real money shop",
+   "paypal shop for my server",
+   "crypto payments",
+   "own webshop",
+   "real money casino",
+   "gambling with real money",
+   "make money with my server",
+   "sell vip packages",
+   "tebex shop setup",
+   "donation packages"
+  ],
+  "say": "The forge handles no real payments. Tebex is the shop Cfx.re allows; its commands can give a package to a player, and those commands can be made here.",
+  "nearest": [
+   "admin-commands",
+   "give-owned-car",
+   "finish-script"
+  ],
+  "by_hand": [
+   "the account at Tebex and the packages are set up by you, on their page"
+  ]
+ },
+ "gap-website": {
+  "title": "A website, bot or program outside the game",
+  "match": [
+   "website for my server",
+   "homepage with forum",
+   "build a discord bot",
+   "discord ticket bot",
+   "launcher for my server",
+   "own launcher exe",
+   "forum for my community",
+   "control panel website",
+   "app for android",
+   "whitelist website"
+  ],
+  "say": "The forge makes what runs in the game and on the game server. Numbers and events of the server can be handed out for a page or a bot.",
+  "nearest": [
+   "wish-web-numbers",
+   "discord",
+   "connect-gate"
+  ],
+  "by_hand": [
+   "the web page, the bot or the program itself, and where it is hosted"
+  ]
+ },
+ "gap-model-from-nothing": {
+  "title": "A 3D model of a car, weapon or face out of nothing",
+  "match": [
+   "generate a car model from a picture",
+   "ai 3d model of a car",
+   "make a car model from a photo",
+   "model a gun from nothing",
+   "make me a bmw 3d model",
+   "create a car from scratch without a model",
+   "design my own car shape",
+   "picture to 3d car"
+  ],
+  "say": "The forge turns a finished 3D model into a car, weapon, prop or ped, and changes the models of the game; it does not model a car body or a gun from a picture.",
+  "nearest": [
+   "vehicle-model",
+   "vehicle-edit",
+   "prop-convert"
+  ],
+  "by_hand": [
+   "the 3D model: Blender, a 3D artist, or a model with a licence that allows it"
+  ]
+ },
+ "gap-vr": {
+  "title": "VR, split screen, controller hardware",
+  "match": [
+   "vr mode",
+   "play in vr",
+   "split screen",
+   "two players on one pc",
+   "steering wheel force feedback",
+   "logitech wheel support",
+   "eye tracking"
+  ],
+  "say": "That is decided by the game and by FiveM, a script can not add it. Keys and controller buttons for your own scripts can be set.",
+  "nearest": [
+   "command-key",
+   "camera",
+   "handling-mode"
+  ],
+  "by_hand": []
+ }
+}

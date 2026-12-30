@@ -11,7 +11,7 @@ from .resources import MANIFESTS, Resource
 from .util import read_text, sha256
 
 # Files a buyer or a server never needs. Everything else ships: a server script may read any file of its resource.
-DEV_FILES = ("*_spec.lua", "*.test.*", ".fivemforge.json", ".luarc.json", "stylua.toml", ".stylua.toml", "selene.toml", ".editorconfig",
+DEV_FILES = ("*_spec.lua", "*.test.*", ".fivemforge*.json", ".luarc.json", "stylua.toml", ".stylua.toml", "selene.toml", ".editorconfig",
              "*.blend", "*.blend1", "*.psd", "*.xcf", "*.max", "*.log", "*.tmp", "*.bak", "*.orig", "Thumbs.db", ".DS_Store", "desktop.ini")
 DEV_DIRS = {"tests", "test", "spec", "node_modules", "__pycache__"}
 NODE_FILES = ("package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", "tsconfig*.json", "jsconfig.json",

@@ -28,6 +28,8 @@ class PedRoutes(Temp):
         ):
             with self.subTest(request):
                 result = run("plan", request, code=0)
+                if result["kind"] == "choose":
+                    result = run(*result["next"].split()[1:], code=0)
                 commands = [s["run"] for s in result["steps"] if s.get("run", "").startswith("fivemforge ped ")]
                 self.assertTrue(commands, result["route"])
                 self.assertEqual(commands[0].split()[2], action, result["route"])

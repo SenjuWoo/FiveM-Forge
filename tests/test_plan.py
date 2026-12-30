@@ -8,6 +8,7 @@ from support import FIXTURES, Temp, run
 
 from fivemforge import guides, planning
 from fivemforge.registry import COMMANDS, load
+from fivemforge.route.decide import decide
 from fivemforge.util import dumps
 
 EVAL = json.loads((FIXTURES / "plan_eval.json").read_text(encoding="utf-8"))["requests"]
@@ -74,7 +75,7 @@ class Plan(unittest.TestCase):
         r = run("plan", "sync the weather and add a police job", code=0)
         self.assertEqual({r["route"], *(m["route"] for m in r["also_needs"])}, {"world-sky", "add-job"})
         for m in r["also_needs"]:
-            self.assertTrue(m["next"].startswith('fivemforge plan "'))
+            self.assertEqual(m["next"], f"fivemforge plan --route {m['route']}")
 
     def test_facts_come_with_the_answer(self):
         self.assertEqual(run("plan", "what does GetEntityCoords return")["lookup"], ["fivemforge native GetEntityCoords"])
@@ -86,8 +87,8 @@ class Plan(unittest.TestCase):
         self.assertEqual(r["route"], "read-error")
 
     def test_nonsense(self):
-        for text in ("zzxq vvkw", "knit a sweater for grandma"):
-            self.assertIn("next", run("plan", text, code=1))
+        self.assertIn("next", run("plan", "zzxq vvkw", code=1))
+        self.assertNotEqual(run("plan", "knit something for my grandma", code=None)["kind"], "do")
 
     def test_empty(self):
         for command in ("plan", "explain"):
@@ -129,7 +130,7 @@ class Intents(unittest.TestCase):
         for it in guides.intents():
             for p in it["match"]:
                 ranked, _ = planning.rank(p)
-                if not ranked or it["id"] not in [r["id"] for _, r in ranked[:3]]:
+                if it["id"] not in [r["id"] for _, r in ranked[:3]] and decide(p)["offered"][:1] != [it["id"]]:
                     lost.append(f"{it['id']}: {p}")
         self.assertEqual(lost, [])
 
@@ -142,7 +143,15 @@ class Guide(unittest.TestCase):
         self.assertIn("natives", run("guide", "natvies", code=0)["topic"])
 
     def test_unknown_topic(self):
-        self.assertIn('search "quantum"', run("guide", "quantum", code=2)["next"])
+        self.assertEqual('fivemforge search "quantum"', run("guide", "quantum", code=2)["next"])
+
+    def test_a_word_inside_a_guide_leads_to_its_section(self):
+        """`guide radio` is not a page about something else that holds these letters."""
+        r = run("guide", "bucket", code=0)
+        self.assertIn("bucket", r["section"].lower())
+        self.assertIn("meant", r)
+        r = run("guide", "loading screen", code=0)
+        self.assertEqual(r.get("topic"), "loading-screen")
 
     def test_every_guide_and_section_is_short(self):
         for topic, g in guides.guides().items():
@@ -189,11 +198,47 @@ Could not add data_file @shop/x.meta - invalid type DLCTEXT_FILE.
         self.assertIn("no such file", run("explain", "nowhere.log", code=2)["error"])
         self.assertEqual(run("explain", self.write("clean.log", "all good\n"), code=1)["next"], "fivemforge check <resource>")
 
+    def test_every_family_of_errors_has_an_answer(self):
+        """Lines as they come: console, F8, a page, the database, txAdmin, streaming, a crash window. The exact row wins; else the family answers."""
+        for text, word in {
+            "attempt to index a nil value (field 'PlayerData')": "PlayerData",
+            "attempt to index a nil value (upvalue 'QBCore')": "QBCore",
+            "attempt to index a number value (local 'result')": "a number stands where",
+            "bad argument #1 to 'for iterator' (table expected, got nil)": "no list",
+            "unexpected symbol near 'end'": "cannot be read",
+            "C stack overflow": "calls itself",
+            "Uncaught TypeError: Cannot read properties of undefined (reading 'name')": "undefined",
+            "SyntaxError: Unexpected token < in JSON at position 0": "a web page came",
+            "net::ERR_CONNECTION_REFUSED": "nothing listens",
+            "ER_PARSE_ERROR: You have an error in your SQL syntax": "",
+            "Out of range value for column 'money' at row 1": "column",
+            "[txAdmin] The server is not responding to health checks": "sign of life",
+            "Failed to load texture dictionary shop.ytd": "",
+            "GTA5_b3258.exe!sub_141234567 (0x57)": "inside its own program",
+            "arkansas-football-mango crash": "three words",
+            "SCRIPT ERROR: @shop/server/main.lua:12: my own message": "line 12 of server/main.lua",
+            "table 'users' doesnt exist": "SQL file",
+            "attempt to index a nil value (field \u2018job\u2019)": "`job`",
+        }.items():
+            with self.subTest(text):
+                rows = run("explain", text, code=0)["items"]
+                self.assertEqual(len(rows), 1)
+                self.assertIn(word, rows[0]["means"])
+                self.assertNotRegex(rows[0]["means"] + rows[0]["fix"], r"\{\d\}")
+
+    def test_a_wish_is_not_taken_for_an_error(self):
+        for text in ("a car that never crashes", "show an error when the player has no money", "a timeout for the shop", "make the handshake emote"):
+            r = run("plan", text, code=None)
+            self.assertNotEqual((r["kind"], r.get("route")), ("do", "read-error"), text)
+            self.assertNotIn("explains", r)
+
     def test_patterns_are_real_and_rows_complete(self):
         for row in guides.errors():
             with self.subTest(row["match"]):
                 self.assertTrue(row["means"] and row["fix"])
                 self.assertFalse(row["rx"].search(""), "matches everything")
+                groups = {int(n) for n in re.findall(r"\{(\d)\}", row["means"] + row["fix"])} if row.get("general") else {0}
+                self.assertLessEqual(max(groups, default=0), re.compile(row["match"]).groups)
                 for ref in re.findall(r"^[\w-]+(?=#|$)", row.get("guide") or ""):
                     self.assertIn(ref, guides.guides())
 

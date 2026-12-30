@@ -1,0 +1,90 @@
+[
+ {
+  "id": "what-now",
+  "title": "Go on with a piece of work: what is made, what is checked, what comes now",
+  "match": [
+   "what do i do now",
+   "what is the next step",
+   "where was i",
+   "go on with my work",
+   "continue where i stopped",
+   "what did the last ai do",
+   "what is already done",
+   "what is left to do",
+   "i forgot what i was doing",
+   "keep a list of the steps",
+   "resume my job tomorrow",
+   "was macht man als nächstes",
+   "wo war ich stehen geblieben",
+   "weiter machen",
+   "qué hago ahora",
+   "seguir donde lo dejé"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge next",
+    "why": "in the folder of the work: the steps that are done, what is checked and still true, and the one command to run now"
+   },
+   {
+    "run": "fivemforge next --done",
+    "why": "the open step was something you did by hand; `--skip` leaves it out"
+   },
+   {
+    "run": "fivemforge next --note \"<what the next one has to know>\"",
+    "why": "a wish of the person, a decision: it is shown each time"
+   },
+   {
+    "run": "fivemforge next --all",
+    "why": "every job of the folder; `--job <number>` goes on with another one"
+   }
+  ],
+  "guides": [
+   "jobs"
+  ],
+  "watch": [
+   "a job begins with `fivemforge plan \"<what you want>\" --start <folder>`; without it only the files can be read",
+   "a check counts for the files it saw: change one, and `next` asks for it again"
+  ],
+  "done": "`fivemforge next --finish` after a person saw it in the game"
+ },
+ {
+  "id": "what-is-possible",
+  "title": "See everything that can be made, by area",
+  "match": [
+   "what can you do",
+   "what can this tool make",
+   "show me all possibilities",
+   "list everything i can make",
+   "give me ideas what to build",
+   "what is possible with the forge",
+   "menu of everything",
+   "i do not know what to ask for",
+   "what kinds of scripts can it make",
+   "was kann das tool",
+   "was kann man alles machen",
+   "qué se puede hacer",
+   "qué puede hacer esta herramienta"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge plan --menu",
+    "why": "the areas: scripts, cars, buildings, clothes, sounds, a server"
+   },
+   {
+    "run": "fivemforge plan --menu <area>",
+    "why": "all there is in one area, a line for each"
+   },
+   {
+    "run": "fivemforge plan --route <id>",
+    "why": "the steps for the line you took"
+   }
+  ],
+  "guides": [
+   "jobs"
+  ],
+  "watch": [
+   "what is not in the menu is still worth asking: `fivemforge plan \"<your idea>\"` says what comes nearest"
+  ],
+  "done": "one route is chosen, and its first command has run"
+ }
+]

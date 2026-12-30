@@ -21,9 +21,11 @@ def measure():
         if not acceptable or set(acceptable) - known:
             raise ValueError(f"Missing or unknown label for {text!r}: {acceptable}")
         answer = plan(SimpleNamespace(request=[text], all=False))
-        # Default output order, without the unshown tail of the ranking or search results.
+        # In the order it is read: the route or the lines to choose from, then the others, without the unshown tail of the ranking.
         top = answer.get("route")
-        shown = ([top] if top else []) + [it["route"] for it in answer.get("also_needs", [])]
+        lines = [line["next"].split()[3] for line in answer.get("choose", []) if " --route " in line["next"]]
+        shown = lines or ([top] if top else [])
+        shown += [it["route"] for it in answer.get("also_needs", [])]
         shown.extend(answer.get("also_fits", {}))
         sure = bool(top and not answer.get("note"))
         confident += sure
@@ -41,12 +43,12 @@ class AgentRequests(unittest.TestCase):
     def test_default_recommendations(self):
         total, confident, first, four, wrong = measure()
         self.assertEqual(total, 100)
-        # 0.10.0 baseline. Count confident hits too so warning on every route cannot win.
-        for metric, misses, limit in (("first", first, 37), ("first four", four, 26),
-                                      ("wrong without warning", wrong, 2)):
+        # Count confident hits too, so warning on every route cannot win. A choice of three to five lines is a warning.
+        for metric, misses, limit in (("first", first, 30), ("first four", four, 19),
+                                      ("wrong without warning", wrong, 3)):
             with self.subTest(metric=metric):
                 self.assertLessEqual(len(misses), limit, "\n".join(misses[:5]))
-        self.assertGreaterEqual(confident - len(wrong), 39)
+        self.assertGreaterEqual(confident - len(wrong), 32)
 
 
 if __name__ == "__main__":

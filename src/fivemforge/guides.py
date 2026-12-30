@@ -4,7 +4,9 @@
     knowledge/intents/<area>.json   [{"id", "title", "match": ["phrases a person types"], "steps": [{"run"|"do", "why"?}],
                                       "guides": ["topic" or "topic#section"], "ask"?: [..], "watch"?: [..], "done"?: [..]}]
     knowledge/errors/<area>.json    [{"match": "regex", "means", "fix", "where"?: "server|client|nui|build|asset", "guide"?,
-                                      "reload"?: a row of data/reload.json}]
+                                      "reload"?: a row of data/reload.json, "general"?: true}]
+A general row speaks for a whole family of messages: it counts only when no exact row fits, the first one wins, and {1} in its texts is what
+the first group of its pattern found.
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ from .util import KNOWLEDGE, ForgeError, read_text
 
 REDM = "RedM (rdr3): the forge covers FiveM only. Its Lua, NUI and server checks still hold; natives, models and frameworks do not."
 REDM_WORDS = re.compile(r"\b(redm|rdr ?[23]|red dead|vorp\w*|rsg[-_ ]?core)\b", re.I)  # in a question; VORP and RSG are its frameworks
+INTENTS = KNOWLEDGE / "intents"
 GUIDE_GROUPS = ["start", "platform", "code", "frameworks", "ui", "vehicles", "maps", "people", "weapons", "audio", "assets", "server"]
 STOP = set("a an the to of for in on and or with my i me it is be do make made create add new want need please that this from into some".split())
 
@@ -63,11 +66,12 @@ def section(topic: str, want: str) -> dict:
 
 @lru_cache(maxsize=1)
 def intents() -> list[dict]:
-    return prepared("intents", [KNOWLEDGE / "intents", __file__], _intents)
+    """The routes, each with the name of its file."""
+    return prepared("intents", [INTENTS, __file__], _intents)
 
 
 def _intents() -> list[dict]:
-    return [row for f in sorted((KNOWLEDGE / "intents").glob("*.json")) for row in json.loads(read_text(f))]
+    return [{"file": f.stem, **row} for f in sorted(INTENTS.glob("*.json")) for row in json.loads(read_text(f))]
 
 
 @lru_cache(maxsize=1)

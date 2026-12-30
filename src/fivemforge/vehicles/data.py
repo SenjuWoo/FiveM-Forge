@@ -60,7 +60,7 @@ def base() -> dict:
 
 @lru_cache(None)
 def table(name: str) -> dict:
-    """schema, fields or models."""
+    """schema, fields, models, skeleton, dials, plans or kit."""
     return load_json(KNOWLEDGE / "data" / f"vehicle_{name}.json")
 
 
@@ -108,6 +108,34 @@ def find(name: str) -> str:
     raise ForgeError(
         f"no game vehicle is called {name!r}", f"did you mean {', '.join(dict.fromkeys(near))}?" if near else "use a spawn name such as sultan"
     )
+
+
+def dials(style: str | None) -> dict | None:
+    """A style of gauges from SULTAN, vdt_sultan or a word of its description: {style, texture, words, size, area}."""
+    if not style:
+        return None
+    known, want = table("dials")["styles"], re.sub(r"^vdt_", "", style.strip().lower())
+    key = "VDT_" + want.upper().replace(" ", "_").replace("-", "_")
+    if key not in known:
+        said = [k for k, v in known.items() if re.search(rf"\b{re.escape(want)}", v["words"].lower())]
+        if len(said) != 1:
+            rows = said or list(known)
+            raise ForgeError(
+                f"no gauges are called {style!r}",
+                "use one of these: " + "; ".join(f"{k[4:].lower()} ({known[k]['words'].split(':')[0]})" for k in rows),
+            )
+        key = said[0]
+    return {"style": key, **known[key]}
+
+
+def plan(name: str | None) -> dict:
+    """A body plan of the generated cars: {name, base, axles, top ...}."""
+    known = table("plans")["plans"]
+    want = re.sub(r"[^a-z0-9]+", " ", (name or "saloon").lower()).strip()
+    for key, row in known.items():
+        if want in (key, *row["names"]):
+            return {"name": key, **row}
+    raise ForgeError(f"no body plan is called {name!r}", "use one of these: " + "; ".join(f"{k} ({v['words']})" for k, v in known.items()))
 
 
 def class_name(text: str) -> str:

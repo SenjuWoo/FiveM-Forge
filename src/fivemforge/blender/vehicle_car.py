@@ -1,6 +1,6 @@
-"""A four-door car made from numbers: the source model `vehicle new` uses when there is no model, and the test object for vehicle_build.py.
+"""Cars made from numbers: the source model `vehicle new` uses when there is no model, one body plan per class (knowledge/data/vehicle_plans.json).
 
-build() fills the scene with objects named after the game's bones (door_dside_f, door_dside_f.mirror, wheel_lf ...), front towards +Y, metres.
+build(plan) fills the scene with objects named after the game's bones (door_dside_f, door_dside_f.mirror, wheel_lf ...), front towards +Y, metres.
 One closed shell is modelled as a grid, the wheel arches are cut out of it and the panels are taken from the same surface, so all seams meet.
 """
 
@@ -11,158 +11,118 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from vehicle_shapes import add, join, quad, rod, rounded, tube, wheel
 
-GROUND, RADIUS, TYRE = -0.44, 0.335, 0.225
-AXLES, TRACK = (1.39, -1.38), 0.80
-WHEEL_Z = GROUND + RADIUS
-
-TOP = [
-    (-2.32, 0.05),
-    (-2.27, 0.36),
-    (-2.15, 0.485),
-    (-1.60, 0.52),
-    (-1.02, 0.85),
-    (-0.55, 0.925),
-    (0.10, 0.905),
-    (0.90, 0.47),
-    (1.45, 0.425),
-    (2.00, 0.33),
-    (2.20, 0.22),
-    (2.32, 0.02),
-]
-BELT = [(-2.32, 0.03), (-2.27, 0.30), (-2.10, 0.42), (-1.40, 0.445), (0, 0.415), (0.95, 0.405), (1.60, 0.36), (2.05, 0.25), (2.20, 0.15), (2.32, 0.0)]
-BOTTOM = [(-2.32, -0.08), (-2.10, -0.24), (-1.9, -0.27), (1.9, -0.28), (2.12, -0.26), (2.32, -0.14)]
-WIDTH = [(-2.32, 0.70), (-2.22, 0.82), (-1.95, 0.90), (-1.35, 0.925), (0, 0.91), (1.35, 0.925), (1.90, 0.885), (2.16, 0.77), (2.32, 0.56)]
-DOORS = {"f": (-0.27, 0.80), "r": (-0.96, -0.29)}
-SEAMS = (-1.62, -1.50, -1.02, -0.96, -0.90, -0.36, -0.29, -0.27, -0.20, 0.20, 0.56, 0.64, 0.80, 0.87, 0.98, 1.99, 2.06, -2.20, -2.03)
-PALETTE = {
-    "paint": (0.55, 0.02, 0.02),
-    "trim": (0.02, 0.02, 0.022),
-    "interior": (0.045, 0.045, 0.05),
-    "seat": (0.09, 0.085, 0.08),
-    "glass": (0.05, 0.07, 0.08),
-    "tire": (0.02, 0.02, 0.02),
-    "rim": (0.55, 0.56, 0.58),
-    "chrome": (0.6, 0.6, 0.62),
-    "headlight": (0.9, 0.92, 1),
-    "taillight": (0.6, 0.02, 0.02),
-    "brakelight": (0.7, 0.01, 0.01),
-    "indicator": (0.9, 0.35, 0.02),
-    "reversinglight": (0.8, 0.8, 0.8),
-    "plate": (0.8, 0.8, 0.75),
-    "grille": (0.015, 0.015, 0.015),
-    "lamp_red": (0.5, 0.01, 0.01),
-    "lamp_blue": (0.01, 0.03, 0.5),
-}
+GAP = 0.018  # no grid line closer than this to a seam
+WHEEL_Z = -0.105
 
 
-def curve(points):
-    """Piecewise linear, rounded over about 12 cm."""
-    x, y = zip(*sorted(points))
-    fine = np.linspace(x[0] - 0.5, x[-1] + 0.5, 1200)
+class Plan:
+    """One row of vehicle_plans.json with its curves as functions of y; heights become heights over the wheel centres."""
+
+    def __init__(self, row):
+        self.row, self.ground = row, WHEEL_Z - row["radius"]
+        self.top, self.belt, self.bottom = (curve([(y, h + self.ground) for y, h in row[k]], row.get("soft", 1)) for k in ("top", "belt", "bottom"))
+        self.width = curve(row["width"], row.get("soft", 1))
+        self.rear, self.front = row["top"][0][0], row["top"][-1][0]
+        self.half = self.width(sum(row["doors"]["f"]) / 2)
+        self.doors, self.windows, self.axles = row["doors"], row["windows"], row["axles"]
+
+    def get(self, name):
+        return self.row.get(name)
+
+    def z(self, height):
+        return height + self.ground
+
+    def seams(self):
+        """Every y where one panel ends and the next begins."""
+        ys = {self.front - 0.26, self.rear + 0.29}
+        for k in ("windscreen", "rear_window", "side_window", "bonnet", "boot"):
+            ys |= set(self.get(k) or ())
+        for spans in (self.doors, self.windows):
+            for a, b in spans.values():
+                ys |= {a, b}
+        return sorted(round(y, 3) for y in ys)
+
+
+def curve(points, soft=1.0):
+    """Piecewise linear, rounded over about 12 cm times `soft`."""
+    x, y = zip(*sorted(map(tuple, points)))
+    step = 0.0047
+    fine = np.arange(x[0] - 0.5, x[-1] + 0.5, step)
     v = np.interp(fine, x, y)
-    k = np.exp(-(np.linspace(-2, 2, 101) ** 2))
-    v = np.convolve(np.pad(v, 50, "edge"), k / k.sum(), "valid")
+    n = max(1, round(50 * soft))
+    k = np.exp(-(np.linspace(-2, 2, 2 * n + 1) ** 2))
+    v = np.convolve(np.pad(v, n, "edge"), k / k.sum(), "valid")
     return lambda t: float(np.interp(t, fine, v))
-
-
-def material(name):
-    m = bpy.data.materials.get(name)
-    if not m:
-        m = bpy.data.materials.new(name)
-        m.use_nodes = True
-        node = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        node.inputs["Base Color"].default_value = (*PALETTE[name], 1)
-        node.inputs["Roughness"].default_value = 0.35 if name in ("paint", "chrome", "rim") else 0.6
-    return m
-
-
-def add(name, bm, *materials):
-    me = bpy.data.meshes.new(name)
-    bm.normal_update()
-    for f in bm.faces:
-        f.smooth = True
-    bm.to_mesh(me)
-    bm.free()
-    for m in materials:
-        me.materials.append(material(m))
-    o = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(o)
-    me.set_sharp_from_angle(angle=0.7)
-    return o
-
-
-def rounded(size, at, bevel=0.02, segments=2, turn=None):
-    """A box with rounded edges as a bmesh."""
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    for v in bm.verts:
-        v.co = Vector(v.co[i] * size[i] for i in range(3))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bevel, min(size) * 0.45), segments=segments, affect="EDGES", profile=0.6)
-    bm.transform(Matrix.Translation(at) @ (turn or Matrix()))
-    return bm
 
 
 # ---- the shell -------------------------------------------------------------------------------------------------------
 
 
-def ring(y, top, belt, bottom, width):
+def ring(y, p):
     """Half a cross-section from the middle of the floor to the middle of the roof."""
-    w, zt, zs, zf = width(y), top(y), min(belt(y), top(y) - 0.012), bottom(y)
+    w, zt, zf = p.width(y), p.top(y), p.bottom(y)
+    zs = min(p.belt(y), zt - 0.012)
     out = [(0, zf), (w * 0.55, zf), (w * 0.90, zf + 0.012), (w * 0.975, zf + 0.07)]
     for i in range(1, 6):  # the side, slightly curved
         t = i / 5
         out.append((w * (0.975 + 0.025 * sin(pi * min(1, t * 1.25)) - 0.012 * t * t), zf + 0.07 + (zs - zf - 0.07) * t))
     glass = max(0.0, zt - zs)
-    lean = 0.40 * glass
-    edge = w * 0.935 - lean
-    out.append((w * 0.945, zs + min(0.02, glass * 0.3)))
+    lean = (0.40 if p.row.get("soft", 1) == 1 else 0.12) * glass  # vans and lorries have upright sides
+    edge, sill = w * 0.935 - lean, zs + min(0.02, glass * 0.3)
+    out.append((w * 0.945, sill))
     crown = min(0.05, glass * 0.35)
     for i in range(1, 5):
         t = i / 4
-        out.append((w * 0.935 - lean * t, zs + min(0.02, glass * 0.3) + (zt - crown - zs - min(0.02, glass * 0.3)) * t))
+        out.append((w * 0.935 - lean * t, sill + (zt - crown - sill) * t))
     for i in range(1, 6):
-        t = i / 5
-        x = edge * (1 - t)
+        x = edge * (1 - i / 5)
         out.append((x, zt - crown * (x / edge) ** 2.2))
     return out
 
 
-def panel(y, k):
+def panel(y, k, p):
     """Which part the face between ring points k and k + 1 belongs to."""
-    if k < 3:
+
+    def within(name):
+        span = p.get(name)
+        return span is not None and span[0] < y < span[1]
+
+    if k < 3 or p.get("load") and y < p.get("load")[1] + 0.12:  # the bare frame of a lorry
         return "under"
-    if k <= 8 or 9 <= k <= 13:
-        for end, (a, b) in DOORS.items():
-            if a < y < b and k <= 12:
-                if 10 <= k <= 11 and {"f": -0.20 < y < 0.56, "r": -0.90 < y < -0.36}[end]:
-                    return "window_" + end
-                return "door_" + end
-    if y > 2.06:
-        return "bumper_f" if k <= 8 else "body"
-    if y < -2.03:
-        return "bumper_r" if k <= 7 else "boot" if k >= 13 and y > -2.20 else "body"
-    if k >= 14 and 0.20 < y < 0.87:
+    if k <= 12:
+        for end, (a, b) in p.doors.items():
+            if a < y < b:
+                w = p.windows[end]
+                return ("window_" if 10 <= k <= 11 and w[0] < y < w[1] else "door_") + end
+        if 10 <= k <= 11 and within("side_window"):
+            return "window_m"
+    if k >= 14 and within("windscreen"):
         return "windscreen"
-    if k >= 14 and -1.50 < y < -1.02:
+    if k >= 14 and within("rear_window"):
         return "windscreen_r"
-    if k >= 13 and 0.98 < y < 1.99:
+    if y > p.front - 0.26 and k <= 8:
+        return "bumper_f"
+    if y < p.rear + 0.29 and k <= 7:
+        return "bumper_r"
+    if k >= 13 and within("bonnet"):
         return "bonnet"
-    if k >= 13 and y < -1.62:
+    if k >= 13 and within("boot"):
         return "boot"
     return "body"
 
 
-def shell():
-    """({panel: [faces as lists of points]}, closed bmesh with one material index per panel)."""
-    f = [curve(c) for c in (TOP, BELT, BOTTOM, WIDTH)]
-    ys = sorted({*SEAMS, *np.round(np.linspace(-2.32, 2.32, 63), 3).tolist()})
-    ys = [y for i, y in enumerate(ys) if i == 0 or y in SEAMS or min(abs(y - s) for s in SEAMS) > 0.018]
+def shell(p):
+    """(closed bmesh with one material index per panel, names of the panels)."""
+    seams = p.seams()
+    ys = sorted({*seams, *np.round(np.linspace(p.rear, p.front, round((p.front - p.rear) / 0.074)), 3).tolist()})
+    ys = [y for i, y in enumerate(ys) if i in (0, len(ys) - 1) or y in seams or min(abs(y - s) for s in seams) > GAP]
     bm = bmesh.new()
     names, rows = [], []
     for y in ys:
-        half = ring(y, *f)
-        full = [(x, z) for x, z in half] + [(-x, z) for x, z in half[-2:0:-1]]
+        half = ring(y, p)
+        full = half + [(-x, z) for x, z in half[-2:0:-1]]
         rows.append([bm.verts.new((x, y, z)) for x, z in full])
     n, h = len(rows[0]), len(rows[0]) // 2
 
@@ -175,48 +135,58 @@ def shell():
         for k in range(n):
             j = (k + 1) % n
             face = bm.faces.new((a[k], a[j], b[j], b[k]))
-            half_k = k if k < h else n - 1 - k
-            name = panel((y0 + y1) / 2, half_k)
+            name = panel((y0 + y1) / 2, k if k < h else n - 1 - k, p)
             side = "_p" if k < h else "_d"
-            face.material_index = index(name + (side if name.startswith(("door", "window")) else ""))
+            face.material_index = index(name + (side if name.startswith(("door", "window_")) else ""))
     for row, name in ((rows[0], "bumper_r"), (rows[-1], "bumper_f")):
         bm.faces.new(row).material_index = index(name)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return bm, names
 
 
-def cut_arches(bm, names):
+def cut(bm, names, p):
+    """Wheel arches, and the open bed of a pick-up."""
+    names += ["arch", "bed"]
     me = bpy.data.meshes.new("shell")
     bm.to_mesh(me)
     bm.free()
-    names.append("arch")
     for _ in names:
         me.materials.append(bpy.data.materials.new("panel"))
     o = bpy.data.objects.new("shell", me)
     bpy.context.scene.collection.objects.link(o)
-    cutter = bmesh.new()
-    for y in AXLES:
+    arches, room = bmesh.new(), p.get("radius") * 1.194
+    for y in p.axles:
         for s in (-1, 1):
-            m = Matrix.Translation((s * (TRACK + 0.03), y, WHEEL_Z + 0.015)) @ Matrix.Rotation(pi / 2, 4, "Y")
-            bmesh.ops.create_cone(cutter, cap_ends=True, cap_tris=False, segments=36, radius1=0.40, radius2=0.40, depth=0.42, matrix=m)
-    cm = bpy.data.meshes.new("cut")
-    cutter.to_mesh(cm)
-    cutter.free()
-    for _ in names:
-        cm.materials.append(None)
-    cm.polygons.foreach_set("material_index", [len(names) - 1] * len(cm.polygons))
-    c = bpy.data.objects.new("cut", cm)
-    bpy.context.scene.collection.objects.link(c)
-    mod = o.modifiers.new("arch", "BOOLEAN")
-    mod.operation, mod.object, mod.solver, mod.material_mode = "DIFFERENCE", c, "EXACT", "INDEX"
-    bpy.context.view_layer.update()
-    out = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    for x in (o, c):
-        bpy.data.objects.remove(x)
+            m = Matrix.Translation((s * (p.get("track") + 0.03), y, WHEEL_Z + 0.015)) @ Matrix.Rotation(pi / 2, 4, "Y")
+            bmesh.ops.create_cone(
+                arches, cap_ends=True, cap_tris=False, segments=36, radius1=room, radius2=room, depth=0.24 + p.get("tyre") * 0.8, matrix=m
+            )
+    cutters = [(arches, "arch")]
+    if p.get("bed"):
+        a, b, floor = p.get("bed")
+        half = p.width((a + b) / 2) - 0.17
+        cutters.append((rounded((2 * half, b - a, 2.0), (0, (a + b) / 2, p.z(floor) + 1.0), 0.03, 2), "bed"))
+    for tool, name in cutters:
+        cm = bpy.data.meshes.new("cut")
+        tool.to_mesh(cm)
+        tool.free()
+        for _ in names:
+            cm.materials.append(None)
+        cm.polygons.foreach_set("material_index", [names.index(name)] * len(cm.polygons))
+        c = bpy.data.objects.new("cut", cm)
+        bpy.context.scene.collection.objects.link(c)
+        mod = o.modifiers.new(name, "BOOLEAN")
+        mod.operation, mod.object, mod.solver, mod.material_mode = "DIFFERENCE", c, "EXACT", "INDEX"
+        bpy.context.view_layer.update()
+        out = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        o.modifiers.clear()
+        o.data = out
+        bpy.data.objects.remove(c)
+    bpy.data.objects.remove(o)
     return out
 
 
-def pieces(me, names):
+def panels(me, names):
     """Panels as separate bmeshes."""
     out = {}
     for i, name in enumerate(names):
@@ -239,204 +209,206 @@ def thick(o, amount=0.022):
     m.use_even_offset = False
 
 
-# ---- everything else --------------------------------------------------------------------------------------------------------
+TITLE = {
+    "body": "bodyshell",
+    "under": "bodyshell.floor",
+    "arch": "bodyshell.arches",
+    "bed": "bodyshell.bed",
+    "door_f_d": "door_dside_f",
+    "door_f_p": "door_pside_f",
+    "door_r_d": "door_dside_r",
+    "door_r_p": "door_pside_r",
+    "window_f_d": "window_lf",
+    "window_f_p": "window_rf",
+    "window_r_d": "window_lr",
+    "window_r_p": "window_rr",
+    "window_m_d": "window_lm",
+    "window_m_p": "window_rm",
+}
 
 
-def wheel(name, x, y):
-    """Tyre as a lathe, rim with five double spokes."""
-    side = 1 if x > 0 else -1
-    profile = [
-        (0.215, -0.10),
-        (0.235, -0.112),
-        (0.30, -0.1125),
-        (0.325, -0.095),
-        (0.335, -0.06),
-        (0.335, 0.06),
-        (0.325, 0.095),
-        (0.30, 0.1125),
-        (0.235, 0.112),
-        (0.215, 0.10),
-    ]
-    bm = bmesh.new()
-    n = 40
-
-    def lathe(points, mat):
-        rows = [[bm.verts.new((w, r * cos(2 * pi * i / n), r * sin(2 * pi * i / n))) for r, w in points] for i in range(n)]
-        for i in range(n):
-            for k in range(len(points) - 1):
-                bm.faces.new((rows[i][k], rows[(i + 1) % n][k], rows[(i + 1) % n][k + 1], rows[i][k + 1])).material_index = mat
-
-    lathe(profile, 0)
-    lathe([(0.218, 0.105), (0.226, 0.098), (0.212, 0.085), (0.200, 0.03), (0.200, -0.09), (0.05, -0.09), (0.0001, -0.09)], 1)
-    for i in range(10):
-        a = 2 * pi * (i // 2) / 5 + (0.13 if i % 2 else -0.13)
-        s = rounded((0.028, 0.17, 0.030), (0.062, 0, 0), 0.008, 1)
-        s.transform(Matrix.Rotation(a, 4, "X") @ Matrix.Translation((0, 0.125, 0)))
-        _join(bm, s, 1)
-    _join(bm, _disc(0.062, 0.05, 0.055), 1)
-    _join(bm, _disc(0.155, 0.012, -0.02), 2)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    bm.transform(Matrix.Translation((x, y, WHEEL_Z)) @ (Matrix() if side > 0 else Matrix.Rotation(pi, 4, "Z")))
-    return add(name, bm, "tire", "rim", "chrome")
+# ---- the car ----------------------------------------------------------------------------------------------------------------
 
 
-def _disc(r, w, x):
-    bm = bmesh.new()
-    bmesh.ops.create_cone(
-        bm,
-        cap_ends=True,
-        cap_tris=False,
-        segments=24,
-        radius1=r,
-        radius2=r,
-        depth=w,
-        matrix=Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(pi / 2, 4, "Y"),
-    )
-    return bm
-
-
-def _join(bm, other, mat):
-    for f in other.faces:
-        f.material_index = mat
-    me = bpy.data.meshes.new("t")
-    other.to_mesh(me)
-    other.free()
-    bm.from_mesh(me)
-    bpy.data.meshes.remove(me)
-
-
-def quad(name, mat, centre, width, height, front):
-    """An upright rectangle facing the front or the back."""
-    x, y, z = centre
-    s = 1 if front else -1
-    bm = bmesh.new()
-    bm.faces.new([bm.verts.new((x + s * dx * width / 2, y, z + dz * height / 2)) for dx, dz in ((1, -1), (-1, -1), (-1, 1), (1, 1))])
-    return add(name, bm, mat)
-
-
-def build(lightbar=False):
-    bm, names = shell()
-    me = cut_arches(bm, names)
+def build(row, lightbar=False):
+    p = Plan(row)
+    bm, names = shell(p)
+    me = cut(bm, names, p)
     whole = bmesh.new()
     whole.from_mesh(me)
     skin = BVHTree.FromBMesh(whole)
     whole.free()
-    parts = pieces(me, names)
-    title = {
-        "body": "bodyshell",
-        "under": "bodyshell.floor",
-        "arch": "bodyshell.arches",
-        "door_f_d": "door_dside_f",
-        "door_f_p": "door_pside_f",
-        "door_r_d": "door_dside_r",
-        "door_r_p": "door_pside_r",
-        "window_f_d": "window_lf",
-        "window_f_p": "window_rf",
-        "window_r_d": "window_lr",
-        "window_r_p": "window_rr",
-    }
-    for name, bm in parts.items():
+    for name, bm in panels(me, names).items():
         glass = name.startswith("wind")
-        o = add(
-            title.get(name, name),
-            bm,
-            *(
-                ("glass",)
-                if glass
-                else ("trim", "trim")
-                if name in ("under", "arch")
-                else ("paint", "interior" if name.startswith("door") or name == "body" else "trim")
-            ),
-        )
+        dark = name in ("under", "arch", "bed")
+        inner = "interior" if name.startswith("door") or name == "body" else "trim"
+        o = add(TITLE.get(name, name), bm, *(("glass",) if glass else ("trim", "trim") if dark else ("paint", inner)))
         if not glass:
             thick(o)
 
     def surface(x, z, front):
         """How far the nose or tail reaches at this place."""
-        hit = skin.ray_cast(Vector((x, 4 if front else -4, z)), Vector((0, -1 if front else 1, 0)))
-        return hit[0].y if hit[0] else 2.2 * (1 if front else -1)
+        hit = skin.ray_cast(Vector((x, 6 if front else -6, z)), Vector((0, -1 if front else 1, 0)))
+        return hit[0].y if hit[0] else (p.front if front else p.rear) * 0.95
 
-    for s, d in ((-1, "l"), (1, "r")):
-        side = "dside" if s < 0 else "pside"
-        turn = Matrix.Rotation(-s * 0.38, 4, "Z")
-        add(f"headlight_{d}", rounded((0.30, 0.20, 0.085), (s * 0.53, surface(s * 0.53, 0.15, True) - 0.072, 0.155), 0.03, 3, turn), "headlight")
-        add(f"indicator_{d}f", rounded((0.12, 0.12, 0.035), (s * 0.56, surface(s * 0.56, 0.06, True) - 0.045, 0.06), 0.012, 2, turn), "indicator")
-        turn = Matrix.Rotation(s * 0.22, 4, "Z")
-        add(f"taillight_{d}", rounded((0.20, 0.10, 0.10), (s * 0.68, surface(s * 0.68, 0.27, False) + 0.035, 0.28), 0.02, 3, turn), "taillight")
-        add(f"brakelight_{d}", rounded((0.16, 0.08, 0.10), (s * 0.48, surface(s * 0.48, 0.27, False) + 0.028, 0.28), 0.02, 2), "brakelight")
-        add(f"indicator_{d}r", rounded((0.13, 0.07, 0.035), (s * 0.66, surface(s * 0.66, 0.19, False) + 0.024, 0.195), 0.012, 2, turn), "indicator")
-        add(f"reversinglight_{d}", rounded((0.13, 0.06, 0.035), (s * 0.48, surface(s * 0.48, 0.19, False) + 0.02, 0.195), 0.012, 2), "reversinglight")
-        add(f"door_{side}_f.mirror", rounded((0.17, 0.10, 0.12), (s * 1.00, 0.62, 0.475), 0.035, 3), "paint")
-        add(f"door_{side}_f.mirror_arm", rounded((0.10, 0.05, 0.035), (s * 0.90, 0.62, 0.425), 0.01, 1), "trim")
-        for end, (a, b) in DOORS.items():
-            add(f"door_{side}_{end}.handle", rounded((0.022, 0.15, 0.026), (s * 0.925, a + 0.16, 0.33), 0.008, 1), "chrome")
-        seat = s * 0.37
-        for n, size, at, tilt in (
-            ("cushion", (0.50, 0.50, 0.16), (seat, 0.02, -0.02), 0.08),
-            ("back", (0.48, 0.14, 0.60), (seat, -0.27, 0.30), -0.20),
-            ("rest", (0.26, 0.09, 0.17), (seat, -0.35, 0.67), -0.12),
-        ):
-            add(f"seat_{side}_f.{n}", rounded(size, at, 0.05, 3, Matrix.Rotation(tilt, 4, "X")), "seat")
-        add(f"exhaust.{d}", _pipe((s * 0.55, -2.29, -0.17)), "chrome")
-    add("bodyshell.bench", rounded((1.24, 0.48, 0.16), (0, -0.80, -0.01), 0.05, 2), "seat")
-    add("bodyshell.bench_back", rounded((1.24, 0.14, 0.52), (0, -1.06, 0.26), 0.05, 2, Matrix.Rotation(-0.25, 4, "X")), "seat")
-    add("bodyshell.carpet", rounded((1.56, 2.2, 0.03), (0, -0.15, -0.19), 0.005, 1), "interior")
-    add("bodyshell.dash", rounded((1.50, 0.34, 0.26), (0, 0.72, 0.27), 0.05, 3), "interior")
-    add("bodyshell.console", rounded((0.22, 1.0, 0.18), (0, 0.28, -0.05), 0.03, 2), "interior")
-    add("bodyshell.shelf", rounded((1.30, 0.50, 0.03), (0, -1.36, 0.425), 0.005, 1), "interior")
-    add("bodyshell.firewall", rounded((1.60, 0.04, 0.55), (0, 0.93, 0.08), 0.005, 1), "trim")
-    wheel_bm = bmesh.new()
-    turn = Matrix.Translation((-0.37, 0.37, 0.38)) @ Matrix.Rotation(1.18, 4, "X")
-    big, small, ns, nt = 0.175, 0.016, 28, 8
-    rows = [
-        [
-            wheel_bm.verts.new(
-                turn
-                @ Vector(
-                    (
-                        (big + small * cos(2 * pi * j / nt)) * cos(2 * pi * i / ns),
-                        (big + small * cos(2 * pi * j / nt)) * sin(2 * pi * i / ns),
-                        small * sin(2 * pi * j / nt),
-                    )
-                )
-            )
-            for j in range(nt)
-        ]
-        for i in range(ns)
-    ]
-    for i in range(ns):
-        for j in range(nt):
-            wheel_bm.faces.new((rows[i][j], rows[(i + 1) % ns][j], rows[(i + 1) % ns][(j + 1) % nt], rows[i][(j + 1) % nt]))
-    for a in (0, pi, -pi / 2):
-        s = rounded((0.17, 0.03, 0.012), (0, 0, 0), 0.004, 1)
-        s.transform(turn @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0.085, 0, 0)))
-        _join(wheel_bm, s, 0)
-    add("steeringwheel", wheel_bm, "trim")
-    add("bodyshell.column", rounded((0.05, 0.22, 0.05), (-0.37, 0.50, 0.33), 0.015, 1, Matrix.Rotation(-0.38, 4, "X")), "interior")
-    add("bumper_f.grille", rounded((0.86, 0.10, 0.11), (0, surface(0, -0.02, True) - 0.035, -0.02), 0.02, 2), "grille")
-    add("bumper_f.intake", rounded((1.0, 0.10, 0.07), (0, surface(0, -0.17, True) - 0.035, -0.17), 0.02, 2), "grille")
-    quad("bumper_f.plate", "plate", (0, surface(0, -0.10, True) + 0.022, -0.095), 0.42, 0.105, True)
-    quad("bumper_r.plate", "plate", (0, surface(0, 0.10, False) - 0.012, 0.10), 0.42, 0.105, False)
+    lamps(p, surface)
+    outside(p, surface)
+    inside(p)
+    if p.get("load"):
+        load_box(p)
+        for i, y in enumerate(p.axles[1:]):
+            r, x = p.get("radius"), p.get("track")
+            add(f"bodyshell.axle{i}", rod((-x, y, WHEEL_Z), (x, y, WHEEL_Z), 0.07), "steel")
+            add(f"bodyshell.spring{i}", rounded((1.0, 0.75 * r, 0.10), (0, y, WHEEL_Z + 0.12), 0.02, 1), "trim")
     if lightbar:
-        add("bodyshell.lightbar", rounded((1.20, 0.26, 0.030), (0, -0.14, 0.950), 0.012, 2), "trim")
-        for s in (-1, 1):
-            add(f"bodyshell.lightbar_foot_{s}", rounded((0.05, 0.20, 0.07), (s * 0.45, -0.14, 0.915), 0.01, 1), "trim")
-        add("bodyshell.lightbar_middle", rounded((0.10, 0.22, 0.075), (0, -0.14, 0.995), 0.012, 2), "trim")
-        lamps = [((0.165, 0.22, 0.085), (x, -0.14, 1.000)) for x in (-0.50, -0.325, -0.15, 0.15, 0.325, 0.50)]  # the bar, then grille and rear shelf
-        lamps += [((0.16, 0.04, 0.04), (x, surface(x, 0.20, True) + 0.012, 0.20)) for x in (-0.16, 0.16)]
-        lamps += [((0.20, 0.05, 0.05), (x, -1.44, 0.475)) for x in (-0.30, 0.30)]
-        for i, (size, at) in enumerate(lamps, 1):
-            add(f"siren{i}", rounded(size, at, 0.012, 2), "lamp_red" if at[0] < 0 else "lamp_blue")
-    for end, y in zip("fr", AXLES):
-        for d, x in (("l", -TRACK), ("r", TRACK)):
-            wheel(f"wheel_{d}{end}", x, y)
+        sirens(p, surface)
+    for i, y in enumerate(p.axles):
+        end = "f" if i == 0 else "r" if i == len(p.axles) - 1 else f"m{i}"
+        for d, s in (("l", -1), ("r", 1)):
+            wheel(f"wheel_{d}{end}", (s * p.get("track"), y, WHEEL_Z), p.get("radius"), p.get("tyre"))
     bpy.context.view_layer.update()
 
 
-def _pipe(at):
+def lamps(p, surface):
+    r = p.half / 0.91
+    front, back = (p.z(h) for h in p.get("lamps"))
+    narrow = 0.62 if p.get("load") else 1  # a lorry carries its rear lamps on the frame
+    for s, d in ((-1, "l"), (1, "r")):
+        turn = Matrix.Rotation(-s * 0.38, 4, "Z")
+        x = s * 0.53 * r
+        add(f"headlight_{d}", rounded((0.30, 0.20, 0.085), (x, surface(x, front, True) - 0.072, front), 0.03, 3, turn), "headlight")
+        x, z = s * 0.56 * r, front - 0.095
+        add(f"indicator_{d}f", rounded((0.12, 0.12, 0.035), (x, surface(x, z, True) - 0.045, z), 0.012, 2, turn), "indicator")
+        turn = Matrix.Rotation(s * 0.22, 4, "Z")
+        x = s * 0.68 * r * narrow
+        add(f"taillight_{d}", rounded((0.20 * narrow, 0.10, 0.10), (x, surface(x, back - 0.01, False) + 0.035, back), 0.02, 3, turn), "taillight")
+        x = s * 0.48 * r * narrow
+        add(f"brakelight_{d}", rounded((0.16 * narrow, 0.08, 0.10), (x, surface(x, back - 0.01, False) + 0.028, back), 0.02, 2), "brakelight")
+        x, z = s * 0.66 * r * narrow, back - 0.085
+        add(f"indicator_{d}r", rounded((0.13 * narrow, 0.07, 0.035), (x, surface(x, z, False) + 0.024, z), 0.012, 2, turn), "indicator")
+        x = s * 0.48 * r * narrow
+        add(f"reversinglight_{d}", rounded((0.13 * narrow, 0.06, 0.035), (x, surface(x, z, False) + 0.02, z), 0.012, 2), "reversinglight")
+
+
+def outside(p, surface):
+    y = p.windows["f"][1] + 0.06
+    z, tall = p.belt(y) + 0.06, 0.26 if p.get("load") else 0.12
+    for s, side in ((-1, "dside"), (1, "pside")):
+        w = s * p.width(y)
+        add(f"door_{side}_f.mirror", rounded((0.17, 0.10, tall), (w + s * 0.09, y, z + tall / 2 - 0.06), 0.035, 3), "paint")
+        add(f"door_{side}_f.mirror_arm", rounded((0.10, 0.05, 0.035), (w - s * 0.01, y, z - 0.05), 0.01, 1), "trim")
+        for end, (a, _) in p.doors.items():
+            at = (s * (p.width(a + 0.16) + 0.012), a + 0.16, p.belt(a + 0.16) - 0.085)
+            add(f"door_{side}_{end}.handle", rounded((0.022, 0.15, 0.026), at, 0.008, 1), "chrome")
+        x = s * (0.35 if p.get("load") else 0.55)
+        add(f"exhaust.{'l' if s < 0 else 'r'}", tube((x, p.rear + 0.11, p.bottom(p.rear + 0.25) + 0.03), 0.035, 0.18), "chrome")
+    nose, tail = p.bottom(p.front - 0.2), p.bottom(p.rear + 0.2)
+    lift = p.z(p.get("lamps")[0]) - nose  # between the lower edge and the lamps
+    for name, wide, high, part in (("grille", 0.86, 0.11, 0.60), ("intake", 1.0, 0.07, 0.24)):
+        at = nose + part * lift
+        add(f"bumper_f.{name}", rounded((wide, 0.10, high), (0, surface(0, at, True) - 0.035, at), 0.02, 2), "grille")
+    at = nose + 0.42 * lift
+    quad("bumper_f.plate", "plate", (0, surface(0, at, True) + 0.022, at), 0.42, 0.105, True)
+    at = tail + (0.45 if p.get("load") else 0.66) * (p.z(p.get("lamps")[1]) - tail)
+    quad("bumper_r.plate", "plate", (0, surface(0, at, False) - 0.012, at), 0.42, 0.105, False)
+
+
+def inside(p):
+    r, hip = p.half / 0.91, p.z(p.get("hip"))
+    y, x = p.doors["f"][0] + 0.29, 0.37 * r
+    for s, side in ((-1, "dside"), (1, "pside")):
+        for name, size, at, tilt in (
+            ("cushion", (0.50, 0.50, 0.16), (s * x, y, hip), 0.08),
+            ("back", (0.48, 0.14, 0.60), (s * x, y - 0.29, hip + 0.32), -0.20),
+            ("rest", (0.26, 0.09, 0.17), (s * x, y - 0.37, hip + 0.69), -0.12),
+        ):
+            add(f"seat_{side}_f.{name}", rounded(size, at, 0.05, 3, Matrix.Rotation(tilt, 4, "X")), "seat")
+    end, floor = p.get("windscreen")[1], hip - 0.17
+    window, cargo = p.get("rear_window"), p.get("load") or p.get("bed")
+    if "r" in p.doors:
+        rear = p.doors["r"][0] + 0.16
+        add("bodyshell.bench", rounded((1.24 * r, 0.48, 0.16), (0, rear, hip + 0.01), 0.05, 2), "seat")
+        add("bodyshell.bench_back", rounded((1.24 * r, 0.14, 0.52), (0, rear - 0.26, hip + 0.28), 0.05, 2, Matrix.Rotation(-0.25, 4, "X")), "seat")
+        rear -= 0.35
+    elif cargo or not window:  # a wall behind the seats
+        rear = max(y - 0.56, cargo[1] + 0.16) if cargo else y - 0.56
+        height = (p.belt(rear) if window else p.top(rear) - 0.12) - floor
+        add("bodyshell.wall", rounded((1.66 * p.half, 0.03, height), (0, rear, floor + height / 2), 0.005, 1), "interior")
+    else:
+        rear = y - 0.62
+    span = end + 0.02 - rear
+    add("bodyshell.carpet", rounded((1.72 * p.half, span, 0.03), (0, rear + span / 2, floor), 0.005, 1), "interior")
+    dash = end - 0.15
+    top = min(p.belt(dash) - 0.02, hip + 0.42)
+    add("bodyshell.dash", rounded((1.64 * p.half, 0.34, 0.26), (0, dash, top - 0.13), 0.05, 3), "interior")
+    add("bodyshell.console", rounded((0.22, max(0.3, dash - y + 0.4), 0.18), (0, (dash + y - 0.1) / 2, floor + 0.12), 0.03, 2), "interior")
+    if window and not cargo:
+        shelf = max(0.12, min(0.5, rear - window[0] - 0.05))
+        add(
+            "bodyshell.shelf",
+            rounded((1.44 * p.half, shelf, 0.03), (0, window[0] + shelf / 2 + 0.03, p.belt(sum(window) / 2) - 0.01), 0.005, 1),
+            "interior",
+        )
+    wall = end + 0.06
+    add("bodyshell.firewall", rounded((1.75 * p.half, 0.04, 0.5), (0, wall, p.belt(wall) - 0.28), 0.005, 1), "trim")
+    steering(-x, y + 0.35, hip + 0.40, dash, top)
+
+
+def steering(x, y, z, dash, top):
+    """Wheel, column and the panel with the gauges behind it."""
+    turn = Matrix.Translation((x, y, z)) @ Matrix.Rotation(1.18, 4, "X")
+    big, small, ns, nt = 0.175, 0.016, 28, 8
+    spots = [(big + small * cos(2 * pi * j / nt), small * sin(2 * pi * j / nt)) for j in range(nt)]
+    bm, rows = bmesh.new(), []
+    for i in range(ns):
+        a = 2 * pi * i / ns
+        rows.append([bm.verts.new(turn @ Vector((q * cos(a), q * sin(a), h))) for q, h in spots])
+    for i in range(ns):
+        for j in range(nt):
+            bm.faces.new((rows[i][j], rows[(i + 1) % ns][j], rows[(i + 1) % ns][(j + 1) % nt], rows[i][(j + 1) % nt]))
+    for a in (0, pi, -pi / 2):
+        s = rounded((0.17, 0.03, 0.012), (0, 0, 0), 0.004, 1)
+        s.transform(turn @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0.085, 0, 0)))
+        join(bm, s)
+    add("steeringwheel", bm, "trim")
+    length = max(0.1, dash - 0.1 - y)
+    add("bodyshell.column", rounded((0.05, length, 0.05), (x, y + length / 2, z - 0.05), 0.015, 1, Matrix.Rotation(-0.38, 4, "X")), "interior")
+    w, h, lean, face, low = 0.36, 0.17, 0.05, dash - 0.18, top - 0.15  # just in front of the dashboard, leaning back like a real panel
+    add("bodyshell.hood", rounded((w + 0.06, 0.16, 0.03), (x, face + 0.06, low + h + 0.018), 0.012, 2), "interior")
     bm = bmesh.new()
-    bmesh.ops.create_cone(
-        bm, cap_ends=False, segments=16, radius1=0.035, radius2=0.035, depth=0.18, matrix=Matrix.Translation(at) @ Matrix.Rotation(pi / 2, 4, "X")
-    )
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.005)
-    return bm
+    corners = ((x - w / 2, face, low), (x + w / 2, face, low), (x + w / 2, face + lean, low + h), (x - w / 2, face + lean, low + h))
+    bm.faces.new([bm.verts.new(v) for v in corners])
+    add("bodyshell.dials", bm, "dials")
+
+
+def load_box(p):
+    """The box body of a lorry."""
+    a, b, floor, height = p.get("load")
+    half, z, mid = p.half + 0.04, p.z(floor), (a + b) / 2
+    add("bodyshell.box", rounded((2 * half, b - a, height), (0, mid, z + height / 2), 0.03, 2), "white")
+    for i, y in enumerate((a + 0.01, b - 0.01)):
+        add(f"bodyshell.box_frame{i}", rounded((2 * half + 0.03, 0.07, height + 0.03), (0, y, z + height / 2), 0.012, 1), "trim")
+    for s in (-1, 1):  # side guards, the bars that lock the rear doors
+        add(f"bodyshell.guard{s}", rounded((0.04, 2.2, 0.32), (s * (half - 0.05), 0.55, z - 0.3), 0.01, 1), "trim")
+        add(f"bodyshell.box_bar{s}", rounded((0.03, 0.03, height * 0.9), (s * 0.12, a - 0.03, z + height / 2), 0.008, 1), "chrome")
+
+
+def sirens(p, surface):
+    """A light bar on the roof, two lamps in the grille and two behind the rear window."""
+    y = sum(p.windows["f"]) / 2 - 0.32
+    z = p.top(y)
+    add("bodyshell.lightbar", rounded((1.20, 0.26, 0.030), (0, y, z + 0.045), 0.012, 2), "trim")
+    for s in (-1, 1):
+        add(f"bodyshell.lightbar_foot_{s}", rounded((0.05, 0.20, 0.07), (s * 0.45, y, z + 0.010), 0.01, 1), "trim")
+    add("bodyshell.lightbar_middle", rounded((0.10, 0.22, 0.075), (0, y, z + 0.090), 0.012, 2), "trim")
+    rows = [((0.165, 0.22, 0.085), (x, y, z + 0.095)) for x in (-0.50, -0.325, -0.15, 0.15, 0.325, 0.50)]
+    front, window = p.z(p.get("lamps")[0]) + 0.045, p.get("rear_window")
+    rows += [((0.16, 0.04, 0.04), (x, surface(x, front, True) + 0.012, front)) for x in (-0.16, 0.16)]
+    if window:
+        at = window[0] + 0.06
+        rows += [((0.20, 0.05, 0.05), (x, at, p.belt(at) + 0.03)) for x in (-0.30, 0.30)]
+    else:
+        at = p.z(p.get("lamps")[1]) + 0.12
+        rows += [((0.20, 0.05, 0.05), (x, surface(x, at, False) - 0.01, at)) for x in (-0.30, 0.30)]
+    for i, (size, at) in enumerate(rows, 1):
+        add(f"siren{i}", rounded(size, at, 0.012, 2), "lamp_red" if at[0] < 0 else "lamp_blue")

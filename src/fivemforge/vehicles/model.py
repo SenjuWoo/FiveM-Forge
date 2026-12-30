@@ -9,6 +9,7 @@ The yardstick is measured: knowledge/data/vehicle_models.json holds which bones 
 
 from __future__ import annotations
 
+import math
 import re
 import tempfile
 import xml.etree.ElementTree as ET
@@ -49,6 +50,7 @@ class Model:
     mass: float = 0.0
     wheel: dict | None = None
     box: tuple = ()
+    near: list[float] = field(default_factory=list)  # lowest and highest corner of the closest level
     layers: dict[str, int] = field(default_factory=dict)  # vertices with a colour layer, a second UV map
     bones_used: dict[str, int] = field(default_factory=dict)  # bone -> vertices of the close model that hang on it
     lost_colour: int = 0  # geometries without a colour layer
@@ -117,6 +119,8 @@ def parse(xml: Path, path: Path) -> Model:
         rows = main.findall(f"{tag}/Item")
         if rows:
             m.lods[lod] = _count(m, rows, order, lod == "high")
+    if m.near:  # the box in the file may count the wheels that are drawn into the farthest level
+        m.box = tuple(m.near[:3]), tuple(m.near[3:])
     physics = root.find("Physics/LOD1")
     if physics is not None:
         tags = {b["tag"]: n for n, b in m.bones.items()}
@@ -151,6 +155,21 @@ def parse(xml: Path, path: Path) -> Model:
     return m
 
 
+def gauges(now: str, *models) -> str | None:
+    """The dashboardType the model was made for, when `now` is another one: the game draws the needles into a texture named after the type."""
+    shown = {t for m in models if m for s in m.shaders for t in s["textures"].values() if t.startswith("script_rt_")}
+    styles = data.table("dials")["styles"]
+    if now not in styles or styles[now]["texture"] in shown:
+        return None
+    return next((k for k, v in styles.items() if v["texture"] in shown), None)
+
+
+def extent(xml: Path) -> tuple | None:
+    """Lowest and highest corner of a model as the converter writes it."""
+    main = ET.parse(xml).getroot().find("Drawable")
+    return None if main is None else (_xyz(main, "BoundingBoxMin"), _xyz(main, "BoundingBoxMax"))
+
+
 def _type(x) -> str:
     n = x.find("Type")
     return n.get("value") or (n.text or "").strip()
@@ -183,6 +202,12 @@ def _count(m: Model, rows, order: list[str], deep: bool) -> dict:
             m.layers[f"uv{sum(n.startswith('TexCoord') for n in names)}"] = m.layers.get(
                 f"uv{sum(n.startswith('TexCoord') for n in names)}", 0
             ) + len(lines)
+            if "Position" in names and lines:
+                at, home = _column(names, "Position"), m.bones[rigid]["pos"] if rigid else (0, 0, 0)
+                for i, column in enumerate(zip(*(line.split()[at : at + 3] for line in lines))):
+                    column = [float(v) + home[i] for v in column]
+                    m.near = m.near or [math.inf] * 3 + [-math.inf] * 3
+                    m.near[i], m.near[i + 3] = min(m.near[i], *column), max(m.near[i + 3], *column)
             if rigid is not None:
                 m.bones_used[rigid] = m.bones_used.get(rigid, 0) + len(lines)
             elif "BlendIndices" in names and lines:
@@ -271,8 +296,9 @@ def problems(
     hi_ytd: dict | None = None,
     parents=(),
     more_textures=frozenset(),
+    dials: str = "",
 ) -> list[dict]:
-    """`parents` = dictionaries above its own (txdRelationships), `more_textures` = what custom ones of these hold."""
+    """`parents` = dictionaries above its own (txdRelationships), `more_textures` = what custom ones of these hold, `dials` = dashboardType."""
     out: list[dict] = []
 
     def say(level, what, fix=""):
@@ -334,6 +360,12 @@ def problems(
                     f"{lod} has {now['triangles']} triangles, {now['triangles'] * 100 // before['triangles']} % of the level above",
                     "a level should have at most half of the one before",
                 )
+            if before["triangles"] > 1500 and now["triangles"] < before["triangles"] // 50:
+                say(
+                    "warning",
+                    f"{lod} has {now['triangles']} triangles, the level above {before['triangles']}: most of the car is missing there, it vanishes at that distance",
+                    "build the levels from the closest one again: fivemforge vehicle new makes them from a mesh",
+                )
             before = now
         budget = data.table("models")["budgets"].get(vclass or "VC_SPORT") or {}
         for lod, amount in (
@@ -359,6 +391,13 @@ def problems(
         )
     elif vtype != "VEHICLE_TYPE_TRAILER" and not any("paint" in s["name"] or s["name"].startswith("hash_") for s in m.shaders):
         say("warning", "no paint material", "use vehicle_paint1 or vehicle_paint3 for the body")
+    if right := gauges(dials, m, hi):
+        shown, drawn = (data.table("dials")["styles"][k]["texture"] for k in (right, dials))
+        say(
+            "warning",
+            f"the needles stand still: the model shows {shown}, but {dials} draws into {drawn}",
+            f"<dashboardType>{right}</dashboardType> in vehicles.meta",
+        )
     if m.lost_colour:
         say("warning", f"{m.lost_colour} meshes have no vertex colour: black, and they do not dent", "add a white colour layer named Color 1")
     if ytd is not None:
@@ -418,6 +457,8 @@ def summary(m: Model, hi: Model | None = None) -> dict:
     """The facts of a model in one screen."""
     has = m.bones.keys()
     size = [round(b - a, 2) for a, b in zip(*m.box)] if m.box else []
+    if size and m.wheel:  # it stands on its wheels, and they are not part of the box
+        size[2] = round(max(m.box[1][2] - m.bones[m.wheel["bone"]]["pos"][2] + m.wheel["radius"], size[2]), 2)
     shapes = Counter(c["collision"] for c in m.children)
     paints = Counter(PAINT.get(s["paint"], "fixed colour") for s in m.shaders if "paint" in s["name"] or s["paint"])
     out = {

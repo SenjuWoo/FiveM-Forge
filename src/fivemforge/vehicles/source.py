@@ -1,7 +1,7 @@
 """What `vehicle new` starts from: finished model files next to each other, an archive, a single-player pack, a resource.
 
-    parts, left = gather(Path("dlc.rpf"), room)        # one packs.Part per car, and what belongs to none of them
-    left["audio"], left["files"], left["not_taken"]
+parts, left = gather(Path("dlc.rpf"), room)        # one packs.Part per car, and what belongs to none of them
+left["audio"], left["files"], left["not_taken"]
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import shutil
 import struct
 from pathlib import Path
 
-from .. import rage
+from .. import rage, vanilla
 from ..resources import Resource, find_resources, is_resource
 from ..util import ForgeError, joaat
 from . import packs
@@ -19,6 +19,27 @@ from .fleet import Fleet
 
 ARCHIVES = (".rpf", ".zip", ".oiv")
 AUDIO = {"151": "AUDIO_GAMEDATA", "54": "AUDIO_SOUNDDATA", "15": "AUDIO_DYNAMIXDATA", "10": "AUDIO_SYNTHDATA"}  # the number in x.dat151.rel
+
+
+def from_game(name: str, room: Path) -> Path:
+    """The model files of a car of the installed game, as if somebody had sent them. Nothing of the game comes with the forge."""
+    if not vanilla.ready():
+        raise ForgeError(
+            f"{name} is a car of the game, and the forge has not looked into the installed game yet",
+            "it reads the archives of your own GTA V once",
+            next="fivemforge setup gamedata",
+        )
+    wanted = [(f"{name}{x}", kind) for x, kind in (("", "yft"), ("_hi", "yft"), ("", "ytd"), ("+hi", "ytd"))]
+    at = {f"{n}.{kind}": row["at"] for n, kind in wanted if (row := vanilla.file(n, kind))}
+    if f"{name}.yft" not in at:
+        raise ForgeError(f"the installed game has no {name}.yft", "a newer car needs a game that is up to date")
+    from ..place import fetch  # the maps come with it, and only this needs them
+
+    got = fetch(list(at.values()))
+    room.mkdir(parents=True, exist_ok=True)
+    for file, place in at.items():
+        shutil.copyfile(got[place], room / file)
+    return room / f"{name}.yft"
 
 
 def unpacked(source: Path, room: Path) -> Path:

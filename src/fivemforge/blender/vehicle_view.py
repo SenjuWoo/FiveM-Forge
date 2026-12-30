@@ -1,6 +1,7 @@
 """One picture of a finished vehicle, drawn from CodeWalker XML that was read back out of the .yft files.
 
-args: folder (holds <name>.yft.xml, maybe <name>_hi.yft.xml, and folders of the same names with the textures), name, picture
+args: folder (holds <name>.yft.xml, maybe <name>_hi.yft.xml, and folders of the same names with the textures), name, picture,
+parts [[file name, bone]] (tuning parts to hang on the car), hide [bones that are switched off with them]
 Top row: front, rear with everything open, side with the bones. Bottom row: collision, then the levels medium, low and very low.
 """
 
@@ -48,6 +49,34 @@ def load():
     if root is None:
         raise ValueError("Sollumz could not import the fragment")
     return root
+
+
+def kit(root):
+    """Tuning parts on their bones; what they switch off is taken away."""
+    off = {b.lower() for b in args.get("hide") or []}
+    for o in [o for o in root.children_recursive if o.sollum_type == "sollumz_drawable_model" and not o.sollumz_is_physics_child_mesh]:
+        used = {g.group for v in o.data.vertices[:1] for g in v.groups}
+        if off & {o.vertex_groups[i].name.lower() for i in used if i < len(o.vertex_groups)}:
+            bpy.data.objects.remove(o)
+    out = []
+    for name, bone in args.get("parts") or []:
+        before = set(bpy.data.objects)
+        bpy.ops.sollumz.import_assets(
+            directory=str(Path(args["folder"])) + "/", files=[{"name": f"{name}.yft.xml"}], use_custom_settings=True, split_by_group=True
+        )
+        fresh = [o for o in bpy.data.objects if o not in before]
+        host = next(b for b in root.data.bones if b.name.lower() == bone.lower())
+        for o in fresh:
+            if o.sollum_type == "sollumz_drawable_model":
+                o.modifiers.clear()
+                o.constraints.clear()
+                o.parent, o.parent_type, o.parent_bone = root, "BONE", host.name
+                o.matrix_world = root.matrix_world @ host.matrix_local
+                out.append(o)
+            else:
+                o.hide_render = True
+    bpy.context.view_layer.update()
+    return out
 
 
 def dress():
@@ -179,9 +208,10 @@ def dots(root):
 
 
 class Camera:
-    def __init__(self, lo, hi):
-        sc = bpy.context.scene
+    def __init__(self, points):
+        sc, lo, hi = bpy.context.scene, points.min(0), points.max(0)
         self.scene, self.mid, self.size = sc, (lo + hi) / 2, float((hi - lo).max())
+        self.points = points - self.mid
         sc.render.engine = "BLENDER_WORKBENCH"
         sh = sc.display.shading
         sh.light, sh.color_type, sh.show_cavity, sh.show_backface_culling = "STUDIO", "TEXTURE", True, True
@@ -201,8 +231,12 @@ class Camera:
         self.cam.data.lens = 55
         self.cam.data.ortho_scale = self.size * 1.12 * near
         self.cam.data.clip_end = 1000
-        self.cam.location = Vector([float(x) for x in self.mid]) + d * self.size * 1.72 * near
-        self.cam.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+        turn = d.to_track_quat("Z", "Y")
+        x, y, z = (self.points @ np.array(turn.to_matrix())).T
+        wide = 18 / 55  # half the picture at a distance of 1
+        away = max((z + np.abs(x) / wide).max(), (z + np.abs(y) / (wide * HEIGHT / width)).max())  # so that every corner is in it
+        self.cam.location = Vector([float(v) for v in self.mid]) + d * float(away) * 1.03 * near
+        self.cam.rotation_euler = turn.to_euler()
         path = Path(args["picture"]).with_suffix(f".{self.count}.png")
         self.count += 1
         self.scene.render.filepath = str(path)
@@ -218,20 +252,20 @@ class Camera:
 
 def main():
     root = load()
+    extra = kit(root)
     dress()
-    models = [o for o in root.children_recursive if o.sollum_type == "sollumz_drawable_model"] + wheels(root)
+    models = [o for o in root.children_recursive if o.sollum_type == "sollumz_drawable_model" and o not in extra] + extra + wheels(root)
     bounds = [o for o in root.children_recursive if o.type == "MESH" and "bound" in o.sollum_type]
     for o in bpy.data.objects:
         o.hide_set(False)
         o.hide_render = o.type != "ARMATURE" and o not in models
     fine = "very_high" if any(o.sz_lods.very_high.mesh for o in models) else "high"
-    pts = np.array([(o.matrix_world @ Vector(c))[:] for o in level(models, "high") for c in o.bound_box])
-    cam = Camera(pts.min(0), pts.max(0))
+    cam = Camera(np.array([(o.matrix_world @ v.co)[:] for o in level(models, "high") for v in o.data.vertices]))
     marks = dots(root)
     level(models, fine)
     top = [cam.shot((-1, 1.25, 0.5), WIDTH)]
     pose(root, True)
-    top.append(cam.shot((-1, -1.1, 0.62), WIDTH, near=1.12))
+    top.append(cam.shot((-1, -1.1, 0.62), WIDTH, near=1.22))
     pose(root, False)
     for o in marks:
         o.hide_render = False

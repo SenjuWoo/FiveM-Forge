@@ -18,10 +18,16 @@ from ..util import ForgeError, write_text
 from . import data, model
 
 MESHES = (".glb", ".gltf", ".fbx", ".obj", ".ply", ".stl", ".blend")
-OPTIONS = ("forward", "up", "length", "parts", "paint", "triangles", "texture", "directx", "lightbar")
+OPTIONS = ("kind", "forward", "up", "length", "parts", "paint", "paint2", "dials", "triangles", "texture", "directx", "lightbar", "plan")
+KINDS = {
+    "VEHICLE_TYPE_CAR": "car",
+    "VEHICLE_TYPE_BIKE": "bike",
+    "VEHICLE_TYPE_TRAILER": "trailer",
+    "VEHICLE_TYPE_BOAT": "boat",
+}  # that a mesh can become
 
 
-def _job(file, name: str, out: Path, options: dict, inspect: bool) -> dict:
+def _job(file, name: str, out: Path, options: dict, **more) -> dict:
     if file is not None:
         file = Path(file)
         if not file.is_file():
@@ -43,10 +49,12 @@ def _job(file, name: str, out: Path, options: dict, inspect: bool) -> dict:
                 "file": str(file.resolve()) if file else None,
                 "name": name,
                 "out": str(out),
-                "skeleton": data.table("skeleton"),
-                "inspect": inspect,
+                "skeletons": data.table("skeleton")["kinds"],
+                "dials": data.dials(options.get("dials")),
+                "plan": data.plan(options.get("plan")) if file is None else None,
                 "texture": texture,
                 "triangles": triangles,
+                **more,
             },
             timeout=1800,
         )
@@ -62,7 +70,24 @@ def _job(file, name: str, out: Path, options: dict, inspect: bool) -> dict:
 
 def inspect(file, options: dict | None = None) -> dict:
     with tempfile.TemporaryDirectory(prefix="forge-car-") as td:
-        return _job(file, "car", Path(td), options or {}, True)
+        return _job(file, "car", Path(td), options or {}, inspect=True)
+
+
+def numbered(file, target: Path, options: dict | None = None, force: bool = False) -> dict:
+    """A picture with a number on every part of the model, and what the forge takes each of them for."""
+    target = picture_file(Path(target), force)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="forge-car-") as td:
+        out = _job(file, "car", Path(td), options or {}, pieces=str(target.resolve()))
+    pictures.sign(target)
+    return out
+
+
+def encoding(name: str, row: dict) -> str:
+    """The format of a texture Blender wrote. What the game draws into itself (gauges) has to be uncompressed: the client refuses it otherwise."""
+    if name.lower().startswith("script_rt_"):
+        return "RGBA"
+    return "BC5" if row["normal"] else "BC3" if row["alpha"] else "BC1"
 
 
 def to_bin(xml: Path, out: Path, tex=None) -> None:
@@ -75,7 +100,7 @@ def build(file, name: str, stream: Path, options: dict | None = None) -> dict:
     """Write <name>.yft, <name>_hi.yft and <name>.ytd into `stream`, read them back and compare with what Blender made."""
     with tempfile.TemporaryDirectory(prefix="forge-car-") as t:
         td = Path(t)
-        made = _job(file, name, td, options or {}, False)
+        made = _job(file, name, td, options or {})
         wanted = {f"{name}.yft.xml", f"{name}_hi.yft.xml"}
         if not wanted <= set(made["files"]):
             raise ForgeError(
@@ -85,8 +110,7 @@ def build(file, name: str, stream: Path, options: dict | None = None) -> dict:
             )
         dds = []
         for tex, row in sorted(made["textures"].items()):
-            fmt = "BC5" if row["normal"] else "BC3" if row["alpha"] else "BC1"
-            dds.append(Texture(tex, rage.dds(td / row["file"], td / name, fmt=fmt, name=tex)))
+            dds.append(Texture(tex, rage.dds(td / row["file"], td / name, fmt=encoding(tex, row), name=tex)))
         write_text(td / f"{name}.ytd.xml", dictionary_xml(dds))
         stream.mkdir(parents=True, exist_ok=True)
         to_bin(td / f"{name}.ytd.xml", stream / f"{name}.ytd")
@@ -102,8 +126,10 @@ def build(file, name: str, stream: Path, options: dict | None = None) -> dict:
         "files": [f"{name}.yft", f"{name}_hi.yft", f"{name}.ytd"],
         "decided": made["decided"],
         "parts": made["parts"],
-        "wheel": made["wheel"],
+        "wheel": made.get("wheel"),
+        "dials": data.dials(options["dials"])["style"] if "gauges" in made["decided"] else None,
         "read_back": {"bones": len(main.bones), "physics_parts": len(main.children), "triangles": made["lods"], "textures": len(ytd), "same": True},
+        "outline": made["outline"],
     }
     log = [w for w in made.get("blender_warnings", []) if "PyMateria" not in w]
     if made["notes"] or log:
@@ -138,8 +164,11 @@ def picture_file(target: Path, force: bool = False) -> Path:
     return pictures.claim(target, force)
 
 
-def picture(yft: Path, target: Path, livery: str = "", force: bool = False) -> Path:
-    """Draw a vehicle from its binary files: what is in the picture is what the game gets. `livery` = texture to show instead of the first."""
+def picture(
+    yft: Path, target: Path, livery: str = "", force: bool = False, parts: list[tuple[Path, str]] = (), hide: list[str] = (), ytd: Path | None = None
+) -> Path:
+    """Draw a vehicle from its binary files: what is in the picture is what the game gets. `livery` = texture to show instead of the first,
+    `parts` = tuning parts with the bone each hangs on, `hide` = the bones they switch off."""
     yft, target = Path(yft), picture_file(Path(target), force)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="forge-view-") as t:
@@ -148,13 +177,16 @@ def picture(yft: Path, target: Path, livery: str = "", force: bool = False) -> P
         for x in (yft, yft.with_name(f"{name}_hi.yft")):
             if x.is_file():
                 rage.to_xml(x, td / f"{x.name}.xml", tex=td)
-        ytd = yft.with_name(f"{name}.ytd")
-        for folder in (td / name, td / f"{name}_hi") if ytd.is_file() else ():  # where Sollumz looks for the textures of a file
+        for part, _ in parts:
+            rage.to_xml(part, td / f"{part.name}.xml", tex=td)
+        ytd = ytd or yft.with_name(f"{name}.ytd")
+        for folder in (td / name, td / f"{name}_hi", *(td / p.stem for p, _ in parts)) if ytd.is_file() else ():  # where Sollumz looks for textures
             rage.get_textures(ytd, folder)
             shown = re.sub(r"[0-9]+$", "1", livery)
             if livery != shown:
                 shutil.copyfile(folder / f"{livery}.dds", folder / f"{shown}.dds")
-        blend.run("vehicle_view.py", {"folder": str(td), "name": name, "picture": str(target.resolve())})
+        job = {"folder": str(td), "name": name, "picture": str(target.resolve()), "hide": list(hide)}
+        blend.run("vehicle_view.py", {**job, "parts": [[p.stem, bone] for p, bone in parts]})
     if target.is_file():
         pictures.sign(target)
     return target

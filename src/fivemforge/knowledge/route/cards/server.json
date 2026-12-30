@@ -112,7 +112,7 @@
  "use-git": {"if": "You want old versions back and see what changed",
   "also": ["go back to yesterday's version", "i want to undo everything the ai did", "keep a history of my changes", "how do i commit", "save a version before i change it", "two of us change the same files", "roll back my script to how it was", "backup every change of my scripts", "undo what i changed"]},
  "sell-resource": {"if": "You want to sell or give away what you made",
-  "also": ["sell my script on tebex", "put my script on the forum", "store page for my car", "release my script for free", "what do i need before i sell", "readme for my script"]},
+  "also": ["sell my script on tebex", "put my script on the forum", "store page for my car", "release my script for free", "what do i need before i sell", "readme for my script", "sell my map on tebex", "sell my car on tebex", "tebex"]},
  "test-server-now": {"if": "You need a server on this PC at once, only to try something",
   "also": ["test server in one line", "quick server to try my script", "server just for testing", "schnell ein testserver", "servidor de prueba"]}
 }

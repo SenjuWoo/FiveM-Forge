@@ -338,6 +338,14 @@ class Search(unittest.TestCase):
         self.assertIn("fivemforge plan --route door-lock", [h["open"] for h in self.hits("türschloss")])
         self.assertNotIn("{1}", dumps(self.hits("attempt to index a nil value", "--kind", "error")))
 
+    def test_another_command_holds_the_old_index_open(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(search, "path", return_value=Path(d) / "search.db"), \
+                mock.patch.object(search, "replace_retry", side_effect=PermissionError):
+            db = search.connect()
+            self.assertGreater(db.execute("SELECT count(*) FROM docs").fetchone()[0], 1000)
+            db.close()
+            self.assertEqual([], list(Path(d).iterdir()))
+
     def test_kind_and_exact_name(self):
         self.assertEqual({h["kind"] for h in self.hits("state bag", "--kind", "native")}, {"native"})
         self.assertEqual(self.hits("GetEntityCoords")[0]["title"], "GetEntityCoords")

@@ -6,6 +6,7 @@ answers; `names` maps joaat hashes back to names and is filled by the first reve
 """
 from __future__ import annotations
 
+import contextlib
 import difflib
 import os
 import re
@@ -191,49 +192,61 @@ def table_rows():
             yield name, short(text, 60), re.sub("[_@]", " ", text)
 
 
+def _fill(db: sqlite3.Connection) -> sqlite3.Connection:
+    mark = stamp()
+    try:
+        db.executescript("""PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
+            CREATE VIRTUAL TABLE docs USING fts5(title, names, body, kind UNINDEXED, about UNINDEXED, open UNINDEXED,
+                tokenize='porter unicode61', prefix='3');
+            CREATE VIRTUAL TABLE rows USING fts5(text, name UNINDEXED, tab UNINDEXED, tokenize='porter unicode61');
+            CREATE TABLE meta(stamp TEXT);""")
+        db.executemany("INSERT INTO docs(kind, title, names, body, about, open) VALUES (?,?,?,?,?,?)", documents())
+        db.executemany("INSERT INTO rows(tab, name, text) VALUES (?,?,?)", table_rows())
+        db.execute("INSERT INTO meta VALUES (?)", (mark,))
+        db.commit()
+    except sqlite3.OperationalError as e:
+        raise ForgeError(
+            f"the search index cannot be built: {e}", "Python's SQLite needs FTS5; guide, native, data and api work without it"
+        ) from e
+    return db
+
+
 def build(target: Path | None = None) -> Path:
     """Write the index next to its final place, then swap it in."""
     target = target or path()
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="search.", suffix=".tmp", dir=target.parent)
     os.close(fd)
-    mark = stamp()
     try:
-        db = sqlite3.connect(tmp)
-        try:
-            db.executescript("""PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
-                CREATE VIRTUAL TABLE docs USING fts5(title, names, body, kind UNINDEXED, about UNINDEXED, open UNINDEXED,
-                    tokenize='porter unicode61', prefix='3');
-                CREATE VIRTUAL TABLE rows USING fts5(text, name UNINDEXED, tab UNINDEXED, tokenize='porter unicode61');
-                CREATE TABLE meta(stamp TEXT);""")
-            db.executemany("INSERT INTO docs(kind, title, names, body, about, open) VALUES (?,?,?,?,?,?)", documents())
-            db.executemany("INSERT INTO rows(tab, name, text) VALUES (?,?,?)", table_rows())
-            db.execute("INSERT INTO meta VALUES (?)", (mark,))
-            db.commit()
-        except sqlite3.OperationalError as e:
-            raise ForgeError(
-                f"the search index cannot be built: {e}", "Python's SQLite needs FTS5; guide, native, data and api work without it"
-            ) from e
-        finally:
-            db.close()
+        with contextlib.closing(sqlite3.connect(tmp)) as db:
+            _fill(db)
         replace_retry(Path(tmp), target)
     finally:
         Path(tmp).unlink(missing_ok=True)
     return target
 
 
+def _current() -> sqlite3.Connection | None:
+    """The index on the disk, None when it is missing, damaged or older than its sources."""
+    if not path().is_file():
+        return None
+    db = sqlite3.connect(path())
+    try:
+        if db.execute("SELECT stamp FROM meta").fetchone()[0] == stamp():
+            return db
+    except (sqlite3.DatabaseError, TypeError):
+        pass
+    db.close()
+    return None
+
+
 def connect() -> sqlite3.Connection:
-    """The current index; builds it when it is missing, damaged or older than its sources."""
-    p = path()
-    if p.is_file():
-        db = sqlite3.connect(p)
-        try:
-            if db.execute("SELECT stamp FROM meta").fetchone()[0] == stamp():
-                return db
-        except (sqlite3.DatabaseError, TypeError):
-            pass
-        db.close()
-    return sqlite3.connect(build())
+    """An index that is up to date; when another command holds the old file open, this one makes its own in memory."""
+    if db := _current():
+        return db
+    with contextlib.suppress(PermissionError):
+        build()
+    return _current() or _fill(sqlite3.connect(":memory:"))
 
 
 def terms(text: str) -> list[list[str]]:

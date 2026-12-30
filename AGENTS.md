@@ -10,11 +10,13 @@ One command, `fivemforge`, that makes, checks, tests and ships anything for Five
 
 `fivemforge capabilities` lists every command in one line, `fivemforge capabilities <command>` its options.
 
+A word you do not know, or an idea of which you want to know how it is made, how hard it is and what it costs: `fivemforge atlas "<word or idea>"`.
+
 ## The loop
 
 | Step | Command |
 |---|---|
-| Look up, never guess | `native`, `api`, `data`, `search`, `guide <topic>`, `vanilla` (`building`, `view`, `preview`), `catalog`, `context` (who calls it) |
+| Look up, never guess | `find "<what it looks or sounds like>"`, `native`, `api`, `data`, `search`, `guide <topic>`, `vanilla` (`building`, `view`, `preview`), `catalog`, `context` (who calls it) |
 | Start from something that already passes | `new <template> <name>`, `graphics`, `vehicle`, `map` (`refs`, `atlas`, `merge`), `clothing` (`id`, `catalog`), `ped` (`find`, `view`, `scan`), `weapon`, `audio` |
 | Find what is wrong | `check <path>`, `optimize <path>`, `audit <path>` for foreign code, `surface <path>` for what clients can reach |
 | Run it without the game | `boot <path>` with players, `test <path>` for `tests/*_spec.lua`, `ui <path>` for screenshots |

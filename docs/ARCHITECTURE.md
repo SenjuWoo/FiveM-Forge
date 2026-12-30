@@ -6,7 +6,7 @@ For people and agents who change the forge. Using it: `AGENTS.md`.
 
 An agent that works on FiveM fails in three ways: it remembers an API that changed, it cannot see whether its work runs, and it fills its context with documentation. So the forge
 
-1. answers from pinned data, with a short answer first (`plan`, `guide`, `native`, `api`, `data`, `search`, `explain`);
+1. answers from pinned data, with a short answer first (`plan`, `atlas`, `find`, `guide`, `native`, `api`, `data`, `search`, `explain`);
 2. runs the work without a game: FiveM's own Lua VM and scheduler with simulated players, a MySQL dialect and the real ESX, QBCore, Qbox and ox sources (`test`, `boot`), static rules (`check`, `audit`), a real asset converter with read-back (`asset`), a keyless run of the real server (`server scan`);
 3. starts every job from something that already passes those checks (`new`, `vehicle`, `map`, `clothing`, `weapon`, `audio`).
 
@@ -58,6 +58,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `templates/_parts/kit`, `looks/<look>`, `games`, `phone` | the page kit: how parts are built (`kit.css`, `parts.js`, `nui.js`), the seven looks (only `look.css`, fonts, and the shapes of HUD and loading screen), the game kit, the bridge into phones. A template asks with `"look"`; a page takes no colour, font or corner from anywhere else, so `ui wear` can exchange them |
 | `src/fivemforge/uishot.py`, `uiplay.py`, `uireport.py`, `uihost.py`, `uiicons.py`, `uimap.py`, `ui/` | `ui`: the browser, the steps of a scenario, the scripts behind the page, a run, what it finds, the phone and the picture around a page, icons, the map of the city; `ui/clock.js` gives a page its own time for `--hz` |
 | `src/fivemforge/guides.py`, `knowledge/` | guides, planning intents, error table, native and data tables |
+| `src/fivemforge/atlas.py`, `knowledge/atlas/` | what a word means and what an idea is made of: entries, decision trees, pictures drawn in text |
+| `src/fivemforge/finder.py`, `knowledge/words.json` | `find`: from everyday words in three languages to names of the game, over all tables |
 | `.forge/` (ignored by git) | built tools, downloads, framework sources, test servers, caches |
 | `research/` (ignored by git) | the sourced dossiers the knowledge was made from |
 
@@ -76,6 +78,9 @@ Files are found, never listed: a new module, guide, intent file, error file, tem
 | a finding about server.cfg | `RULES` in `server/cfg.py`, found by its `check` | `check <server>` shows it; `server/startup.py` has the order things start in, `server/libraries.py` the copies of libraries |
 | a framework | adapters in `templates/_parts/framework/`, helpers in `sim/shims/frameworks*.lua`, `CORES` in `frameworks.py`, calls in `knowledge/frameworks/*.json` | `new <template> --set framework=<name>`, `p:login()`, `api` and `port` take them from there |
 | a guide | `knowledge/guides/<topic>.md` | front matter in `guides.py`; under 9 KB or split into sections that stand alone |
+| a word or an idea | an entry in `knowledge/atlas/<group>.json` | `words` are what beginners type, no word twice; every line in `run` is tried by a test, and one of a command that is not there is left out of the answer |
+| a word for `find` | `knowledge/words.json` | `same`: everyday word to the words the names of the game use; `kinds`: which list a word means; `picks`: the right answer by hand, after looking at its picture |
+| a row the source of a table lacks | `knowledge/data/additions.json` | laid over the downloaded table; each block names where its rows were read |
 | a route for `plan` | `knowledge/intents/<area>.json` | phrases people type, then commands in order; `"lookup": true` marks a route that only answers a question |
 | an error | `knowledge/errors/<area>.json` | regex on the text the platform prints, meaning, fix; `reload` names a row of `knowledge/data/reload.json` when the fix changes files |
 | a data table | `knowledge/data/<table>.json` + the entry `data` needs | source, version and licence in the file |
@@ -114,6 +119,10 @@ inside the functions that need it; no `dataclasses`, `typing`, `subprocess`, `ha
 - A new look is a folder in `_parts/looks` with `look.css`, `hud.css`, `loading.css`, `fonts.css` and `fonts/`; `tests/test_looks.py` measures its contrast. A look differs in structure, not only in colour.
 - Code in guides runs: it is either in a template with specs or tested by a snippet test.
 - Facts from licensed or unlicensed third parties are restated, not copied; bundled data keeps its source and licence in the file and in `THIRD-PARTY.md`.
+- `runs: yes` in the head of a guide boots its Lua blocks as one resource, `runs: qbox` with that framework before it; other languages are read by their own reader (`tests/test_guide_code.py`).
+- Command lines in guides, atlas and routes can be typed as they stand (`tests/lines.py`, `tests/test_guide_lines.py`).
+- A guide starts with what to do and has at most 9,000 characters.
+- A number of guides, commands or natives in a text is counted by `tests/test_counts.py`: exact, or as `100+`.
 
 ## Two editions
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from ..context import KINDS, inspect
 from ..registry import arg, command
+from ..util import shell_word
 
 
 @command(
@@ -27,4 +28,8 @@ from ..registry import arg, command
     notes="Static names only. Matches are review candidates. --resource narrows the scan, not just the results.",
 )
 def context(a) -> dict:
-    return inspect(a.path, a.query, resource=a.resource, kind=a.kind, exact=a.exact, limit=a.limit, full=a.full, offset=a.offset)
+    r = inspect(a.path, a.query, resource=a.resource, kind=a.kind, exact=a.exact, limit=a.limit, full=a.full, offset=a.offset)
+    if a.query and not r["matches"]["total"]:
+        r["note"] = "no script here has this name as text: try a part of it, leave out --kind and --exact, or give the folder of the whole server; a name put together while running is not found"
+        r["next"] = [f"fivemforge context {shell_word(a.path)}"]
+    return r

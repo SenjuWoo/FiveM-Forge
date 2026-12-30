@@ -29,10 +29,10 @@ The forge answers from checked data, starts your resource **without the game**, 
 
 | | |
 |---|---|
-| **7,428** natives, client and server | with signature, side, traps and an example |
-| **88** guides | short, current, with the mistakes everybody makes |
-| **49** commands | one JSON answer each, with the next command in it |
-| **30** templates, **28** building blocks | every one passes its own tests |
+| **7,400+** natives, client and server | with signature, side, traps and an example |
+| **100+** guides | short, current, with the mistakes everybody makes |
+| **50+** commands | one JSON answer each, with the next command in it |
+| **30+** templates, **30+** building blocks | every one passes its own tests |
 | **5** frameworks | ESX, QBCore, Qbox, ox_core and ND_Core, read from their own source |
 | **2** editions | FiveM for GTA V Legacy and for GTA V Enhanced |
 

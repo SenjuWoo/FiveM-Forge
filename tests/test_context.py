@@ -19,6 +19,13 @@ class Context(Temp):
         self.assertTrue(any(r["name"] == "store" and r["at"] == "market/fxmanifest.lua:6" for r in rows))
         self.assertNotIn("other/", json.dumps(d))
 
+    def test_a_name_nobody_uses_is_said(self):
+        self.resource("till", {"server.lua": "TriggerEvent('till:open')"})
+        d = run("context", self.dir, "till:close", code=0)
+        self.assertIn("put together while running", d["note"])
+        self.assertTrue(d["next"][0].startswith("fivemforge context "))
+        self.assertNotIn("note", run("context", self.dir, "till:open", code=0))
+
     def test_callbacks_nui_and_commands(self):
         self.resource("till", {
             "client.lua": "RegisterNUICallback('order', cb)\nlib.callback.await('pay', false)\nExecuteCommand('shop 123')",

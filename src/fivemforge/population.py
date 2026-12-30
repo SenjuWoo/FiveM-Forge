@@ -28,7 +28,7 @@ from functools import cached_property, lru_cache
 from pathlib import Path
 
 from . import data, rage, vanilla
-from .util import KNOWLEDGE, ForgeError, home, joaat, load_json, plain_comments, read_text, write_text
+from .util import KNOWLEDGE, ForgeError, home, joaat, load_json, plain_comments, read_text, replace_retry, write_text
 
 SPEC = "population.json"
 PARTS = ("vehicles", "peds", "schedules", "zones", "points")
@@ -198,7 +198,7 @@ def source(given: str | None = None) -> Game:
         shutil.rmtree(part, ignore_errors=True)
         part.parent.mkdir(parents=True, exist_ok=True)
         rage.extract_archive(archive, part, "|".join(FILES.values()), xml=True)
-        part.rename(folder)
+        replace_retry(part, folder, 20)
     return Game(folder, vanilla.game_build(game))
 
 

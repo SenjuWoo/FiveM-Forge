@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .. import frameworks, scaffold
 from ..resources import find_resources
-from ..util import PKG, ForgeError, read_text, write_text
+from ..util import PKG, ForgeError, read_text, replace_retry, write_text
 from . import EDITIONS, cfg, database, quote, save_settings
 from .process import KEY_PAGE
 
@@ -275,7 +275,7 @@ def create(folder: Path, framework: str = "none", edition: str = "legacy", name:
         sql = _build(part, framework, edition, name, port)
         if folder.is_dir():
             folder.rmdir()      # it is empty
-        part.rename(folder)
+        replace_retry(part, folder, 20)      # a virus scanner looks into thousands of new files, and holds the folder meanwhile
     finally:
         shutil.rmtree(part, ignore_errors=True)
     return _made(folder, framework, edition, sql)

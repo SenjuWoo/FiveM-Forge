@@ -105,9 +105,9 @@ def install(name: str) -> dict:
                 github_tar(src[1], src[2], out)
                 if len(src) > 3:
                     tmp = Path(td) / f"{part}.sub"
-                    (out / src[3]).rename(tmp)
+                    replace_retry(out / src[3], tmp, 20)
                     shutil.rmtree(out)
-                    tmp.rename(out)
+                    replace_retry(tmp, out, 20)
         with ThreadPoolExecutor(6) as pool:
             list(pool.map(one, spec["parts"].items()))
         (new / ".pins").write_text(json.dumps(_want(name)), encoding="utf-8")

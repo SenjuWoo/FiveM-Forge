@@ -1,16 +1,25 @@
-local dead = {} ---@type table<integer, fun()>
+local dead = {} ---@type table<integer, fun()> animal = takes its action away
 
-RegisterNetEvent('{{name}}:huntDead', function(id, coords)
-    dead[id] = World.action({
-        coords = coords, radius = 2.0, label = locale('hunting_skin'), icon = 'fa-solid fa-drumstick-bite',
-        onSelect = function() TriggerServerEvent('{{name}}:huntSkin', id) end,
-    })
-end)
+---@param list { id: integer, coords: vector3 }[]?
+local function show(list)
+    local there = {}
+    for _, animal in ipairs(list or {}) do
+        there[animal.id] = true
+        dead[animal.id] = dead[animal.id] or World.action({
+            coords = animal.coords, radius = 2.0, label = locale('hunting_skin'), icon = 'fa-solid fa-drumstick-bite',
+            onSelect = function() TriggerServerEvent('{{name}}:huntSkin', animal.id) end,
+        })
+    end
+    for id, clear in pairs(dead) do
+        if not there[id] then
+            clear()
+            dead[id] = nil
+        end
+    end
+end
 
-RegisterNetEvent('{{name}}:huntGone', function(id)
-    if dead[id] then dead[id]() end
-    dead[id] = nil
-end)
+AddStateBagChangeHandler('{{ident}}_hunt', 'global', function(_, _, list) show(list) end)
+show(GlobalState['{{ident}}_hunt'])
 
 -- A place on the ground near this player, not in front of his eyes.
 lib.callback.register('{{name}}:huntSpot', function(centre, radius)

@@ -53,7 +53,7 @@ describe('checks of what can be true', function()
             sim:advance(2000)
         end
         expect(suspects()):equals({ 'teleport' })
-        expect(sim:log('Ann')[1]):has('3000 metres')
+        expect(sim:log('3000 metres')[1]):has('Ann')
         sim:advance(60000)
         p:setCoords(-3000.0, 0.0, 70.0)
         sim:advance(2000)

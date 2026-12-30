@@ -12,5 +12,6 @@
     "with entity lockdown on, the server deletes such entities before this event: the list stays empty",
     "the script name comes from the client and can be made up; a model no script of yours uses is the better sign",
     "CreateVehicle and CreateObject in a server script go through a client and are in the list too"
-  ]
+  ],
+  "globals": {}
 }

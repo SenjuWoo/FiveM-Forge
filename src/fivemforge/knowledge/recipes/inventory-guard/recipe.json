@@ -14,5 +14,6 @@
     "only `false` refuses, and an error counts as a yes: put every check of your own into strict(...)",
     "never wait inside a hook: the balance was looked at before it, so a second purchase in that time is not paid",
     "prices, groups and places still belong into the shop itself: fivemforge guide shops"
-  ]
+  ],
+  "globals": {}
 }

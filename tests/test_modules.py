@@ -63,6 +63,13 @@ class Descriptions(unittest.TestCase):
                 if side:
                     made.setdefault(side, set()).update(modules.globals_of(data.decode()) - {"Config"})
             promised = {side: set(v) for side, v in (r.get("globals") or {}).items() if v}
+            for path, data in modules.parts(name, modules.values(name, "town", "auto", "core", {})).items():  # a library whose code is a shared part
+                side = modules.side_of(path)
+                if side:
+                    made.setdefault(side, set()).update(modules.globals_of(data.decode()) & promised.get(side, set()))
+            for other in modules.order([name])[:-1]:  # `function Page.started()` is a field of what another one made
+                for side, names in (RECIPES[other].get("globals") or {}).items():
+                    made.get(side, set()).difference_update(names)
             with self.subTest(name):
                 self.assertEqual({s: v for s, v in made.items() if v}, promised)
 

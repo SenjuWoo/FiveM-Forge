@@ -12,5 +12,6 @@
     "never edit a file that was released: servers that ran it stop with a message",
     "add a column first, drop the old one in a later release: then the old version still runs",
     "one server at a time may start with a new version when two share the database"
-  ]
+  ],
+  "globals": {}
 }

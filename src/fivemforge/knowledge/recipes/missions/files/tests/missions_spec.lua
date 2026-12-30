@@ -125,7 +125,7 @@ describe('missions', function()
         p:enter(vehicle, -1)
         sim:advance(1500)
         expect(mine()):is(2)
-        local function drive(x) sim:eval(RESOURCE, 'local car, x = ... SetEntityCoords(car, x, 900.0, 30.0)', vehicle, x) p:setCoords(x, 900.0, 30.0) sim:advance(1500) end
+        local function drive(x) sim:eval(RESOURCE, 'local src, x = ... SetEntityCoords(Missions.of(src).vehicle, x, 900.0, 30.0)', p.id, x) p:setCoords(x, 900.0, 30.0) sim:advance(1500) end
         drive(990.0) -- without the customer
         expect(mine()):is(2)
         drive(950.0)
@@ -135,22 +135,23 @@ describe('missions', function()
         expect(mine()):is(false)
     end)
 
+    ---Every ped on the server has so much health left, whoever shot at it.
+    local function hurt(health)
+        for _, ped in ipairs(sim:entities('ped')) do ped.health = health end
+        sim:advance(1200)
+    end
+
     it('send one wave after the other', function()
         start("{ title = 'Test', steps = { { waves = { vector4(910.0, 900.0, 30.0, 0.0) }, sets = { 1, 2 }, pause = 2 } } }")
         begin()
         sim:advance(1500)
         local function guards() return sim:eval(RESOURCE, 'local run = Missions.of(...) return run and #run.data.guards or 0', p.id) end
-        local function beat()
-            sim:eval(RESOURCE, 'Alive = Peds.alive function Peds.alive() return false end')
-            sim:advance(700)
-            sim:eval(RESOURCE, 'Peds.alive = Alive')
-        end
         expect(guards()):is(1)
-        beat()
+        hurt(0)
         expect(guards()):is(1)
         sim:advance(3000)
         expect(guards()):is(2)
-        beat()
+        hurt(0)
         expect(mine()):is(false)
     end)
 
@@ -158,15 +159,12 @@ describe('missions', function()
         start("{ title = 'Test', steps = { { waves = { vector4(910.0, 900.0, 30.0, 0.0) }, sets = { 1 }, pause = 1, boss = { model = 'g_m_m_chicold_01', health = 900, calls = 2 } } } }")
         begin()
         sim:advance(1500)
-        sim:eval(RESOURCE, 'Alive = Peds.alive function Peds.alive() return false end')
-        sim:advance(700)
-        sim:eval(RESOURCE, 'Peds.alive = Alive')
+        hurt(0)
         sim:advance(4000) -- he comes and gets his order
         local function data(what) return sim:eval(RESOURCE, 'local run = Missions.of(...) return ' .. what, p.id) end
         expect(data('#run.data.guards')):is(1)
         expect(data('GetEntityHealth(run.data.boss)')):is(900)
-        p:eval(RESOURCE, 'SetEntityHealth(NetworkGetEntityFromNetworkId(...), 400)', data('NetworkGetNetworkIdFromEntity(run.data.boss)'))
-        sim:advance(1500)
+        hurt(400)
         expect(data('#run.data.guards')):is(3)
     end)
 

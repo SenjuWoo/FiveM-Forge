@@ -1,5 +1,5 @@
 Config.Delivery = {
-    van = vector4(133.2, -3210.5, 5.4, 270.0), -- where the van appears
+    van = vector4(141.12, -3204.31, 5.85, 267.5), -- where the van appears
 }
 
 -- The depot: a giver of the module missions.

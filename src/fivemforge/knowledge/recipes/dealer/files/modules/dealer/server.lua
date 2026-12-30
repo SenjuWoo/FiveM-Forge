@@ -88,24 +88,26 @@ RegisterNetEvent('{{name}}:dealer', function(id)
     local ok, why = Can.check(src, trade.needs)
     if not ok then return TriggerClientEvent('ox_lib:notify', src, { description = why, type = 'error' }) end
 
+    local wares = {} -- what a player can pick here, by the name of its row
+    for item in pairs(trade.buys or {}) do wares['sell:' .. item] = { item = item } end
+    for item, price in pairs(trade.sells or {}) do wares['buy:' .. item] = { item = item, price = price } end
+
     local tab = 'sell'
     Menu.show(src, window(src, id, tab), function(_, picked, count)
         if picked == 'sell' or picked == 'buy' then
             tab = picked
             return window(src, id, tab)
         end
-        local what, item = tostring(picked):match('^(%a+):(.+)$')
-        if math.type(count) ~= 'integer' or count < 1 or count > Config.TradeMost then return true end
+        local ware = wares[picked]
+        if not ware or math.type(count) ~= 'integer' or count < 1 or count > Config.TradeMost then return true end
         local text, done
-        if what == 'sell' and (trade.buys or {})[item] then
-            text, done = sell(src, id, item, count)
+        if not ware.price then
+            text, done = sell(src, id, ware.item, count)
         else
-            local each = (trade.sells or {})[item]
-            if not each then return true end
-            local price = { cash = each * count }
+            local price = { cash = ware.price * count }
             done, text = Reward.take(src, price, 'dealer')
             if done then
-                done, text = Reward.give(src, { items = { [item] = count } }, 'dealer')
+                done, text = Reward.give(src, { items = { [ware.item] = count } }, 'dealer')
                 if done then text = locale('dealer_bought', text) else Reward.refund(src, price, 'dealer') end
             end
         end

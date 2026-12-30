@@ -19,5 +19,6 @@
     "take first, then give: removeMoney and removeItem return false and take nothing when it is not all there",
     "grades start at 0 on ESX, QBCore and Qbox, at 1 on ox_core and on a core of your own",
     "for a framework that is not listed copy one file of server/framework/ and change the calls in it"
-  ]
+  ],
+  "globals": {}
 }

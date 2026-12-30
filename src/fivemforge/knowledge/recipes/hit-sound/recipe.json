@@ -19,5 +19,6 @@
     "the game's own sound of the blow belongs to the attack, not to the weapon, and plays as well: yours lies on top",
     "a swing that hits nothing sends no event; for its sound watch IsPedPerformingMeleeAction on the client that swings",
     "guns: fivemforge audio gun <weapon resource> <shot.wav> gives them their own shot without a script"
-  ]
+  ],
+  "globals": {}
 }

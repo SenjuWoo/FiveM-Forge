@@ -42,27 +42,36 @@ local function bring(area, src)
     animals[count] = { ped = ped, area = area, kind = kind }
 end
 
+---Tells every player, also one who joins later, where a dead animal lies.
+local function publish()
+    local list = {}
+    for id, animal in pairs(animals) do list[#list + 1] = animal.dead and { id = id, coords = animal.dead } or nil end
+    GlobalState['{{ident}}_hunt'] = list
+end
+
 ---@param id integer
+---@return boolean seen whether players could see it lie there
 local function gone(id)
-    Peds.remove(animals[id].ped)
-    if animals[id].dead then TriggerClientEvent('{{name}}:huntGone', -1, id) end
+    local animal = animals[id]
     animals[id] = nil
+    Peds.remove(animal.ped)
+    return animal.dead ~= nil
 end
 
 CreateThread(function()
     local next = {}
     while true do
         Wait(LOOK_MS)
-        local now = GetGameTimer()
+        local now, changed = GetGameTimer(), false
         for _, area in ipairs(config.areas) do
             local there, living = hunters(area), 0
             for id, animal in pairs(animals) do
                 if animal.area == area then
                     if not DoesEntityExist(animal.ped) or #there == 0 or animal.till and now > animal.till then
-                        gone(id)
+                        changed = gone(id) or changed
                     elseif not animal.dead and not Peds.alive(animal.ped) then
                         animal.dead, animal.till = GetEntityCoords(animal.ped), now + 5 * 60000
-                        TriggerClientEvent('{{name}}:huntDead', -1, id, animal.dead)
+                        changed = true
                     elseif not animal.dead then
                         living = living + 1
                     end
@@ -73,6 +82,7 @@ CreateThread(function()
                 bring(area, there[math.random(#there)])
             end
         end
+        if changed then publish() end
     end
 end)
 
@@ -92,6 +102,7 @@ RegisterNetEvent('{{name}}:huntSkin', function(id)
     end
     if ok and animals[id] == animal then
         gone(id)
+        publish()
         Activity.done(src, 'hunting')
         TriggerClientEvent('ox_lib:notify', src, { description = locale('hunting_got', text), type = 'success' })
     elseif text and text ~= '' then

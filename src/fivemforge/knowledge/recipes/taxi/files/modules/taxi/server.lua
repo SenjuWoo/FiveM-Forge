@@ -17,7 +17,7 @@ Missions.add('taxi', function(src)
     for _ = 1, count do
         local places = table.clone(config.places)
         for i = #places, 1, -1 do
-            if places[i] == last then table.remove(places, i) end -- the next one does not wait where the last one got out
+            if places[i] == last and #places > 2 then table.remove(places, i) end -- the next one does not wait where the last one got out
         end
         local from = table.remove(places, math.random(#places))
         last = places[math.random(#places)]

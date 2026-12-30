@@ -18,5 +18,6 @@
   "watch": [
     "the dictionary and the clip have to be the ones that really play: an emote menu may use another clip than its name says",
     "animations of the game can bring sounds of their own: listen once before adding one"
-  ]
+  ],
+  "globals": {}
 }

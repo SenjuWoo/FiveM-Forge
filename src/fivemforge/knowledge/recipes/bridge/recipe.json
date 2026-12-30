@@ -24,5 +24,5 @@
     "several scripts of one kind: setr {{ident}}:<job> \"<resource>\" in server.cfg picks one, \"none\" always takes the fallback",
     "a script that is not in the list is not called; `fivemforge api <its name>` tells what is known about it"
   ],
-  "globals": {"server": ["Bridge"], "client": ["Bridge"], "shared": ["Bridge"]}
+  "globals": {"server": ["Bridge"], "shared": ["Bridge"]}
 }

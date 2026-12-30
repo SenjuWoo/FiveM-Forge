@@ -68,8 +68,26 @@ def _needs(name: str) -> list[tuple[str, bool]]:
 
 def order(names: list[str], have: tuple | list = ()) -> list[str]:
     """`names` and what they need, each after its needs, without those the resource has. Conflicts end here."""
+    recipes, wanted = known(), {*names, *have}
+    out = _walk(names, have, wanted)
+    while not wanted.issuperset(out):  # an optional need counts as soon as anything else brings it along
+        wanted.update(out)
+        out = _walk(names, have, wanted)
+    everything = [*have, *out]
+    for a in everything:
+        r = recipes.get(a) or {}
+        for b in everything:
+            if a == b:
+                continue
+            both = set(r.get("provides", [])) & set((recipes.get(b) or {}).get("provides", []))
+            if b in r.get("conflicts", []) or both:
+                raise ForgeError(f"{a} and {b} cannot be in one resource" + (f": both are the {', '.join(sorted(both))}" if both else ""),
+                                 "take one of them, or give one its own resource", next=f"fivemforge recipe {a}")
+    return out
+
+
+def _walk(names: list[str], have, wanted: set[str]) -> list[str]:
     recipes, out, seen = known(), [], set()
-    wanted = {*names, *have}
 
     def giver(need: str) -> str | None:
         gives = [k for k in recipes if k == need or need in recipes[k].get("provides", [])]
@@ -92,16 +110,6 @@ def order(names: list[str], have: tuple | list = ()) -> list[str]:
 
     for name in names:
         visit(name, ())
-    everything = [*have, *out]
-    for a in everything:
-        r = recipes.get(a) or {}
-        for b in everything:
-            if a == b:
-                continue
-            both = set(r.get("provides", [])) & set((recipes.get(b) or {}).get("provides", []))
-            if b in r.get("conflicts", []) or both:
-                raise ForgeError(f"{a} and {b} cannot be in one resource" + (f": both are the {', '.join(sorted(both))}" if both else ""),
-                                 "take one of them, or give one its own resource", next=f"fivemforge recipe {a}")
     return out
 
 
@@ -119,7 +127,8 @@ def options(names: list[str], given: list[str], general: tuple = ("framework", "
             common[own] = value
         elif not targets or any(own not in (recipes[n].get("vars") or {}) for n in targets):
             rows = [f"{n}.{k}" for n in names for k in recipes[n].get("vars") or {} if k not in general]
-            raise ForgeError(f"none of these modules has an option {key!r}", f"options: {', '.join([*general, *rows])}. Numbers, prices and places are in modules/<name>/config.lua")
+            raise ForgeError(f"none of these modules has an option {key!r}", f"options: {', '.join([*general, *rows])}. Numbers, prices and places are in modules/<name>/config.lua",
+                             next=f"fivemforge recipe {names[0]}")
         else:
             for n in targets:
                 out[n][own] = value

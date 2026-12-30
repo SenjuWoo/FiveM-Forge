@@ -19,5 +19,6 @@
   ],
   "watch": [
     "with ox_inventory a client.usetime, client.status, client.export or server.export in items.lua makes the inventory take the item itself, and the callback of the core is not called any more"
-  ]
+  ],
+  "globals": {}
 }

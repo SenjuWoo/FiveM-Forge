@@ -22,7 +22,7 @@ local function key(index) return ('bed:%d'):format(index) end
 local function growth(bed)
     local need, wet = config.harvest[bed.seed].minutes * 60, config.wet * 60
     if bed.at == 0 then return bed.grown / need, 0 end
-    local passed = os.time() - bed.at
+    local passed = math.max(0, os.time() - bed.at) -- the clock of a computer can be set back
     return math.min(1, (bed.grown + math.min(passed, wet)) / need), math.max(0, wet - passed)
 end
 

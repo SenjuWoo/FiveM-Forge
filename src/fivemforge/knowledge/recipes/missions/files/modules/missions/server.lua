@@ -473,9 +473,13 @@ Missions.kind('waves', {
     end,
     tick = function(run, step)
         local data = run.data
-        if data.boss and not data.called and step.boss.calls and Peds.alive(data.boss) and GetEntityHealth(data.boss) < step.boss.health / 2 then
+        local health, half = 0, data.boss and (step.boss.health or 200) / 2
+        if data.boss and Peds.alive(data.boss) then health = GetEntityHealth(data.boss) end
+        if half and health >= half then
+            data.whole = true -- a new ped starts with the health of anybody, the game of a player gives him his own a moment later
+        elseif health > 0 and data.whole and not data.called then
             data.called = true
-            for _ = 1, step.boss.calls do enemy(run, step, {}) end
+            for _ = 1, step.boss.calls or 0 do enemy(run, step, {}) end
         end
         for _, ped in ipairs(data.guards) do
             if Peds.alive(ped) then return nil end

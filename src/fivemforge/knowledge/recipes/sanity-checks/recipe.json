@@ -13,5 +13,6 @@
     "it sees what the player's own game reports. A careful cheater stays inside the limits; that they gain nothing is the job of your other server scripts",
     "someone standing on a train or a moving car can look like a fast runner; the numbers at the top are a start, not measured on your server",
     "keep bans in the hands of people: a check that errs once bans an honest player"
-  ]
+  ],
+  "globals": {}
 }

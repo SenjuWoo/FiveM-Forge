@@ -981,7 +981,7 @@ class Missing(Temp):
         res = self.resource(
             "lonely",
             {
-                "shared.lua": part.read_text(encoding="utf-8"),
+                "shared.lua": re.sub(r"--@if fallback=yes\n.*?--@end\n", "", part.read_text(encoding="utf-8"), flags=re.S),
                 "server.lua": "print('name', Framework.name, StopResource(GetCurrentResourceName()))\nprint(pcall(function() return Framework.getPlayer(1) end))\n",
             },
         )

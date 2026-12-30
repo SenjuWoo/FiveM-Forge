@@ -127,7 +127,7 @@ def work_out(name: str, wanted: list[str], given: list[str], adapter: str, core:
     """Everything that would be written, without writing: {"added", "files" (in the order they load), "of", "kept", "texts", "options", "values"}."""
     kept = kept or {}
     have = kept.get("modules") or {}
-    added = modules.order([n for n in wanted if n not in have or force], [n for n in have if n in modules.known()])
+    added = modules.order([n for n in wanted if n not in have or force], [n for n in have if n in modules.known() and not (force and n in wanted)])
     opts, _ = modules.options(added, given)
     written = {path: h for m in have.values() for path, h in (m.get("files") or {}).items()} | (kept.get("parts") or {})
     res = Resource(folder) if folder else None
@@ -187,7 +187,9 @@ def _dependencies(code: str, vals: dict, deps: set[str]) -> list[str]:
 
 
 def _code(files: dict[str, bytes]) -> str:
-    return "\n".join(data.decode() for f, data in files.items() if f.endswith(".lua") and not f.startswith("tests/"))
+    """What the scripts call. A list of scripts to choose from (`builtin = true`, recipe bridge) needs none of them."""
+    texts = [data.decode() for f, data in files.items() if f.endswith(".lua") and not f.startswith("tests/")]
+    return "\n".join(t for t in texts if "builtin = true" not in t)
 
 
 def rows(plan: dict, have: Resource | None = None, vals: dict | None = None) -> tuple[dict[str, list[str]], list[str]]:

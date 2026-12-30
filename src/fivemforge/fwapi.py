@@ -47,7 +47,7 @@ SHARED = ["ox_lib", "ox_inventory", "ox_target", "oxmysql"]
 STOP = set(
     "how do i a an the to of for in on at and or with my me it is be does what which when from this that can you please use using call "
     "function export exports method native api fivem script means mean "
-    "there way get's s are was his her their out into if whats does't dont someone somebody".split()
+    "there way get's s are was his her their out into if whats does't dont someone somebody side".split()
 )
 SWAP = re.compile(r"\b(replaces?|replacement|instead|equivalent|same as|alternative|version of|convert|port|translate|deprecated|renamed)\b", re.I)
 SAME = {

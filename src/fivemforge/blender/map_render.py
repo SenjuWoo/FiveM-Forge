@@ -198,6 +198,8 @@ def shoot(name, eye, target, fov, sky_light, exposure, ortho=None, annotate_labe
     sky.inputs[1].default_value = sky_light
     scene.view_settings.exposure = exposure
     path = OUT / f"{name}.png"
+    if name in args.get("have", ()):   # taken before Blender died
+        return str(path)
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
     shot = bpy.data.images.load(str(path))

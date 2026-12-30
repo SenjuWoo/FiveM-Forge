@@ -4,6 +4,7 @@ import json
 import math
 import shutil
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,7 +12,7 @@ from unittest import mock
 from support import needs, run
 from test_mapedit import Edit
 
-from fivemforge.maps import brought, furnish, interior, meta, occluders, ready, water
+from fivemforge.maps import brought, furnish, interior, meta, occluders, ready, view, water
 from fivemforge.maps import surfaces as surf
 from fivemforge.maps.do import budget
 from fivemforge.util import ForgeError
@@ -129,6 +130,32 @@ class FromAModel(unittest.TestCase):
         made = run("map", "mlo", "--from", folder / "two.obj", "--out", folder / "abc_two", code=0)
         self.assertEqual(made["read_back"], "no findings", made["read_back"])
         self.assertEqual(made["portals"], 3)
+
+
+class Drawing(unittest.TestCase):
+    def test_goes_on_after_blender_died(self):
+        out = Path(tempfile.mkdtemp(prefix="forge-test-"))
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        calls = []
+
+        def die(script, job):
+            calls.append(job["have"])
+            if len(calls) == 3:
+                return {"pictures": []}
+            for k in range(2):
+                (out / f"room_{len(calls)}{k}.png").write_bytes(b"x")
+                time.sleep(0.02)
+            raise ForgeError("map_render.py: it ended without a result, exit code 11", "")
+        with mock.patch.object(view.blend, "run", die):
+            self.assertEqual(view._drawn(out, {}), {"pictures": []})
+        self.assertEqual(calls, [[], ["room_10"], ["room_10", "room_11", "room_20"]])
+
+    def test_gives_up_when_nothing_new_comes(self):
+        out = Path(tempfile.mkdtemp(prefix="forge-test-"))
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        with mock.patch.object(view.blend, "run", side_effect=ForgeError("it ended without a result", "")) as run_, self.assertRaises(ForgeError):
+            view._drawn(out, {})
+        self.assertEqual(run_.call_count, 2)
 
 
 class Water(unittest.TestCase):

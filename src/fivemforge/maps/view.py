@@ -21,16 +21,22 @@ REAL = 150  # different props of the game in one picture; more of them stay boxe
 
 
 def _drawn(out: Path, job: dict) -> dict:
-    """Blender's answer. It can die in the graphics driver when the card is busy: once more then, and no half set of pictures stays behind."""
-    before = set(out.glob("*.png"))
-    for again in (True, False):
+    """Blender's answer. It can die in the graphics driver when the card is busy or the interior large: then it goes on with the pictures
+    that are missing, as long as every start brings new ones."""
+    was = {p: p.stat().st_mtime_ns for p in out.glob("*.png")}
+    have, tries = [], 0
+    while True:
         try:
-            return blend.run("map_render.py", job)
+            return blend.run("map_render.py", {**job, "have": have})
         except ForgeError as e:
-            for half in set(out.glob("*.png")) - before:
-                half.unlink(missing_ok=True)
-            if not again or "without a result" not in str(e):
+            fresh = sorted((p for p in out.glob("*.png") if was.get(p) != p.stat().st_mtime_ns), key=lambda p: p.stat().st_mtime_ns)
+            done = [p.stem for p in fresh[:-1]]   # the newest may be half a picture
+            tries = tries + 1 if len(done) <= len(have) else 0
+            if "without a result" not in str(e) or tries > 1:
+                for half in fresh:
+                    half.unlink(missing_ok=True)
                 raise
+            have = done
 
 
 def interiors(found: dict) -> list[dict]:

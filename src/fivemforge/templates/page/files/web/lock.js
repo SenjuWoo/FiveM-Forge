@@ -20,7 +20,7 @@ function end(ok, answer) {
   const box = app.querySelector(".k-win");
   box.classList.add(ok ? "is-won" : "is-lost");
   box.append(h("div.result", { role: "status" }, icon(ok ? "lock-open" : "lock"), h("strong", null, t(ok ? "open" : "failed"))));
-  setTimeout(() => post("done", { answer: ok ? answer : false }), 750);
+  setTimeout(() => post("done", { answer: ok ? answer : false }), 1000);
 }
 
 addEventListener("keydown", (event) => {

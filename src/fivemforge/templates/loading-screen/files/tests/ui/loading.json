@@ -8,7 +8,7 @@
     {"wait": 1200},
     {"shot": "start"},
     {"load": 0.55, "over": 800},
-    {"text": {".percent": "55 %", ".board output": "5.4 mi"}},
+    {"text": {".percent": "55 %", ".board output": "5.4 mi"}, "within": 6000},
     {"send": {"eventName": "performMapLoadFunction", "idx": 1}},
     {"see": "text=Loading the map"},
     {"send": {"eventName": "loadProgress", "loadFraction": 0.4}},

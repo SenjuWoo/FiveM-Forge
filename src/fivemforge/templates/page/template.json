@@ -121,6 +121,7 @@
     "web/pictures/": "kind=sign",
     "tests/sign_spec.lua": "kind=sign",
     "tests/ui/sign.json": "kind=sign",
+    "tests/ui/live.json": "kind!=sign",
     "dot_fivemforge.json": "kind=shop,records,scoreboard&framework=auto",
     "shared/puzzles.lua": "kind=lock",
     "web/puzzles.js": "kind=lock",

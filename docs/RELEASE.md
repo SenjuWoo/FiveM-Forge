@@ -15,10 +15,10 @@ The one release path. The archive is `git archive` of the tagged tree, so every 
 
 Prepared, never done yet; both are steps for the owner, after the release is public:
 
-1. Once: on pypi.org, under Publishing, add a pending trusted publisher: project `fivem-forge`, owner `SenjuWoo`, repository `FiveM-Forge`, workflow `publish.yml`, environment `pypi`. No token is needed or stored.
-2. Before it, on this PC: `uv build`, install the wheel into an empty environment, and there `fivemforge setup sim libs qbox`, `new shop tuner`, `test tuner` and `fivem-forge mcp --check`. `setup.py` brings `native/`, `dotnet/`, the skill and the MCP server into the wheel as `fivemforge/_root`.
-3. Actions, Publish, Run workflow, with the tag. It builds, tries the wheel as a stranger, puts it on PyPI and then `server.json` into the MCP registry (`io.github.SenjuWoo/fivem-forge`, proven by the `mcp-name` line of the README).
-4. Then `uvx fivem-forge plan "a shop"` works without a download, and hosts that know the registry start `uvx fivem-forge mcp`. Only then write that into the README.
+- Once: on pypi.org, under Publishing, add a pending trusted publisher: project `fivem-forge`, owner `SenjuWoo`, repository `FiveM-Forge`, workflow file `.github/workflows/publish.yml` (its name alone), environment `pypi`. No token is needed or stored.
+- Before it, on this PC: `uv build`, install the wheel into an empty environment, and there `fivemforge setup sim libs qbox`, `new shop tuner`, `test tuner` and `fivem-forge mcp --check`. `setup.py` brings `native/`, `dotnet/`, the skill and the MCP server into the wheel as `fivemforge/_root`.
+- Then on GitHub: Actions, Publish, Run workflow, with the tag. It builds, tries the wheel as a stranger, puts it on PyPI and then `server.json` into the MCP registry (`io.github.SenjuWoo/fivem-forge`, proven by the `mcp-name` line of the README).
+- After that `uvx fivem-forge plan "a shop"` works without a download, and hosts that know the registry start `uvx fivem-forge mcp`. Only then write that into the README.
 
 A version on PyPI can never be replaced: a mistake needs a new one.
 

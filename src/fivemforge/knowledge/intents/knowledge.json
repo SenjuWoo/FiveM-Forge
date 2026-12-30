@@ -83,22 +83,6 @@
     "done": ["a restore of the backup was tried on the new machine before the old one is given up"]
   },
   {
-    "id": "economy",
-    "title": "Prices, wages and an economy that does not inflate",
-    "match": ["how much should a job pay", "how much should things cost", "my economy is broken", "everybody is rich on my server", "players have too much money", "stop inflation", "balance the economy", "price list for my server",
-              "money sinks", "set good prices for cars", "wie viel soll ein job verdienen", "preise fuer meinen server", "die wirtschaft ist kaputt", "alle haben zu viel geld", "cuanto debe pagar un trabajo",
-              "precios para mi servidor", "economia rota", "realistic economy", "how much should a taxi driver earn", "how much should a police officer earn", "wie viel geld soll ein taxifahrer verdienen"],
-    "steps": [
-      {"do": "decide what one honest hour of work earns; every price is a number of hours"},
-      {"run": "fivemforge guide economy", "why": "an example city in hours, sources and sinks, the two database questions that show inflation"},
-      {"run": "fivemforge catalog <server> items", "why": "the prices and items that exist now; `jobs` shows the wages"},
-      {"run": "fivemforge surface <resource>", "why": "one source far above the others is mostly a hole, not a rich city"}
-    ],
-    "guides": ["economy", "logging"],
-    "ask": ["Is it a new city, or do people already have money?"],
-    "done": ["a table of prices in hours exists, and every change of money is written down with its reason"]
-  },
-  {
     "id": "staff-and-bans",
     "title": "Server rules, staff roles, reports and bans",
     "match": ["rules for my server", "write server rules", "staff roles and permissions", "how do we handle bans", "ban system with reasons and appeals", "what may a moderator do", "admin abuse on my server",
@@ -112,20 +96,6 @@
     "guides": ["moderation", "permissions", "joining"],
     "ask": ["How many people are in the team, and who decides in the end?"],
     "done": ["every ban has a reason, an end and a person who decided it"]
-  },
-  {
-    "id": "platform-rules",
-    "title": "What the platform allows: selling, music, brands, the server list",
-    "match": ["what am i allowed to sell", "is it legal to sell vip", "can i sell cars for real money", "set up a tebex store", "are loot boxes allowed", "can i use copyrighted music", "can i use real car brands", "rules of cfx",
-              "missing server data", "how do i get more than 48 slots", "server entry with tags and picture", "darf ich vip verkaufen", "ist das erlaubt", "was darf man verkaufen", "puedo vender vip", "que esta permitido",
-              "donations for my server", "monetize my server"],
-    "steps": [
-      {"run": "fivemforge guide rules-and-listing", "why": "the licence of September 2026 in plain words, Tebex, the entry in the server list, slots"},
-      {"do": "read the page itself before money is involved: https://fivem.net/terms"}
-    ],
-    "guides": ["rules-and-listing"],
-    "watch": ["this is a summary, not legal advice; the page of the platform counts"],
-    "done": ["site, shop and list entry carry a contact address and the sentence about Rockstar Games"]
   },
   {
     "id": "which-interior",

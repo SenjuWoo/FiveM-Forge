@@ -250,20 +250,6 @@ def _described_by_file() -> None:
 _described_by_file()
 
 # How a value of the table is used; tests check every call against the native table.
-
-
-def _described_by_file() -> None:
-    """A shipped table whose file has a "title" describes itself: a new one needs no line above. Only the start of the file is read."""
-    for p in sorted(data_sources.SHIPPED.glob("*-*.json")):
-        if p.stem not in CATALOG:
-            with p.open(encoding="utf-8") as f:
-                about = dict(re.findall(r'"(title|group|aliases)": "([^"]*)"', f.read(700)))
-            if "title" in about:
-                CATALOG[p.stem] = Entry(p.stem, about.get("group", "world"), about["title"], about.get("aliases", ""))
-
-
-_described_by_file()
-
 USE = {
     "scaleforms": "RequestScaleformMovie(movie), wait until HasScaleformMovieLoaded(handle), BeginScaleformMovieMethod(handle, method), "
     "one ScaleformMovieMethodAddParam... per value, EndScaleformMovieMethod(), DrawScaleformMovieFullscreen(handle, 255, 255, 255, 255, 0) in every frame",

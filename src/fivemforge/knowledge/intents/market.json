@@ -42,12 +42,36 @@
    "will rockstar shut me down",
    "will rockstar shut me down if i use a ferrari",
    "ferrari and lamborghini on my server allowed",
-   "nike and bmw stuff on my server"
+   "nike and bmw stuff on my server",
+   "what am i allowed to sell",
+   "is it legal to sell vip",
+   "can i sell cars for real money",
+   "set up a tebex store",
+   "are loot boxes allowed",
+   "can i use copyrighted music",
+   "can i use real car brands",
+   "rules of cfx",
+   "missing server data",
+   "how do i get more than 48 slots",
+   "server entry with tags and picture",
+   "darf ich vip verkaufen",
+   "ist das erlaubt",
+   "was darf man verkaufen",
+   "puedo vender vip",
+   "que esta permitido",
+   "donations for my server",
+   "monetize my server",
+   "is this server ok with the rules",
+   "is my server ok with the rules of rockstar"
   ],
   "steps": [
    {
     "run": "fivemforge check <server> --policy",
     "why": "which rules the files touch, each with its text, its date and its link; it blocks nothing"
+   },
+   {
+    "run": "fivemforge guide rules-and-listing",
+    "why": "the licence of September 2026 in plain words, Tebex, the entry in the server list, slots"
    },
    {
     "run": "fivemforge check <server> --policy --pictures seen",
@@ -59,18 +83,19 @@
    }
   ],
   "guides": [
-   "policy"
+   "rules-and-listing"
   ],
   "watch": [
    "advice of a tool, no lawyer: the text behind the link counts, and it changes",
    "names in files are found, pictures and sounds have to be looked at and heard"
   ],
   "done": [
-   "every row was read by the owner of the server, who decided what to do"
+   "every row was read by the owner of the server, who decided what to do",
+   "site, shop and list entry carry a contact address and the sentence about Rockstar Games"
   ]
  },
  {
-  "id": "economy-balance",
+  "id": "economy",
   "title": "Balance an economy: pay, prices, hours until a car, money that never ends",
   "match": [
    "balance my economy",
@@ -117,7 +142,25 @@
    "prices and wages of my server",
    "tell me what is wrong with the prices and wages",
    "mein server hat zu viel geld im umlauf",
-   "zu viel geld im umlauf"
+   "zu viel geld im umlauf",
+   "how much should things cost",
+   "my economy is broken",
+   "everybody is rich on my server",
+   "players have too much money",
+   "stop inflation",
+   "balance the economy",
+   "price list for my server",
+   "set good prices for cars",
+   "wie viel soll ein job verdienen",
+   "preise fuer meinen server",
+   "die wirtschaft ist kaputt",
+   "alle haben zu viel geld",
+   "precios para mi servidor",
+   "economia rota",
+   "realistic economy",
+   "how much should a taxi driver earn",
+   "how much should a police officer earn",
+   "wie viel geld soll ein taxifahrer verdienen"
   ],
   "steps": [
    {
@@ -134,17 +177,26 @@
    {
     "run": "fivemforge economy new my_economy.json",
     "why": "without a server: start from an example"
+   },
+   {
+    "run": "fivemforge surface <resource>",
+    "why": "one source far above the others is mostly a hole, not a rich city"
    }
   ],
   "guides": [
-   "economy"
+   "economy",
+   "logging"
   ],
   "watch": [
    "it reads what stands in the files: prices set in the game and kept in the database are not in there",
    "a simulated player is a simple rule, no person: take the direction from it, not the last digit"
   ],
   "done": [
-   "no endless money, and the hours until the first car are what you want"
+   "no endless money, and the hours until the first car are what you want",
+   "a table of prices in hours exists, and every change of money is written down with its reason"
+  ],
+  "ask": [
+   "Is it a new city, or do people already have money?"
   ]
  },
  {
@@ -255,7 +307,7 @@
    }
   ],
   "guides": [
-   "policy"
+   "rules-and-listing"
   ],
   "watch": [
    "a mesh somebody else made after a trailer is still somebody else's: ask for the licence"
@@ -300,7 +352,7 @@
   "guides": [
    "npcs",
    "security",
-   "policy"
+   "rules-and-listing"
   ],
   "watch": [
    "whether the terms of Rockstar allow it is not settled: say so before anybody builds it",

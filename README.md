@@ -61,6 +61,8 @@ Together these took 40 seconds on the PC this was written on. What you have then
 
 **And** scripts out of parts that fit together (fishing, crafting, heists, quests, a car workshop), clothing on the moving body, weapons, tattoos, animations, own peds, particles, sounds and voices, traffic, the pause map. All 24 pictures of the [gallery](docs/GALLERY.md) stand beside the commands that made them.
 
+In numbers: **7,400+** natives with signature, side and traps; **100+** guides; **50+** commands, one JSON answer each; **30+** templates and **60+** building blocks that pass their own tests; ESX, QBCore, Qbox, ox_core and ND_Core read from their own source; FiveM for GTA V Legacy and for GTA V Enhanced.
+
 ## What it catches
 
 ![Left: a server event that pays out whatever amount the client sends, and a client script with a native that does not exist. Right: fivemforge check names both with file and line, says that any player can send the event at any time, and gives a fix for each](docs/presentation/screenshot-check.png)

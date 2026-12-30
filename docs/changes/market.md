@@ -4,7 +4,7 @@
 
 - `fivemforge check <server> --policy` says which rules of Rockstar and Cfx.re the files touch: paid chances, selling money of the game, crypto, adverts, real brands in cars, clothes and textures, music of others, other games, names, the missing notice in a shop. Each row has the place, the rule in plain words, the document, its date and its link, and what people do about it. It is advice and never makes `check` fail.
 - `--rule <id>` asks for one of them, `--pictures <folder>` puts the textures into a folder where a person can look for logos.
-- `fivemforge data platform-rules`: all rules, read at the source on 2026-12-29. Guide `policy`.
+- `fivemforge data platform-rules`: all rules, read at the source on 2026-12-29. Guide `rules-and-listing`.
 - `plan` says plainly that things of GTA VI do not belong into FiveM, and that characters which answer with a language model are not settled.
 
 ## What GTA V Enhanced cannot do today

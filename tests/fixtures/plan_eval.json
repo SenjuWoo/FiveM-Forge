@@ -505,7 +505,7 @@
     ["texture is blurry", ["asset-fix", "asset-optimize", "texture-make"]],
     ["open a ytd", ["asset-edit", "texture-make"]],
     ["make it work on enhanced", ["to-enhanced", "asset-enhanced"]],
-    ["sell my script", ["finish-script", "escrow"]],
+    ["sell my script", ["sell-resource", "finish-script", "escrow"]],
     ["clean up this code", ["format-code", "review-script", "change-script"]],
     ["game keeps crashing", ["game-crash"]],
     ["make a tv that plays videos", ["world-panel", "ui-new"]],

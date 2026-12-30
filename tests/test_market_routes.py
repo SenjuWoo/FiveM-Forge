@@ -15,7 +15,7 @@ WISHES = {
         "erlaubt rockstar echte marken auf meinem server",
         "es legal vender coches por dinero real en mi servidor",
     ),
-    "economy-balance": (
+    "economy": (
         "is my server economy good or bad",
         "new players take forever to afford a car",
         "die preise auf meinem server passen nicht zusammen",

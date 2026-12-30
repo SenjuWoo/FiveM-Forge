@@ -2,7 +2,7 @@
 title: Rules of the platform, the shop and the entry in the server list
 summary: What the licence of September 2026 allows and forbids on a server, what may be sold, name and pictures in the server list, slots and plans
 group: server
-keywords: rules, terms, tos, pla, platform license agreement, tebex, monetization, sell, donation, vip, store, shop for real money, loot box, lootbox, gambling, copyrighted music, brand, server list, server entry, banner, tags, slots, 48 slots, allowed, legal, erlaubt, verkaufen, permitido
+keywords: rules, terms, tos, pla, platform license agreement, tebex, monetization, sell, donation, vip, store, shop for real money, loot box, lootbox, gambling, policy, check --policy, casino, gta 6, copyrighted music, brand, server list, server entry, banner, tags, slots, 48 slots, allowed, legal, erlaubt, verkaufen, permitido
 runs: yes
 ---
 A summary in plain words of the [Creator Platform License Agreement](https://fivem.net/terms) of 10 September 2026, read on 2026-12-29. The page itself counts, and it changes.
@@ -23,6 +23,33 @@ A summary in plain words of the [Creator Platform License Agreement](https://fiv
 | looking official | names or logos of Rockstar's games in the name or branding of the server |
 
 Slot machines and card tables for game money are not named one by one; what is named is any chance that is *sold* for game money. Ask before a server is built around a casino.
+
+## Let the forge look: `check --policy`
+
+```
+fivemforge check <server> --policy
+fivemforge check <server> --policy --pictures seen
+fivemforge data platform-rules
+```
+
+It reads the files and says which rules they touch: the place, the rule, the document with date and link, and what people do about it. It is advice and never makes `check` fail. `sure` says how much a finding is worth: a word can mean something else, and a name that is only in the code and never shown is not reported.
+
+| Subject | Found in files | Not found |
+|---|---|---|
+| paid chances: boxes, spins, raffles, casino | scripts, items and texts with such names | what the web shop sells: look there yourself |
+| selling money of the game, or what Rockstar made | hooks of a web shop that hand out money, items or cars | |
+| real brands | names of cars, clothes and textures, texts for players | a logo inside a picture: `--pictures` puts those into a folder to look at |
+| music | long sound files, links to streams and video pages | whether you have the rights |
+| names and notices | server name, description, a missing sentence about Rockstar Games in a shop | |
+| escrow and leaks | files that try to get around the protection | |
+| other games | names that point to a port | |
+
+`sure` says how much a finding is worth: a word can mean something else. A name that is only in the code and never shown is not reported.
+
+- For a real brand most servers use names and badges of their own; a licence of the owner of the brand is the other way.
+- A slot machine was taken from the Cfx.re forum in November 2026 as a violation, without a reason (forum topic 5435929).
+- Characters that answer through a language model are not settled: Rockstar's terms forbid feeding game content to generative AI, and Cfx.re pointed to that clause and said no more (github.com/citizenfx/rfc/discussions/667).
+- Nothing of GTA VI: no maps, places, characters or assets of one game of Rockstar in another one.
 
 ## Required
 

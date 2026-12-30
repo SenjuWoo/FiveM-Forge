@@ -1,7 +1,7 @@
 ---
 title: Sell or give away a resource
 summary: One command for the zip, texts, pictures, cover, clip and proof; then the upload, step by step
-group: production
+group: server
 keywords: sell, store, tebex, shop page, listing, readme, install steps, support, licence, license, cover, preview, thumbnail, trailer, clip, buyers, portal, version, release candidate, publish, release
 ---
 ```
@@ -33,7 +33,7 @@ All of it is read from the resource: settings with their comments, commands, key
 
 ## Escrow, Portal, shop
 
-Which files are protected and what has to stay open: `fivemforge guide escrow`. A new version goes to the same asset, so buyers keep what they paid for. Which sales the rules allow: `fivemforge guide policy`.
+Which files are protected and what has to stay open: `fivemforge guide escrow`. A new version goes to the same asset, so buyers keep what they paid for. Which sales the rules allow: `fivemforge guide rules-and-listing`.
 
 ## What buyers complain about
 

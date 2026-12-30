@@ -8,8 +8,8 @@ local LB = [[
     exports('open', function(id) apps[id].onOpen() end)
     exports('heard', function() return sent end)
 ]]
-local NPWD = "apps = {} exports('RegisterExternalApp', function(app) apps[#apps + 1] = app end) exports('list', function() return apps end)"
-local QUIET = "for _, name in ipairs({ 'newPlayer', 'unloadPlayer', 'setPhoneDisabled', 'setPhoneVisible' }) do exports(name, function() end) end " -- ESX calls these
+local NPWD = "apps = {} exports('RegisterExternalApp', function(app) apps[#apps + 1] = app end) exports('list', function() return apps end) "
+    .. "for _, name in ipairs({ 'newPlayer', 'unloadPlayer', 'setPhoneDisabled', 'setPhoneVisible' }) do exports(name, function() end) end" -- a framework calls these
 local YSERIES = [[
     local ready, apps = false, {}
     SetTimeout(3000, function() ready = true end)
@@ -47,7 +47,7 @@ it('waits until a phone has loaded its data', function()
 end)
 
 it('tells the server of npwd, again after a restart, and speaks to its page there', function()
-    local sim = Sim.new({ stubs = { npwd = { server = QUIET .. NPWD, client = QUIET } } })
+    local sim = Sim.new({ stubs = { npwd = { server = NPWD, client = NPWD } } })
     local ann = sim:join('Ann')
     sim:advance(2000)
     local apps = sim:export('npwd', 'list')

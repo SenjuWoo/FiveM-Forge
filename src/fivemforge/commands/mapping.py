@@ -42,7 +42,7 @@ def _q(p) -> str:
                arg("--name", metavar="NAME", help="prop/build name (default: file name)"),
                arg("--edition", choices=["legacy", "both"], help="both adds stream_enhanced/ (default both, mlo legacy)"),
                arg("--model", metavar="MODEL", help="build/export: model for bare coordinate lines"),
-               arg("--xml", metavar="DIR", help="build/mlo/prop/merge: keep CodeWalker XML there"),
+               arg("--xml", metavar="DIR", help="build/mlo/prop/merge/open/cut/place/occluders: keep CodeWalker XML there"),
                arg("--force", action="store_true", help="replace files the forge did not make"),
                arg("--scale", type=float, metavar="N", help="prop: scale factor"),
                arg("--height", type=float, metavar="M", help="prop: height in metres; open/cut: height of the opening (2.3)"),

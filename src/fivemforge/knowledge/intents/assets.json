@@ -18,7 +18,7 @@
     "id": "texture-make",
     "title": "Put pictures into a ytd or model: signs, liveries, sprites, retextures",
     "match": ["logo on a building", "billboard with my picture", "new picture on a wall", "png to ytd", "make a ytd", "create texture dictionary", "add a texture to a ytd", "replace texture in ytd", "change the livery texture", "retexture a prop", "convert dds to png", "extract textures from ytd", "custom billboard texture",
-              "image to dds", "photoshop file to game texture", "swap the logo on a model", "normal map to dds", "change texture of a car", "open a ytd", "ytd editor", "pack images for drawsprite", "my own neon sign texture", "own sign for a shop front", "custom billboard picture"],
+              "image to dds", "photoshop file to game texture", "swap the logo on a model", "normal map to dds", "change texture of a car", "open a ytd", "ytd editor", "pack images for drawsprite", "my own neon letters as a texture", "own sign for a shop front", "custom billboard picture"],
     "steps": [
       {"run": "fivemforge asset info <file.ytd or model>", "why": "names, sizes and formats of what is in it"},
       {"run": "fivemforge texture info <picture or file>", "why": "which format and size it should have"},

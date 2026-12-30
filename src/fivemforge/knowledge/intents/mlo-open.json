@@ -2,7 +2,7 @@
   {
     "id": "map-open",
     "title": "Open a building of the game: a door in its wall and an interior behind it",
-    "match": ["make a building of the city enterable", "an interior i walk into from the street", "open up a building of the game", "cut an entrance into an existing building", "add a doorway to the pawn shop building", "open a closed shop in the city", "building with an open door and a room inside", "walk into a building without a teleport", "seamless interior without a loading screen", "put an interior into a gta building", "make this house enterable", "a door in the wall of a skyscraper", "make the fake door real", "turn a locked building into a shop i can walk into", "which building can i add an interior to", "scout a building for an mlo", "speakeasy mlo with a bar in an alley", "shop interior that people can walk into", "make the warehouse accessible", "enter a building that is closed in gta", "make an abandoned building usable", "an interior inside the empty tower", "tienda en la que se puede entrar", "laden in den man reingehen kann", "ein gebaeude betretbar machen", "haus in der stadt begehbar machen", "tuer in ein gebaeude schneiden", "abrir un edificio de la ciudad", "hacer un edificio accesible con interior", "a room of its own for every player behind this door", "interior far away with a teleport at this door"],
+    "match": ["make a building of the city enterable", "an interior i walk into from the street", "open up a building of the game", "cut an entrance into an existing building", "add a doorway to the pawn shop building", "open a closed shop in the city", "building with an open door and a room inside", "walk into a building without a teleport", "seamless interior without a loading screen", "put an interior into a gta building", "make this house enterable", "a door in the wall of a skyscraper", "make the fake door real", "a locked building as a shop i can walk into", "which building can i add an interior to", "scout a building for an mlo", "shop interior that people can walk into", "make the warehouse accessible", "enter a building that is closed in gta", "make an abandoned building usable", "an interior inside the empty tower", "un local donde se puede entrar", "laden in den man reingehen kann", "ein gebaeude betretbar machen", "haus in der stadt betreten koennen", "tuer in ein gebaeude schneiden", "abrir un edificio de la ciudad", "hacer un edificio accesible con interior", "a room of its own for every player behind this door", "interior far away with a teleport at this door"],
     "steps": [
       {"do": "stand on the street before the wall where the door shall be, look at the wall and copy your coordinates"},
       {"run": "fivemforge map open <x> <y> <z> --picture wall.png", "why": "building, wall and the room that fits, with a red frame where the door comes; writes nothing"},
@@ -52,7 +52,7 @@
   {
     "id": "map-set-down",
     "title": "Put a finished interior or a model at a place of the city",
-    "match": ["place my mlo at these coordinates", "put my interior on an empty lot", "put my bar at these coordinates", "put my shop at coords", "move an mlo to another place", "set my building down in the city", "my mlo floats above the ground", "mlo stands in the ground", "put the kiosk next to the road", "place an interior on the ground", "place my own building in the world", "mein mlo an eine stelle setzen", "poner mi mlo en estas coordenadas"],
+    "match": ["place my mlo at these coordinates", "put my interior on an empty lot", "put my bar at these coordinates", "put my shop at coords", "move an mlo to another place", "set my building down in the city", "my mlo floats above the ground", "mlo stands in the ground", "put the kiosk next to the road", "place an interior on the ground", "place my own building in the world", "mein mlo an eine stelle setzen", "poner un mlo en estas coordenadas"],
     "steps": [
       {"do": "stand where the middle of it shall be and copy your coordinates"},
       {"run": "fivemforge map place <interior.json, resource or model> <x> <y> <z> --heading <degrees>", "why": "ground, slope and what stands in the way; writes nothing. The heading is where somebody looks who walks out"},
@@ -69,7 +69,7 @@
   {
     "id": "map-occluders",
     "title": "Things vanish while the camera turns: occluders",
-    "match": ["walls vanish when i turn the camera", "props disappear when i look around", "the interior flickers when i look to the side", "remove an occluder", "occlusion box in my mlo", "occl ymap", "furniture vanishes at some angles", "waende verschwinden wenn ich mich drehe", "las paredes desaparecen al girar la camara"],
+    "match": ["walls vanish when i turn the camera", "props disappear when i look around", "the interior flickers when i look to the side", "remove an occluder", "occlusion box in my mlo", "occl ymap", "waende verschwinden wenn ich mich drehe", "las paredes desaparecen al girar la camara"],
     "steps": [
       {"run": "fivemforge map occluders <resource>", "why": "occluders of the game inside your interior; or <x> <y> <z> for a place"},
       {"run": "fivemforge map occluders <resource> --out <new resource>", "why": "the maps of the game without what hides it"},

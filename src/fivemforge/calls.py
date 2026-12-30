@@ -152,7 +152,7 @@ def _values(x: Arg, values: list[tuple[int, str]], words: list[str], i: int, at:
     while len(values) < most and i < len(words) and words[i] != "--" and not _is_option(words[i]):
         values.append((i, words[i]))
         i += 1
-    if not values or isinstance(x.nargs, int) and len(values) < x.nargs:
+    if not values and x.nargs != "*" or isinstance(x.nargs, int) and len(values) < x.nargs:
         raise Wrong("missing", f"{x.names[0]} needs {x.value}" + (f": {x.nargs} values" if x.nargs not in (1, "+") else ""), at, x)
     done = [_convert(x, text, k) for k, text in values]
     return (done[0] if x.nargs in (1, "?") else done), i

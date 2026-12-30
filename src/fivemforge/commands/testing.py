@@ -404,6 +404,8 @@ def _shorten(out: dict, log: bool) -> None:
             continue
         n = fitting(rows[::-1] if k == "log" else rows, None, len(rows), size)
         if n < len(rows):
+            if k == "resources" and (up := [r["resource"] for r in rows if r.get("status") == "started"]):
+                out["started"] = ", ".join(dict.fromkeys(up))      # whoever tried one resource wants to see its name
             out[k], rest[k] = rows[-n:] if k == "log" else rows[:n], len(rows) - n
     if rest:
         out["not_shown"] = {**rest, "all": "--full"}

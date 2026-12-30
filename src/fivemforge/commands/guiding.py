@@ -117,7 +117,8 @@ def _topic(word: str, known: dict) -> tuple[list[str], bool]:
     """(guides, sure). Sure: the word is the name or a keyword of the guide. A part of a word or a likely typo is a guess, and a guess is
     only offered: somebody who asks for `bucket` and gets the guide about something else believes it."""
     forms = _forms(word)
-    for hits in ([k for k in known if k in forms],
+    begins = [k for k in known if any(k.startswith(f + "-") for f in forms)]      # `phone` is phone-apps
+    for hits in ([k for k in known if k in forms], begins if len(begins) == 1 else [],
                  [k for k, m in known.items() if forms & {w.lower() for w in m["keywords"]}]):
         if hits:
             return hits, True

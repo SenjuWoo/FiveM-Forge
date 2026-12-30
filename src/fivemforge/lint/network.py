@@ -257,7 +257,8 @@ def values(report, e, s, way):
         report("CLIENT-PLACE", s, f"`{place[0]}` from the client ({way}) is the place {s.what} opens at", "let the client send the name of the place and look its coordinates up in your own table")
     query = _loose(s, "query", "number", "int", "plain")
     if query and s.kind == "sql":
-        report("CLIENT-SQL", s, f"`{query[0]}` from the client ({way}) is part of the SQL text", "... WHERE name = ?', { value })")
+        report("CLIENT-SQL", s, f"`{query[0]}` from the client ({way}) is part of the SQL text",
+               "'INSERT INTO table (a, b) VALUES (?, ?)', { a, b })" if "insert" in s.what.lower() else "a ? for every value: '... WHERE name = ?', { value })")
     for role, what, *enough in (("command", "command or code", "plain", "number"), ("path", "file path", "plain", "flat", "number"), ("url", "URL")):
         hit = _loose(s, role, *enough)
         if hit and s.kind in ("exec", "file", "http") and free:

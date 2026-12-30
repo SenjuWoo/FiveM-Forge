@@ -4,6 +4,7 @@ Exit codes: 0 ok, 1 findings, 2 named failure or bad usage (with a fix), 3 forge
 """
 from __future__ import annotations
 
+import re
 import sys
 import time
 
@@ -36,12 +37,18 @@ def parse(argv: list[str]):
 def _page(words: list[str]) -> list[str]:
     """--help is an answer like every other: the page of `capabilities` for the command and action in front of it."""
     c = registry.load(words[0]) if words else None
+    if c and c.name == "new" and len(words) > 1 and not words[1].startswith("-"):
+        return ["new", words[1]]  # without a name it shows what this kind takes, and makes nothing
     if not c or not c.lead:
         return ["capabilities", *words[:1]]
     from .calls import action_of
     at, action = action_of(c, words[1:])
     behind = words[at + 2:at + 3] if action == "mailbox" else []
-    return ["capabilities", c.name, *([action, *behind] if action in c.actions else [])]
+    if action in c.actions:
+        return ["capabilities", c.name, action, *behind]
+    if action and c.name == "add":
+        return ["recipe", action]
+    return ["capabilities", c.name, *([action] if action and re.fullmatch(r"[a-z][a-z-]+", action) else [])]
 
 
 def answer(argv: list[str]) -> object:

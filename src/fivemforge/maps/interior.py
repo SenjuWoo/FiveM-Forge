@@ -520,7 +520,7 @@ def _astray(what: str, room: Room, lo, hi) -> list[str]:
                 or min(away) < 0.3:
             return []
         how = f"{min(away):.1f} m beside the walls"
-    return [f"{what} is {how} of {room.name}: it disappears whenever that room is not drawn. Heights count from the floor of the room"]
+    return [f"{what} is {how} of {room.name}: it disappears whenever that room is not drawn. x and y are those of the plan, heights count from the floor of the room"]
 
 
 def _lamps(room: Room, plan: Plan) -> list[dict]:

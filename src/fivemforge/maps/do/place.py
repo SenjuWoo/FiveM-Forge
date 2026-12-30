@@ -48,7 +48,8 @@ def _elsewhere(a, at: tuple, heading: float | None) -> dict:
 def _finish(done: dict, out) -> dict:
     from ...commands.mapping import finish
     done = finish(done, out, f"fivemforge map view {said.quoted(out)} --world --out pictures")
-    return {**done, "ok": done["ok"] and not done.get("wrong"), "try_in_the_game": [
+    where = {"stands_where": "this answer and the resource say it; `at` in your interior.json stays as you wrote it"} if "door" in done else {}
+    return {**done, **where, "ok": done["ok"] and not done.get("wrong"), "try_in_the_game": [
         "walk around it: it stands on the ground, nothing hangs in the air", *(["walk in: no step, nothing of the street inside"] if "door" in done else []),
         *(["go 200, then 500 m away and look back: the old house does not come back", "walk over the place where it stood: no hole"]
           if "new_ground_m2" in done["changed"] or "from_afar" in done["changed"] else [])]}

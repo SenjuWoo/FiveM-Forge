@@ -83,9 +83,11 @@ def capabilities(a) -> dict:
         return {**head, "commands": {g: v for g, v in groups.items() if v}, "exit_codes": EXIT_CODES, "next": f"{PROG} capabilities <command>"}
     c = load(words[0])
     if not c:
-        close = difflib.get_close_matches(words[0].lower(), list(index()), 1, 0.6)
-        back = f"{PROG} capabilities {' '.join([*close, *words[1:2]])}".strip()
-        raise ForgeError(f"no command {words[0]!r}", back, next=back)
+        low = words[0].lower()
+        close = difflib.get_close_matches(low, list(index()), 1, 0.75)
+        owners = [n for n, row in index().items() if low in row["actions"]]
+        back = " ".join([PROG, "capabilities", *([owners[0], low] if owners else [*close, *words[1:2]])]) if close or owners else f"{PROG} plan {low}"
+        raise ForgeError(f"no command {words[0]!r}", back if close or owners else f"what can be made with it: {back}", next=back)
     back = f"{PROG} capabilities {c.name}"
     if a.full or a.offset is not None or a.limit is not None:
         raise ForgeError("--full, --offset and --limit are for the list of all commands", back, next=back)
@@ -100,6 +102,8 @@ def capabilities(a) -> dict:
         return {**head, **(_actions(c) if c.actions and len(c.args) > 8 else _page(c))}
     if words[1] not in c.actions:
         close = difflib.get_close_matches(words[1].lower(), c.actions, 1, 0.6)
+        if words[1] in index():
+            raise ForgeError(f"{words[1]} is a command of its own, not an action of {c.name}", f"{PROG} capabilities {words[1]}", next=f"{PROG} capabilities {words[1]}")
         raise ForgeError(f"{c.name} has no action {words[1]!r}" + (f": choose from {', '.join(c.actions)}" if c.actions else ", it does one thing"),
                          f"{back} {close[0]}" if close else back, next=f"{back} {close[0]}" if close else back)
     return {**head, **_page(c, words[1])}

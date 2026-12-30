@@ -304,6 +304,13 @@ def unknown_command(name: str, words: list[str], index: dict[str, dict]) -> Forg
         return ForgeError(f"usage: the command comes first, then {name}", call, next=call)
     low = name.lower().replace("_", "-")
     behind = " ".join(shell_word(w) for w in words)
+    if words and words[0] in index and low in {row["group"] for row in index.values()}:     # `code check lottery`: the heading of the list, read as a word
+        call = f"{PROG} {behind}"
+        return ForgeError(f"usage: {low!r} is only the heading over some commands", f"meant: {call}", next=call, changed=[f"{name} -> nothing"])
+    from .route import cards
+    if any(it["id"] == low for it in cards.wishes()):
+        call = f"{PROG} plan --route {low} {behind}".strip()
+        return ForgeError(f"usage: {low} is a way of plan, not a command", f"its steps: {call}", next=call)
     close = next((n for n in index if n == low), None) or next(iter(difflib.get_close_matches(low, list(index), 1, 0.7)), None)
     if close:
         call = f"{PROG} {close} {behind}".strip()

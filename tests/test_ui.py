@@ -228,7 +228,7 @@ class Page(Temp):
 
     def test_hands_of_every_kind(self):
         """Mouse, finger, held keys and the controller arrive as a player's would."""
-        body = """<main tabindex="0" id="m"><p id="a" draggable="false">box</p><p id="b">shelf</p><p id="log">.</p></main><script>
+        body = """<main tabindex="0" id="m" style="user-select: none"><p id="a" draggable="false">box</p><p id="b">shelf</p><p id="log">.</p></main><script>
             const log = (t) => { document.getElementById('log').textContent += ' ' + t; };
             const on = (id, name, fn) => document.getElementById(id).addEventListener(name, fn);
             on('a', 'contextmenu', () => log('menu')); on('b', 'pointerup', (e) => log(e.pointerType + '-up'));

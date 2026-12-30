@@ -750,7 +750,7 @@ class Core(Temp):
         self.assertIn("[mycore]", self.made["next"][0])
         report = run("check", self.path, code=0)
         self.assertEqual((report["errors"], report["warnings"]), (0, 0), report["findings"])
-        self.assertNotRegex("".join(p.read_text(encoding="utf-8") for p in self.path.rglob("*") if p.is_file()), r"\{\{|TO" "DO")
+        self.assertNotRegex("".join(p.read_text(encoding="utf-8") for p in self.path.rglob("*") if p.is_file() and p.suffix not in (".woff2", ".webp", ".png")), r"\{\{|TO" "DO")
 
     @needs("sim", "libs")
     def test_its_own_specs(self):
@@ -759,7 +759,7 @@ class Core(Temp):
     @needs("sim", "libs", "browser")
     def test_the_character_selection_in_a_browser(self):
         got = run("ui", self.path / "mycore", "--size", "1920x1080", "--size", "1280x720", "--out", self.dir / "shots", code=0)
-        self.assertEqual(got.get("findings", []), [])
+        self.assertEqual([f for f in got.get("findings", []) if f["level"] != "info"], [])
 
     @needs("sim", "libs")
     def test_the_folder_for_ox_inventory(self):

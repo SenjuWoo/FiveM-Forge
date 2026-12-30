@@ -3,6 +3,8 @@
   "callbacks": {
     "ready": {"reply": {"settings": {"scale": 1, "calm": false, "language": "en"}}},
     "close": {"reply": {}, "send": [{"action": "close"}]},
+    "settings": {"reply": {}},
+    "typing": {"reply": {}},
     "ask": [
       {"reply": {"name": "Ann Reyes"}},
       {"reply": {"problem": "bad_age"}},

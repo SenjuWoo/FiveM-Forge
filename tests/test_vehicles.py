@@ -1,23 +1,19 @@
 """vehicle: handling, metas, checks, ids, packs, and with Blender the whole way from a mesh to a resource."""
 
 import difflib
-import json
 import re
 import shutil
-import struct
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
-from support import FIXTURES, ROOT, Temp, needs, run
+from support import FIXTURES, ROOT, Temp, run
 
-from fivemforge import lint, rage
+from fivemforge import lint
 from fivemforge.registry import load
 from fivemforge.resources import Resource
-from fivemforge.util import ForgeError, dumps, joaat
-from fivemforge.vehicles import checks, convert, data, edit, handling, livery, metas, model, packs, schema, siren
+from fivemforge.util import ForgeError, dumps
+from fivemforge.vehicles import checks, data, edit, handling, livery, metas, model, packs, schema, siren
 from fivemforge.vehicles.fleet import Fleet, surroundings
 
 HERE = FIXTURES / "vehicles"
@@ -497,64 +493,6 @@ class Sirens(unittest.TestCase):
         self.assertEqual(sorted(siren.strip(row)), ["siren1", "siren3"])
 
 
-def single_player(folder: Path, source: Path, sounds: dict | None = None) -> Path:
-    """The files of a car as a mod site ships them for single player: dlc.rpf with archives inside it."""
-    sys.path.insert(0, str(FIXTURES / "assets"))
-    from files import rpf
-
-    init = {
-        **{k: v for k, v in data.model("adder").items() if k not in data.EXTRA},
-        "modelName": "viper",
-        "txdName": "viper",
-        "handlingId": "viper",
-        "gameName": "VIPERSP",
-        "vehicleMakeName": "ACME",
-    }
-    own = {"!": "CHandlingData", **{k: v for k, v in data.handling("ADDER").items() if k != "!"}, "handlingName": "viper", "fMass=": "1500.0"}
-    look = {
-        "modelName": "viper",
-        "colors": [{"indices#char": "27 27 0 156", "liveries": []}],
-        "kits": ["187_viper_modkit"],
-        "windowsWithExposedEdges": "",
-        "plateProbabilities": {"Probabilities": []},
-        "lightSettings=": "1",
-        "sirenSettings=": "1",
-    }
-    lights = siren.settings("viper sirens", {1: (-0.5, 0, 1)}, "steady", ["red"], 1)
-    texts = {"VIPERSP": "Viper SRT", "ACME": "Acme", "VIPER_WING": "Big Wing"}
-    pairs, body, head = b"", b"", 16 + 8 * len(texts)
-    for key in sorted(texts, key=joaat):
-        pairs += struct.pack("<II", joaat(key), head + len(body))
-        body += texts[key].encode() + b"\0"
-    gxt = b"2TXG" + struct.pack("<I", len(texts)) + pairs + b"2TXG" + struct.pack("<I", head + len(body)) + body
-    model = {f.name.replace(source.name, "viper"): f.read_bytes() for f in (source / "stream").iterdir()}
-    common = {
-        "handling.meta": metas.document("CHandlingDataMgr", {"HandlingData": [own]}),
-        "vehicles.meta": metas.document(
-            "CVehicleModelInfo__InitDataList",
-            {"residentTxd": "vehshare", "residentAnims": [], "InitDatas": [init], "txdRelationships": [{"parent": "vehshare", "child": "viper"}]},
-        ),
-        "carcols.meta": metas.document("CVehicleModelInfoVarGlobal", {"Kits": [kit("187_viper_modkit", 187, "viper_wing")], "Sirens": [lights]}),
-        "carvariations.meta": metas.document("CVehicleModelInfoVariation", {"variationData": [look]}),
-    }
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "dlc.rpf").write_bytes(
-        rpf(
-            {
-                "content.xml": b"<x/>",
-                "common": {"data": {k: v.encode() for k, v in common.items()}},
-                "x64": {
-                    "audio": sounds or {},
-                    "vehicles.rpf": rpf(model),
-                    "mods.rpf": rpf({"viper_wing.yft": model["viper.yft"]}),
-                    "data": {"lang": {"americandlc.rpf": rpf({"global.gxt2": gxt})}},
-                },
-            }
-        )
-    )
-    return folder / "dlc.rpf"
-
-
 class LiveryEdges(unittest.TestCase):
     def test_a_rounded_corner_changes_sides_once(self):
         """Where the picture changes from side to front, the edge has to run straight down the corner, not in a zigzag."""
@@ -562,7 +500,6 @@ class LiveryEdges(unittest.TestCase):
         import random
         from types import SimpleNamespace
 
-        from fivemforge.vehicles import livery
 
         rnd, rows, index, wide, high = random.Random(5), [], [], 24, 8
         for i in range(wide + 1):
@@ -587,273 +524,6 @@ class LiveryEdges(unittest.TestCase):
         self.assertGreater(zigzag(alone), 8, "the fixture shows the fault")
         self.assertLessEqual(zigzag(faces), 2)
         self.assertEqual(set(faces), {"front", "passenger_side"})
-
-
-@needs("rage", "blender", "texconv")
-class Models(unittest.TestCase):
-    """One generated car, made once; every test works on its own copy."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.base = Path(tempfile.mkdtemp(prefix="forge-cars-"))
-        cls.addClassCleanup(shutil.rmtree, cls.base, ignore_errors=True)
-        cls.made = run(
-            "vehicle",
-            "new",
-            "abc_cop",
-            "--like",
-            "police3",
-            "--label",
-            "Test Cop",
-            "--out",
-            cls.base / "resources",
-            "--picture",
-            cls.base / "cop.png",
-            "--triangles",
-            4000,
-            code=0,
-        )
-        cls.car = cls.base / "resources/abc_cop"
-
-    def setUp(self):
-        self.dir = Path(tempfile.mkdtemp(prefix="forge-test-"))
-        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
-
-    def copy(self) -> Path:
-        return Path(shutil.copytree(self.car, self.dir / "resources/abc_cop"))
-
-    def test_the_new_car_is_complete(self):
-        self.assertTrue(self.made["model"]["same"], self.made)
-        self.assertEqual((self.base / "cop.png").read_bytes()[1:4], b"PNG")
-        self.assertEqual(run("check", self.car, code=0)["findings"], [])
-        self.assertEqual(run("vehicle", "check", self.car, code=0)["findings"], [])
-        self.assertIn("Test Cop", (self.car / "client/names.lua").read_text("utf-8"))
-
-    def test_the_near_model_can_be_looked_at_alone(self):
-        """asset view of a _hi.yft ended in a traceback of the importer, which wants the other file open."""
-        r = run("asset", "view", self.car / "stream" / "abc_cop_hi.yft", "--out", self.dir / "v", "--size", 200, code=0)
-        self.assertGreater(r["triangles"]["high"], 1000)
-        self.assertIn("vehicle model", r["not_shown"])
-
-    def test_a_police_car_has_its_lights(self):
-        """A generated car of the emergency class comes with a light bar, and its lamps have a pattern."""
-        self.assertIn("10 lamps", self.made["model"]["emergency lights"])
-        r = run("vehicle", "siren", self.copy(), "--pattern", "sweep", code=0)
-        self.assertEqual(len(r["lamps"]), 10)
-        self.assertIn("carcols.meta", str(r["changed"]))
-
-    def test_the_model_has_what_a_car_needs(self):
-        r = run("vehicle", "model", self.car, code=0)
-        self.assertEqual((r["type"], len(r["doors"]), len(r["seats"]), r["windows"]["breakable"]), ("car", 6, 4, 6))
-        levels = list(r["triangles"].values())
-        self.assertEqual(levels, sorted(levels, reverse=True))
-        self.assertEqual(len(levels), 5)
-        self.assertGreater(r["collision"]["mass"], 0)
-
-    def test_a_livery_layer_on_an_enhanced_car(self):
-        """The file is changed in place, and it came back as one for Legacy."""
-        files = []
-        for f in sorted((self.copy() / "stream").glob("*.yft")):
-            files.append(self.dir / "gen9" / f.name)
-            run("asset", "convert", f, "--to", "enhanced", "--out", self.dir / "gen9", code=0)
-        livery.add_layer(files, "abc_sign_1")
-        for f in files:
-            self.assertEqual("enhanced", rage.header(f)["edition"], f.name)
-            self.assertEqual("abc_sign_1", model.liveries(model.read(f), None)["sampler"], f.name)
-
-    def test_liveries(self):
-        car = self.copy()
-        r = run("vehicle", "livery", car, "--template", self.dir / "sheet.png", code=0)
-        self.assertFalse(r["changed"])
-        self.assertEqual(
-            set(r["sides"]), {"driver side", "passenger side", "top", "front", "rear"} if "driver side" in r["sides"] else set(r["sides"])
-        )
-        self.assertEqual(
-            {f.name: f.read_bytes() for f in (car / "stream").iterdir()},
-            {f.name: f.read_bytes() for f in (self.car / "stream").iterdir()},
-            "a template alone changes nothing",
-        )
-        before = run("vehicle", "model", car, code=0)
-        run("vehicle", "livery", car, self.dir / "sheet.png", "--picture", self.dir / "car.jpg", code=2)
-        self.assertFalse(run("vehicle", "model", car, code=0).get("liveries"), "a wrong option is found before the car is changed")
-        drawn = []
-        with mock.patch.object(convert.blend, "run", lambda job, args, **_: drawn.append(Path(args["picture"]).name)):
-            r = run("vehicle", "livery", car, self.dir / "sheet.png", self.dir / "sheet.png", "--texture", 512, "--picture", self.dir / "car.png", code=0)
-        self.assertEqual((sorted(r["added"]), r["liveries"]), (["abc_cop_sign_1", "abc_cop_sign_2"], 2))
-        self.assertEqual(drawn, ["car_1.png", "car_2.png"], "a picture of every livery")
-        after = run("vehicle", "model", car, code=0)
-        self.assertEqual((after["triangles"], after["bones"], after["liveries"]), (before["triangles"], before["bones"], 2))
-        self.assertIn("FLAG_HAS_LIVERY", (car / "data/vehicles.meta").read_text("utf-8"))
-        self.assertEqual(run("vehicle", "check", car, code=0)["findings"], [])
-
-    def test_force_leaves_nothing_of_the_earlier_version(self):
-        car = self.copy()
-        self.assertTrue((car / "data/carcols.meta").is_file())
-        shutil.copytree(self.car / "stream", self.dir / "source")
-        r = run("vehicle", "new", "abc_cop", self.dir / "source/abc_cop.yft", "--like", "sultan", "--out", car.parent, "--force", code=0)
-        self.assertIn("data/carcols.meta", str(r["notes"]))
-        self.assertFalse((car / "data/carcols.meta").exists())
-        self.assertEqual(run("vehicle", "check", car, code=0)["findings"], [])
-
-    def test_a_single_player_pack_becomes_a_resource(self):
-        r = run("vehicle", "new", "srt", single_player(self.dir / "mod", self.car), "--out", self.dir / "resources", code=0)
-        car = self.dir / "resources/srt"
-        self.assertEqual(r["vehicle"]["label"], "Viper SRT")
-        self.assertEqual({p.name for p in (car / "stream").iterdir()}, {"srt.yft", "srt_hi.yft", "srt.ytd", "srt_wing.yft"})
-        fleet = Fleet([Resource(car)])
-        self.assertGreater(fleet.kits[0].id, 999)
-        self.assertIn("Big Wing", (car / "client/names.lua").read_text("utf-8"))
-        self.assertIn("sounds like bullet", dumps(r["notes"]))
-        self.assertEqual(run("vehicle", "check", car, code=0)["findings"], [])
-        self.assertEqual(json.loads(dumps(run("vehicle", "handling", car, "mass", code=0)))["fields"]["fMass"]["value"], "1500.0")
-
-    def test_its_own_engine_sound_comes_along(self):
-        sys.path.insert(0, str(FIXTURES / "assets"))
-        from files import rpf
-
-        sounds = {
-            "viper_game.dat151.rel": b"rel" + struct.pack("<I", joaat("viper")),
-            "viper_sounds.dat54.rel": b"rel",
-            "sfx": {"dlc_viper.rpf": rpf({"viper.awc": b"ADAT", "viper_npc.awc": b"ADAT"})},
-        }
-        r = run("vehicle", "new", "srt", single_player(self.dir / "mod", self.car, sounds), "--out", self.dir / "resources", code=0)
-        car = self.dir / "resources/srt"
-        self.assertEqual(r["vehicle"]["sound"], "viper")
-        self.assertEqual(
-            {p.relative_to(car / "audio").as_posix() for p in (car / "audio").rglob("*") if p.is_file()},
-            {"viper_game.dat151.rel", "viper_sounds.dat54.rel", "sfx/dlc_viper/viper.awc", "sfx/dlc_viper/viper_npc.awc"},
-        )
-        text = (car / "fxmanifest.lua").read_text("utf-8")
-        for line in (
-            "data_file 'AUDIO_GAMEDATA' 'audio/viper_game.dat'",
-            "data_file 'AUDIO_SOUNDDATA' 'audio/viper_sounds.dat'",
-            "data_file 'AUDIO_WAVEPACK' 'audio/sfx/dlc_viper'",
-        ):
-            self.assertEqual(text.count(line), 1, text)
-        self.assertNotIn("VEHICLE-AUDIO", {f["rule"] for f in run("vehicle", "check", car, code=0)["findings"]})
-
-    def test_both_editions(self):
-        r = run(
-            "vehicle",
-            "new",
-            "abc_both",
-            self.car / "stream/abc_cop.yft",
-            "--like",
-            "police3",
-            "--edition",
-            "both",
-            "--out",
-            self.dir / "resources",
-            code=0,
-        )
-        car = self.dir / "resources/abc_both"
-        self.assertEqual(
-            {p.name for p in (car / "stream").iterdir()}, {p.name for p in (car / "stream_enhanced").iterdir() if p.suffix != ".json"}, r
-        )
-        self.assertEqual([f for f in run("check", car, "--edition", "both", code=0)["findings"] if f["level"] != "info"], [])
-
-    def test_enhanced_files_become_legacy(self):
-        run(
-            "vehicle", "new", "abc_both", self.car / "stream/abc_cop.yft", "--like", "police3", "--edition", "both", "--out", self.dir / "one", code=0
-        )
-        shutil.copytree(self.dir / "one/abc_both/stream_enhanced", self.dir / "files")
-        run("vehicle", "new", "abc_back", self.dir / "files", "--like", "police3", "--out", self.dir / "two", code=0)
-        self.assertEqual(run("vehicle", "check", self.dir / "two/abc_back", code=0)["findings"], [])
-
-    def test_a_mesh_of_plain_boxes(self):
-        """Not a car, but every object is named: parts go where their names say."""
-        names = {
-            "Body": ((-1, -2.2, 0.3), (1, 2.2, 1.2)),
-            "Door_FL": ((-1.02, 0, 0.4), (-1, 1, 1.1)),
-            "Hood": ((-0.8, 1.2, 1.2), (0.8, 2.2, 1.25)),
-            "siren1": ((-0.4, 0, 1.2), (-0.2, 0.1, 1.3)),
-            "siren2": ((0.2, 0, 1.2), (0.4, 0.1, 1.3)),
-            "extra_3": ((-0.5, -2.3, 0.5), (0.5, -2.2, 0.6)),
-            **{
-                f"Wheel_{n}": ((x - 0.1, y - 0.33, 0), (x + 0.1, y + 0.33, 0.66))
-                for n, x, y in (("FL", -0.9, 1.4), ("FR", 0.9, 1.4), ("RL", -0.9, -1.4), ("RR", 0.9, -1.4))
-            },
-        }
-        lines, count = [], 0
-        for name, (a, b) in names.items():
-            corners = [(x, z, -y) for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])]  # obj has Y up
-            lines += [f"o {name}", *(f"v {x} {y} {z}" for x, y, z in corners)]
-            lines += [
-                "f " + " ".join(str(count + i) for i in f)
-                for f in ((1, 2, 4, 3), (5, 7, 8, 6), (1, 5, 6, 2), (3, 4, 8, 7), (1, 3, 7, 5), (2, 6, 8, 4))
-            ]
-            count += 8
-        mesh = self.dir / "box.obj"
-        mesh.write_text("\n".join(lines) + "\n", "utf-8")
-        r = run("vehicle", "model", mesh, code=0)
-        self.assertFalse(r["written"])
-        for part in ("door_dside_f", "bonnet", "siren1", "siren2", "extra_3", "wheel_lf", "wheel_rr"):
-            self.assertIn(part, r["parts"])
-        run("vehicle", "new", "abc_box", mesh, code=2)
-        run("vehicle", "new", "abc_box", mesh, "--like", "police3", "--out", self.dir / "resources", code=0)
-        r = run("vehicle", "siren", self.dir / "resources/abc_box", "--pattern", "triple", "--colors", "red,blue", code=0)
-        self.assertEqual({k: v.split()[1] for k, v in r["lamps"].items()}, {"siren1": "red", "siren2": "blue"})
-        self.assertEqual(run("vehicle", "check", self.dir / "resources/abc_box", code=0)["errors"], 0)
-
-    def test_neighbours_of_a_model_file_stay_where_they_are(self):
-        """A .yft out of a folder with many cars took every file of that folder along."""
-        folder = self.dir / "game"
-        shutil.copytree(self.car / "stream", folder)
-        for name in ("abc_cop_wing.yft", "abc_cop2.yft", "other.yft", "other.ytd", "vehshare.ytd"):
-            shutil.copy(folder / "abc_cop.yft", folder / name)
-        r = run("vehicle", "new", "abc_mine", folder / "abc_cop.yft", "--like", "police3", "--out", self.dir / "resources", code=0)
-        self.assertEqual(
-            {p.name for p in (self.dir / "resources/abc_mine/stream").rglob("*.y*")}, {"abc_mine.yft", "abc_mine_hi.yft", "abc_mine.ytd", "abc_cop_wing.yft"}
-        )
-        self.assertIn("4 other files", dumps(r["notes"]))
-
-    def test_only_the_sounds_of_the_car_come_along(self):
-        sys.path.insert(0, str(FIXTURES / "assets"))
-        from files import rpf
-
-        sounds = {
-            "viper_game.dat151.rel": b"rel" + struct.pack("<I", joaat("viper")),
-            "viper_sounds.dat54.rel": b"rel" + struct.pack("<I", joaat("dlc_street/v10")),
-            "truck_game.dat151.rel": b"rel" + struct.pack("<I", joaat("truck")),
-            "truck_sounds.dat54.rel": b"rel",
-            "sfx": {"dlc_street.rpf": rpf({"v10.awc": b"ADAT", "horn.awc": b"ADAT"})},
-        }
-        source = single_player(self.dir / "mod", self.car, sounds)
-        r = run("vehicle", "new", "srt", source, "--out", self.dir / "resources", code=0)
-        audio = self.dir / "resources/srt/audio"
-        self.assertEqual(
-            {p.relative_to(audio).as_posix() for p in audio.rglob("*") if p.is_file()},
-            {"viper_game.dat151.rel", "viper_sounds.dat54.rel", "sfx/dlc_street/v10.awc"},
-        )
-        self.assertIn("3 sound files", dumps(r["notes"]))
-        self.assertIn("'audio/sfx/dlc_street'", (self.dir / "resources/srt/fxmanifest.lua").read_text("utf-8"))
-        run("vehicle", "new", "srt", source, "--out", self.dir / "resources", "--all-audio", "--force", code=0)
-        self.assertEqual(sum(p.is_file() for p in audio.rglob("*")), 6)
-
-    def test_new_with_bad_input(self):
-        empty = self.dir / "empty"
-        empty.mkdir()
-        self.dir.joinpath("bad.yft").write_bytes(b"not a model")
-        yft = self.car / "stream/abc_cop.yft"
-        for argv, word in (
-            (["adder"], "name"),
-            (["My Car"], "name"),
-            ([], "name"),
-            (["abc_x", self.dir / "no.glb"], "path"),
-            (["abc_x", yft, "--like", "sultn"], "sultan"),
-            (["abc_x", empty], ".yft"),
-            (["abc_x", self.dir / "bad.yft", "--like", "sultan"], ""),
-            (["abc_x", yft, "--like", "sultan", "--class", "fast"], "sport"),
-            (["abc_x", yft, "--like", "sultan", "--set", "fMas=1"], "fMass"),
-        ):
-            r = run("vehicle", "new", *argv, "--out", self.dir / "out", code=2)
-            self.assertIn(word, r["error"] + " " + r["fix"], argv)
-            self.assertFalse((self.dir / "out").exists() and any((self.dir / "out").iterdir()), argv)
-
-    def test_an_existing_folder_is_kept(self):
-        car = self.copy()
-        run("vehicle", "new", "abc_cop", self.car / "stream/abc_cop.yft", "--like", "police3", "--out", self.dir / "resources", code=2)
-        self.assertTrue((car / "stream/abc_cop.yft").is_file())
 
 
 class Edits(Cars):

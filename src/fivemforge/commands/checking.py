@@ -67,7 +67,7 @@ FIRST = 5  # findings of the default answer: enough to start, few enough to be r
 
 
 LEFT_OUT = {"path": ".", "next": False, "run": False, "apply": None, "dry": False, "undo": False, "edition": "legacy", "level": None, "rule": [], "explain": None,
-            "rules": False, "limit": None, "full": False, "strict": False, "third_party": False, "force": False}
+            "rules": False, "limit": None, "full": False, "strict": False, "third_party": False, "force": False, "policy": False, "pictures": None}
 
 
 @command("check", "Find what will not work, is exploitable or will bite later: scripts, manifest, streamed files, metas. Repairs it too", "code",

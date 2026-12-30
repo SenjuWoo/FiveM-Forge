@@ -118,6 +118,7 @@ end)
 
 - Time stands still until something moves it. `emit` and `callback` wait for the way there and back; what the server does after that needs `sim:advance`.
 - A script error that no test expected fails the test. `sim:errors('text')` reads and expects one.
+- `emit` and `callback` skip the client script. That is right for a cheater and proves nothing about a player: when the way from the key to the server is broken, such a test stays green. One test for each thing goes the whole way: `ann:command('shop')`, `ann:key('E')`, `ann:nui('buy', { item = 'water' })`, then what the player sees.
 - Break the rule in the script once and watch the test fail. A test that cannot fail proves nothing.
 
 ## A hostile client

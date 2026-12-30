@@ -78,11 +78,29 @@ def events(rep):
                            edit=_renamed(places[0], hit), safe=bool(hit) and close(name, hit))
             surplus(code, known, here, far, 1 if side == "client" else 2, report)
         internal(ctx, code, sent["client"], report)
+        own_questions(code, known, res, report)
 
 
 def _renamed(place, name: str | None) -> list | None:
     s, c = place
     return [respelled(s, c.args[0], name)] if name and not isinstance(c, int) and c.args and c.args[0].k == "Str" else None
+
+
+def own_questions(code, known, res, report):
+    """The project's own ask and answer functions ("questions" in .fivemforge.json). A name counts with or without the name of its resource."""
+    for ask, answers in code.questions.items():
+        for side, far in (("client", "server"), ("server", "client")):
+            for name, places in code.names(res, side, ask).exact.items():
+                head, _, rest = name.partition(":")
+                there = {r.name: [code.names(r, far, a) for a in answers] for r in known}
+                if any(name in n for ns in there.values() for n in ns) or any(rest in n for n in there.get(head, ())):
+                    continue
+                if code.opaque(res, far) or head in there and code.opaque(next(r for r in known if r.name == head), far):
+                    continue
+                hit = next(filter(None, (_near(name, {str(i): n}) for i, n in enumerate(there.get(res.name, ())))), "")
+                for place in filter(None, places):
+                    report("EVENT-UNHANDLED", place, f"nothing on the {far} answers '{name}'" + (f", did you mean '{hit}'?" if hit else ": the player waits, then nothing happens"),
+                           f"{ask}('{hit}', ...)" if hit else f"{sorted(answers)[0]}('{name}', ...) on the {far}, or remove this line", "error")
 
 
 def surplus(code, known, here, far, skip, report):

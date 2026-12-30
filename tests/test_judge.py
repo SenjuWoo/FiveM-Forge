@@ -315,6 +315,22 @@ window.addEventListener('message', ({ data }) => {
         self.assertEqual([], self.of(server, "EVENT-SIDE", client="TriggerEvent('shed:open')\nTriggerServerEvent('shed:open')"))
         self.one(server, "EVENT-SIDE", "TriggerServerEvent('shed:open', ...)", client="TriggerEvent('shed:open')")
 
+    def test_questions_of_a_core_of_ones_own(self):
+        """A project names its own functions to ask and to answer; then a question nobody answers is found like an event nobody hears"""
+        def case(asked, answered, more=""):
+            self.write(".fivemforge.json", json.dumps({"questions": {"Core.Ask": ["Core.Answer", "Core.Open"]}}))
+            return self.of(f"Core.Answer('{answered}', {{}}, function() return true end)\n{more}", "EVENT-UNHANDLED", client=f"RegisterCommand('x', function() print(Core.Ask('{asked}', 1)) end)")
+        self.assertEqual([], case("weapon:reload", "weapon:reload"))
+        self.assertEqual([], case("shed:weapon:reload", "weapon:reload"))
+        self.assertEqual([], case("weapon:reload", "other", "for _, x in ipairs(List) do Core.Answer('weapon:' .. x, {}, print) end"))
+        self.assertEqual([], case("weapon:reload", "other", "Core.Open('weapon:reload', print)"))
+        lost = case("weapon:reload", "weapon:relod")
+        self.assertEqual(["error"], [f["level"] for f in lost])
+        self.assertIn("nothing on the server answers 'weapon:reload', did you mean 'weapon:relod'?", lost[0]["message"])
+        self.assertIn("the player waits", case("weapon:reload", "bench:list")[0]["message"])
+        self.write(".fivemforge.json", "{}")
+        self.assertEqual([], self.of("print(1)", "EVENT-UNHANDLED", client="print(Core.Ask('weapon:reload', 1))"))
+
     def test_source_after_a_wait_names_the_line_in_the_handler(self):
         row = self.one("""local function load(id)
     -- the wait is in here

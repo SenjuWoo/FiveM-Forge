@@ -96,6 +96,7 @@ Both start by themselves in the game (a normal browser waits for a click). mp3, 
 | The old one is still there | another resource has a `loadscreen` line |
 | A small spinner lies on top | `setr sv_showBusySpinnerOnLoadingScreen false` in `server.cfg` |
 | No mouse | `loadscreen_cursor 'yes'` |
+| No mouse in the character screen that follows | first `ShutdownLoadingScreenNui()`, then `SetNuiFocus(true, true)`; a page that took the focus before can lose it when the loading screen goes |
 | The bar jumps back | show the largest `loadFraction` so far |
 | It ends, the picture stays black | nobody calls `DoScreenFadeIn`; look at the script that spawns the player |
 

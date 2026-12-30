@@ -214,6 +214,22 @@ class Page(Temp):
             self.ui(COUNTER, "--command", "nope", *SMALL, code=1)["scenarios"][0]["failed"]["why"],
         )
 
+    def test_files_of_another_resource_that_runs(self):
+        """In the game every resource that runs hands out its files, whether the manifest of the page names it or not"""
+        self.resource("[kit]/Pagekit", {"kit.css": "main { color: rgb(1, 2, 3) }"}, "files { 'kit.css' }")
+        page = self.page('<link rel="stylesheet" href="https://cfx-nui-pagekit/kit.css"><main>Hello there</main>', [{"see": "text=Hello"}, {"shot": "x"}])
+        self.assertNotIn("missing-file", {f["rule"] for f in self.ui(page, *SMALL, code=None)["findings"]})
+        told = json.dumps(self.ui(self.page('<link rel="stylesheet" href="https://cfx-nui-nokit/kit.css"><main>Hello there</main>', [{"shot": "x"}]), *SMALL, code=None))
+        self.assertIn("resource nokit is not here", told)
+
+    def test_a_loading_screen_with_a_scenario_file(self):
+        """The file does not say that it is about the loading screen: a resource with nothing else can mean nothing else"""
+        res = self.resource("load", {"web/index.html": "<!doctype html><style>body { background: #111; color: #eee; font: 24px sans-serif }</style><main>Welcome</main>",
+                                     "tests/ui/later.json": json.dumps({"steps": [{"wait": 100}, {"shot": "later"}]})},
+                            "loadscreen 'web/index.html'\nfiles { 'web/index.html' }")
+        for more in ((), ("--loadscreen",), (res / "tests/ui/later.json",)):
+            self.assertTrue(self.ui(res, *more, *SMALL, code=None)["scenarios"][0]["ok"])
+
     def test_a_recording_plays_without_the_script(self):
         shutil.copytree(COUNTER, self.dir / "c")
         file = self.dir / "c/tests/ui/recorded.json"

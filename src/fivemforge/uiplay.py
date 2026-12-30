@@ -20,6 +20,7 @@ from urllib.parse import unquote, urlsplit
 
 from . import uihost, uishot
 from .resources import Resource
+from .simrun import Running
 from .uilive import Live, radar_box
 from .uishot import Reply
 from .uisteps import FOCUSED, VERBS
@@ -82,7 +83,7 @@ class Play:
         self,
         browser: uishot.Browser,
         res: Resource,
-        others: dict[str, Resource],
+        others: Running,
         s: dict,
         size: tuple[int, int],
         *,
@@ -148,9 +149,7 @@ class Play:
         return None
 
     def resource(self, host: str) -> Resource | None:  # a browser lower-cases host names; FiveM compares without case
-        if host == self.res.name.lower():
-            return self.res
-        return next((r for n, r in self.others.items() if n.lower() == host), None)
+        return self.res if host == self.res.name.lower() else self.others.at(host)
 
     def file(self, host: str, path: str, r: dict) -> Reply:
         rel, res = path.lstrip("/"), self.resource(host)

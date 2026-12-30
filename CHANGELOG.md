@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 - unreleased
+
+- **`check` knows the callbacks of a core of your own.** `"questions": {"Core.Ask": "Core.Answer"}` in `.fivemforge.json`: every question nobody on the other side answers is an `EVENT-UNHANDLED` with the nearest name. Until now only ox_lib callbacks were followed.
+- `ui` hands out the files of every resource beside the tested one and in `--lib`, as the game does. A shared page kit needs no line in the manifest for its pictures any more.
+- `ui <loading screen> <scenario file>` works when the file does not say `"page": "loadscreen"`; it ended with an internal error.
+- Guides: rewriting an existing server without changing what its players see; tests that go the way of the player instead of asking the server; the mouse after a loading screen.
+
 ## 2.0.0 - 2026-12-30
 
 The forge was gone through completely and built up again where it was needed. One way leads from a wish to finished work, small models can follow every answer, and it makes things it could not make before: doors into the buildings of the game, furnished interiors from one line, tuning parts, radio stations, phone games, whole scripts out of parts. What was made with 0.x keeps working; lines that changed are named under their part.

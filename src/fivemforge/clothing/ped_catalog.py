@@ -1,15 +1,11 @@
-"""Vanilla and add-on ped identity decoder, search, visual contact sheets and server NPC scanner."""
+"""Vanilla and add-on ped identity decoder, search and server NPC scanner."""
 from __future__ import annotations
 
 import json
 import re
-import shutil
-import tempfile
 import xml.etree.ElementTree as ET
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
-from .. import blend, data, jslite, luaparse as lp, pictures, place, rage, vanilla
+from .. import data, jslite, luaparse as lp, pictures
 from ..server import scope
 from ..util import ForgeError, clip, fitting, plain_comments, read_text
 from . import peds as addon_peds
@@ -624,119 +620,6 @@ def find_peds(query: str = "", *, server=None, group: str = "", gender: str = ""
 # ---- pictures ----------------------------------------------------------------------------------------------------------------
 
 
-def _outfit(parts: list[tuple[str, str, object]], variant: int) -> tuple[list, list]:
-    """One drawable and its first texture per slot out of [(item, "ydd" or "ytd", where it is)]."""
-    models: dict[str, dict[int, tuple]] = {}
-    textures: dict[tuple[str, int], list] = {}
-    for item, kind, at in sorted(parts, key=lambda p: p[0]):
-        m = (_SLOT_PART_RX if kind == "ydd" else _SLOT_TEX_RX).match(item)
-        if m and kind == "ydd":
-            models.setdefault(m[1].lower(), {}).setdefault(int(m[2]), (item, at))
-        elif m:
-            textures.setdefault((m[1].lower(), int(m[2])), []).append((item, at))
-    ydds, ytds = [], []
-    for slot in _SLOTS:
-        if slot in models:
-            i = variant if variant in models[slot] else min(models[slot])
-            ydds.append(models[slot][i])
-            ytds += textures.get((slot, i), [])[:1]
-    return ydds, ytds
-
-
-def view_peds(model_names: list[str], out_file, *, server=None, variant: int = 0, closeup: bool = False, size: int | None = None,
-              force: bool = False) -> dict:
-    """A labelled contact sheet of up to 16 peds, one outfit each."""
-    asked = list(dict.fromkeys(m.strip() for m in model_names if m.strip()))
-    if not asked:
-        raise ForgeError("no ped names given", "fivemforge ped view s_m_y_cop_01 ig_bankman --out peds.png")
-    if variant < 0:
-        raise ForgeError(f"--variant {variant}", "variants count from 0")
-    target = pictures.place(out_file, "peds_sheet.png", force)
-    chosen, rows, addons = asked[:16], _vanilla_rows(), scan_addon_peds(server) if server else {}
-    found, missing = [], []
-    for raw in chosen:
-        name = raw.lower()
-        if name.startswith("0x"):
-            try:
-                name = next((n["name"].lower() for n in (vanilla.names(int(name, 16)) if vanilla.ready() else ())), name)
-            except ValueError:
-                raise ForgeError(f"{raw} is no hash", "0x and up to eight digits 0-9, a-f") from None
-        if name in addons:
-            info = addons[name]
-            files, pieces = info.get("files") or {}, info.get("pieces") or {}
-            if ".ydd" in files:
-                ydds = [(name, Path(files[".ydd"]))]
-                ytds = [(name, Path(files[".ytd"]))] if ".ytd" in files else []
-            else:
-                ydds, ytds = _outfit([(Path(p).stem.lower(), Path(p).suffix.lower()[1:], Path(p)) for k, p in pieces.items() if not k.startswith("p/")], variant)
-        elif not vanilla.ready():
-            ydds = []
-        else:
-            info = describe_ped(name, rows.get(name))
-            pack, book = vanilla.file(name, "ydd"), vanilla.file(name, "ytd")
-            if pack:
-                info["kind"], ydds, ytds = "packed", [(name, pack["at"])], [(name, book["at"])] if book else []
-            else:
-                info["kind"] = "streamed"
-                found_parts = vanilla._ask("SELECT name, kind, at FROM files WHERE name LIKE ? AND kind IN ('ydd', 'ytd')", f"{name}^%")
-                ydds, ytds = _outfit([(n.lower().rpartition("^")[2], kind, at) for n, kind, at in found_parts], variant)
-        if ydds:
-            found.append({"name": name, "info": info, "ydds": ydds, "ytds": ytds})
-        else:
-            missing.append(raw)
-    if not found:
-        if not vanilla.ready():
-            raise ForgeError("the game is not indexed yet", "about a minute, reads your GTA V Legacy without changing it", next="fivemforge vanilla index")
-        raise ForgeError(f"no ped is called {', '.join(missing)}", "check the name", next="fivemforge ped find <words>")
-
-    game = list(dict.fromkeys(at for e in found for _, at in (*e["ydds"], *e["ytds"]) if not isinstance(at, Path)))
-    got = place.fetch(game) if game else {}
-    with tempfile.TemporaryDirectory(prefix="forge-pedsheet-") as td:
-        tmp, jobs, scene = Path(td), [], []
-        for i, e in enumerate(found):
-            folder = tmp / f"ped{i:02d}"
-            textures = folder / "textures"
-            textures.mkdir(parents=True)
-            files = []
-            for ext, items, where in (("ydd", e["ydds"], folder), ("ytd", e["ytds"], textures)):
-                for stem, at in items:
-                    path = at if isinstance(at, Path) else got.get(at)
-                    if path:
-                        jobs.append((path, where / f"{stem}.{ext}.xml"))
-                        if ext == "ydd":
-                            files.append(f"{stem}.ydd.xml")
-            if not files:
-                missing.append(e["name"])
-                continue
-            scene.append({"name": e["name"], "who": e["info"]["who"], "dir": str(folder), "textures": str(textures), "files": files,
-                          "variant": variant, "kind": e["info"]["kind"], "closeup": closeup and e["info"]["gender"] != "animal"})
-        if not scene:
-            raise ForgeError("the files of these peds could not be taken out of the game", "fivemforge vanilla index reads it again")
-        with ThreadPoolExecutor(4) as pool:
-            list(pool.map(lambda j: rage.to_xml(*j), jobs))
-        for item in scene:
-            home = Path(item["textures"])
-            for d in sorted(Path(item["dir"]).rglob("*.dds"), key=lambda x: "game" in x.parts):
-                if not (home / d.name).exists():
-                    shutil.copyfile(d, home / d.name)
-        res = blend.run("ped_sheet.py", {"folder": str(tmp), "models": scene, "out": str(target), "size": max(192, min(int(size or 384), 768))})
-    pictures.sign(target)
-    has = res.get("variants") or {}
-    same = [it["name"] for it in scene if variant and it["kind"] == "packed" and variant >= has.get(it["name"], 0)] if variant else []
-    return {
-        "ok": True,
-        "sheet": str(target),
-        "count": res.get("count", len(scene)),
-        "peds": [{"name": it["name"], "who": it["who"], "kind": it["kind"], "size_m": res.get("sizes", {}).get(it["name"]),
-                  **({"variants": has[it["name"]]} if it["name"] in has else {})} for it in scene],
-        **({"missing": missing} if missing else {}),
-        **({"without_this_variant": same} if same else {}),
-        **({"not_shown": asked[16:]} if len(asked) > 16 else {}),
-        "note": "one outfit from the front; the light differs in the game"
-                + ("; animals are shown whole" if closeup and any(not it["closeup"] for it in scene) else ""),
-    }
-
-
 # ---- which peds the scripts of a server use ------------------------------------------------------------------------------------
 
 _SPAWN = {"CreatePed": (1, 0), "CreatePedInsideVehicle": (2, 1), "SetPlayerModel": (1,)}
@@ -927,6 +810,7 @@ def scan_server_peds(server_path, query: str = "", *, build: int | None = None, 
     if out:
         good = [r["model"] for r in rows if r["valid"] is not False]
         low, high = pictures.part(item_range, len(good), 16)
+        from .ped_view import view_peds
         sheet = view_peds(good[low:high], out, server=s.server, size=size, force=force)
         return {**sheet, **result, "range": f"{low}-{high - 1} of {len(good)}",
                 **({"unknown": clip([{k: r[k] for k in ("model", "issue", "at")} for r in unknown], 10)} if unknown else {})}

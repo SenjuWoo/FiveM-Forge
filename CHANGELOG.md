@@ -6,6 +6,7 @@
 - `ui` hands out the files of every resource beside the tested one and in `--lib`, as the game does. A shared page kit needs no line in the manifest for its pictures any more.
 - `ui <loading screen> <scenario file>` works when the file does not say `"page": "loadscreen"`; it ended with an internal error.
 - **`crash` opens the `CfxCrashDump_*.zip` a player sends**: dump, log and the name of the crash in one answer. And it finds what the log said again: the client writes its clock in UTC, which was read as the time of the PC.
+- **`ped view <models> --icons --out <folder>`** draws a cut-out picture of every ped for a menu: from the front, arms down, soft light, clear ground, about 18 KB each. Animals from the side.
 - New rule `PED-BARE`: `SetPlayerModel` after which nobody, or only the two people of GTA Online, gets clothes. Many models stay invisible then.
 - `explain` knows `ERR_STR_INFO_2`.
 - Guides: rewriting an existing server without changing what its players see; tests that go the way of the player instead of asking the server; the mouse after a loading screen.

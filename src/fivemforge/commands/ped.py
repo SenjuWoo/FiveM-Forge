@@ -47,6 +47,7 @@ UNPROVEN = "whether the ped loads, moves and animates in the game"
         arg("--build", type=int, metavar="N", help="find/scan: filter or validate against game build"),
         arg("--variant", type=int, default=0, metavar="N", help="view: drawable variant index per slot (0)"),
         arg("--closeup", action="store_true", help="view: frame head and upper body"),
+        arg("--icons", action="store_true", help="view: one cut-out picture for each ped in the folder --out, for a menu"),
         arg("--size", type=int, metavar="PX", help="from/head: texture edge (1024); view/scan: tile size, 192 to 768 (384)"),
         arg("--range", dest="item_range", metavar="A-B", help="scan: slice of unique peds for --out sheet"),
         arg("--limit", type=int, metavar="N", help="find/scan: most rows; default: as many as fit in 8 KB"),
@@ -222,20 +223,21 @@ def _find(a) -> dict:
 
 
 def _view(a) -> dict:
-    from ..clothing import ped_catalog
+    from ..clothing.ped_view import view_peds
 
     if not a.what:
         raise ForgeError("view which peds?", "give 1 to 16 ped model names", next="fivemforge ped view s_m_y_cop_01 ig_bankman --out peds.png")
     if not a.out:
         raise ForgeError("ped view needs --out <file.png>", "where to save the contact sheet",
                          next="fivemforge ped view " + " ".join(a.what[:3]) + " --out peds.png")
-    return ped_catalog.view_peds(
+    return view_peds(
         a.what,
         a.out,
         server=a.server,
         variant=a.variant,
         closeup=a.closeup,
         size=a.size,
+        icons=a.icons,
         force=a.force,
     )
 

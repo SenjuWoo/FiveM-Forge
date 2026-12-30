@@ -245,11 +245,12 @@ def preview_models(model_names: list[str], out_file, size: int | None = None, se
     if not asked:
         raise ForgeError("no models given", "fivemforge vanilla preview prop_cs_cardbox_01 prop_off_chair_01 --out sheet.png")
     from .clothing import ped_catalog
+    from .clothing.ped_view import view_peds
     resources = scope.of(server).resources if server else []
     names = {raw: _named(raw) for raw in asked}
     peds = [raw for raw in asked if ped_catalog.is_known_ped(names[raw], server)]
     if len(peds) == len(asked):
-        return ped_catalog.view_peds([names[r] for r in asked], out_file, server=server, size=size, force=force)
+        return view_peds([names[r] for r in asked], out_file, server=server, size=size, force=force)
     chosen = [raw for raw in asked if raw not in peds][:16]
     out_path = pictures.place(out_file, "prop_sheet.png", force)
     res, shown, missing = _drawn(chosen, names, resources, {"out": str(out_path), "size": max(192, min(int(size or 384), 768))})

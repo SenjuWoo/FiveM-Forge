@@ -93,8 +93,26 @@ def model(m: dict, materials: int = 12, limit: int = 12) -> dict:
     return out
 
 
+def _once(value, seen: set):
+    """The answer with every long explanation in it only the first time."""
+    if isinstance(value, dict):
+        out = {}
+        for k, v in value.items():
+            if k in ("frame", "note") and isinstance(v, str) and len(v) > 60:
+                if v in seen:
+                    continue
+                seen.add(v)
+            out[k] = _once(v, seen)
+        return out
+    return [_once(v, seen) for v in value] if isinstance(value, list) else value
+
+
 def one(a: dict, limit: int = 12) -> dict:
     """A single file, the parts a person asks about."""
+    return _once(_one(a, limit), set())
+
+
+def _one(a: dict, limit: int) -> dict:
     out = {k: a[k] for k in ("file", "type", "edition", "kind", "stored_as") if a.get(k)}
     if "virtual_bytes" in a:
         out["memory_mib"] = {"virtual": mib(a["virtual_bytes"]), "physical": mib(a["physical_bytes"])}
@@ -105,6 +123,8 @@ def one(a: dict, limit: int = 12) -> dict:
     models = sorted((m for m in a.get("models") or [] if m["lods"]), key=lambda m: -sum(x["triangles"] for x in m["lods"].values()))
     if models:
         out["models"] = clip([model(m, limit=limit) for m in models[:3]], 3) | {"total": len(models)}
+        if a.get("type") == "ydd" and any(x["shader"].startswith("ped") for m in models for x in m["materials"]):
+            out["box_note"] = "clothing keeps its box one metre above its vertices: take 1 off z for the place on the ped (hip at 0, soles at -1)"
     f = a.get("fragment")
     if f:
         out["fragment"] = {

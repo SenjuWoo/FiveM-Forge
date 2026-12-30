@@ -662,4 +662,4 @@ for lod, rows in split.items():
         index[keep].astype("<u4").tofile(OUT / f"{lod}_{k}.i")
         geometry.setdefault(lod, []).append({"part": k, "file": f"{lod}_{k}"})
 done({"parts": parts, "geometry": geometry, "collision": solid, "size": [round(float(c), 4) for c in size], "source_triangles": source,
-      "notes": notes})
+      "moving": sorted({a.name for a in bpy.data.actions if a.frame_range[1] > a.frame_range[0]}), "notes": notes})

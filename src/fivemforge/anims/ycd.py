@@ -23,9 +23,11 @@ from ..util import ForgeError, joaat, write_text
 
 FPS = 30
 BLOCK = 255
-POSITION, ROTATION, MOVER, MOVER_ROTATION = 0, 1, 5, 6
-KIND = {POSITION: 0, ROTATION: 1, MOVER: 0, MOVER_ROTATION: 1}
+POSITION, ROTATION, SCALE, MOVER, MOVER_ROTATION = 0, 1, 2, 5, 6
+U_ROW, V_ROW = 17, 18  # the two rows that move a texture over a model
+KIND = {POSITION: 0, ROTATION: 1, SCALE: 0, MOVER: 0, MOVER_ROTATION: 1, U_ROW: 0, V_ROW: 0}
 STEP = {0: 1 / 4096, 1: 1 / 8192}  # the finest difference a value keeps: a quarter of a millimetre, a hundredth of a degree
+FINE = 1 / 131072  # for textures: a hundredth of a pixel
 
 
 @dataclass
@@ -166,38 +168,56 @@ def _channel(values: list[float], step: float) -> str:
     return f'<Item><Type value="QuantizeFloat" /><Quantum value="{step:.9g}" /><Offset value="{low:.7g}" /><Values>{" ".join(f"{v:.7g}" for v in values)}</Values></Item>'
 
 
-def _track(values: list[tuple], kind: int) -> str:
+def _track(values: list[tuple], kind: int, step: float) -> str:
     if len(values) == 1:
         at = " ".join(f'{axis}="{v:.7g}"' for axis, v in zip("xyzw", values[0]))
         body = f'<Item><Type value="{("StaticVector3", "StaticQuaternion")[kind]}" /><Value {at} /></Item>'
     else:
-        body = "".join(_channel(list(column), STEP[kind]) for column in zip(*values))
+        body = "".join(_channel(list(column), step) for column in zip(*values))
     return f"<Item><Channels>{body}</Channels></Item>"
 
 
-def _animation(name: str, motion: Motion, signature: int) -> str:
+def _animation(name: str, motion: Motion, signature: int, thing: bool = False) -> str:
     keys = sorted(motion.tracks, key=lambda k: (k[1], k[0]))
     ids = "".join(f'<Item><BoneId value="{bone}" /><Track value="{t}" /><Unk0 value="{KIND[t]}" /></Item>' for bone, t in keys)
     tracks = {k: _steady(v) if KIND[k[1]] == 1 else v for k, v in motion.tracks.items()}
     blocks = []
     for start in range(0, max(motion.frames - 1, 1), BLOCK):
         count = min(BLOCK + 1, motion.frames - start)
-        rows = "".join(_track(tracks[k] if len(tracks[k]) == 1 else tracks[k][start:start + count], KIND[k[1]]) for k in keys)
+        rows = "".join(_track(tracks[k] if len(tracks[k]) == 1 else tracks[k][start:start + count], KIND[k[1]],
+                              FINE if k[1] in (U_ROW, V_ROW) else STEP[KIND[k[1]]]) for k in keys)
         blocks.append(f'<Item><Hash>hash_00000000</Hash><FrameCount value="{count}" /><SequenceData>{rows}</SequenceData></Item>')
     mover = any(t in (MOVER, MOVER_ROTATION) for _, t in keys)
-    return (f'<Item><Hash>{name}</Hash><Unknown10 value="{16 if mover else 0}" /><FrameCount value="{motion.frames}" /><SequenceFrameLimit value="{BLOCK}" />'
+    return (f'<Item><Hash>{name}</Hash><Unknown10 value="{1 if thing else 16 if mover else 0}" /><FrameCount value="{motion.frames}" /><SequenceFrameLimit value="{BLOCK}" />'
             f'<Duration value="{motion.seconds:.7g}" /><Unknown1C>hash_{signature:08X}</Unknown1C><BoneIds>{ids}</BoneIds><Sequences>{"".join(blocks)}</Sequences></Item>')
 
 
-def to_xml(dictionary: str, motions: dict[str, Motion]) -> str:
+# a property every clip of a prop in the game has
+_THING = ("<Properties><Item><NameHash>hash_BF6A5D60</NameHash><UnkHash>hash_996C3B27</UnkHash><Attributes><Item><NameHash>hash_BF6A5D60</NameHash>"
+          '<Type value="Int" /><Value value="32" /></Item></Attributes></Item></Properties>')
+
+
+def to_xml(dictionary: str, motions: dict[str, Motion], things: dict[str, str] | None = None) -> str:
+    """`things`: for props, {motion: the hash the game looks for}; such clips are written the way the game's own props have them."""
+    if things:
+        clips = [(joaat(h) if not h.startswith("hash_") else int(h[5:], 16),
+                  f'<Item><Hash>{h}</Hash><Name>pack:/{n}.clip</Name><Type value="Animation" /><Unknown30 value="1" /><Tags />{_THING}'
+                  f'<AnimationHash>{n}</AnimationHash><StartTime value="0" /><EndTime value="{motions[n].seconds:.7g}" /><Rate value="1" /></Item>')
+                 for n, h in things.items()]
+        moves = sorted((joaat(n), _animation(n, m, joaat(f"{dictionary}/{n}"), True)) for n, m in motions.items())
+        return _dictionary([c for _, c in sorted(clips)], [a for _, a in moves])
     clips, animations = [], []
     for name, motion in sorted(motions.items(), key=lambda x: joaat(x[0])):
         # The game keeps poses in a cache under the signature, so it must not be the same as that of any other animation.
         animations.append((joaat(f"{name}_anim"), _animation(f"{name}_anim", motion, joaat(f"{dictionary}/{name}"))))
         clips.append(f'<Item><Hash>{name}</Hash><Name>pack:/{name}.clip</Name><Type value="Animation" /><Unknown30 value="0" /><Tags /><Properties />'
                      f'<AnimationHash>{name}_anim</AnimationHash><StartTime value="0" /><EndTime value="{motion.seconds:.7g}" /><Rate value="1" /></Item>')
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n<ClipDictionary><Clips>' + "".join(clips) + "</Clips><Animations>"
-            + "".join(a for _, a in sorted(animations)) + "</Animations></ClipDictionary>\n")
+    return _dictionary(clips, [a for _, a in sorted(animations)])
+
+
+def _dictionary(clips: list[str], animations: list[str]) -> str:
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<ClipDictionary><Clips>' + "".join(clips) + "</Clips><Animations>" + "".join(animations)
+            + "</Animations></ClipDictionary>\n")
 
 
 def error(a, b) -> float:
@@ -213,12 +233,17 @@ def write(dictionary: str, motions: dict[str, Motion], out: Path) -> dict:
         write_text(source, to_xml(dictionary, motions))
         out.parent.mkdir(parents=True, exist_ok=True)
         rage.to_bin(source, out)
-        back = {c.name: c.parts[0][0] for c in read(out)}
+    return compare(motions, read(out), out.name)
+
+
+def compare(motions: dict[str, Motion], clips: list[Clip], file: str) -> dict:
+    """What was read back against what was meant."""
+    back = {c.name: c.parts[0][0] for c in clips}
     turned = moved = 0.0
     for name, motion in motions.items():
         got = back.get(name)
         if not got or got.frames != motion.frames or set(got.tracks) != set(motion.tracks):
-            raise ForgeError(f"{out.name}: the clip {name} did not survive the conversion", "report it: a forge bug", code=3)
+            raise ForgeError(f"{file}: the clip {name} did not survive the conversion", "report it: a forge bug", code=3)
         for key in motion.tracks:
             for frame in range(motion.frames):
                 a, b = motion.at(key, frame), got.at(key, frame)
@@ -227,5 +252,5 @@ def write(dictionary: str, motions: dict[str, Motion], out: Path) -> dict:
                 else:
                     moved = max(moved, math.dist(a, b) * 1000)
     if turned > 0.5 or moved > 2:
-        raise ForgeError(f"{out.name}: what was written differs by {turned:.2f} degrees and {moved:.1f} mm", "report it: a forge bug", code=3)
+        raise ForgeError(f"{file}: what was written differs by {turned:.2f} degrees and {moved:.1f} mm", "report it: a forge bug", code=3)
     return {"degrees": round(turned, 3), "mm": round(moved, 2)}

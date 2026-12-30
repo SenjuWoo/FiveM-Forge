@@ -10,6 +10,7 @@ from __future__ import annotations
 import array
 import json
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from .. import blend, budgets, rage
@@ -49,8 +50,21 @@ def lod_distance(diagonal: float) -> float:
     return float(round(min(500.0, max(45.0, 45 + 14 * diagonal)) / 5) * 5)
 
 
-def convert(path, name: str, folder, **opts) -> dict:
-    o = {**DEFAULTS, **opts}
+@dataclass
+class Model:
+    """A mesh file as a drawable, before it is given a place in a resource."""
+    drawable: drawable.Drawable
+    read: dict            # what blender/prop.py says
+    notes: list
+    textures: Path        # folder that holds <name>/*.dds
+    materials: dict       # name in the file, small letters: Shader
+
+    @property
+    def box(self) -> tuple:
+        return self.drawable.box()[:2]
+
+
+def model_of(path, name: str, folder, o: dict) -> Model:
     path = Path(path)
     if not path.is_file():
         raise ForgeError(f"no file {path}", "check the path")
@@ -66,13 +80,20 @@ def convert(path, name: str, folder, **opts) -> dict:
     for lod, rows in r["geometry"].items():
         for row in rows:
             model.mesh(lod).parts[shaders[row["part"]]] = (*_arrays(work / row["file"], o), {})
+    model.collision = _collision(r["collision"], o)
+    return Model(model, r, notes, textures, {str(p["name"]).lower(): s for p, s in zip(r["parts"], shaders)})
+
+
+def convert(path, name: str, folder, **opts) -> dict:
+    o = {**DEFAULTS, **opts}
+    made = model_of(path, name, folder, o)
+    model, r, notes, textures = made.drawable, made.read, made.notes, made.textures
     lo, hi, _, _ = model.box()
     diagonal = geo.length(geo.sub(hi, lo))
     far = o["lod"] or lod_distance(diagonal)
     steps = {2: (0.35,), 3: (0.25, 0.55), 4: (0.2, 0.4, 0.7)}.get(len(model.lods), ())
     for lod, share in zip([n for n in drawable.LODS if n in model.lods], (*steps, None)):
         model.distances[lod] = round(far * share) if share else 9998
-    model.collision = _collision(r["collision"], o)
     a = build.archetype(name, lo, hi, far, flags=MOVABLE if o["dynamic"] else FIXED, physics=name if model.collision else "")
     size = [round(c, 2) for c in r["size"]]
     if max(size) > 60:
@@ -83,14 +104,16 @@ def convert(path, name: str, folder, **opts) -> dict:
     if r["source_triangles"] > o["triangles"]:
         notes.append(f"reduced from {r['source_triangles']} to {o['triangles']} triangles; --triangles sets the limit")
     source = {f"{name}_{Path(i['file']).stem}": "x".join(map(str, i["size"])) for p in r["parts"] for i in p["maps"].values()}
-    made = {t.name: "x".join(str(x) for x in rage.dds_size(t.path)[:2]) for t in model.textures}
+    sizes = {t.name: "x".join(str(x) for x in rage.dds_size(t.path)[:2]) for t in model.textures}
     report = {"size": size, "triangles": model.report["triangles"], "draw_calls": len(model.lods["High"].parts),
               "materials": {p["name"]: p["shader"] for p in r["parts"]}, "lod_distance": round(far),
               "collision": r["collision"]["kind"] + (f", {sum(len(p['t']) for p in r['collision']['parts'])} triangles" if "parts" in r["collision"]
                                                      else ""),
-              "textures": {t: s if s == source[t] else f"{s}, from {source[t]}" for t, s in made.items()}}
+              "textures": {t: s if s == source[t] else f"{s}, from {source[t]}" for t, s in sizes.items()}}
     if o["dynamic"] and high > USUAL["triangles"][1]:
         notes.append("a movable prop of this detail costs every client that sees it; most of the game's are below 3000 triangles")
+    if r.get("moving"):
+        notes.append(f"the file has an animation ({', '.join(r['moving'][:4])}): map prop makes a prop that stands still, fivemforge prop animate keeps it")
     return {"archetype": a, "xml": model.to_xml(), "textures": textures, "report": report, "notes": notes}
 
 

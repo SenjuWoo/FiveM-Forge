@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .. import reload
 from ..anims import code, compose, convert, edit, picture, pose, timing, ycd
-from ..clothing.skeleton import index
+from ..clothing.skeleton import bones, index
 from ..registry import arg, command
 from ..util import ForgeError, clip as cut, home, load_json, shell_word, write_text
 
@@ -289,9 +289,26 @@ def _hand(clip: ycd.Clip) -> str | None:
     return side if side and away[side] > 0.06 else None
 
 
+def _of_a_ped(clip: ycd.Clip) -> bool:
+    """Clips of doors, laptops and weapons lie beside those of peds, often in the same dictionary. They turn bones no ped has."""
+    turned = clip.tracks(ycd.ROTATION) | clip.tracks(ycd.POSITION)
+    return bool(clip.parts) and (not turned or bool((turned - {0}) & {b[1] for b in bones()}))
+
+
+def _object(clip: ycd.Clip) -> dict:
+    first, last = clip.pose(0), clip.pose(clip.seconds)
+    loops = max((ycd.error(q, last[k]) for k, q in first.items() if k[1] == ycd.ROTATION and k in last), default=0.0) < 8
+    moves = len(clip.tracks(ycd.ROTATION) | clip.tracks(ycd.POSITION))
+    return {"clip": clip.name, "seconds": round(clip.seconds, 2), "body": "object", "loops": loops, "moving_bones": moves,
+            "play_with": "PlayEntityAnim(entity, clip, dict, 1000.0, loop, stay, false, 0.0, 0) on the prop or weapon; together with a ped: "
+                         "PlaySynchronizedEntityAnim. No flag, and not on a ped"}
+
+
 def describe(clip: ycd.Clip) -> dict:
     first, last = clip.pose(0), clip.pose(clip.seconds)
     turning = clip.tracks(ycd.ROTATION)
+    if not _of_a_ped(clip):
+        return _object(clip)
     body = "whole" if turning & {58271, 51826} else "upper" if turning else "face only" if clip.parts else "none"
     apart = max((ycd.error(q, last[k]) for k, q in first.items() if k[1] == ycd.ROTATION and k in last), default=0.0)
     loops = apart < 8
@@ -303,6 +320,12 @@ def describe(clip: ycd.Clip) -> dict:
     if here and math.dist(here[:2], there[:2]) > 0.1:
         out["travels_m"] = round(math.dist(here[:2], there[:2]), 2)
     return out
+
+
+def clips_of(path: Path, limit: int) -> dict:
+    """For asset info: the clips without pictures."""
+    out = cut([describe(c) for c in sorted(ycd.read(path), key=lambda c: c.name)], limit, "--limit 100")
+    return {"clips": out.pop("items"), **out, "next": f"fivemforge anim info {shell_word(str(path))}"}
 
 
 def _picture(name: str, clip: ycd.Clip) -> dict:

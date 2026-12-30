@@ -21,7 +21,12 @@ def load(path: Path, armature: str | None = None, clips: list[str] | None = None
         raise ForgeError(f"no such file: {path}", "give the animation file")
     with tempfile.TemporaryDirectory(prefix="forge-") as tmp:
         out = Path(tmp) / "source.json"
-        blend.run("anim_source.py", {"file": str(path.resolve()), "armature": armature, "clips": clips, "out": str(out)})
+        got = blend.run("anim_source.py", {"file": str(path.resolve()), "armature": armature, "clips": clips, "out": str(out)})
+        if got.get("no_armature"):
+            moving = got["moving"]
+            raise ForgeError(f"{path.name} holds no person: " + (f"the objects {', '.join(moving[:4])} move" if moving else "nothing in it moves"),
+                             "a door, a fan or a machine becomes a prop that moves" if moving else "export the figure with its skeleton and its animation",
+                             next=f'fivemforge prop animate "{path}" --out resources/<name>' if moving else "fivemforge guide animations")
         return json.loads(out.read_text(encoding="utf-8"))
 
 

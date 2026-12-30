@@ -31,6 +31,7 @@ Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small ga
 - Nothing has been seen in a real game client: how clothes fit in motion, glow, sirens, collisions while running, how a car feels, how a generated ped deforms when it walks.
 - The optional engine sound parts (turbo, induction, gears, dump, pops, startup, shutdown) were written and read back but never heard in the game, and the podcast page ran only in headless Chromium, not in FiveM's own page engine.
 - `plan` picks the wrong first route for about four of ten short requests it was not tuned on. `also_fits` and `search` are the way out.
+- The list of what pyright still reports was set anew with 2.0 (it grew with the new code by a third, nearly all of it values that may be None and lists handed over as arguments); it only gets shorter from here.
 - No rule names a hole that needs the meaning of a job, a place or a role. `surface` lists the way, a person or an agent has to judge it.
 - The panel activity, panel-only full scan, coverage, awareness state probe and signed file download paths were exercised only with mocked panel responses; pagination, key rejection and signed file downloads against a live Pterodactyl/Pelican panel were not run by this checkout. The SFTP inventory walk was unit-tested with a fake session only; it stays unknown and warns when the local SFTP client gives no listing.
 

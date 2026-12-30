@@ -201,8 +201,7 @@ def _logs(a) -> dict:
     out: dict = {"log": where, "lines": len(lines), **({"since": a.since} if since else {})}
     if a.tail or a.grep:
         text = [short(logs.strip(x), 300) for x in lines[-(a.tail or 60) :]]
-        out["text"] = text[-fitting(text[::-1], a.tail, 60) :]
-        return out
+        return {**out, "text": text[-fitting(text[::-1], a.tail, 60) :]}
     found = logs.problems(lines, 10**6)
     for item in found["items"][:20] if root else ():
         if item["level"] == "error" and (at := places.of(item)) and (code := places.source(root, *at)):

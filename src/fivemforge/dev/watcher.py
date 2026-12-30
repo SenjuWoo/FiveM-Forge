@@ -20,6 +20,7 @@ from ..server import process, state_dir
 from ..util import ForgeError, load_json, save_json, short
 from . import cycle, doors, files as fs
 
+TRIES = 20          # looks in a row that may fail because a file is locked, before the watcher gives up
 LOOK = 0.3          # seconds between two looks at the files
 SETTLE = 0.4        # a save is over when nothing changed for so long: editors write a file in steps
 GONE = 600          # seconds without a server until it ends
@@ -45,7 +46,7 @@ class Watcher:
         self.told: set[str] = set()             # errors of a running resource that were reported
         self.own: dict[str, list[float]] = {}   # when a file changed right after the start of its resource
         self.restarted: dict[str, float] = {}
-        self.number = 0
+        self.number = self.locked = 0
         self.busy = False
         self.listened = 0.0
         self.last_up = time.time()
@@ -95,6 +96,7 @@ class Watcher:
         """One look. A round follows when something changed and the saving is over."""
         if self.look():
             return
+        waiting = dict(self.pending)
         try:
             if self.pending:
                 self.round()
@@ -102,6 +104,12 @@ class Watcher:
                 self.asked()
             elif time.time() - self.listened > self.door.listens:
                 self.listen()
+            self.locked = 0
+        except OSError:             # an editor, a virus scanner or `dev wait` holds a file for a moment: the same again at the next look
+            self.locked += 1
+            if self.locked > TRIES:
+                raise
+            self.pending = {**waiting, **self.pending}
         except ForgeError as e:
             self.tell({"ok": False, "resource": "", "changed": [], "action": "none", "errors": [{"side": "dev", "text": str(e), "fix": e.fix}], **({"next": e.next} if e.next else {})})
         finally:

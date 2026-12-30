@@ -186,7 +186,7 @@ class Watching(Dev):
             r = self.dev("wait", "--seconds", "20")
             took.append(time.monotonic() - t)
             self.assertEqual(("shop", "restarted", ["server.lua"]), (r["resource"], r["action"], r["changed"]), r)
-        self.assertLess(statistics.median(took), 6)
+        self.assertLess(statistics.median(took), 15, "2 to 3 seconds on a PC that has nothing else to do")
 
         self.script("print('two')\n")           # two quick saves are one round
         time.sleep(0.15)

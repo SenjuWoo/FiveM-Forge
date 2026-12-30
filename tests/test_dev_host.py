@@ -115,6 +115,26 @@ class Try(Temp):
         self.assertEqual(("boom()\n", live, {}), ((self.repo / SHOP / "server.lua").read_text(), self.git("rev-parse", "live"), trial.read(self.repo)))
         self.assertTrue("host push" in out["then"] and "--live" in out["then"], out)
 
+    def test_a_file_that_is_locked_for_a_moment(self):
+        """An editor or a virus scanner holds it: the round comes a look later, and nothing of the save is lost."""
+        w = self.watch()
+        self.save("server.lua", "print(2)\n")
+        real, tries = w.round, []
+
+        def locked():
+            tries.append(1)
+            if len(tries) < 3:
+                w.pending = {}      # as the real one does before it opens a file
+                raise PermissionError(13, "in use")
+            real()
+        with mock.patch.object(w, "round", locked):
+            event = self.round(w)
+        self.assertEqual((3, True, "restarted", "print(2)\n"), (len(tries), event["ok"], event["action"], self.there()))
+        with mock.patch.object(w, "listen", side_effect=PermissionError(13, "in use")), self.assertRaises(PermissionError):
+            for _ in range(watcher.TRIES + 2):      # one that stays locked is told, not looked at for ever
+                w.listened = 0
+                w.step()
+
     def test_a_script_that_does_not_compile_never_leaves_this_pc(self):
         w = self.watch()
         self.save("server.lua", "print(\n")

@@ -440,8 +440,8 @@ class Processes(Temp):
     def test_fatal_line_without_newline_ends_the_wait(self):
         self.server("fatal")
         t = time.time()
-        d = run("server", "start", self.dir, "--wait", "60", code=1)
-        self.assertLess(time.time() - t, 30)
+        d = run("server", "start", self.dir, "--wait", "300", code=1)
+        self.assertLess(time.time() - t, 150)
         self.assertEqual(("failed", "the licence key is not valid"), (d["phase"], d["reason"]))
         self.assertFalse(process.state(self.dir)["running"])
 

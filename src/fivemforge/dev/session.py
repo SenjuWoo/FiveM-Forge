@@ -280,7 +280,10 @@ def once(server: Path, resource: str) -> dict:
         save_json(folder / "ask.json", {"id": id, "resource": resource})
         got = _until(lambda: next((e for e in _events(server) if e["event"] > first and (e.get("ask") == id or e["errors"] and e["errors"][0]["side"] == "dev")), None), 60)
         if not got:
-            raise ForgeError("the watcher did not answer", "end it and start it again", next=f"fivemforge dev stop {quote(server)}")
+            why = folder / "watcher.err"
+            said = {"said": why.read_text(encoding="utf-8", errors="replace")[-600:]} if why.is_file() else {}
+            raise ForgeError("the watcher did not answer" if running(server) else "the watcher has ended", "end it and start it again",
+                             next=f"fivemforge dev stop {quote(server)}", **said)
         return _told(server, [got])
     if not _answers(server):
         raise ForgeError(f"no server with {live.NAME} answers", "`fivemforge dev` starts it, with everything it needs", next=f"fivemforge dev {quote(server)}")

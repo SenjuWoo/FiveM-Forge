@@ -103,6 +103,34 @@ class Brought(unittest.TestCase):
         self.assertIn("nothing_here.glb", r["error"])
 
 
+@needs("blender", "rage")
+class FromAModel(unittest.TestCase):
+    """Two rooms of plain boxes: a doorway between them, a doorway and a window with glass to the street."""
+    BOXES = [("floor", (0, 0, -.2), (8, 5, 0)), ("ceiling", (0, 0, 2.8), (8, 5, 3)), ("wall", (0, 4.8, 0), (8, 5, 2.8)), ("wall", (0, 0, 0), (.2, 5, 2.8)),
+             ("wall", (7.8, 0, 0), (8, 5, 2.8)), ("wall", (0, 0, 0), (1, .2, 2.8)), ("wall", (1, 0, 2.1), (2, .2, 2.8)), ("wall", (2, 0, 0), (5.5, .2, 2.8)),
+             ("wall", (5.5, 0, 0), (7, .2, .9)), ("wall", (5.5, 0, 2), (7, .2, 2.8)), ("wall", (7, 0, 0), (8, .2, 2.8)), ("glass", (5.5, .08, .9), (7, .12, 2)),
+             ("wall", (3.9, .2, 0), (4.1, 2, 2.8)), ("wall", (3.9, 2, 2.1), (4.1, 3, 2.8)), ("wall", (3.9, 3, 0), (4.1, 4.8, 2.8))]
+
+    def test_rooms_openings_and_an_interior(self):
+        folder = Path(tempfile.mkdtemp(prefix="forge-test-"))
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        rows, n = [], 0
+        for name, a, b in self.BOXES:
+            rows.append(f"o {name}_{n}\nusemtl {name}")
+            # y is up in an .obj
+            rows += [f"v {x} {z} {-y}" for z in (a[2], b[2]) for x, y in ((a[0], a[1]), (b[0], a[1]), (b[0], b[1]), (a[0], b[1]))]
+            rows += ["f " + " ".join(str(n + i) for i in f) for f in ((4, 3, 2, 1), (5, 6, 7, 8), (1, 2, 6, 5), (2, 3, 7, 6), (3, 4, 8, 7), (4, 1, 5, 8))]
+            n += 8
+        (folder / "two.obj").write_text("\n".join(rows), "utf-8")
+        r = run("map", "mlo", "--from", folder / "two.obj", code=0)
+        self.assertIn("nothing_written", r)
+        self.assertEqual(len(r["rooms"]), 2, r)
+        self.assertEqual(sorted(o.split(": ")[1].split()[0] for o in r["openings"]), ["doorway", "doorway", "window"], r["openings"])
+        made = run("map", "mlo", "--from", folder / "two.obj", "--out", folder / "abc_two", code=0)
+        self.assertEqual(made["read_back"], "no findings", made["read_back"])
+        self.assertEqual(made["portals"], 3)
+
+
 class Water(unittest.TestCase):
     GAME = ("<WaterData>\n  <WaterQuads>\n    <Item>\n      <minX value=\"0\" />\n      <maxX value=\"50\" />\n      <minY value=\"0\" />\n      <maxY value=\"50\" />\n"
             "      <z value=\"3\" />\n    </Item>\n  </WaterQuads>\n  <CalmingQuads>\n  </CalmingQuads>\n  <WaveQuads>\n  </WaveQuads>\n</WaterData>\n")

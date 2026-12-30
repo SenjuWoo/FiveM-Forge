@@ -31,6 +31,7 @@ addEventListener("keydown", (event) => {
 
 listen({
   open(data) {
+    puzzle?.end();
     const box = h("div.puzzle");
     app.replaceChildren(win({
       title: t(data.game), sub: t(`${data.game}_how`), icon: ICONS[data.game], width: "30rem",

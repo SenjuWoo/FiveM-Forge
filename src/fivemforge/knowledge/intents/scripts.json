@@ -153,7 +153,7 @@
     "why": "limited stock, shops for a job and grade, selling to and buying from players; a licence check goes into server/main.lua"
    },
    {
-    "do": "set goods and prices in config/server.lua"
+    "do": "set goods and prices in config/shared.lua"
    },
    {
     "run": "fivemforge check <resource>"

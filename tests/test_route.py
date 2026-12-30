@@ -10,7 +10,7 @@ from collections import Counter
 
 from support import FIXTURES, ROOT, run
 
-from fivemforge import guides, search
+from fivemforge import guides, scaffold, search
 from fivemforge.route import cards, ranking, words
 from fivemforge.route.decide import decide
 from fivemforge.util import dumps, load_json
@@ -142,6 +142,19 @@ class Data(unittest.TestCase):
             tables[lang] = [w.strip() for v in load_json(words.FOLDER / f"{lang}.json")["words"].values() for w in v.split(",")]
         for lang, table in tables.items():
             self.assertEqual([], [w for w, n in Counter(table).items() if n > 1], lang)
+
+    def test_a_step_names_settings_the_template_has(self):
+        """`set the prices in config/server.lua` helps nobody when the prices are somewhere else."""
+        lost = []
+        for intent in guides.intents():
+            made = re.search(r"fivemforge new (\S+)", " ".join(s.get("run", "") for s in intent["steps"]))
+            named = {f for s in intent["steps"] for f in re.findall(r"(?<![\w/])config/\w+\.lua", s.get("do", ""))}
+            if made and made[1] not in ("page", "script") and named:
+                lost += [f"{intent['id']}: {f}" for f in named - set(scaffold.files(made[1], "demo")[0])]
+        self.assertEqual([], lost)
+        steps = next(i for i in guides.intents() if i["id"] == "shop-script")["steps"]
+        goods = next(f for f in re.findall(r"config/\w+\.lua", dumps(steps)))
+        self.assertIn(b"price =", scaffold.files("shop", "demo")[0][goods])
 
     def test_what_can_be_made_is_found_by_its_title(self):
         """Every template and recipe, asked for with its own title, is in one of the first three routes or in the search."""

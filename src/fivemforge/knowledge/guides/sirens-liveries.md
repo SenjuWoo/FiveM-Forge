@@ -39,7 +39,7 @@ Colours under a transparent livery matter: set them with `SetVehicleColours(vehi
 
 ## Emergency lights
 
-The car needs lamps: bones `siren1` to `siren20`. In your own mesh name the lamp objects `siren1`, `siren2` and so on, left to right, and what holds them `lightbar`; a finished model without them cannot get lights through metas.
+The car needs lamps: bones `siren1` to `siren20`. In your own mesh name the lamp objects `siren1`, `siren2` and so on, left to right, and what holds them `lightbar`; a finished model gets them with `fivemforge vehicle edit <resource> --bone siren1@-0.4,0.1,top`, one for each lamp. Such a point throws light on the road and on walls; what glows itself is a mesh.
 
 | `--pattern` | Looks like |
 |---|---|

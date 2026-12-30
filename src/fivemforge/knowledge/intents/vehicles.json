@@ -3,12 +3,12 @@
     "id": "vehicle-new",
     "title": "Add a car of your own to the server",
     "match": ["add a custom car to my server", "add an addon car", "make an add-on vehicle", "import a car", "install a car mod", "turn a gta5-mods car into a fivem resource", "gta5 mods car to fivem", "make a custom gta 5 car",
-              "convert dlc.rpf car to fivem", "single player car to fivem", "add on car dlc.rpf to fivem", "put a new vehicle on my server", "add a truck to the server", "custom motorcycle", "add a helicopter model",
+              "convert dlc.rpf car to fivem", "single player car to fivem", "add on car dlc.rpf to fivem", "put a new vehicle on my server", "add a truck to the server", "custom motorcycle",
               "make a car resource", "create vehicles.meta", "write the metas for my car", "i have a yft and ytd what now", "addon vehicle resource", "replace car to addon car", "new car with own name",
-              "add whips to my server", "real life car pack for my server", "make a vehicle from nothing", "generate a car", "make a police car for my server", "custom ambulance", "replace the adder with my own model", "spawn name for my car", "fxmanifest for a car", "bmw from gta5-mods as addon car with liveries",
-              "add a boat", "custom boat", "addon plane", "custom helicopter", "add a motorcycle", "new truck", "custom bike"],
+              "add whips to my server", "real life car pack for my server", "make a vehicle from nothing", "copy the sultan under a new name", "copy of a game car with my own name", "neues auto auf den server", "ein auto hinzufügen", "anadir un coche al servidor", "generate a car", "make a police car for my server", "custom ambulance", "spawn name for my car", "fxmanifest for a car", "bmw from gta5-mods as addon car with liveries",
+              "add a boat", "custom boat", "glb of a boat into the game", "motorcycle glb to fivem", "3d model of a trailer to fivem", "trailer that hangs behind my truck", "make a pickup truck", "bus for my city", "add a motorcycle", "new truck", "custom bike"],
     "steps": [
-      {"run": "fivemforge vehicle new <name> <source> --like <similar game car> --label \"<name players see>\" --out <resources folder> --picture <name>.png", "why": "source: mesh, .yft, folder, zip or dlc.rpf; without one it makes a car, with --class emergency one with a light bar. Look at the picture"},
+      {"run": "fivemforge vehicle new <name> <source> --like <similar game car> --label \"<name players see>\" --out <resources folder> --picture <name>.png", "why": "source: mesh, .yft, folder, zip, dlc.rpf or the name of a game car; --body motorbike, trailer or boat for such a mesh; without a source it draws a car, --body suv, van, truck ..., with --class emergency one with a light bar. Look at the picture"},
       {"run": "fivemforge vehicle check <resource>", "why": "names, ids, sound, detail levels and textures"},
       {"run": "fivemforge vehicle handling <resource> --style <style> --top-speed <km/h>", "why": "only when it shall drive differently from the car it starts from"},
       {"run": "fivemforge add vehicle <name> --server <server> --label \"...\" --price <price> --category <category>", "why": "when it shall be sold in the car shop"}
@@ -22,10 +22,10 @@
     "id": "vehicle-model",
     "title": "Turn a 3D model into a drivable car",
     "match": ["3d model of a car from blender to fivem", "glb to yft", "convert car model to yft", "blender car to fivem", "sketchfab car into fivem", "fbx car to gta", "obj to yft", "make a yft for my car", "ai generated car model into the game",
-              "car bones", "vehicle skeleton", "wheels are in the wrong place", "doors do not open on my car model", "add lods to my car", "car model has too many polygons", "zmodeler alternative", "sollumz vehicle", "rig a car for gta",
-              "windows of my car do not break", "my car has no interior seats position", "make the car paintable"],
+              "car bones", "vehicle skeleton", "wheels are in the wrong place", "doors do not open on my car model", "add lods to my car", "car model has too many polygons", "zmodeler alternative", "sollumz vehicle", "rig a car for gta", "parts of my car model have no names", "object_12 in my glb is a door", "which object of the model is the door",
+              "windows of my car do not break", "my car has no interior seats position", "make the car paintable", "digital dashboard with working dials", "speedometer of my car does not move", "gauges in my car", "second colour for my car model"],
     "steps": [
-      {"run": "fivemforge vehicle model <mesh>", "why": "which part it takes for what, size, front, wheels; writes nothing"},
+      {"run": "fivemforge vehicle model <mesh> --picture parts.png", "why": "which part it takes for what, each with a number in the picture; a wrong one: --parts \"#12=door_dside_f\""},
       {"run": "fivemforge vehicle new <name> <mesh> --like <similar game car> --picture <name>.png", "why": "bones, doors, glass, collision, detail levels, metas; correct guesses with --parts, --forward, --length, --paint"},
       {"do": "look at the picture: doors, wheels, glass, collision, far model"},
       {"run": "fivemforge vehicle check <resource>"}
@@ -39,11 +39,12 @@
     "title": "Change how a car drives",
     "match": ["make my car faster", "car that does 260 km/h", "drift handling for the elegy", "change the handling of a car", "handling.meta", "top speed of a car", "car is too slow", "car slides too much", "car has no grip", "make a drift car", "my car flips over",
               "car rolls over in corners", "better brakes", "0-100 time", "acceleration of a vehicle", "awd to rwd", "rear wheel drive", "realistic handling", "race handling", "handling editor", "handling flags", "tune the suspension",
-              "lower the car", "drag car launch", "offroad handling", "truck feels too light", "wheelspin", "car understeers", "nerf the fastest cars", "balance car speeds on my server", "limit the top speed", "bike wheelies too much", "boat too slow",
+              "the car sits too high on its springs", "drag car launch", "offroad handling", "truck feels too light", "wheelspin", "car understeers", "nerf the fastest cars", "balance car speeds on my server", "limit the top speed", "bike wheelies too much", "boat too slow",
               "helicopter handling", "handling for all cars", "what does fInitialDriveForce do", "explain handling values", "nerf all supercars", "car with a top speed of 290 km/h",
-              "speed limit on cars", "limit the speed of a car", "make cars faster", "drift tires", "cars flip too easily", "more horsepower", "car is too fast", "the car is too fast", "slow a car down"],
+              "speed limit on cars", "limit the speed of a car", "make cars faster", "drift tires", "das auto ist zu schnell", "auto zu langsam", "auto rutscht zu viel", "el coche es muy lento", "coche demasiado rapido", "mas agarre para el coche", "cars flip too easily", "more horsepower", "car is too fast", "the car is too fast", "slow a car down"],
     "steps": [
       {"run": "fivemforge vehicle handling <game car or resource>", "why": "every value next to the middle of its class; add a word such as traction to see what fields mean"},
+      {"run": "fivemforge vehicle handling <resource> --want \"more grip, less top speed\"", "why": "the wish in the words of the driver; shows what it understood and the numbers before and after"},
       {"run": "fivemforge vehicle handling <resource> --style <drift|race|grip|offroad|drag|realistic|arcade|heavy>", "why": "or --top-speed 260 --zero-to-100 4.5 --drive rwd, or --set field=value; shows before, after and the predicted speed"},
       {"run": "fivemforge check <resource>"},
       {"run": "fivemforge new vehicle-lab lab", "why": "measures sprint, braking and grip in the game and tunes live"}
@@ -58,7 +59,7 @@
     "title": "Find out why a car does not work",
     "match": ["car lands upside down", "hood stays open", "trunk does not close", "doors of the car stay open", "my addon car has no collision", "car has wrong wheels", "my modded car crashes the game", "car does not spawn", "invalid vehicle model", "model does not exist when spawning my car", "car is invisible", "addon car not working",
               "car falls through the ground", "cant get into my car", "cannot enter the vehicle", "car does not drive", "car name shows null", "carnotfound", "my car has no textures", "car is grey", "wheels are floating", "wheels sink into the ground",
-              "car disappears in the distance", "car looks broken up close", "vehicle has no sound and no handling", "failed loading vehicles.meta", "failed loading carcols.meta in data file mounter", "check my car pack for errors",
+              "car disappears in the distance", "my car disappears far away", "lights of my car do not work", "car damage looks wrong", "glass of my car does not break", "car looks broken up close", "vehicle has no sound and no handling", "failed loading vehicles.meta", "failed loading carcols.meta in data file mounter", "check my car pack for errors",
               "car pack broken", "vehicle check", "car stays white", "cant change the color of my car", "game crashes when i restart the car resource", "without handling", "my addon car spawns without textures", "addon car spawns with no textures on it",
               "my car is invisible", "wheels are missing", "car has no textures", "car crashes the game"],
     "steps": [
@@ -150,15 +151,15 @@
     "done": ["check knows the sound name; somebody listens in the game"]
   },
   {
-    "id": "vehicle-parts",
-    "title": "Tuning parts and extras of a car",
-    "match": ["car tuning parts dont show", "mod shop shows no upgrades", "add a spoiler to my car", "tuning parts for my addon car", "body kit", "carcols.meta", "modkit for my car", "extras of a vehicle", "vehicle extras", "SetVehicleExtra", "toggle roof rack",
-              "no engine upgrades on my car", "custom bumper", "visiblemods", "liveries as mod parts", "los santos customs does not work with my car", "extra 10 does not work",
-              "neon lights under a car", "underglow", "spoiler", "window tint", "turbo upgrade", "custom rims"],
+    "id": "vehicle-parts-missing",
+    "title": "Tuning parts or extras of a car do not show",
+    "match": ["car tuning parts dont show", "mod shop shows no upgrades", "carcols.meta", "extras of a vehicle", "vehicle extras", "SetVehicleExtra", "toggle roof rack",
+              "no engine upgrades on my car", "visiblemods", "liveries as mod parts", "los santos customs does not work with my car", "extra 10 does not work",
+              "turbo upgrade", "custom rims"],
     "steps": [
       {"run": "fivemforge vehicle check <resource>", "why": "kit named in carvariations, id free, part files there"},
       {"run": "fivemforge vehicle ids <resources folder>", "why": "a shared kit id shows the parts of another car"},
-      {"do": "add the part as an own .yft and an item in the kit", "why": "the guide has the item and the rules"},
+      {"run": "fivemforge vehicle kit <resource>", "why": "the parts the car offers; a new one: fivemforge vehicle part"},
       {"run": "fivemforge data mod-kits <game car>", "why": "how the game does it for a similar car"}
     ],
     "guides": ["vehicle-metas#tuning-parts", "vehicle-metas#extras"],

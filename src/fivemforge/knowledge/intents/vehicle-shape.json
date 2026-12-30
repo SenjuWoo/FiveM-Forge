@@ -1,0 +1,212 @@
+[
+  {
+    "id": "vehicle-edit",
+    "title": "Change the model of a car that is finished",
+    "match": ["lower the car", "lower a car model", "make the car sit lower", "slam my car", "car is too high above the road", "widen my car", "wider track width", "wheels further out on the model", "make a car bigger", "make the car smaller",
+              "resize a vehicle", "scale a car model", "my car is too small", "put other wheels on my car", "swap the wheels of a yft", "different rims on the model", "bigger wheels on my car model", "remove the roof of a car", "make a convertible", "cabrio out of a coupe", "take the bumper off a car",
+              "delete parts of a car model", "remove the spoiler from a car", "remove the roof rack of a car", "add an extra to a car", "add a light bar to a car as an extra", "roof box as extra", "edit a yft", "edit a car model without blender", "modify the car model", "change the body of a car", "make a car wider", "wider car", "get rid of the rear bumper", "car without a bumper", "make my van longer", "longer truck", "hood in the secondary color", "bonnet in another paint layer", "lightbar on the roof of my suv",
+              "bonnet in the second colour", "two tone car", "recolour the interior", "make the seats take the interior colour", "add siren bones to a car", "add siren lights to a car without sirens", "move a bone of a car", "bulletproof glass for a car", "armoured windows",
+              "auto tieferlegen", "das auto soll tiefer liegen", "tieferes auto", "auto breiter machen", "andere felgen auf das auto", "dach vom auto entfernen", "auto modell bearbeiten", "auto größer machen", "stoßstange vom auto entfernen", "bajar el coche", "coche mas bajo", "quitar el techo del coche", "cambiar las ruedas del coche", "hacer el coche mas grande"],
+    "steps": [
+      {"run": "fivemforge vehicle model <resource> --full", "why": "the names of its parts, its size and its wheels"},
+      {"run": "fivemforge vehicle edit <resource> --lower 5cm --picture car.png", "why": "or --track 3cm, --size 4.6, --wheels rim.glb, --remove boot, --part bonnet=scoop.glb, --extra 3=box.glb@0,-0.2,top, --paint bonnet=secondary, --bone siren1@-0.4,0.1,top, --glass bulletproof; several at once"},
+      {"do": "look at the pictures before and after: wheels free of the body, no holes, the far car still a car"},
+      {"run": "fivemforge vehicle check <resource>"}
+    ],
+    "guides": ["vehicle-edit"],
+    "ask": ["for good in the model, or by the player in a workshop?"],
+    "watch": ["a car of the game first needs a copy: fivemforge vehicle new mysultan sultan", "not what you wanted? fivemforge vehicle edit <resource> --undo", "roofs are welded to the body on most cars: only --script cuts them off"],
+    "done": ["nothing unasked is different, both pictures looked at; driving is judged in the game"]
+  },
+  {
+    "id": "vehicle-parts",
+    "title": "Give a car tuning parts for the tuning menu",
+    "match": ["add a spoiler to my car", "spoiler", "body kit", "modkit for my car", "custom bumper", "spoiler for the tuning menu", "tuning parts for my addon car", "make a body kit", "bodykit for a car", "add mod parts to a car", "wide body kit", "custom bumper for a car", "side skirts for my car", "roll cage for a car", "roof rack for my car", "splitter and wing for my race car",
+              "add parts to a mod kit", "create a modkit", "carcols visiblemods", "my addon car has no upgrades in the mod shop", "no tuning options for my car", "add tuning to a custom car", "los santos customs shows nothing for my car", "more parts for my car in lsc", "add an exhaust to a car", "car bonnet scoop as a tuning part", "remove a tuning part from a car",
+              "which parts does this car have", "spoiler ans auto", "tuningteile für mein auto", "bodykit für ein auto", "tuning teile hinzufügen", "aleron para mi coche", "piezas de tuning para un coche", "kit de carroceria"],
+    "steps": [
+      {"run": "fivemforge vehicle part <resource> --generate wing,skirts --picture part.png", "why": "drawn on this car: lip, wing, race_wing, splitter, skirts, rollcage, roofrack; an own model: vehicle part <resource> <model> --slot spoiler --label \"Ducktail\""},
+      {"do": "look at the pictures: the part sits on the car, not in it or beside it; else --at x,y,z"},
+      {"run": "fivemforge vehicle kit <resource>", "why": "what the tuning menu will offer, in which order"},
+      {"run": "fivemforge vehicle check <resource>"},
+      {"run": "fivemforge new mechanic workshop", "why": "when the server has no tuning shop yet"}
+    ],
+    "guides": ["vehicle-tuning"],
+    "ask": ["one car or several, and do you have a model for the part?"],
+    "watch": ["a part everybody shall see on every such car is no tuning part: fivemforge vehicle edit"],
+    "done": ["the kit lists the part, the picture shows it in its place; fitted once in the game"]
+  },
+  {
+    "id": "vehicle-replace",
+    "title": "Put a model in the place of a car of the game",
+    "match": ["replace the police car of the game", "replace a gta car with my model", "replace the adder with my own model", "replace vanilla police cars", "swap the default police car", "default cop car with another model", "swap the taxi of the game for my own", "all police cars should look like this", "change the look of the game's ambulance", "replace car mod for fivem", "replace traffic cars", "real cars in traffic",
+              "make npc cars real cars", "my own model instead of the sultan", "polizeiauto vom spiel ersetzen", "spiel auto durch eigenes ersetzen", "originalauto austauschen", "reemplazar el coche de policia", "reemplazar un coche del juego"],
+    "steps": [
+      {"run": "fivemforge vehicle replace <game car> <model file> --out <resources folder> --picture car.png", "why": "source: mesh, .yft or folder; the resource only holds the model, the rest stays as in the game"},
+      {"do": "look at the picture: doors, wheels, and lamps siren1 ... when it is a police car"},
+      {"run": "fivemforge check <new resource>"}
+    ],
+    "guides": ["vehicle-edit#in-the-place-of-a-car-of-the-game"],
+    "ask": ["really everywhere, traffic included? A car under an own name is the usual way"],
+    "watch": ["everybody sees the change, and scripts that look at the size of the old car may be wrong", "take the ensure line out and the old car is back"],
+    "done": ["picture looked at; spawned once in the game"]
+  },
+  {
+    "id": "vehicle-workshop",
+    "title": "A tuning shop, neon, window tint, stance",
+    "match": ["tuning shop script", "mechanic shop with upgrades", "los santos customs script", "lsc for my server", "car customisation menu", "let players tune their cars", "neon under the car", "underglow script", "neon underglow", "neon lights for cars", "window tint script", "tint the windows", "dark windows on my car", "stance menu", "stance script",
+              "players should lower their car", "camber and wheel offset menu", "change the plate style", "xenon colours", "save the tuning of a car", "my car loses its upgrades after the garage", "neon is gone after i park the car", "tuning is lost after the garage", "upgrades are gone when i take the car out of the garage", "turn extras on and off in a menu", "car extras menu", "wheel shop", "mechanic can paint cars", "paint shop for cars",
+              "unterbodenbeleuchtung", "neon unterm auto", "scheiben tönen", "tuning werkstatt", "werkstatt script", "taller de tuning", "luces de neon para el coche", "polarizar los cristales", "taller mecanico", "taller para tunear coches", "tunear coches"],
+    "steps": [
+      {"run": "fivemforge new mechanic workshop --set framework=<qbox|qbcore|esx|ox|own>", "why": "parts, paint, neon, tint, plates, rims, extras, liveries, stance and engine; the server decides and keeps the work under the plate"},
+      {"do": "set places, prices, jobs and menus in config/shared.lua"},
+      {"run": "fivemforge test workshop"},
+      {"run": "fivemforge check workshop"}
+    ],
+    "guides": ["vehicle-tuning#workshop"],
+    "ask": ["for every driver or only for mechanics, and which framework?"],
+    "watch": ["only one tuning shop may write the same parts", "a car offers only parts its model has: fivemforge vehicle kit <resource>"],
+    "done": ["check and test pass; neon, tint and stance are looked at in the game, by two people"]
+  },
+  {
+    "id": "vehicle-plates",
+    "title": "Number plates with a picture of your own",
+    "match": [
+      "custom number plate texture",
+      "own license plate design",
+      "change the license plate design",
+      "new number plates for my server",
+      "license plate texture",
+      "plates of my city",
+      "european number plates",
+      "custom plate background",
+      "replace the san andreas plate",
+      "nummernschild ändern",
+      "eigene kennzeichen",
+      "kennzeichen design",
+      "matricula personalizada",
+      "cambiar el diseño de la matricula"
+    ],
+    "steps": [
+      {
+        "do": "draw the empty plate, 512 x 256, without letters: the game writes them"
+      },
+      {
+        "run": "fivemforge texture make <plate.png> --out <resource>/stream/abc_plates.ytd",
+        "why": "the picture as a file of the game"
+      },
+      {
+        "run": "fivemforge guide textures#replace-a-texture-of-the-game",
+        "why": "the client script; the game's pictures are plate01 to plate05 and yankton_plate in vehshare"
+      },
+      {
+        "run": "fivemforge check <resource>"
+      }
+    ],
+    "guides": [
+      "vehicle-tuning#number-plates"
+    ],
+    "ask": [
+      "for every car of the city, or only to choose in a workshop?"
+    ],
+    "watch": [
+      "it takes the place of a style of the game: a new style cannot be added yet",
+      "for the text of one car: SetVehicleNumberPlateText, on the server"
+    ],
+    "done": [
+      "seen in the game on a car near and far; letters readable on the picture"
+    ]
+  },
+  {
+    "id": "vehicle-weapons",
+    "title": "A tank, a gun or a turret on a vehicle",
+    "match": [
+      "tank with a cannon",
+      "give my car machine guns",
+      "car with a mounted gun",
+      "weapons on a vehicle",
+      "turret on my truck",
+      "armed vehicle",
+      "tank for my server",
+      "add rockets to a car",
+      "custom tank",
+      "helicopter with guns",
+      "nobody should shoot from this vehicle",
+      "disable the weapon of a vehicle",
+      "panzer für meinen server",
+      "auto mit waffen",
+      "tanque para mi servidor",
+      "coche con ametralladora"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge vehicle new <name> rhino --label \"<name players see>\" --out <resources folder>",
+        "why": "a copy of an armed vehicle of the game with a name, price and handling of its own; others: apc, technical, halftrack, buzzard"
+      },
+      {
+        "run": "fivemforge vehicle handling <resource>",
+        "why": "speed, weight, what it stands"
+      },
+      {
+        "run": "fivemforge vehicle check <resource>"
+      }
+    ],
+    "guides": [
+      "vehicle-tuning#weapons-and-turrets"
+    ],
+    "ask": [
+      "who may drive it? The server has to check that, not the menu"
+    ],
+    "watch": [
+      "the forge does not build a turret into a model of your own"
+    ],
+    "done": [
+      "check without errors; shooting is tried in the game"
+    ]
+  },
+  {
+    "id": "vehicle-aircraft",
+    "title": "A helicopter or plane of your own",
+    "match": [
+      "helicopter from a glb",
+      "airplane model into fivem",
+      "plane mesh to fivem",
+      "3d model of a jet into the game",
+      "helicopter model from sketchfab",
+      "custom police helicopter",
+      "addon plane",
+      "custom helicopter",
+      "add a helicopter model",
+      "add an airplane to my server",
+      "hubschrauber auf den server",
+      "flugzeug hinzufügen",
+      "helicoptero para mi servidor",
+      "avion para mi servidor"
+    ],
+    "steps": [
+      {
+        "run": "fivemforge vehicle new <name> <source> --like <maverick or similar> --label \"<name players see>\" --out <resources folder> --picture <name>.png",
+        "why": "source: a finished .yft, a folder, a dlc.rpf, or the name of an aircraft of the game for a copy with another name and look"
+      },
+      {
+        "run": "fivemforge vehicle livery <resource> <picture.png>",
+        "why": "own colours on it, when the model has a livery"
+      },
+      {
+        "run": "fivemforge vehicle check <resource>"
+      }
+    ],
+    "guides": [
+      "vehicles"
+    ],
+    "ask": [
+      "do you have a finished .yft, or only a 3D model?"
+    ],
+    "watch": [
+      "the forge builds cars, motorbikes, trailers and boats from a mesh, not aircraft: rotors, flaps and landing gear need a finished .yft"
+    ],
+    "done": [
+      "check without errors, the picture looked at; flying is tried in the game"
+    ]
+  }
+]

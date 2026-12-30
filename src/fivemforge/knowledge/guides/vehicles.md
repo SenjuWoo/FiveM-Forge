@@ -18,11 +18,16 @@ fivemforge vehicle handling resources/viper --style race
 | finished model files | the `.yft`, or the folder with `.yft`, `_hi.yft`, `.ytd` |
 | a single-player add-on | `dlc.rpf`, its folder or the `.zip`: metas, tuning parts, own engine sounds and names come along |
 | an old or messy FiveM resource | its folder |
-| only an idea | leave it out: a generated car, good for testing scripts |
+| a car of the game | its name: `vehicle new mysultan sultan` copies it out of the installed game under a new name, for the person's own server |
+| only an idea | leave it out: a generated one. `--body saloon`, `coupe`, `hatch`, `suv`, `pickup`, `van`, `muscle`, `super`, `truck` |
 
-Options that matter: `--spawn` adds an admin command `car <model>` for testing, `--edition both` also writes `stream_enhanced/`, `--top-speed 260 --zero-to-100 4.5 --drive rwd` or `--style drift` tune it at once.
+Motorbikes, trailers and boats are made from a mesh with `--body motorbike`, `--body trailer`, `--body boat`. Helicopters, aircraft, tanks and quads are not: start from a copy of the game's own.
 
-The name is the spawn name, the model name and the file name at the same time. Lower case, and not a name of the game: replacing a game car changes it for everyone and for traffic.
+Afterwards: change it with `fivemforge guide vehicle-edit`, tuning parts and a workshop with `fivemforge guide vehicle-tuning`.
+
+Options that matter: `--spawn` adds an admin command `car <model>` for testing, `--edition both` also writes `stream_enhanced/`, `--want "more grip, less top speed"`, `--top-speed 260 --zero-to-100 4.5 --drive rwd` or `--style drift` tune it at once.
+
+The name is the spawn name, the model name and the file name at the same time. Lower case, and not a name of the game: a car in the place of a game car is `fivemforge vehicle replace`.
 
 Tell the person what the picture shows. Nobody can prove here that a car loads and drives; that takes a game client.
 

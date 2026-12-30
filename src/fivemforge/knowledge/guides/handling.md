@@ -7,12 +7,17 @@ keywords: handling.meta, drift, grip, top speed, acceleration, traction, suspens
 ```bash
 fivemforge vehicle handling sultan                      # every value, with the middle of its class
 fivemforge vehicle handling sultan suspension           # what the fields about it mean
+fivemforge vehicle handling resources/viper --want "more grip, a bit less top speed, better brakes"
 fivemforge vehicle handling resources/viper --style drift
 fivemforge vehicle handling resources/viper --top-speed 260 --zero-to-100 4.5 --drive rwd
 fivemforge vehicle handling resources/viper --set fBrakeForce=*1.2 --set vecCentreOfMassOffset.z=-0.1
 ```
 
 Every change shows before and after, the predicted top speed and 0-100, and warns when values break the car. `--live` prints the change as client Lua instead of writing it. A game car is never changed in place: `--out resources/sultan_handling` writes a resource that replaces its values.
+
+## In your own words
+
+`--want` takes wishes the way a driver says them, in English, German or Spanish: `"too slow and it understeers"`, `"mehr Grip, weniger Höchstgeschwindigkeit"`, `"brakes 20% stronger"`, `"260 km/h, 0-100 in 4 s"`. "A bit" is half a step, "a lot" two. The answer shows what it understood, every value before and after, and the predicted speed. What it does not understand it says, and changes nothing.
 
 ## What decides what
 
@@ -57,7 +62,7 @@ fivemforge new vehicle-lab lab
 
 In the game: `/lab car viper`, then `/lab accel`, `/lab brake`, `/lab grip` on a flat dry road, three runs each. `/lab set fBrakeForce 1.1` changes the car at once, `/lab save` prints the command that writes the changes into the file. With a running test server `fivemforge live handling fBrakeForce=1.1` does the same from here.
 
-The forecast of the forge uses the game's own formula for the top speed; 0-100 is a simulation, good to compare two versions, a few tenths off in the game.
+The forecast of the forge uses the game's own formula for the top speed; 0-100 is a simulation, good to compare two versions, a few tenths off in the game. A computer with more frames per second drives faster: on Legacy the same car reached 185 km/h at 30 and 227 km/h at 350 frames per second in one measurement (reported in the source of FiveM, 2026-12).
 
 ## In scripts
 

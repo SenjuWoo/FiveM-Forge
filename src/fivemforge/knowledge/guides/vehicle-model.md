@@ -6,11 +6,12 @@ keywords: car model, yft, _hi.yft, blender, sollumz, zmodeler, glb to yft, conve
 ---
 ```bash
 fivemforge vehicle model viper.glb                                   # what it recognises, writes nothing
+fivemforge vehicle model viper.glb --picture parts.png               # every part with a number, for files without names
 fivemforge vehicle new viper viper.glb --like sultan --picture viper.png
 fivemforge vehicle model resources/viper                             # bones, doors, triangles, problems
 ```
 
-It makes both `.yft` files and the `.ytd`: skeleton, doors and bonnet that open, wheels, breakable windows, lamps, collision, five detail levels, seats. Everything is read back and compared. Look at the picture before you go on.
+It makes both `.yft` files and the `.ytd`: skeleton, doors and bonnet that open, wheels, breakable windows, lamps, gauges, number plate, collision, five detail levels, seats. Everything is read back and compared. Look at the picture before you go on.
 
 ## Prepare the mesh
 
@@ -24,14 +25,17 @@ Nothing is required: a single welded mesh works, with wheels cut out by shape an
 | headlight, taillight, brake light, indicator, reversing light | a lamp that lights up |
 | bumper, fender, mirror, handle, exhaust | the matching bone |
 | steering wheel | turns, and the driver sits behind it |
+| dials, gauge, speedo | the instruments: the game draws moving gauges on it. Another style: `--dials banshee`, all of them: `fivemforge data vehicle-dials` |
 | siren1 to siren20 | emergency lights, see `fivemforge guide sirens-liveries` |
-| extra_1 to extra_9, extra_ten, extra_11, extra_12 | parts a script can switch |
+| extra_1 to extra_14 | parts a script can switch |
 
-Left, right, front and rear come from the position, not from the name. A wrong guess: `--parts Cube.004=boot`.
+Left, right, front and rear come from the position, not from the name. A wrong guess: `--parts Cube.004=boot`. No useful names at all: the numbered picture, then `--parts "#12=door_dside_f,#7=bonnet"`.
+
+A motorbike needs `handlebars` and `fork` as objects of their own to steer, a trailer finds its wheels by itself, a boat needs `propeller` or `rudder` only when they shall move.
 
 | Material name contains | Becomes |
 |---|---|
-| paint, body, carpaint | the colour set in the game. Others: `--paint "Material.001"` |
+| paint, body, carpaint | the colour set in the game. Others: `--paint "Material.001"`. The second colour: `--paint2 "Material.002"` |
 | glass, or alpha below 0.6 | window |
 | tyre, rubber, rim, light, plate, interior, leather | the matching shader |
 

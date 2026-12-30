@@ -6,6 +6,7 @@ import unittest
 from support import ROOT, run
 
 from fivemforge import data, guides, registry
+from fivemforge.commands.setup import PACKS
 
 SHIPPED = ("src/fivemforge", "docs", "skills")
 WORD = r"[a-z][a-z0-9-]*"
@@ -58,7 +59,7 @@ class References(unittest.TestCase):
     def test_components_templates_and_recipes(self):
         own = ROOT / "src/fivemforge"
         for command, known in (
-            ("setup", set(registry.COMPONENTS)),
+            ("setup", {*registry.COMPONENTS, *PACKS}),
             ("new", {p.name for p in (own / "templates").iterdir()}),
             ("recipe", {p.name for p in (own / "knowledge/recipes").iterdir()}),
         ):

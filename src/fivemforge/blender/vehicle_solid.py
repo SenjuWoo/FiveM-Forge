@@ -52,7 +52,8 @@ def pane(points):
     flat = 0 if (b - a)[0] == (b - a).min() else 1
     u, v = (1, 2) if flat == 0 else (0, 2) if (b - a)[2] > 0.12 else (0, 1)
     q = (points[:, [u, v]] - a[[u, v]]) / np.maximum((b - a)[[u, v]], 1e-3)
-    pick = lambda x, y: points[np.hypot(q[:, 0] - x, q[:, 1] - y).argmin()]
+    def pick(x, y):
+        return points[np.hypot(q[:, 0] - x, q[:, 1] - y).argmin()]
     return np.array([pick(0, 0), pick(0.5, 0), pick(1, 0), pick(0, 1), pick(0.5, 1), pick(1, 1)]), np.array(
         [(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4)]
     )

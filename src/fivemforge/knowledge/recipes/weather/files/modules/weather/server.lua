@@ -40,7 +40,7 @@ function Weather.set(kind, minutes)
 end
 
 ---@param text string
-local function say(text) TriggerClientEvent('ox_lib:notify', -1, { description = locale(text), type = 'inform', duration = 10000 }) end
+local function say(text) TriggerClientEvent('ox_lib:notify', -1, { description = locale(text), type = 'info', duration = 10000 }) end
 
 ---@param name string
 ---@param warn integer? minutes before it begins
@@ -93,5 +93,5 @@ RegisterCommand('weather', function(src, args)
     for id in pairs(config.events) do names[#names + 1] = id end
     local text = ok and ('weather: %s'):format(args[1]) or ('/weather %s, or a kind such as RAIN and minutes'):format(table.concat(names, ' | '))
     if src == 0 then return print(text) end
-    TriggerClientEvent('ox_lib:notify', src, { description = text, type = ok and 'success' or 'inform' })
+    TriggerClientEvent('ox_lib:notify', src, { description = text, type = ok and 'success' or 'info' })
 end, true)

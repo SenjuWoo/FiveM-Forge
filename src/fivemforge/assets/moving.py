@@ -86,7 +86,7 @@ def film(columns: int, rows: int, fps: float, count: int = 0) -> tuple[int, floa
         raise ForgeError(f"--fps {fps:g}", "0.2 to 30 pictures a second")
     held = max(1, round(ycd.FPS / fps))
     if count * held > 3600:
-        raise ForgeError("the film is longer than two minutes", "fewer pictures or a higher --fps; long videos belong on a screen page: fivemforge guide media")
+        raise ForgeError("the film is longer than two minutes", "fewer pictures or a higher --fps; long videos belong on a screen page: fivemforge guide textures#a-screen-in-the-world")
     at = [i // held for i in range(count * held)] + [count - 1]
     return len(at), (len(at) - 1) / ycd.FPS, {ycd.U_ROW: [(1 / columns, 0.0, i % columns / columns) for i in at],
                                               ycd.V_ROW: [(0.0, 1 / rows, i // columns / rows) for i in at]}
@@ -368,7 +368,7 @@ def make(source, name: str, out, kind: str, *, parts=(), axis: str = "", rpm: fl
             shown = _picture(source, pieces, frames, rows if running else None, [k for k in parts], work, at, o)
     if loose and len(movers) < len(pieces):
         notes.append("the moving part has no collision, because the collision of a model stands still: players can walk through it"
-                     + (". A door that has to block is a door of the game: fivemforge guide doors" if kind == "open" else ""))
+                     + (". A door that has to block is a door of the game: fivemforge guide interiors#doors" if kind == "open" else ""))
     notes += [n for p in pieces for n in p.notes]
     return {
         "model": name,

@@ -239,7 +239,7 @@ def _answers(ctx, code, report) -> None:
         cb = next((p for p in e.fn.params[:2] if re.fullmatch(r"(?i)_?(cb|callback|reply|respond|done)", p.name)), None) or (e.fn.params[1] if len(e.fn.params) > 1 else None)
         if cb is None or not cb.reads:
             continue
-        ends = ways_without(e.fn, lambda x: x.k == "Name" and x.decl is cb)
+        ends = ways_without(e.fn, lambda x, cb=cb: x.k == "Name" and x.decl is cb)
         if ends:
             at = ends[0]
             where = f"line {at.line} leaves" if at is not e.fn else "one way comes to its end"
@@ -255,7 +255,7 @@ def _connecting(ctx, code, report) -> None:
             if held is None or not any(x.k == "Index" and x.obj.k == "Name" and x.obj.decl is held and x.key.k == "Str" and x.key.value == "defer" for x in lp.walk(fn)):
                 continue
 
-            def lets_go(x) -> bool:
+            def lets_go(x, held=held) -> bool:
                 if x.k != "Name" or x.decl is not held:
                     return False
                 return not (x.up.k == "Index" and x.up.obj is x and x.up.key.k == "Str" and x.up.key.value in ("defer", "update", "presentCard"))

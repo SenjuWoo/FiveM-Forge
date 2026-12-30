@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from . import jslite, leaks, luaparse
-from .resources import MANIFESTS, glob_regex, is_glob, locate
+from .resources import MANIFESTS, find_resources, glob_regex, is_glob, locate
 from .util import ForgeError, clip, fitting, read_text
 
 KINDS = ("event", "callback", "export", "nui", "command", "dependency")
@@ -503,6 +503,7 @@ def _links(row, dest, aliases):
 
 
 def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=None, full=False, offset=0):
+    from .server.scope import without_ignored
     from .staging import profile_of
 
     if limit is not None and (limit <= 0 or full):
@@ -510,9 +511,10 @@ def inspect(path, query=None, *, resource=None, kind=None, exact=False, limit=No
     if offset < 0:
         raise ForgeError("negative --offset", "use --offset 0 for the first page")
     root, found = locate(path)
+    left_out = without_ignored(root, find_resources(root))[1]
     profile, base = profile_of(root)
     scanned = {"resources": 0, "files": 0}
-    skipped = Counter()
+    skipped = Counter({"excluded_resources": len(left_out)} if left_out else {})
     needle = (query or "").casefold()
     prefilter = "" if not exact and any(r.name == query for r in found) else needle
     rows, aliases = [], {}

@@ -33,7 +33,7 @@ end
 ---@param src integer
 ---@param text string
 ---@param kind string?
-local function tell(src, text, kind) TriggerClientEvent('ox_lib:notify', src, { description = text, type = kind or 'inform' }) end
+local function tell(src, text, kind) TriggerClientEvent('ox_lib:notify', src, { description = text, type = kind or 'info' }) end
 
 ---@param src integer
 ---@param to integer
@@ -180,7 +180,7 @@ end
 local function choose(src, picked, value)
     if picked == 'players' or picked == 'reports' or picked == 'server' then return list(src, picked) end
     if picked == 'announce' and may(src, 'announce') then
-        TriggerClientEvent('ox_lib:notify', -1, { title = locale('admin_title'), description = value, type = 'inform', duration = 12000 })
+        TriggerClientEvent('ox_lib:notify', -1, { title = locale('admin_title'), description = value, type = 'info', duration = 12000 })
         Admin.log(src, 'told everybody: ' .. value)
         return list(src, 'server')
     end

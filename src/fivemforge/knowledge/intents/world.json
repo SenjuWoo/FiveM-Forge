@@ -49,7 +49,7 @@
     "id": "npc",
     "title": "NPCs: shop keepers, guards, bodyguards, drivers",
     "match": ["spawn an npc", "add a ped that sells", "spawn a dealer npc that sells drugs", "shopkeeper ped", "hostile guards", "bodyguard follows me", "ai enemies for a heist", "npc drives a car", "ped walks a route", "ped runs away",
-              "pet dog", "a dog that follows me", "animal companion", "npc shopkeeper", "npc that talks", "taxi driver npc"],
+              "npc shopkeeper", "npc that talks", "taxi driver npc"],
     "steps": [
       {"run": "fivemforge guide npcs#decide-this-first", "why": "the wrong side is the most common mistake here"},
       {"run": "fivemforge new script <name>"},

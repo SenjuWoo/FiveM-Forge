@@ -169,7 +169,8 @@ class Soup:
 def pieces(s, most=99):
     """Triangle numbers of the parts a person can point at, largest first: every object, and what hangs loose inside a big one. The order
     comes from the shape alone, so that the numbers of a picture still mean the same in the next call."""
-    diag = lambda i: float(np.linalg.norm(np.subtract(*s.box(i))))
+    def diag(i):
+        return float(np.linalg.norm(np.subtract(*s.box(i))))
     whole, out = diag(slice(None)), []
     order = np.argsort(s.C, kind="stable")
     loose = np.split(order, np.flatnonzero(np.diff(s.C[order])) + 1)

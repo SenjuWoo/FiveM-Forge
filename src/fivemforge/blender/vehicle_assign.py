@@ -40,7 +40,8 @@ def assign(s, kind, cls, wheel):
     s.part[[p not in DRAWN and p not in LIGHTS and p not in wheel and not any(r.fullmatch(p) for r in (OPTIONAL, EXACT, SOLID)) for p in s.part]] = (
         "bodyshell"
     )
-    side = lambda x: "dside" if x < 0 else "pside"
+    def side(x):
+        return "dside" if x < 0 else "pside"
     if KIND in ("car", "trailer"):
         doors = items(s, kd == "door")
         for sd in ("dside", "pside"):

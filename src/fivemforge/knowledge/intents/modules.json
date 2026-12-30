@@ -215,7 +215,7 @@
  {
   "id": "module-pets",
   "title": "Pets",
-  "match": ["pet script", "pets that follow me", "dog that follows its owner", "buy a dog", "pet cat", "a companion animal", "haustier script", "hund der mir folgt", "haustiere kaufen", "script de mascotas", "perro que me sigue", "tame an animal"],
+  "match": ["pet script", "pets that follow me", "a dog that follows me", "animal companion", "a dog as a pet", "dog that follows its owner", "buy a dog", "pet cat", "a companion animal", "haustier script", "hund der mir folgt", "haustiere kaufen", "script de mascotas", "perro que me sigue", "tame an animal"],
   "steps": [
    {"run": "fivemforge new script <name> --with pets --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add pets <resource>", "why": "instead, when it shall go into a script you have"},
@@ -296,7 +296,7 @@
  {
   "id": "module-economy",
   "title": "See and steer the money",
-  "match": ["economy script", "taxes on income", "money sink", "inflation on my server", "where does the money come from", "limit money farming", "statistics of money", "steuern einführen", "wirtschaft im griff", "zu viel geld auf dem server", "impuestos", "economía del servidor", "treasury"],
+  "match": ["economy script", "taxes on income", "money sink", "taxes against too much money", "inflation on my server", "where does the money come from", "limit money farming", "statistics of money", "steuern einführen", "wirtschaft im griff", "zu viel geld auf dem server", "impuestos", "economía del servidor", "treasury"],
   "steps": [
    {"run": "fivemforge new script <name> --with economy --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add economy <resource>", "why": "instead, when it shall go into a script you have"},

@@ -41,7 +41,7 @@ RegisterNetEvent('{{name}}:gather', function(kind, index)
     local key = ('%s:%d'):format(kind, index)
     local mine = at(key, yield)
     if mine.left < 1 then
-        if mine.back then tell(src, locale('gather_empty', ('%d s'):format(math.max(1, mine.back - os.time()))), 'inform') end
+        if mine.back then tell(src, locale('gather_empty', ('%d s'):format(math.max(1, mine.back - os.time()))), 'info') end
         return
     end
     if place.tool and Framework.itemCount(src, place.tool) < 1 then return tell(src, locale('gather_tool', (place.tool:gsub('_', ' '))), 'error') end
@@ -64,7 +64,7 @@ RegisterNetEvent('{{name}}:gather', function(kind, index)
     end
     tell(src, locale('gather_got', text), 'success')
     if mine.left == 0 and not mine.back then runsOut(key, yield) end
-    if place.tool and math.random() * 100 < (yield.breaks or 0) and Framework.removeItem(src, place.tool, 1) then tell(src, locale('gather_broken'), 'inform') end
+    if place.tool and math.random() * 100 < (yield.breaks or 0) and Framework.removeItem(src, place.tool, 1) then tell(src, locale('gather_broken'), 'info') end
     Activity.done(src, kind)
 end)
 

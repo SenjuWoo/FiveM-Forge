@@ -12,7 +12,7 @@ end
 
 local function fish()
     if IsPedInAnyVehicle(PlayerPedId(), false) or lib.progressActive() then return end
-    if not atWater() then return lib.notify({ description = locale('fishing_no_water'), type = 'inform' }) end
+    if not atWater() then return lib.notify({ description = locale('fishing_no_water'), type = 'info' }) end
     TriggerServerEvent('{{name}}:fish')
 end
 

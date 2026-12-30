@@ -28,7 +28,7 @@ local function nameOf(src) return Framework.charName(src) or ('ID %d'):format(sr
 ---@param key string
 ---@param who string
 local function tell(list, key, who)
-    for _, member in ipairs(list) do TriggerClientEvent('ox_lib:notify', member, { description = locale(key, who), type = 'inform' }) end
+    for _, member in ipairs(list) do TriggerClientEvent('ox_lib:notify', member, { description = locale(key, who), type = 'info' }) end
 end
 
 ---@param src integer

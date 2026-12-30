@@ -55,7 +55,7 @@ RegisterNetEvent('{{name}}:robberyOpen', function(id)
     Cooldown.start('robbery:' .. id, seconds + rule(id, 'rest'))
     Cooldown.start('robbery', rule(id, 'pause'))
     publish(id)
-    tell(src, locale('robbery_started', Cooldown.text(seconds)), 'inform')
+    tell(src, locale('robbery_started', Cooldown.text(seconds)), 'info')
     Dispatch.alert({ title = locale('robbery_alert', place.label), code = '10-90', coords = place.open, urgent = true })
     SetTimeout(seconds * 1000, function()
         open[id] = nil

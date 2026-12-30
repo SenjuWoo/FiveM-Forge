@@ -84,7 +84,7 @@ def _handling(a) -> dict:
     if words:
         return out | _explained(e, words, vclass, table)
     rows = {}
-    for field, (group, unit, _) in table["fields"].items():
+    for field, (group, _unit, _) in table["fields"].items():
         value = e.raw(field)
         if value is None:
             continue

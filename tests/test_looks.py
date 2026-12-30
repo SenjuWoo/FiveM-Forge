@@ -8,7 +8,7 @@ import unittest
 from support import ROOT, Temp, needs, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import scaffold, uihost, uiicons  # noqa: E402
+from fivemforge import scaffold, uihost, uiicons
 
 PARTS = scaffold.TEMPLATES / "_parts"
 KIT = PARTS / "kit/files/web/kit"
@@ -72,8 +72,10 @@ class Looks(Temp):
             self.assertEqual(needed - set(tokens(look)), set(), look)
 
     def test_looks_differ_in_more_than_colours(self):
-        shape = lambda look: tuple(tokens(look).get(k) for k in ("display", "r2", "head", "edge", "h1", "case", "btn"))  # noqa: E731
-        rules = lambda look: css(look)[css(look).index("}") + 1 :].strip()  # noqa: E731
+        def shape(look):
+            return tuple(tokens(look).get(k) for k in ("display", "r2", "head", "edge", "h1", "case", "btn"))
+        def rules(look):
+            return css(look)[css(look).index("}") + 1 :].strip()
         self.assertEqual(len({shape(x) for x in LOOKS}), 7)
         self.assertEqual(len({rules(x) for x in LOOKS}), 7)
         self.assertTrue(all(len(rules(x)) > 100 for x in LOOKS))

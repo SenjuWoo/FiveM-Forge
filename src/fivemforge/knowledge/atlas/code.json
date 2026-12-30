@@ -92,7 +92,7 @@
   "plain": "A web page drawn over the game: menus, HUDs, phones, tablets.",
   "how": "Chromium. `ui_page` in the manifest; Lua talks with `SendNUIMessage`, the page answers with `fetch('https://resource/name')` to `RegisterNUICallback`. `SetNuiFocus` gives it mouse and keys.",
   "files": ["web/index.html", "web/style.css", "web/app.js"],
-  "run": ["new ui my_menu", "ui <resource>"],
+  "run": ["new page my_menu", "ui <resource>"],
   "easy": "a page from a template",
   "hard": "the mouse that stays on the screen after an error, and small screens",
   "example": "a bakery menu that the key ESC closes",

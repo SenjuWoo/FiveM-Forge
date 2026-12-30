@@ -9,8 +9,8 @@ from pathlib import Path
 from support import ROOT, Temp, needs, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import merge  # noqa: E402
-from fivemforge.commands.recipes import recipes  # noqa: E402
+from fivemforge import merge
+from fivemforge.commands.recipes import recipes
 
 FRAMEWORKS = ("esx", "qbcore", "qbox", "ox")
 EMPTY = "fx_version 'cerulean'\ngame 'gta5'\n\nversion '1.0.0'\n"

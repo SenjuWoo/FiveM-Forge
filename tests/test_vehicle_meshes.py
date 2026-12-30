@@ -73,7 +73,8 @@ class Meshes(Temp):
             ((-0.7, 0.6, 0.9), (0.7, 0.65, 1.35), 1),
             *(((x - 0.1, y - 0.33, 0), (x + 0.1, y + 0.33, 0.66), 2) for x in (-0.85, 0.85) for y in (-1.4, 1.4)),
         ]
-        plain = lambda colour, **more: {"pbrMetallicRoughness": {"baseColorFactor": colour}, **more}
+        def plain(colour, **more):
+            return {"pbrMetallicRoughness": {"baseColorFactor": colour}, **more}
         materials = [
             plain([0.7, 0.02, 0.02, 1], name="mat_0"),
             plain([0.1, 0.1, 0.1, 0.3], name="mat_1", alphaMode="BLEND"),

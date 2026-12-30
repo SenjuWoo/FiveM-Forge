@@ -29,14 +29,20 @@
    18
   ],
   "_collect": [
-   22,
-   16
+   25,
+   17
   ],
   "_config": [
    17
   ],
   "_cycle": [
    21
+  ],
+  "_drawn": [
+   21
+  ],
+  "_dry_round": [
+   17
   ],
   "_files": [
    16
@@ -53,11 +59,14 @@
   "_job": [
    18
   ],
+  "_jobs": [
+   21
+  ],
   "_judge": [
    17
   ],
   "_look_up_names": [
-   20
+   22
   ],
   "_lua": [
    17
@@ -74,6 +83,9 @@
   ],
   "_new": [
    17
+  ],
+  "_pair": [
+   16
   ],
   "_prune": [
    20
@@ -126,11 +138,14 @@
    17
   ],
   "answer": [
-   24
+   25
+  ],
+  "apply": [
+   16
   ],
   "assign": [
    25,
-   20
+   19
   ],
   "behind": [
    17
@@ -138,8 +153,11 @@
   "binary": [
    18
   ],
+  "boot": [
+   16
+  ],
   "build": [
-   21
+   22
   ],
   "build_lods": [
    16
@@ -151,17 +169,19 @@
    17
   ],
   "calls_of": [
-   25
+   27
   ],
   "check": [
    69,
    46,
    20,
-   19,
    17
   ],
   "clashes": [
    20
+  ],
+  "collect": [
+   17
   ],
   "compare": [
    25
@@ -170,10 +190,10 @@
    25
   ],
   "contents": [
-   18
+   20
   ],
   "convert": [
-   19,
+   18,
    18
   ],
   "copy": [
@@ -189,13 +209,19 @@
    24
   ],
   "do": [
-   27
+   34
   ],
   "documents": [
    17
   ],
+  "equal": [
+   17
+  ],
   "eval": [
    17,
+   16
+  ],
+  "events": [
    16
   ],
   "extract": [
@@ -204,11 +230,14 @@
   "fetch_activity": [
    38
   ],
+  "file": [
+   16
+  ],
   "files": [
    17
   ],
   "generate": [
-   28
+   29
   ],
   "graphics_rules": [
    18
@@ -217,13 +246,16 @@
    22
   ],
   "inline": [
-   29
+   30
   ],
   "inspect": [
    39
   ],
   "interior": [
    22
+  ],
+  "javascript": [
+   16
   ],
   "judge": [
    40
@@ -244,13 +276,14 @@
    46
   ],
   "main": [
-   19
+   17
   ],
   "make": [
-   31,
-   21,
+   32,
+   26,
    17,
-   17
+   17,
+   16
   ],
   "manifest": [
    19
@@ -277,7 +310,7 @@
    16
   ],
   "parse": [
-   17
+   18
   ],
   "part": [
    20
@@ -298,17 +331,14 @@
    16
   ],
   "play": [
-   20
+   22
   ],
   "port": [
    17,
    16
   ],
-  "preview_models": [
-   23
-  ],
   "problems": [
-   31
+   33
   ],
   "process_drawable": [
    20
@@ -319,6 +349,7 @@
   "read": [
    25,
    22,
+   17,
    16
   ],
   "read_manifest": [
@@ -326,9 +357,6 @@
   ],
   "read_png": [
    23
-  ],
-  "recipe": [
-   18
   ],
   "render": [
    55
@@ -344,14 +372,12 @@
    18
   ],
   "run": [
+   17,
    17
   ],
   "scan": [
    28,
    24
-  ],
-  "score": [
-   34
   ],
   "serve_queue": [
    28
@@ -369,10 +395,10 @@
    21
   ],
   "skeleton": [
-   21
+   23
   ],
   "state_bags": [
-   29
+   32
   ],
   "statement": [
    31,
@@ -382,6 +408,9 @@
   "structure": [
    16
   ],
+  "tables": [
+   17
+  ],
   "tokenize": [
    19
   ],
@@ -389,7 +418,7 @@
    19
   ],
   "ui": [
-   20
+   30
   ],
   "used": [
    16
@@ -406,71 +435,75 @@
  },
  "files": {
   "src/fivemforge/anims/compose.py": 752,
+  "src/fivemforge/assets/mesh.py": 580,
+  "src/fivemforge/assets/paint.py": 548,
   "src/fivemforge/blender/prop.py": 665,
-  "src/fivemforge/blender/vehicle_build.py": 1627,
   "src/fivemforge/catalog.py": 689,
   "src/fivemforge/clothing/check.py": 599,
-  "src/fivemforge/clothing/model.py": 505,
   "src/fivemforge/clothing/pack.py": 732,
   "src/fivemforge/clothing/ped_catalog.py": 936,
-  "src/fivemforge/clothing/tattoo.py": 662,
-  "src/fivemforge/commands/assets.py": 546,
-  "src/fivemforge/commands/clothing.py": 661,
+  "src/fivemforge/clothing/tattoo.py": 519,
+  "src/fivemforge/commands/assets.py": 567,
+  "src/fivemforge/commands/audio.py": 510,
+  "src/fivemforge/commands/clothing.py": 663,
   "src/fivemforge/commands/serving.py": 698,
-  "src/fivemforge/commands/testing.py": 795,
-  "src/fivemforge/commands/vehicles.py": 689,
+  "src/fivemforge/commands/testing.py": 519,
   "src/fivemforge/commands/weapons.py": 518,
-  "src/fivemforge/context.py": 628,
-  "src/fivemforge/data.py": 788,
+  "src/fivemforge/context.py": 630,
+  "src/fivemforge/data.py": 752,
   "src/fivemforge/data_sources.py": 970,
-  "src/fivemforge/flow.py": 1163,
-  "src/fivemforge/fwapi.py": 509,
+  "src/fivemforge/flow_sides.py": 601,
+  "src/fivemforge/fwapi.py": 538,
   "src/fivemforge/fwindex.py": 704,
   "src/fivemforge/fwport.py": 1168,
   "src/fivemforge/graphics.py": 785,
-  "src/fivemforge/jshtml.py": 871,
-  "src/fivemforge/lint/network.py": 711,
-  "src/fivemforge/lint/nui.py": 808,
-  "src/fivemforge/lint/scripts.py": 924,
-  "src/fivemforge/lint/values.py": 881,
-  "src/fivemforge/luaparse.py": 714,
-  "src/fivemforge/maps/check.py": 539,
+  "src/fivemforge/jshtml.py": 746,
+  "src/fivemforge/lint/frameworks.py": 502,
+  "src/fivemforge/lint/manifest.py": 506,
+  "src/fivemforge/luaparse.py": 551,
   "src/fivemforge/maps/edit.py": 887,
-  "src/fivemforge/maps/interior.py": 813,
-  "src/fivemforge/maps/meta.py": 507,
+  "src/fivemforge/maps/interior.py": 826,
+  "src/fivemforge/maps/meta.py": 509,
   "src/fivemforge/maps/shell.py": 589,
-  "src/fivemforge/natives.py": 665,
-  "src/fivemforge/place.py": 816,
+  "src/fivemforge/natives.py": 669,
   "src/fivemforge/planning.py": 566,
   "src/fivemforge/population.py": 874,
   "src/fivemforge/probe.py": 653,
-  "src/fivemforge/reach.py": 536,
+  "src/fivemforge/rage.py": 508,
+  "src/fivemforge/reach.py": 540,
   "src/fivemforge/server/backup.py": 567,
   "src/fivemforge/server/cfg.py": 563,
   "src/fivemforge/server/database.py": 688,
   "src/fivemforge/server/mailbox.py": 717,
   "src/fivemforge/server/panel.py": 814,
   "src/fivemforge/server/txrecipe.py": 506,
-  "src/fivemforge/surface.py": 540,
-  "src/fivemforge/taint.py": 1991,
-  "src/fivemforge/uiplay.py": 783,
-  "src/fivemforge/uireport.py": 548,
-  "src/fivemforge/uishot.py": 672,
+  "src/fivemforge/surface.py": 549,
+  "src/fivemforge/taint_reading.py": 542,
+  "src/fivemforge/uiplay.py": 687,
+  "src/fivemforge/uireport.py": 675,
+  "src/fivemforge/uishot.py": 682,
   "src/fivemforge/vehicles/checks.py": 518,
-  "src/fivemforge/vehicles/handling.py": 666,
+  "src/fivemforge/vehicles/handling.py": 680,
   "src/fivemforge/vehicles/packs.py": 689
  },
  "imports": [
   "src/fivemforge/begin.py -> commands.setup",
+  "src/fivemforge/commands/adding.py -> commands.recipes",
+  "src/fivemforge/commands/assets.py -> commands.anims",
   "src/fivemforge/commands/frameworking.py -> commands.checking",
   "src/fivemforge/commands/frameworking.py -> commands.testing",
   "src/fivemforge/commands/interfaces.py -> commands.testing",
-  "src/fivemforge/commands/proving.py -> commands.testing",
-  "src/fivemforge/commands/recipes.py -> commands.making",
-  "src/fivemforge/commands/recipes.py -> commands.testing",
+  "src/fivemforge/commands/making.py -> commands.recipes",
+  "src/fivemforge/commands/optimizing.py -> commands.testing",
   "src/fivemforge/commands/setup.py -> commands.core",
-  "src/fivemforge/context.py -> commands.testing",
-  "src/fivemforge/uiplay.py -> commands.testing"
+  "src/fivemforge/commands/vehicles.py -> commands.vehicles_args",
+  "src/fivemforge/commands/vehicles.py -> commands.vehicles_drive",
+  "src/fivemforge/commands/vehicles.py -> commands.vehicles_shape",
+  "src/fivemforge/commands/vehicles_drive.py -> commands.vehicles_args",
+  "src/fivemforge/commands/vehicles_shape.py -> commands.vehicles_args",
+  "src/fivemforge/maps/do/cut.py -> commands.mapping",
+  "src/fivemforge/maps/do/open.py -> commands.mapping",
+  "src/fivemforge/maps/do/place.py -> commands.mapping"
  ],
  "rules": {
   "B006": {
@@ -479,17 +512,16 @@
   "B007": {
    "src/fivemforge/anims/compose.py": 1,
    "src/fivemforge/anims/timing.py": 1,
-   "src/fivemforge/blender/vehicle_car.py": 1,
+   "src/fivemforge/blender/vehicle_edit.py": 1,
    "src/fivemforge/clothing/ped_files.py": 4,
-   "src/fivemforge/commands/vehicles.py": 1,
    "src/fivemforge/lint/manifest.py": 1,
-   "src/fivemforge/lint/scripts.py": 1,
+   "src/fivemforge/lint/moments.py": 1,
+   "src/fivemforge/lint/stopping.py": 1,
    "src/fivemforge/maps/check.py": 2,
    "src/fivemforge/maps/meta.py": 1,
    "src/fivemforge/maps/plan.py": 2,
    "src/fivemforge/maps/view.py": 1,
    "src/fivemforge/natives.py": 1,
-   "src/fivemforge/optimize.py": 1,
    "src/fivemforge/place.py": 2,
    "src/fivemforge/reach.py": 1,
    "src/fivemforge/server/txmake.py": 1,
@@ -503,20 +535,19 @@
    "tests/test_server_lists.py": 2
   },
   "B018": {
-   "src/fivemforge/flow.py": 1
+   "src/fivemforge/flow_sides.py": 1
   },
   "B020": {
    "src/fivemforge/planning.py": 1
   },
   "B023": {
    "src/fivemforge/anims/timing.py": 1,
-   "src/fivemforge/audit.py": 3,
+   "src/fivemforge/audit.py": 2,
    "src/fivemforge/constants.py": 1,
-   "src/fivemforge/lint/network.py": 3,
    "src/fivemforge/maps/edit.py": 2,
    "src/fivemforge/maps/places.py": 1,
    "src/fivemforge/rage.py": 1,
-   "src/fivemforge/uireport.py": 7,
+   "src/fivemforge/uireport.py": 8,
    "tests/test_anims.py": 1
   },
   "B904": {
@@ -539,7 +570,7 @@
   },
   "E741": {
    "src/fivemforge/blender/clothing_render.py": 1,
-   "src/fivemforge/blender/vehicle_build.py": 1,
+   "src/fivemforge/blender/vehicle_read.py": 1,
    "src/fivemforge/vehicles/livery.py": 1
   },
   "RUF100": {
@@ -549,17 +580,14 @@
    "tests/test_catalog.py": 2,
    "tests/test_contracts.py": 3,
    "tests/test_graphics.py": 1,
-   "tests/test_guide_code.py": 1,
    "tests/test_mailbox.py": 4,
    "tests/test_map_doors.py": 1,
-   "tests/test_recipes.py": 1,
    "tests/test_routes.py": 1,
    "tests/test_server_lists.py": 3,
    "tests/test_ship_to_server.py": 3,
    "tests/test_sim_api.py": 1,
    "tests/test_templates.py": 1,
    "tests/test_ui.py": 3,
-   "tests/test_ui_templates.py": 1,
    "tests/test_vanilla.py": 6,
    "tests/test_world_repairs.py": 4,
    "tests/test_world_vision.py": 3

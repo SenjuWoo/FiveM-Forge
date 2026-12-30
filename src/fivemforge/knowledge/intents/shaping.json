@@ -98,7 +98,7 @@
    {"run": "fivemforge check <resource>"}
   ],
   "guides": ["moving-props"],
-  "watch": ["the moving part has no collision: a door that has to stop people is a door of the game, fivemforge guide doors"],
+  "watch": ["the moving part has no collision: a door that has to stop people is a door of the game, fivemforge guide interiors#doors"],
   "done": ["the picture shows the right part turning the right way; the command in try_it shows it in the game"]
  },
  {
@@ -138,9 +138,9 @@
   "match": [
    "make a sign",
    "make a graffiti sign",
-   "sign for my shop",
+   "a sign for a shop front",
    "shop sign with my text",
-   "neon sign with my name",
+   "my name as a neon sign",
    "make a poster",
    "graffiti on a wall",
    "gang tag prop",

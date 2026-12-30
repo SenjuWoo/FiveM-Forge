@@ -196,7 +196,7 @@ def play(
             _collect(findings, s, plays, known)
             drawn = plays[0].cost.get("open") or {}
             if not plays[0].failure and shown is res and (rates or rates is None and drawn.get("frames", 0) > 20):
-                rows[-1]["speed"] = _speed(browser, findings, s, rates or uiplay.RATES, lambda hz: uiplay.Play(browser, shown, by_name, s, (1280, 720), first=False, hz=hz, **how).run())
+                rows[-1]["speed"] = _speed(browser, findings, s, rates or uiplay.RATES, lambda hz, browser=browser, shown=shown, s=s, how=how: uiplay.Play(browser, shown, by_name, s, (1280, 720), first=False, hz=hz, **how).run())
             sheets += made
             if record and not plays[0].failure and s.get("live"):
                 write_text(record, written(recorded(s, plays[0])) + "\n")

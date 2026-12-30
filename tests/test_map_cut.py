@@ -10,8 +10,9 @@ from unittest import mock
 from support import ROOT, Temp, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import data, place  # noqa: E402
-from fivemforge.maps import bounds, carve, cutmodel, cutsolid, drawable, geo, meta, occluders, rays, twins  # noqa: E402
+from fivemforge import data, place
+from fivemforge.maps import bounds, carve, cutmodel, cutsolid, drawable, geo, meta, occluders, rays, twins
+from fivemforge.util import ForgeError
 
 BRICK = drawable.Shader.of("default", {"DiffuseSampler": "abc_brick"})
 DIRT = drawable.Shader.of("alpha", {"DiffuseSampler": "abc_dirt"})
@@ -227,7 +228,7 @@ class Occluders(unittest.TestCase):
         self.assertEqual(done["models"], 1, "the other one hides only water")
         left = sum(carve.area(list(t)) for t in occluders.triangles(m["occludeModels"][0]))
         self.assertAlmostEqual(left, 50 - 5, places=1)
-        with self.assertRaises(Exception):
+        with self.assertRaises(ForgeError):
             occluders.model([((i, 0, 0), (i, 1, 0), (i, 0, 1)) for i in range(100)])
 
     def test_the_binary_reader_gives_the_same_fields(self):

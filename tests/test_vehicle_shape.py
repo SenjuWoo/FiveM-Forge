@@ -68,7 +68,8 @@ class Shape(Finished):
         wheel = obj(self.dir / "wheel.obj", {"rim": ((-0.1, -0.35, -0.35), (0.1, 0.35, 0.35))})
         r = run("vehicle", "edit", self.copy, "--scale", 1.1, "--wheels", wheel, "--wheel-radius", 0.4, code=0)
         size, before = model.read(self.copy / "stream/abc_car.yft"), model.read(self.car / "stream/abc_car.yft")
-        length = lambda m: m.box[1][1] - m.box[0][1]
+        def length(m):
+            return m.box[1][1] - m.box[0][1]
         self.assertAlmostEqual(length(size) / length(before), 1.1, delta=0.03)
         self.assertIn("wheelScale", r["wheel_scale"])
         self.assertIn('<wheelScale value="0.3', (self.copy / "data/vehicles.meta").read_text("utf-8"))

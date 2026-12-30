@@ -48,7 +48,7 @@ end
 
 ## What goes wrong
 
-- Players walk through the lid: the collision of a model stands still, so a moving part has none. A door that has to stop people is a door of the game: `fivemforge guide doors`.
+- Players walk through the lid: the collision of a model stands still, so a moving part has none. A door that has to stop people is a door of the game: `fivemforge guide interiors#doors`.
 - It stands still in the game: the `.ycd`, the `.ytyp` and the model belong together. Restart the resource and reconnect, a type in use is kept.
 - It moves but far from its place: the origin of the part in Blender does not matter, the hinge does. Set `--hinge`.
 - It vanishes when it opens: only for files made elsewhere, whose box holds the closed model alone. The forge makes the box large enough for the whole way.

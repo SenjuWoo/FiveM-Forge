@@ -54,7 +54,7 @@ local function cast(src, place)
     if config.bait and not Framework.removeItem(src, config.bait, 1) then return false end
 
     if not Minigame.play(src, 'timing', config.level) then
-        tell(src, 'fishing_away', 'inform')
+        tell(src, 'fishing_away', 'info')
         return true
     end
     local ok, text = Reward.give(src, bite(src, place), 'fishing')
@@ -72,7 +72,7 @@ RegisterNetEvent('{{name}}:fish', function()
     local src = source
     if fishing[src] or Work.busy(src) or not Guard.allow(src, 'fish', 1, 2) or not Framework.charId(src) then return end
     local place = placeOf(src)
-    if not place then return tell(src, 'fishing_no_place', 'inform') end
+    if not place then return tell(src, 'fishing_no_place', 'info') end
 
     fishing[src] = true
     while fishing[src] and placeOf(src) == place and cast(src, place) do Wait(500) end

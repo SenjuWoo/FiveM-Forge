@@ -75,7 +75,7 @@ end
 local function out(race, driver, text)
     TriggerClientEvent('{{name}}:racePoint', driver.src, false)
     Objective.hide(driver.src)
-    if text then tell(driver.src, text, 'inform') end
+    if text then tell(driver.src, text, 'info') end
     for i, other in ipairs(race.drivers) do
         if other == driver then table.remove(race.drivers, i) break end
     end

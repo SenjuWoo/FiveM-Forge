@@ -135,7 +135,7 @@ def lay(img: Image, m: bytes, colour, strength: float = 1.0) -> None:
         old = img.data[k::4]
         if isinstance(colour, list):
             new = bytearray()
-            for y, c in enumerate(colour):
+            for c in colour:
                 new += bytes([c[k]]) * img.width
         else:
             new = bytes([colour[k]]) * len(old)

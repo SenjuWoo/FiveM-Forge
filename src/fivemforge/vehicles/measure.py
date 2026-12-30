@@ -89,7 +89,8 @@ def spot(rows, name):
         front, rear = (r["bones"].get(b) for b in ("wheel_lf", "wheel_lr"))
         if front and rear and front["pos"][1] - rear["pos"][1] > 0.5:
             found["axle"].append((y - rear["pos"][1]) / (front["pos"][1] - rear["pos"][1]))
-    spread = lambda v: statistics.quantiles(v, n=4)[2] - statistics.quantiles(v, n=4)[0] if len(v) > 3 else 0
+    def spread(v):
+        return statistics.quantiles(v, n=4)[2] - statistics.quantiles(v, n=4)[0] if len(v) > 3 else 0
     length = statistics.median(r["box"][1][1] - r["box"][0][1] for r in rows)
     base = [r["bones"]["wheel_lf"]["pos"][1] - r["bones"]["wheel_lr"]["pos"][1] for r in rows if {"wheel_lf", "wheel_lr"} <= r["bones"].keys()]
     use = (
@@ -103,7 +104,8 @@ def spot(rows, name):
 def kind(name: str, rows: list[dict]) -> dict:
     count = Counter(b for r in rows for b in r["bones"])
     usual = {b: n for b, n in count.most_common() if n * 100 >= LEAST[name] * len(rows) and not b.startswith("wheelmesh")}
-    middle = lambda values: round(statistics.median(values), 3)
+    def middle(values):
+        return round(statistics.median(values), 3)
     size = [middle([r["box"][1][k] - r["box"][0][k] for r in rows]) for k in range(3)]
     out = {
         "vehicles": len(rows),

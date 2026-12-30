@@ -314,7 +314,8 @@ def drum(s, ids, w, n=14, plain=False):
     """A wheel for the far level: a tyre and a disc. Reducing the spokes that far leaves a star."""
     r, half, (cx, cy, cz) = w["radius"], w["width"] / 2, w["centre"]
     a = np.arange(n) * 2 * math.pi / n
-    ring = lambda x, q: np.stack([np.full(n, cx + x), cy + q * np.cos(a), cz + q * np.sin(a)], 1)
+    def ring(x, q):
+        return np.stack([np.full(n, cx + x), cy + q * np.cos(a), cz + q * np.sin(a)], 1)
 
     def band(p, q):
         p1, q1 = np.roll(p, -1, 0), np.roll(q, -1, 0)

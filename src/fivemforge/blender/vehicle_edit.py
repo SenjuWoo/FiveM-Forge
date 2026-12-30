@@ -88,7 +88,8 @@ def wheels(car, job):
     old = {n: o for o in car.models() if o.sollumz_is_physics_child_mesh and (n := (car.holder(o) or "").lower()).startswith("wheel_")}
     if not old:
         raise ValueError("this model has no wheels")
-    flat = lambda o: np.array([v.co[:] for v in o.data.vertices])
+    def flat(o):
+        return np.array([v.co[:] for v in o.data.vertices])
     size = {n: np.ptp(flat(o), axis=0) for n, o in old.items()}
     where = {n: car.holder(o) for n, o in old.items()}
     for n, o in old.items():
@@ -239,7 +240,8 @@ def paint(car, job):
     """Another paint layer for a part, for everything of one layer, or for what has a certain texture."""
     what, layer = job["what"].lower(), job["layer"]
     names = {b.name.lower() for b in car.root.data.bones}
-    pick = lambda m: m and PAINTABLE.search(m.shader_properties.filename)
+    def pick(m):
+        return m and PAINTABLE.search(m.shader_properties.filename)
     count = 0
     if what in names:
         copies = {}

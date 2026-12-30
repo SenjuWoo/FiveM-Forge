@@ -66,7 +66,7 @@ local function limited(src, amount, reason)
     mine.sum = mine.sum + amount
     if mine.sum >= most and not mine.told then
         mine.told = true
-        TriggerClientEvent('ox_lib:notify', src, { description = locale('economy_limit'), type = 'inform' })
+        TriggerClientEvent('ox_lib:notify', src, { description = locale('economy_limit'), type = 'info' })
     end
     return amount
 end

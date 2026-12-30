@@ -76,7 +76,7 @@ end)
 RegisterCommand(config.command, function(src, args)
     if src == 0 or not IsPlayerAceAllowed(src, config.staff) then return end
     local limit = Guard.int(tonumber(args[1]), 0, 400)
-    if not limit then return tell(src, locale('camera_how', config.command), 'inform') end
+    if not limit then return tell(src, locale('camera_how', config.command), 'info') end
     local ped = GetPlayerPed(src)
     local at = GetEntityCoords(ped)
     if limit > 0 then
@@ -89,7 +89,7 @@ RegisterCommand(config.command, function(src, args)
         local distance = #(at - vector3(camera.x, camera.y, camera.z))
         if distance < best then nearest, best = index, distance end
     end
-    if not nearest then return tell(src, locale('camera_none'), 'inform') end
+    if not nearest then return tell(src, locale('camera_none'), 'info') end
     table.remove(cameras, nearest)
     save()
     tell(src, locale('camera_gone'), 'success')

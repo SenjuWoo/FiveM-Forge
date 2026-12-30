@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from support import ROOT, Temp, answer, needs, one_browser, ready, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import scaffold  # noqa: E402
+from fivemforge import scaffold
 
 setUpModule = one_browser
 BUILT = ("panel", "tablet", "shop", "dialog")  # these come with React too

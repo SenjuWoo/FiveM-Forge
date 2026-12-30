@@ -312,7 +312,7 @@ Missions.kind('talk', {
         return { coords = run.data.at.xyz, npc = step.model and run.data.at, model = step.model, label = locale(step.label), route = true, press = true }
     end,
     press = function(_, step, src)
-        if step.says then tell(src, locale(step.says), 'inform') end
+        if step.says then tell(src, locale(step.says), 'info') end
         return true
     end,
 })
@@ -487,7 +487,7 @@ Missions.kind('waves', {
         if data.wave == data.waves then return true end
         if data.wave > 0 and not data.beaten then
             data.beaten, data.next = true, GetGameTimer() + (step.pause or 8) * 1000
-            for _, src in ipairs(here(run)) do tell(src, locale('mission_wave', data.wave, data.waves), 'inform') end
+            for _, src in ipairs(here(run)) do tell(src, locale('mission_wave', data.wave, data.waves), 'info') end
         end
         if GetGameTimer() < data.next or not near(run, step.waves[1].xyz, step.radius or 80.0) then return nil end
 
@@ -559,7 +559,7 @@ end)
 RegisterCommand(Config.Missions.command, function(src)
     local run = src ~= 0 and Missions.of(src)
     if not run then
-        if src ~= 0 then tell(src, locale('mission_none'), 'inform') end
+        if src ~= 0 then tell(src, locale('mission_none'), 'info') end
         return
     end
     Menu.show(src, {
@@ -599,7 +599,7 @@ Framework.onLoad(function(src)
     if saved then -- the server stopped while this character was on a mission
         DeleteResourceKvp(SAVED .. id)
         Reward.refund(src, json.decode(saved), 'mission')
-        tell(src, locale('mission_back'), 'inform')
+        tell(src, locale('mission_back'), 'info')
     end
 end)
 

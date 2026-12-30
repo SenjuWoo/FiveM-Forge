@@ -255,10 +255,10 @@ def gaps(a: dict, of, rel: str, title: str) -> list[Finding]:
         d = of(e)
         if d is None:
             known = models.find(e["archetypeName"])
-            whole = whole and bool(known) and max(h - l for l, h in zip(known["lo"], known["hi"])) < SMALL
+            whole = whole and bool(known) and max(b - a for a, b in zip(known["lo"], known["hi"])) < SMALL
             continue
         rows = [t for t, _ in drawn.placed({"entities": [e], "portals": []}, of)]
-        if rows and max(h - l for l, h in zip(*geo.bounds(p for t in rows for p in t))) >= SMALL:
+        if rows and max(b - a for a, b in zip(*geo.bounds(p for t in rows for p in t))) >= SMALL:
             triangles += rows
     if not triangles or not whole or len(triangles) > MOST:
         return []  # without every wall nobody can say

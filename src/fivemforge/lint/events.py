@@ -41,7 +41,7 @@ def events(rep):
             continue
         ctx, reported = Ctx(rep, res), set()
 
-        def report(id, where, message, fix="", level=None, **more):
+        def report(id, where, message, fix="", level=None, *, ctx=ctx, reported=reported, **more):
             if not isinstance(where[1], int) and not where[0].sides:
                 return  # a module whose side is unknown
             f, line = (where[0].rel, where[1].line) if not isinstance(where[1], int) else where

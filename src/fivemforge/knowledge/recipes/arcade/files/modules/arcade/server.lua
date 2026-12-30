@@ -12,7 +12,7 @@ local count = 0
 
 ---@param src integer
 ---@param text string
-local function tell(src, text) TriggerClientEvent('ox_lib:notify', src, { description = text, type = 'inform' }) end
+local function tell(src, text) TriggerClientEvent('ox_lib:notify', src, { description = text, type = 'info' }) end
 
 ---@param src integer
 ---@return string

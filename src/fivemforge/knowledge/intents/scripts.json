@@ -1125,7 +1125,7 @@
  {
   "id": "config-texts",
   "title": "Settings and languages of a script",
-  "match": [
+  "match": ["hardcoded messages in several languages", 
    "translate my script",
    "add german to my script",
    "make my script multi language",

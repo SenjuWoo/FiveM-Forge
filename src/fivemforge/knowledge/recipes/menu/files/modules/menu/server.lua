@@ -88,7 +88,7 @@ RegisterNetEvent('{{name}}:menuPick', function(token, id, value)
     local done, data, text, good = pcall(mine.pick, src, id, clean)
     mine.busy = nil
     if not done then print(('^1menu %s: %s^7'):format(mine.data.title, data)) end
-    if text and text ~= '' then TriggerClientEvent('ox_lib:notify', src, { description = text, type = good and 'success' or 'inform' }) end
+    if text and text ~= '' then TriggerClientEvent('ox_lib:notify', src, { description = text, type = good and 'success' or 'info' }) end
     if open[src] ~= mine then return end -- closed meanwhile, or pick opened another one
     if not done or not data then return Menu.close(src) end
     if type(data) == 'table' then

@@ -1,5 +1,401 @@
 # Changelog
 
+## 2.0.0 - 2026-12-30
+
+The forge was gone through completely and built up again where it was needed. One way leads from a wish to finished work, small models can follow every answer, and it makes things it could not make before: doors into the buildings of the game, furnished interiors from one line, tuning parts, radio stations, phone games, whole scripts out of parts. What was made with 0.x keeps working; lines that changed are named under their part.
+
+Before the release four small models worked with it on real jobs, and it was held against a large server that runs. What came out of both is in it:
+
+- **As strict as the real server.** `check`, `boot` and `test` read a manifest exactly like FXServer: `apps/*/server.lua` finds nothing there, without a word (`MANIFEST-STAR`, with its repair). A client file borrowed from another resource has to be handed out by it. The simulated database refuses a reserved word behind `AS`.
+- **`NUI-ORDER`**: a page that takes a script or a style from another resource stays without it when that one starts later, or was restarted before somebody joins; a loading screen can only use its own files.
+- **`PCALL-EARLY`**: `pcall(exports.shop.Open, ...)` looks the export up before the `pcall` begins and protects nothing.
+- The first words people type lead on: `code check`, the name of a way of `plan` typed as a command, `--help` behind a kind of `new` or a module of `add`, `guide phone`.
+
+### Install, commands, agents, safety
+
+**Install**
+- One double-click on an empty PC: `START-HERE.bat` asks what you want to make, says how big it is and brings Python, the C++ compiler, .NET and Blender itself. `sh start-here.sh` on Linux and macOS. Nothing goes into the system.
+- `setup` has three packs: `scripts` (the default), `assets`, `everything`. `setup --list` says how many megabytes are missing. Setup no longer needs a compiler on the PC.
+- `doctor --fix` repairs: missing and broken tools, a forge that was moved, old agent skills.
+- Claude Code and Codex take the repository as a plugin: `claude plugin marketplace add SenjuWoo/FiveM-Forge`, `claude plugin install fivem-forge@senjuwoo`.
+- New: `install`, `uninstall`, `clean` (says what takes how much; deletes only with `--yes`).
+- Guide `forge`; `plan` knows installing, repairing, updating, freeing space and connecting an assistant, also in German and Spanish.
+
+**Commands**
+- `plan` answers in about 0.15 s and `guide` in about 0.1 s (before: 1.0 and 0.6): only the module of the command is loaded.
+- `fivemforge capabilities <command> <action>` shows only what belongs to this action. An option of another action is refused instead of ignored.
+- A mistyped command, action or option is answered with the right line, filled in and ready to copy.
+- Options between names work on Python 3.13 and newer. Oldest version: Python 3.12.
+
+**MCP server 2.0.0**
+- A warm process waits for each call: small calls answer in 0.04 to 0.2 s. Four run side by side.
+- An answer comes once, as text. `isError` stands only for real failures, not for findings.
+- A cancelled call stops with everything it started. Long calls report progress. Protocol 2026-07-28 and older.
+
+**Safety**
+- Unpacking an archive can no longer write outside its folder on Windows; names with drives, streams and devices are refused, size and number of files have limits.
+- Every download has a checksum or a pinned commit, and goes on where it broke off.
+- `server sync --all` looks without moving its bookmark: before, a dry run lost the owner's change.
+- `SECURITY.md` says what the forge does on a PC and how to report a hole.
+
+**For contributors**
+- `CONTRIBUTING.md`, a template for pull requests, `tests/quality.py`: ruff, pyright, at most 15 branches in a function and 500 lines in a file. What is above stands in a list that only gets shorter.
+- CI also runs the asset tests, the installer on an empty PC, Python 3.12 to 3.15 and macOS. Actions are pinned to commits; a release needs a green run of its commit.
+- `run_tests.py --slow N`, `--needs rage`; long modules first; tests of pages share one browser.
+
+**Other than before**
+- `setup` without a name brings the frameworks, the browser and the tables of the game too.
+- Commands that ignored a foreign option now stop with exit 2 and the right line.
+
+### plan, next, explain: from a wish to finished work
+
+**plan understands how people ask.** In English, German and Spanish, with slang, typing errors, and names of cars, weapons and peds.
+It answers in one of four ways, named in `kind`:
+
+- `do`: the steps, with your framework and names filled in, and `fill_in` for what only you know.
+- `choose`: three to five ways, each in one plain sentence with its command. It never pretends to be sure.
+- `ask`: no thing was named; the question to answer and where to look.
+- `gap`: no tool makes this (a script for another game, a cheat, a finished casino). It says so, and what comes nearest.
+
+`fivemforge plan --menu` shows everything that can be made, by area; `plan --menu vehicles` one area; `plan --route add-job qbox` the steps of one route.
+
+**next: from the wish to finished work.** `fivemforge plan "a taxi job for esx" --start .` keeps the steps in the folder. `fivemforge next` says
+what is made, what was checked and whether the files changed since, and the one command to run now. Commands tick their steps by themselves.
+Several jobs, notes, another model, another day: everything stands in `.fivemforge-jobs.json`.
+
+**Is anything of mine in it?** What `new` makes passes its checks at once. `check`, `package` and `next` now say `still_the_template` until something
+of yours is in it, and `make_it_yours` names file and line of the places, prices, items and texts to begin with.
+
+**explain answers for every family of errors**: Lua, pages, database, txAdmin, ports and files, streaming, crash windows. The exact row comes first;
+without one the general answer names what this line is about. Text typed from memory (`doesnt exist`) is understood.
+
+**search** finds recipes and single command actions too, uses the words of `plan`, and takes German and Spanish.
+**guide `<word>`** opens the section that is about the word, or lists the sections; it never opens a page about something else.
+
+New guide: `jobs` (how to ask, the four answers, working on with `next`).
+
+For who reads the JSON: `plan` has `kind`; when it is not sure, `choose` holds the ways, `route` the likeliest one, and there are no `steps`;
+`also_needs[].next` and the hits of `search` open a route with `plan --route <id>`.
+
+### Knowledge: atlas, find, guides, tables
+
+**Ask in your own words**
+- `fivemforge atlas "<word or idea>"`: what a word means and how a thing is made for FiveM, in the words of beginners. 155 entries, from "resource" and "ytyp" to "bakery", "casino", "zombies" and "flappy bird on the phone": what it is, what the forge does for you, what is hard, what costs money or needs a permission, an example, the commands in order, the mistakes. An idea is taken apart: "a bar where I can play guitar" answers with its parts. German and Spanish work.
+- `atlas tree <question>`: eleven decisions, for example which kind of interior, which way for a sound, what is broken. `atlas picture <name>`: six drawings in text, such as how a resource, server and client hang together.
+- `fivemforge find "<what it is>"`: props, people, vehicles, weapons, animations, sounds, effects, icons, colours, bones, keys, places, zones, flags and more by what you call them: "a big red neon sign", "sound of a cash register", "mann der an der wand lehnt". With the size of a prop, the line of code and the command that makes its picture. `--size 1-2.5` and `--kind` narrow it.
+- `guide <word>` says when it guesses (`meant`), and leads to the atlas for a word that has no guide. `catalog items bread` works in the folder you stand in. `context` says what to try when a name is found nowhere.
+
+**New guides**
+- To begin: `start-here`, `cannot-connect` (everybody, only friends, one person), `hosting`, `git-basics`, `rules-and-listing` (what the platform licence of September 2026 allows, the entry in the server list).
+- To run a city: `economy` (what an hour of work is worth, signs of inflation, the queries that show them), `moderation`.
+- To build: `interior-kinds` (which of six ways, and why players are invisible inside), `replace-building`, `map-animation`, `map-fields` (far models, extents, rooms, lamps seen from far, grass through the floor), `island` (Cayo Perico, roads without traffic, own land), `animation-make`, `sound-design`.
+- New sections: screens in the world (writing on a television), natives that surprise, props that break or swing, hard numbers of traffic and network.
+- `lookups` and `context` are written new and start with what to type.
+
+**New tables and more in the old ones**
+- Weathers, face features, limits of the game, file types, relationship groups, firing patterns, combat attributes, audio flags, light flashiness, extensions of a model, scenario flags, bound types. Camera shakes: 92 instead of 23. Pools with their size and what they hold. What effects, scenarios, timecycles, shakes and ped flags are used for.
+
+**Corrected**
+- Which way a model faces: +Y is its front, +X its right side. `asset info` said it the wrong way round.
+- The ray cast example took a miss for a hit; state bag handlers get a player index on the client and a server id on the server; escrow exists on Enhanced since December 2026; one place says how heavy a car may be.
+- `explain` knows `Connection timed out`, `Failed to getinfo server` and `Couldn't load resource`.
+
+**For developers of the forge**
+- Every command line in guides, atlas and routes is checked against the real options (`tests/lines.py`), every code block runs or is read by its language, guides of a framework run with it (`runs: qbox`). Guides have at most 9,000 characters; the longer ones are named in `tests/test_guide_lines.py`.
+- Numbers in the readme and the documents are counted by `tests/test_counts.py`.
+
+### Scripts out of parts
+
+**For a user**
+
+- **A script out of parts**: `fivemforge new script harbour --with fishing,skills,dealer` makes one resource out of finished features that fit together: what fishing reports, skills count, and the dealer buys the fish. `fivemforge add daily harbour` puts one more in. What a part needs comes along, two that do the same are refused before a file is written, and the tests of all parts run together.
+- **Three ready choices**: `fivemforge new heist <name>`, `new quests <name>`, `new gathering <name>`.
+- **New modules**, each with a config in plain words, texts in English, German and Spanish, tests, and a page where it needs one: fishing, hunting, mining, forestry, farming, gathering of anything, crafting, skills, daily and weekly tasks, people with dialogues, missions with steps (go, drive, work, talk, fight, hold, escort, drive somebody, waves with a boss), crews, deliveries, a taxi with customers, robberies with loot spots, races with stakes and best times, homes, pets, a camera drone, a photo mode, arcade games with lists of the best, weather events, a panel for staff, a book of the economy with taxes, a scoreboard, numbers for a web page, speed cameras, a dealer whose prices move.
+- **An app in the phone**: `fivemforge add phone-app <resource>` puts one page of yours into lb-phone, Quasar, yseries, gksphone or 17mov; without a phone it opens in a frame of its own.
+- **Eight minigames** on one page: lockpick, wires, code, memory, timing, rhythm, safe, slide. The server starts them, checks the time and decides.
+- **For your own code**: `Activity`, `Reward`, `Can`, `Cooldown`, `Work`, `Menu`, `Objective`, `Peds`, each one line to call (`fivemforge guide modules`).
+- **Items**: `fivemforge add items <resource> --server <server>` puts every item of the parts into the inventory of the server and leaves those that are there.
+- **What is inside**: `fivemforge recipe --in <resource>` lists the parts, what you changed and what is newer; `--upgrade` takes the new version and keeps your files; `--remove` takes a part out.
+- **Parts load in the right order**, also when they come one by one: `add` puts a part below what it uses and above what uses it.
+- **The framework is remembered**: a script made for Qbox gets Qbox parts later without being told. `--set framework=standalone` works for every module, and `test --framework none` runs it without one.
+- **Natives by meaning**: `fivemforge native "make a car invisible"` finds natives whose name has none of these words, for some 590 wishes.
+- **`api` says when it is unsure** and names the closest calls, in place of an answer about something else.
+- **`plan`** leads a wish to the modules that make it, in English, German and Spanish.
+
+**Repaired in scripts the forge makes**
+
+- A name with a hyphen (`my-shop`) works in every template: tables, events and exports.
+- Two places close to each other show one key at a time without a target script.
+- Two scripts never take the same routing bucket for their own copy of the world.
+- Shops refill, invoices are paid once, and a player's character name is shown, never the name of the account.
+
+**To try in the game**
+
+Places were checked against the map of the game, not walked to: they stand in `modules/<name>/config.lua`. Fights, animations and the feel of the minigames need a person.
+
+### Pages, phone apps, games
+
+**Pages**
+- `new page <name> --kind <kind> --look <look>` (was `new ui`, which still works). Kinds: panel, tablet, shop, dialog, and new: inventory with drag and drop, records (police, medics, court), scoreboard, wheel, lock with five puzzles the server checks, toasts with progress bar and key hints, map of the city, signs on walls (price lists, opening hours, posters) that scripts and admins change while the server runs.
+- Seven looks that differ in shape, letters and layout: `signs`, `glass`, `noir`, `terminal`, `paper`, `street`, `arcade`. The HUD also shows job, money, player number and a seat belt warning. HUD, loading screen, characters, podcast, emotes, `script --set ui=nui` and the character screen of `new framework` wear them too. `ui wear <look> --into <resource>` changes a finished page, `ui --look all` shows all seven first.
+- One kit in `web/kit`: windows, lists, forms, tables, slots, wheel, charts, questions, toasts, sounds made by code, blur of the game behind the page (`glass.js`). Mouse, keyboard and controller in every page, 720p to 4K. React pages use the same style sheets.
+- `ui icons <words>` finds line icons in English, German or Spanish, `ui icons add <name> --into <resource>` adds them. `ui map --into <resource>` puts the city map of your own game into a page. `vanilla icons <item>=<model> ... --out <folder>` makes item pictures from your own game.
+
+**Phones**
+- `new phone-app <name> --content chat|shop|dating`: one app for LB Phone, GKS Phone, Quasar Smartphone, YSeries, 17Movement, NPWD and src-phone, found at start, or with a phone frame of its own when none runs.
+- `new phone-game <name>`: eight complete games (snake, runner, blocks, match three, cards, racing, shooter, quiz) with records the server checks, and duels by turns.
+- `new arcade-game <name>`: the same games in a machine that stands in the world and shows the running game on its screen.
+
+**Looking at pages**
+- `ui --host lb|gks|qs|yseries|17mov|npwd|frame` shows an app inside that phone, `--scene beach|studio|street-day|street-night|<your screenshot>` puts another picture behind it.
+- `ui --hz 60,144,240` compares the same moment at each picture rate; pages that draw all the time are compared without asking. 4K is part of the default sizes.
+- New findings: letters cut off, focus rings cut off, holes in a window, contrast over a bright and a dark scene. New steps: `rightclick`, `touch`, `swipe`, `hold`, `down`, `up`, `pad`, `play`, `sound`, `drag ... to`.
+- `--edition both` plays both browsers and names what looks different.
+
+**`check`**
+- `NUI-RATE`: something moves by a fixed step in every frame. `NUI-GAMEPAD`: the page asks the browser for the controller. `NUI-PARENT`: `GetParentResourceName()` in an app of a phone.
+
+**Guides**: `ui-looks`, `ui-design`, `ui-map`, `ui-sound`, `phone-apps`, `games`.
+
+**When you update**: pages made before keep working as they are. The old files `web/base.css`, `web/dom.js` and `web/fonts` are no longer written; `Config.Sign` became `Config.Accent`.
+
+### Doors into the buildings of the game
+
+**New for a user**
+
+- `map open <x> <y> <z>`: stand before a wall of the game, copy your coordinates, get a door in it and a room behind. Without `--out` it is a plan: the building, the
+  wall, the room that fits, the objects that go; `--picture wall.png` shows the wall with a red frame. With `--out` it is a resource. `--windows`, `--room 6x5`, `--width`,
+  or rooms of your own with `--interior my.json`. `map open <resource>` builds it again after `interior.json` was changed.
+- The opening goes through everything the building has: the model in every level of detail, dirt and lamps on the wall, all its collision files, the occluders, objects
+  before the door in every copy of the map. The answer says for each of them whether it is open (`walked_through`).
+- `map open ... --instance`: the classic kind, a room under the map with a key press at the door. `--private`: every player has it alone (routing bucket, set by the server).
+- `map place <interior.json, resource or model> <x> <y> <z>`: puts it on the ground with the door where you want it; objects in the way go, a slope or a house in the way
+  is said. `--replace` takes that house away.
+- `map cut <x> <y> <z>`: only an opening, a window (`--sill`) or a passage, several at once, at any angle; also in a `.ydr` or `.ybn` of your own.
+- `map cut <x> <y> <z> --house`: one house out of a row goes, near by, from afar and its collision, and the ground is closed.
+- `map occluders <place or resource>`: finds what makes walls vanish while the camera turns, and writes the maps without it.
+- `map view <resource> --world`: pictures of a map in the city around it: from outside, at the door, through it, inside, looking out, from far away.
+- `map check` knows six more mistakes: COL-HI, COL-DOOR, MAP-OCCLUDER, MAP-FAR, MLO-GAP and MLO-ROOMBUDGET. MAP-TWIN knows every kind of copy (`hei_`, `lr_`, `apa_` ...).
+- `"vanilla": "auto"` in a map finds and changes every map of the game that places what you take away. `map merge --out` joins the changes of a whole server.
+- Tables: `data map-twins`, `interior-problems`, `interior-budgets`, `interior-rules`, `light-flags`, `bound-types`. Guide: `guide mlo-open`.
+
+**Repaired**
+
+- `map view` shows a whole storey from above; its edges were cut off.
+- `map info` says the names of game models and parent maps instead of `hash_...`.
+
+Needs: an installed GTA V Legacy (`vanilla index`), Blender for the pictures (`--world` takes about 6 GB of free memory).
+
+Not seen in a running game yet: loading, the walk through the door, which copy of a map the game takes, sound.
+
+### Interiors from one line or from a model
+
+**New for a user**
+
+- `map mlo --kind police_station --style modern --name abc_police --out <resource>`: a furnished building from one line. 8 buildings (police station, hospital with a
+  lift, house with garage and terrace, nightclub with a basement, workshop, restaurant, bank, hideout), 44 rooms, 8 styles. `map kinds` lists them; words in German and
+  Spanish work. `--wear 0.6` makes it old.
+- In a description each room can have `"kind"` and `"style"`: furniture of the game goes in, ways and doors stay free, what found no place is said.
+- `map mlo --from house.glb` (also fbx, obj, blend): finds rooms, doorways, windows and stairs in a model. Names (`room_bar`, `portal_bar_hall`, `door_1`) win over what it
+  finds. Without `--out` it is a plan with a picture that says what is unsure.
+- New doors by type: `glass_door`, `secure_door`, `cell_door`, `vault_door`, `lift_door`, `garage_door`, `big_garage_door`.
+- `"lifts"`: rooms where E takes players to the next floor.
+- Lamps: `tube`, `downlight` and `pendant` beside `panel` and `bulb`. Materials: `leather`, `fabric`, and the words `worn` and `filthy`. `lower`: another material on the
+  lower part of the walls.
+- `map edit` can also `flip_portal`, `move_portal`, `remove_portal`, `rename_room`, `room_box`, `remove_room`, hang a `light` that shines, and add an `occluder`. The last way
+  into a room is not removed by accident; the floors of the collision get the new room numbers.
+- `map occlusion <resource>`: echo of each room, the street muffled by walls and doors.
+- `map budget <resource>`: each room beside the 391 interiors of the game, the heaviest models, what to make lighter.
+- `map water <x> <y> <height> --pool 12x6 --out <resource>`: water to swim in, several places in one resource.
+- Guides: `mlo-which` (which kind of interior do I need), `mlo-ready`, `mlo-from-model`; `mlo` and `mlo-edit` know the new fields.
+- `plan` has eight new routes; wishes for a navmesh, road paths or terrain get the honest answer and what works instead.
+
+**Better**
+
+- Textures are painted once per PC: the first build with new materials takes longer, later ones seconds.
+- `map check` no longer reports a hole in a doorway when two floors are a tenth of a millimetre apart.
+- A material with a word too many is refused instead of read wrong.
+
+Not made: navmesh (`.ynv`), road paths (`.ynd`), changes of the game's terrain, textures above 512 px, stairs that turn in one piece (a landing room between two stairs does it).
+
+Not tested: everything that needs the game itself: loading, lifts, doors before a car, hearing the rooms, water inside of an interior.
+
+For the documents: `docs/ARCHITECTURE.md`, maps: `ready` (by name), `furnish` and `floor` (what stands where), `rooms/*.json` (kinds, sets, styles, buildings), `brought` and
+`blender/rooms.py` (from a model), `rework` (larger edits), `water`, `do/{kinds,sound,budget,water}`.
+
+### Vehicles
+
+- **Change a finished car**: `fivemforge vehicle edit <resource or .yft>` with `--lower 5cm`, `--track 3cm`, `--size 4.6` or `--scale`, `--wheels rim.glb`, `--remove boot`,
+  `--part bonnet=scoop.glb`, `--extra 3=box.glb@0,-0.2,top`, `--paint bonnet=secondary`, `--bone siren1@-0.4,0.1,top`, `--glass bulletproof`, several at once. A car of the
+  game, a bought one that is not escrowed, or one of your own. The answer names what was done and any difference nobody asked for; pictures before and after; `--undo` is the way back.
+  `--script change.py` cuts, moves and paints with a few words of Python.
+- **Tuning parts for the real tuning menu**: `fivemforge vehicle part <resource> ducktail.glb --slot spoiler` writes the model, its collision and detail levels, the kit, the id and the
+  name in the menu. `--generate wing,skirts` draws lip, wing, race wing, splitter, skirts, roll cage and roof rack on the car itself. `fivemforge vehicle kit <resource>` lists them,
+  `--remove` takes one out.
+- **In the place of a car of the game**: `fivemforge vehicle replace police mymodel.glb`.
+- **More than cars from a mesh**: motorbikes, trailers (with `--body`), boats, trucks with three or four axles.
+- **Cars without a model**: `--body` sedan, coupe, hatchback, suv, van, pickup, truck, sports, muscle, supercar: each with its own shape, doors, seats and wheels.
+- **Meshes without names**: `fivemforge vehicle model car.glb --picture parts.png` puts a number on every part; `--parts "#12=door_dside_f"` says what it is.
+- **Second paint, dials, better far models**: `--paint2 <material>`; `--dials` puts the moving gauges of the game on your dashboard; far detail levels keep the outline, lamps
+  and mirrors no longer turn into blocks; doors show inner sides; panes break; dents follow the shape of the body.
+- **Handling in words**: `fivemforge vehicle handling <resource> --want "more grip, less top speed"`, in English, German or Spanish; it shows what it understood and the numbers before
+  and after.
+- **A workshop**: `fivemforge new mechanic workshop`: parts, paint, neon, window tint, plates, rims, extras, liveries, stance and engine, for Qbox, QBCore, ESX, ox_core and without a
+  framework. Prices, place and owner are checked on the server; the work is kept under the plate.
+- **New tables**: `fivemforge data vehicle-slots`, `vehicle-bones`, `vehicle-shaders`, `vehicle-paint-layers`, `vehicle-lamps`, `vehicle-dials`.
+- **`vehicle check` finds more**: a detail level that is nearly empty, needles that stand still because `dashboardType` and the texture differ, tuning parts that hang beside the car,
+  model files nothing names.
+- **New guides**: `vehicle-edit`, `vehicle-tuning` (also number plates and armed vehicles).
+
+Repaired: `vehicle new` took every car of a folder instead of the one it was asked for; gears were written as fractions; a mesh with vertex colours lost its paint and its glass.
+
+Not in it: helicopters, planes and turrets from a mesh. A finished `.yft` of them works as before.
+
+### Models, clothing, weapons, animations
+
+**New**
+
+- `asset export` and `asset import`: a model out of any `.ydr`, `.ydd` or `.yft` as glb, blend, fbx or obj, and back. Only what was changed is new; shaders, bones, boxes, detail levels and flags stay as they were.
+- `asset change`: bigger, to a size in metres, thicker, moved, turned, mirrored or without a part, without a 3D program. Collision and levels follow.
+- `prop spin`, `open`, `animate`, `scroll`, `film`: fans that turn, lids and drawers that open, machines as they move in Blender, pictures that run. The answer shows eight moments of the movement.
+- `draw sign`, `camo`, `wear`: signs, neon, posters, logos, graffiti and stencils out of words, as a picture or a finished prop; camouflage without a seam; pictures made old.
+- Guide `moving-props`; plan routes for all of it in English, German and Spanish.
+
+**Repaired**
+
+- `clothing model`: arms, gloves and sleeves were scaled to the wrong length; they are now measured from fingertip to fingertip, and what is already in place stays. Hats sit on the head and not over the eyes. A mesh without normals is smooth.
+- `tattoo draw` shows the design on the real body of the installed game.
+- `weapon new` puts the muzzle and the suppressor on the end of the barrel, in the file and in the check picture. Weapons with a palette show their colour in `asset view`.
+- `anim info` no longer calls the clip of a prop an emote. `anim convert` sends a file without a skeleton to `prop animate`.
+- `map prop` says when it leaves out an animation.
+
+### Sounds and radio stations
+
+- **An own station on the radio wheel of every car:** `audio radio new resources/night_fm ./music --label "Night FM"`, then `add`, `remove`, `update`, `list`. Songs, and folders called talk, ads and jingles; titles and artists; one programme for all players or shuffled by the game; the loudness of the game's own stations; read back and followed from the wheel to the samples. Guide `radio-stations`.
+- **A talk show, a DJ or an advert from a text:** `audio radio talk resources/night_fm show.txt`. One line for each thing that is said, a voice described behind each name; spoken by a voice model on the computer or put together from recordings.
+- **A picture on the radio wheel:** `audio radio icon resources/night_fm logo.png`, made in a copy of the person's own game files, and taken away with `--remove`. Not seen in a game yet.
+- **Interiors that sound like one:** `audio room resources/my_mlo` gives each room its echo and writes the file that says which way sound takes through the doors.
+- **Sounds that belong to a place:** `audio zone` (an area) and `audio emitter` (a point): always, now and then, or only at night, played by the game without a script. List, replace, `--remove`.
+- **Own siren tones for a car:** `audio siren resources/patrol slow.wav fast.wav horn.wav`; engine, doors and the tones that were not given stay.
+- **A radio in a shop, a club with a DJ, a music box:** `new speakers`, with stations of the game or own ones.
+- **A web stream on the wheel:** `audio radio new resources/web_fm --silent --label "Web FM"` is a place on the wheel, `new radio <name> --set wheel=RADIO_WEB_FM` the page that plays there. The radio player also sounds dull through walls and car doors now.
+- `audio play <anything>` prints the lines a script needs; `audio extract` gives sounds of a resource or of the own game as .wav.
+- `audio check` follows zones, rooms and sirens as it does stations; `check` finds an interior that was moved or got other rooms after its sound was made.
+- Bright sounds that suffer from the game's 4-bit coding are named with a remedy: `--pcm` stores them without it.
+- Guide `place-sounds`; siren sound in `sirens-liveries`.
+- `check` knows radio stations: a link that is missing, names the game does not find, no text for the wheel, too many stations on one server, very large downloads, and a settings file mounted as sounds, which is reported to crash.
+- `audio info` reads banks with two channels, and takes a resource or a folder.
+- Banks of the game that say they were encrypted can be written again; names of stations keep their capitals.
+- A search for names of the game that looks for one kind is three times as fast; an empty search in an archive says what is near.
+
+### check, boot, optimize, audit
+
+**check says what to do first**
+- `check <path>` begins with one sentence ("1 thing stops it from working, 6 can be exploited"), then the five findings to repair first, each with the code or the exact edit, how sure it is and why it matters. `--full` lists everything.
+- `check <path> --next`: one finding, complete. `--apply`: makes all safe edits, checks again and takes back what breaks something; `--dry` shows them. `--undo`: the files as they were.
+- What nobody can know, like how many at once or how often, comes as a choice: `check <path> --apply <id>:2`.
+- About 60 new rules, among them values from clients that are no whole number, stock and money that is taken half, wrong SQL parameters, handlers for events of other resources, state bag filters. Fewer false alarms: blips and cameras after a stop, clamp helpers with `and`/`or`, `%d` in file names, free cards, pages of build tools.
+- A second check of files that have not changed takes seconds; `optimize`, `audit` and `check` share it.
+
+**Everything is really used**
+- `boot <resource> --drive` and `check <resource> --run`: every event, callback, command, key, menu, dialog, target option, place and page message once like a player and up to 60 times like a cheater, then a stop and a start with players in the game. It reports script errors, money out of nothing, robbed players, loops that pile up, answers that never come, a page that keeps the mouse, objects left behind; and what was not called.
+
+**The simulator is closer to the server**
+- Net events reach only resources that registered them; `AddEventHandler` alone does not open an event to clients. Natives raise on dead entities as the server does. State bag filters are exact. Unknown commands, chat, exports with several results, and what a script sets on peds, vehicles and players (cuffs, animations, controls, doors) are remembered.
+- For tests: `sim:mock` also supplies natives the simulator does not know; `p:list()` and `p:pick('Buy')` for `lib.showMenu`. `p:login` names an option it does not know. `test --filter` is green when the named tests are.
+- Whoever is killed with `p:damage` knows the killer and the weapon, so `baseevents` reports them.
+- `test` without specs points to `check --run`.
+
+**optimize tells numbers, no grade**
+- The resource runs far away and at up to eight of its own places. The answer has the native calls and the time each second, the three most expensive places with file and line, and a scale: good, look, bad. `grade` and `top_issues` are gone: read `says`, `each_second`, `most_expensive`, `bars`.
+
+**audit sees more back doors**
+- JavaScript and C# files, names put together from pieces, scripts written into other resources or into files that run, commands and rights for one fixed player, code that comes over the network. Compiled `.net.dll` files are named as not readable.
+
+**plan and guides**
+- New routes in English, German and Spanish: repair a script, undo a repair, try everything out, see what a script costs. New guide `checking`; `optimization`, `test-api` and `security` updated.
+- `explain` knows `Execution of native ... in script host failed` and `Cannot read properties of undefined`.
+
+**For developers of the forge**
+- `tests/bench.py`: planted bugs and their correct versions; `tests/fixtures/bench/score.json` may only rise. A rule hands over `edit`, `safe` and `choose` (`lint/choices.py`). `flow.py`, `taint.py`, `lint/scripts.py`, `values.py`, `network.py` and `nui.py` are several files now, one subject each. `commands/testing.py` gave its parts to `staging.py`, `script_scope.py` and `observed.py`.
+
+### Servers, uploads, live work, crashes
+
+**A server at a hoster: `fivemforge host`**
+
+- `host push` remembers what it did. It rehearses the upload and its way back on this PC, uploads, reads everything back, writes the upload down and moves the tag `live` itself. The next `host push` needs no preparation.
+- `host rollback` brings back the state before the last upload, or `--to <n>` any earlier one, byte for byte, with files that were new or deleted. `host history` lists every upload.
+- `host sync` recognises old copies. When somebody uploads a folder from last month, his new lines come in and repaired bugs stay repaired. Nothing is written without `--apply`; `--accept` and `--keep` decide for single files.
+- Files deleted in the project are put aside on the server instead of being ignored.
+- `host plan` says whether a change can go up while people play. `host test` rehearses it; `host test ok` and `host test bad` note what you saw in the game.
+- `host pack` makes a numbered archive of the changes for a partner who works without git.
+- `host push --live` changes scripts and pages of a running server and keeps the same history.
+- Dry runs change nothing any more: no saved address, no bookmark, no place in the panel's log.
+- The old lines `server push`, `sync`, `connect`, `connections`, `disconnect`, `mailbox` and `deploy-plan` still work and name the new one.
+- `--base /resources` works in Git Bash.
+
+**A server that is ready, and admins**
+
+- `server create myserver --framework qbox --ready` does everything but the licence key in about half a minute: folder, database with its tables, a job, a map (or what `--resource shop:myshop` names), git, the project file, and all tests with the real server program. Works with esx, qbcore, qbox and ox. A creation that breaks off leaves no half folder.
+- `server admin add 1` (the number of the player) or `fivem:1234567` makes somebody an admin in the way the framework of the server asks for, at once and for good. `list` and `remove` belong to it.
+
+**Save a file and see what comes of it: `fivemforge dev`**
+
+- `dev myserver` starts what is missing and watches in the background. Every save is checked, the resource restarts, and `dev wait` answers with its errors: file, line and the line itself. A script that does not compile restarts nothing.
+- `dev --host main` does the same on a rented server as a try. `dev stop` gives the server its own files back, also after a crash of the PC. Uploads wait until the try is over.
+
+**Place things in the game: `/forge`**
+
+- `/forge` in the chat shows what you look at and copies coordinates with one key. `/forge <model>` places a prop, a ped or a vehicle, `/forge zone <name>` a box, a ball or a point; the mouse moves it with a gizmo, the keys always work. Every step is saved, also across a restart.
+- `live place apply --to config.lua --name props` writes the list between two marks of your file and touches nothing else; `--to map.json` puts it into a map.
+- `live event <event> --args '[...]' --hostile` sends an event to your own server as a player, also with the values a cheater would try.
+
+**Why it crashed: `fivemforge crash`**
+
+- Reads the newest crash of FiveM on this PC, a dump a player sent, a log, or a server folder, and says in words what happened, whether it is the player's PC or the server, and where to look first. With `--server` it names the maps where the player stood.
+
+**The next person or AI starts at once: `fivemforge project`**
+
+- `project init` writes one `FORGE.md`: what the server is, the rules, how to test, how to upload. `project` gives it in 2 KB with what waits for an upload. `project decide`, `open`, `done` and `rule` add to it, `project check` finds what is no longer true and keys that must not stand there.
+
+### Rules of the platform, money, proof, selling
+
+**What the platform allows: `check --policy`**
+
+- `fivemforge check <server> --policy` says which rules of Rockstar and Cfx.re the files touch: paid chances, selling money of the game, crypto, adverts, real brands in cars, clothes and textures, music of others, other games, names, the missing notice in a shop. Each row has the place, the rule in plain words, the document, its date and its link, and what people do about it. It is advice and never makes `check` fail.
+- `--rule <id>` asks for one of them, `--pictures <folder>` puts the textures into a folder where a person can look for logos.
+- `fivemforge data platform-rules`: all rules, read at the source on 2026-12-29. Guide `rules-and-listing`.
+- `plan` says plainly that things of GTA VI do not belong into FiveM, and that characters which answer with a language model are not settled.
+
+**What GTA V Enhanced cannot do today**
+
+- `fivemforge check <resource> --edition enhanced` names what breaks there, with the way around it. `fivemforge data enhanced-breaks` is the table: what, since when, where it is said.
+
+**Money: `fivemforge economy`**
+
+- `economy <server>` reads pay, prices and what can be sold, also of frameworks it does not know: hours until a car, endless money, numbers that do not fit. As numbers and as a page with charts.
+- `economy new my_economy.json` and `economy my_economy.json --days 180` play a design with invented players: money made and destroyed, rich and poor, who reaches which goal. Guide `economy`.
+
+**Proof in the game: `fivemforge probe`**
+
+- `probe golden` has a sample of every kind: a prop that falls, interiors in the open, behind a wall of the game and as an instance, a car with parts and a siren, a station on the radio wheel, sound, clothes, tattoo, weapon, animation, page. It walks through doors, drives, listens, and takes a picture of each on a test server.
+- `probe read --out report` makes a page with the pictures and says what failed and why.
+- Every answer that writes a game file has a line `proof`: a sample of this kind worked in the game, or `not proven in the game yet`. `probe proven` lists both. The list is empty until somebody has done the run.
+
+**Ready to sell: `package --shop`**
+
+- `fivemforge package <resource> --shop --store "Night Market" --license personal` writes the zip, README, INSTALL, SUPPORT and licence, the text of the store page, pictures of its pages and models, a cover, a short clip, a page with what was checked, and the steps that are left to you. It is read from the resource, in place of invented; gaps stand in square brackets. Nothing is uploaded. Guide `selling`.
+
+**Ways to get the forge**
+
+- Prepared, not published: one wheel with everything inside (`uvx fivem-forge`, `pipx install fivem-forge`), an entry for the MCP registry, and a workflow that publishes only when the owner starts it by hand. Steps: `docs/RELEASE.md`.
+
+**The front page**
+
+- A new README: one minute from a wish to a zip, an honest table of other tools, what is proven and what is not. `docs/GALLERY.md` has 24 things with the commands that made them; their sources lie in `docs/gallery/sources`. Pictures with furniture of the game are gone.
+
+Not seen in a running game yet: the golden samples themselves, their pictures, and every measurement of the probe.
+
 ## 0.18.0 - 2026-12-29
 
 Batch push manifests and shared-server route guidance: a multi-file push is reported as one batch manifest and one summary instead of one manifest per file, and shared-server guidance now says to use whichever route fits, inspect the live server first, and never treat a local copy as authoritative.

@@ -251,6 +251,10 @@ end
 
 -- SUM and AVG of exact numbers are DECIMAL, which oxmysql hands over as text
 function M:select(list)
+  for i, tok in ipairs(list) do -- a new name is a name too: `AS undo` is a syntax error
+    local after = list[i + 2]
+    if isW(tok, 'AS') and isName(list[i + 1]) and not isW(list[i + 1], 'SELECT') and (not after or isP(after, ',') or isW(after, 'FROM')) then name(list[i + 1]) end
+  end
   local from = findWord(list, { FROM = true }) or #list + 1
   self.cte = nil
   local start = findWord(list, { SELECT = true })

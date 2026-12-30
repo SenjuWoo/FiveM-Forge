@@ -87,6 +87,21 @@ server_script 'server/**/*.lua'
 --@ + server/main.lua
 print(1)
 
+--@ MANIFEST-STAR bad fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+server_script 'apps/*/main.lua' --!
+--@ + apps/bank/main.lua
+print(1)
+--@ MANIFEST-STAR good fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+version '1.0.0'
+server_script 'apps/**/main.lua'
+--@ + apps/bank/main.lua
+print(1)
+
 --@ MANIFEST-VALUE bad fxmanifest.lua
 fx_version 'cerulean'
 game 'gta5'

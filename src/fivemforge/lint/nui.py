@@ -12,7 +12,7 @@ from ..jshtml import ESCAPES, Page
 from ..repair import at_end
 from ..util import read_text
 from . import checker, rule
-from .manifest import built, how_built
+from .manifest_paths import built, how_built
 
 rule(
     "NUI-FILE",

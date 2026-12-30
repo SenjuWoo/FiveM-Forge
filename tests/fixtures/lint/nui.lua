@@ -149,6 +149,19 @@ end)
 ui_page 'web/index.html'
 files { 'web/index.html' }
 
+--@ NUI-ORDER bad web/index.html
+<link rel="stylesheet" href="https://cfx-nui-kit/kit.css"> --!
+<script src="https://cfx-nui-kit/kit.js"></script>
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html' }
+--@ NUI-ORDER good web/index.html
+<link rel="stylesheet" href="https://cfx-nui-kit/kit.css" onerror="setTimeout('location.reload()',1000)">
+<script src="https://cfx-nui-kit/kit.js"></script>
+--@ + manifest
+ui_page 'web/index.html'
+files { 'web/index.html' }
+
 --@ NUI-FILE bad web/index.html
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script> --!

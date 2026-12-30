@@ -434,3 +434,10 @@ local rank = setmetatable({}, { __lt = function(a, b) return a.n < b.n end }) --
 print(QBCore, rank)
 --@ GONE good server.lua
 print(setmetatable({}, { __lt = function(a, b) return a.n < b.n end, __le = function(a, b) return a.n <= b.n end }))
+
+--@ PCALL-EARLY bad client.lua
+local ok = pcall(exports.core.Open, 1) --!
+print(ok)
+--@ PCALL-EARLY good client.lua
+local ok = pcall(function() return exports.core:Open(1) end)
+print(ok, pcall(print, 1))

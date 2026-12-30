@@ -1,6 +1,7 @@
 """What a real server and a real game do and a kinder simulator would hide. Every case cost somebody an evening."""
 import unittest
 
+from support import run
 from test_judge import Server
 
 from fivemforge.resources import glob_regex
@@ -41,6 +42,21 @@ class RealServer(Server):
     def test_a_pcall_that_comes_too_late(self):
         self.resource("job", {"client.lua": "local ok = pcall(exports.core.Open, 1)\nlocal fine = pcall(function() return exports.core:Open(1) end)\nprint(ok, fine)"}, "client_script 'client.lua'")
         self.assertEqual([1], [f["line"] for f in self.rows("PCALL-EARLY")])
+
+    def test_a_reserved_word_after_as(self):
+        """The database refuses it; a simulated one that takes it hides a page that never opens."""
+        self.resource("book", {"server.lua": "print(1)", "tests/undo_spec.lua": """
+describe('names', function()
+    it('need backticks when they are words of the database', function()
+        local sim = Sim.new { players = 0, resources = { 'oxmysql', 'book' } }
+        local ask = function(text) return sim:eval('book', "return pcall(function() return exports.oxmysql:query_async('" .. text .. "', {}) end)") end
+        expect((ask('SELECT 1 AS undo'))):is(false)
+        expect((ask('SELECT 1 AS `undo`, CAST(1 AS CHAR) AS at'))):is(true)
+    end)
+end)
+"""}, "server_script 'server.lua'\ndependency 'oxmysql'")
+        out = run("test", self.dir / "book", code=0)
+        self.assertEqual((1, 0), (out["passed"], out["failed"]), out)
 
 
 if __name__ == "__main__":

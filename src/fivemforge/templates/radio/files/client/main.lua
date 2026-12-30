@@ -47,7 +47,7 @@ local function tune(vehicle, station)
     if vehicle ~= 0 then notify(station and locale('on', stations[station].label) or locale('off')) end
 end
 
----@return { id: string, url: string, since: integer, gain: number, pan: number }[]
+---@return { id: string, url: string, since: integer, gain: number, pan: number, dull: boolean }[]
 local function audible()
     local list = {}
     local ped = PlayerPedId()
@@ -55,8 +55,11 @@ local function audible()
     local angle = math.rad(GetGameplayCamRot(2).z)
     local right = vector3(math.cos(angle), math.sin(angle), 0.0)
     local own = IsPauseMenuActive() and 0.0 or volume
+    local mine = GetVehiclePedIsIn(ped, false)
+    local room = GetInteriorFromEntity(ped) -- 0 outside
 
-    local function add(id, radio, gain, away, reach)
+    ---@param dull boolean walls or a car body are in between
+    local function add(id, radio, gain, away, reach, dull)
         local distance = #away
         if distance >= reach or volume == 0 then return end
 
@@ -68,24 +71,25 @@ local function audible()
             since = radio.since,
             gain = math.floor(gain * 100 + 0.5) / 100, -- two digits, so standing still sends nothing
             pan = math.floor(pan * 20 + 0.5) / 20,
+            dull = dull,
         }
     end
 
     for name, radio in pairs(speakers) do
         local speaker = Config.Speakers[name]
-        add('speaker:' .. name, radio, speaker.volume, speaker.coords - here, speaker.distance)
+        local at = speaker.coords
+        add('speaker:' .. name, radio, speaker.volume, at - here, speaker.distance, mine ~= 0 or GetInteriorAtCoords(at.x, at.y, at.z) ~= room)
     end
 
-    local mine = GetVehiclePedIsIn(ped, false)
     riding = mine ~= 0
     local radio = riding and radioOf(mine) or nil
-    if radio then add('vehicle:' .. mine, radio, Config.Vehicle.volume, vector3(0.0, 0.0, 0.0), 1.0) end
+    if radio then add('vehicle:' .. mine, radio, Config.Vehicle.volume, vector3(0.0, 0.0, 0.0), 1.0, false) end
     tune(mine, radio and radio.station)
 
     for _, vehicle in ipairs(near) do
         local other = vehicle ~= mine and radioOf(vehicle)
         if other then
-            add('vehicle:' .. vehicle, other, Config.Vehicle.volume * Config.Vehicle.outside, GetEntityCoords(vehicle) - here, Config.Vehicle.distance)
+            add('vehicle:' .. vehicle, other, Config.Vehicle.volume * Config.Vehicle.outside, GetEntityCoords(vehicle) - here, Config.Vehicle.distance, true)
         end
     end
 

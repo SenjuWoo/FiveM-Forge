@@ -7,6 +7,7 @@
 - **Sounds that belong to a place:** `audio zone` (an area) and `audio emitter` (a point): always, now and then, or only at night, played by the game without a script. List, replace, `--remove`.
 - **Own siren tones for a car:** `audio siren resources/patrol slow.wav fast.wav horn.wav`; engine, doors and the tones that were not given stay.
 - **A radio in a shop, a club with a DJ, a music box:** `new speakers`, with stations of the game or own ones.
+- **A web stream on the wheel:** `audio radio new resources/web_fm --silent --label "Web FM"` is a place on the wheel, `new radio <name> --set wheel=RADIO_WEB_FM` the page that plays there. The radio player also sounds dull through walls and car doors now.
 - `audio play <anything>` prints the lines a script needs; `audio extract` gives sounds of a resource or of the own game as .wav.
 - `audio check` follows zones, rooms and sirens as it does stations; `check` finds an interior that was moved or got other rooms after its sound was made.
 - Bright sounds that suffer from the game's 4-bit coding are named with a remedy: `--pcm` stores them without it.

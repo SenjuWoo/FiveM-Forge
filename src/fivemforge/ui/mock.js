@@ -262,7 +262,10 @@
           if (!SYSTEM.has(r.family.toLowerCase()) && ![...document.fonts].some(x => x.family.replace(/^["']|["']$/g, '').toLowerCase() === r.family.toLowerCase()))
             add('font', r.el, `font "${r.family}" is not bundled; players see a fallback`, null, r.text);
         }
-        const letters = r => { const h = Math.min(r.box.h, r.size * 0.75); return { ...r.box, y: r.box.y + (r.box.h - h) / 2, h }; }; // without the empty space above and below
+        const letters = r => { // without the empty space above and below, and without what an ellipsis hides
+          const h = Math.min(r.box.h, r.size * 0.75), own = r.el.getBoundingClientRect(), right = css(r.el).overflowX === 'visible' ? Infinity : own.right;
+          return { ...r.box, y: r.box.y + (r.box.h - h) / 2, h, w: Math.min(r.box.w, right - r.box.x) };
+        };
         for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) {
           const p = all[i], q = all[k], a = letters(p), b = letters(q);
           if (p.el === q.el || p.el.contains(q.el) || q.el.contains(p.el)) continue;

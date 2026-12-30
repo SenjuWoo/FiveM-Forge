@@ -145,7 +145,7 @@ def ui(a) -> dict:
         scenarios = uireport.load_scenarios(res, a.scenario)
         if not a.scenario:
             scenarios = [s for s in scenarios if (s.get("page") == "loadscreen") == loading or not a.loadscreen]
-        if a.look == "all" and not a.scenario:  # a live scenario shows the same views again, seven times
+        if (a.look == "all" or a.host) and not a.scenario:  # a live scenario shows the same views seven times; inside a phone the script opens nothing
             scenarios = [s for s in scenarios if not s.get("live")] or scenarios
     first = not scenarios
     if first:

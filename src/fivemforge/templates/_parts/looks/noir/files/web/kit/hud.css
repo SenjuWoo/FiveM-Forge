@@ -8,7 +8,7 @@
 .need > i { border: 1px solid #6b5631; border-radius: 50%; background: linear-gradient(0deg, #59431b var(--level), var(--plate) 0); }
 .need .k-icon { stroke-width: 1.5; color: #fff4dc; }
 .need.low > i { border-color: var(--bad); background: #6d1c25; }
-.compass { border-width: 0 0 1px; background: linear-gradient(90deg, transparent, var(--plate) 22% 78%, transparent); border-image: linear-gradient(90deg, transparent, #d9b36c 30% 70%, transparent) 1; }
+.compass { border-width: 0 0 1px; background: linear-gradient(90deg, transparent, var(--plate) 9% 91%, transparent); border-image: linear-gradient(90deg, transparent, #d9b36c 30% 70%, transparent) 1; }
 .tape span, .tape span.main { font-weight: 400; }
 .blade { border: 0; background: linear-gradient(90deg, transparent, var(--plate) 18% 82%, transparent); padding-inline: 4rem; }
 .blade strong { font-size: 1.7rem; }

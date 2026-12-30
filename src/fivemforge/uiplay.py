@@ -102,6 +102,7 @@ class Play:
         self.scene, self.own_scene = uihost.scene(scene)
         self.checks_contrast = first if contrast is None else contrast
         self.heard = 0
+        self.corner = [0, 0]  # of the page on the screen: an app of a phone does not begin at the top left
         self.after: dict[str, bytes] = {}  # hz: each picture a moment later
         self.res, self.others, self.s, self.size, self.first, self.edition, self.online = res, others, s, size, first, edition, online
         self.loading = s.get("page") == "loadscreen"
@@ -352,7 +353,7 @@ class Play:
             raise Failure(f"{want} disappeared before the click")
         if at["covered"]:
             raise Failure(f"{want} is covered by {at['covered']}; a click lands there")
-        return at
+        return {**at, "x": at["x"] + self.corner[0], "y": at["y"] + self.corner[1]}
 
     def do(self, step: dict) -> None:
         verb = next(k for k in step if k in VERBS)
@@ -516,6 +517,8 @@ class Play:
         a = self.ask("audit", {"radar": self.radar, "minimum": minimum})
         self.shots.append({"name": name, "size": f"{w}x{h}", "png": self.tab.shot(), "texts": a["sizes"]})
         for f in a["found"]:
+            if f.get("at"):
+                f["at"][0], f["at"][1] = round(f["at"][0] + self.corner[0]), round(f["at"][1] + self.corner[1])
             self.findings.append({**f, "shot": name})
         if self.checks_contrast:
             self.contrast(name)
@@ -532,7 +535,7 @@ class Play:
                 " a.finish() })",
                 self.frame,
             )
-            runs = self.ask("runs")
+            runs = [{**r, "x": r["x"] + self.corner[0], "y": r["y"] + self.corner[1]} for r in self.ask("runs")]
             shown = base64.b64encode(self.tab.shot()).decode()
             self.ask("bare", True)
             bare = base64.b64encode(self.tab.shot()).decode()
@@ -617,6 +620,8 @@ class Play:
                 15,
             ):
                 raise Failure(f"{self.page} did not load")
+            if self.host:  # the page says where things are in itself; mouse and pictures need the place on the screen
+                self.corner = self.tab.eval("(({ x, y }) => [x, y])(document.querySelector('iframe').getBoundingClientRect())", f"{self.frame}:phone")
             if self.live:
                 self.live.at = time.monotonic()
             elif self.focus:
@@ -654,6 +659,7 @@ class Play:
         if self.loading or not self.focus or self.s.get("closes") is False or self.hz or self.host:
             return
         self.step += 1
+        self.settle()  # a window that is still fading in does not count as one yet
         before = len(self.calls)
         what = "dialogs" if self.ask("dialogs") else "content"  # a HUD may stay when its dialog closes
 

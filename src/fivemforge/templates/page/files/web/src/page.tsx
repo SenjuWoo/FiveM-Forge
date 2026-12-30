@@ -1,4 +1,4 @@
-//@if kind=panel,shop
+//@if kind=shop
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 //@else
 import { useEffect, useEffectEvent, useLayoutEffect, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";

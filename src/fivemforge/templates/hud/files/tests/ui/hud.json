@@ -18,7 +18,7 @@
     {"gone": ".armour"},
     {"gone": ".vehicle"},
     {"text": {".blade": "Strawberry at Innocence Blvd"}},
-    {"js": "const all = [...document.querySelectorAll('.tape span')].map(e => e.getBoundingClientRect().left); if (new Set(all).size !== all.length) throw Error('the names of the compass lie on each other')"},
+    {"js": "(all => new Set(all.map(e => e.getBoundingClientRect().left)).size === all.length)([...document.querySelectorAll('.tape span')])"},
     {"shot": "foot"},
     {"send": {"action": "hud", "data": {"health": 18, "armour": 35, "hunger": 24, "thirst": 9, "stress": 66, "air": 41, "talking": true, "range": 3, "heading": 4, "street": "Great Ocean Hwy", "crossing": false, "area": "Pacific Bluffs", "bank": 45800, "cash": 1400}}},
     {"see": ".bank"},

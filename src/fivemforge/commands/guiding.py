@@ -110,36 +110,47 @@ def guide(a) -> dict:
         return {"guides": {g: v for g, v in groups.items() if v}, "next": "fivemforge guide <topic>"}
     topic, _, sec = a.topic.partition("#")
     sec = sec or " ".join(a.section)
+    meant = {}
     if topic not in known:
-        hit = _topic(topic.lower(), known)
-        if len(hit) != 1:
-            raise ForgeError(f"no guide {topic!r}", f"did you mean: {', '.join(hit[:8])}" if hit else "`fivemforge guide` lists them",
-                             next=f'fivemforge search "{topic}" --kind guide')
+        hit, sure = _topic(topic.lower(), known)
+        if len(hit) != 1 or not sure:
+            from .. import atlas
+
+            if atlas.exact(topic):
+                entry = atlas.find(topic)[0]
+                raise ForgeError(f"no guide {topic!r}, but the atlas explains the word", short(entry["plain"], 160), next=f"fivemforge atlas {entry['id']}")
+            raise ForgeError(f"no guide {topic!r}", "closest: " + "; ".join(f"{t} ({short(known[t]['summary'], 70)})" for t in hit[:4]) if hit
+                             else "`fivemforge guide` lists them", next=f'fivemforge search "{topic}"')
+        meant = {"meant": f"{topic!r} is explained in the guide {hit[0]}"} if hit[0] not in _forms(topic.lower()) else {}
         topic = hit[0]
     if sec:
-        return guides.section(topic, sec)
+        return {**meant, **guides.section(topic, sec)}
     g = known[topic]
     if len(g["body"]) <= BIG or a.full:
-        return {"topic": topic, "title": g["title"], "text": g["body"]}
+        return {**meant, "topic": topic, "title": g["title"], "text": g["body"]}
     parts = guides.sections(g["body"])
-    return {"topic": topic, "title": g["title"], "text": parts[0][1], "sections": [guides.slug(n) for n, _ in parts[1:]],
+    return {**meant, "topic": topic, "title": g["title"], "text": parts[0][1], "sections": [guides.slug(n) for n, _ in parts[1:]],
             "next": f"fivemforge guide {topic}#<section>"}
 
 
-def _topic(word: str, known: dict) -> list[str]:
-    """Guides a word means: singular or plural, a keyword, any that mention it in their head, then a typo."""
-    forms = {word, word + "s", word.removesuffix("s"), word.replace("_", "-"), word.replace(" ", "-")}
-    keys = {k: {k, *(w.lower() for w in m["keywords"])} for k, m in known.items()}
-    for hits in (
-        [k for k in known if k in forms],
-        [k for k, ws in keys.items() if ws & forms],
-        [k for k in known if word in k],
-        [k for k, m in known.items() if word in " ".join([m["title"], *m["keywords"]]).lower()],
-        difflib.get_close_matches(word, known, 3, 0.75),
-    ):
+def _forms(word: str) -> set[str]:
+    return {word, word + "s", word.removesuffix("s"), word.replace("_", "-"), word.replace(" ", "-")}
+
+
+def _topic(word: str, known: dict) -> tuple[list[str], bool]:
+    """(guides, sure). Sure: the word is the name or a keyword of the guide. A part of a word or a likely typo is a guess, and a guess is
+    only offered: somebody who asks for `bucket` and gets the guide about something else believes it."""
+    forms = _forms(word)
+    for hits in ([k for k in known if k in forms],
+                 [k for k, m in known.items() if forms & {w.lower() for w in m["keywords"]}]):
         if hits:
-            return hits
-    return []
+            return hits, True
+    swapped = [k for k in known if len(k) > 4 and sorted(k) == sorted(word)]
+    if typo := swapped or difflib.get_close_matches(word, known, 1, 0.9 if len(word) < 8 else 0.86):
+        return typo, True
+    part = re.compile(rf"(?<![a-z]){re.escape(word)}(?![a-z])")
+    return ([k for k in known if part.search(k)] or [k for k, m in known.items() if part.search(" ".join([m["title"], m["summary"], *m["keywords"]]).lower())]
+            or difflib.get_close_matches(word, known, 3, 0.75)), False
 
 
 @command("explain", "What an error or warning means and how to fix it; takes text or a log file", "look up",

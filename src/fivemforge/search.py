@@ -16,8 +16,8 @@ from pathlib import Path
 from . import data, data_sources, guides, natives
 from .util import KNOWLEDGE, PKG, TEMPLATES, ForgeError, home, joaat, load_json, replace_retry, short
 
-VERSION = "3"
-KINDS = ["route", "guide", "native", "framework", "function", "data", "error", "rule", "template"]
+VERSION = "4"
+KINDS = ["route", "guide", "native", "framework", "function", "data", "error", "rule", "template", "concept"]
 HANDLING = KNOWLEDGE / "data" / "vehicle_fields.json"
 # Too many rows that say little; `data <table> <words>` searches them.
 BULK = {"places", "strings", "speeches", "clothing", "entity-sets"}
@@ -100,6 +100,15 @@ def _strip(text: str) -> str:
     return re.sub(r"[`*|#>]+|\]\([^)]*\)|\[", " ", re.sub(r"^```\w*$", "", text, flags=re.M))
 
 
+def _concepts():
+    """The entries of the atlas: what a word means."""
+    from . import atlas
+
+    for e in atlas.entries().values():
+        text = " ".join([e["plain"], e["how"], e["easy"], e["hard"], e["example"]])
+        yield "concept", e["term"], " ".join([e["id"], *e["words"]]), text, short(e["plain"], 150), f"fivemforge atlas {e['id']}"
+
+
 def documents():
     """(kind, title, names, body, about, open) of everything that has its own command."""
     for i in guides.intents():
@@ -122,6 +131,7 @@ def documents():
                 g["summary"] if not n else _lead(text),
                 f"fivemforge guide {topic}{'#' + guides.slug(head) if head else ''}",
             )
+    yield from _concepts()
     for name, rows in natives.index()["by_lua"].items():
         old = " ".join(_split(a) for a in rows[0].get("a", []) if not a.startswith("N_0x"))
         text = " ".join([rows[0]["ns"], *(p[0] for p in rows[0]["p"]), *(natives.plain(r.get("d", "")) for r in rows)])

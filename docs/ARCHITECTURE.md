@@ -35,7 +35,7 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/jshtml.py`, `jsscan.py`, `ownreads.py`, `stakes.py` | helpers of the rules: page values that become HTML, files a script reads itself, who gains from a state a client writes |
 | `src/fivemforge/realrun.py`, `server/hidden.py` | server scripts in the genuine FXServer in monitor mode, no key, on a desktop of its own |
 | `src/fivemforge/probe.py`, `probe_reading.py`, `golden.py`, `golden_sources.py`, `live/` | resources that measure assets in a running game, and their results in words and as a page; one sample of every kind; control of a development server |
-| `src/fivemforge/proven.py` | which kinds were seen working in the game: `knowledge/data/proven.json` for everybody, `proven.json` in the forge's home for this PC; `cli.py` puts its line into every answer about an asset |
+| `src/fivemforge/proven.py` | which kinds were seen working in the game: `knowledge/data/proven.json` for everybody, a file of the same name in the forge's home for this PC; `cli.py` puts its line into every answer about an asset |
 | `src/fivemforge/policy/`, `economy/`, `shop.py`, `sheet.py` | rules of the platform in the files of a server; prices, pay and a design played for months; everything a buyer needs; the pages and charts they write |
 | `docs/GALLERY.md`, `docs/gallery/` | 24 things with their commands, and the sources they need |
 | `src/fivemforge/server/` | builds, start and scan of a server, update, backup, migrations, txAdmin recipes, database; `server/scope.py`: the resources a server really starts, in order |

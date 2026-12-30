@@ -74,7 +74,7 @@ fivemforge ui wall_signs --out pictures --size 1920x1080
 
 ### 7. A phone app for seven phones
 
-![A phone at the edge of the screen with a form: who are you, with a drawn portrait, name, age and interests](gallery/phone.jpg)
+![A phone at the edge of the screen with a dating app: the drawn portrait of Ines, 29, a paramedic, with a cross and a heart below](gallery/phone.jpg)
 
 The same app goes into the phones people use, or into a frame of its own.
 

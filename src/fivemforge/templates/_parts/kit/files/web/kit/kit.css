@@ -125,7 +125,7 @@ button.k-card:active:not(:disabled) { transform: scale(0.98); }
 .k-chip.is-warn, .k-toast.is-warn .k-badge { background: var(--warn-bg); color: var(--warn); }
 .k-bar { display: block; height: var(--bar-h, 0.5rem); border-radius: var(--bar-r, 1rem); background: var(--track-bg); overflow: hidden; }
 .k-bar > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--c, var(--accent)); transform: translateX(calc(var(--v, 0) * 1% - 100%)); transition: transform 240ms var(--ease); -webkit-mask: var(--seg, none); mask: var(--seg, none); }
-.k-list { display: grid; gap: var(--row-gap, 0); align-content: start; }
+.k-list { display: grid; grid-auto-rows: max-content; gap: var(--row-gap, 0); align-content: start; }
 .k-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 3.25rem; padding: 0.5rem 0.75rem; border-bottom: var(--rule); border-radius: var(--row-r, 0); text-align: left; }
 .k-row:last-child { border-bottom-color: transparent; }
 button.k-row { transition: background-color var(--quick); }

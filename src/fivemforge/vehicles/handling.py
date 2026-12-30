@@ -559,14 +559,27 @@ def set_flag(e: Entry, text: str) -> None:
 
 
 def tune(
-    e: Entry, style: str | None = None, drive: str | None = None, top: float | None = None, sprint_time: float | None = None, values=(), flags=()
-) -> None:
+    e: Entry,
+    style: str | None = None,
+    drive: str | None = None,
+    top: float | None = None,
+    sprint_time: float | None = None,
+    values=(),
+    flags=(),
+    want: str | None = None,
+) -> list[dict]:
     """Everything `vehicle new` and `vehicle handling` can change, in the order in which it has to happen: single values come before the
-    targets, because grip, gears and drive decide what a target needs."""
+    targets, because grip, gears and drive decide what a target needs. -> how the words in `want` were understood"""
+    now, said = performance(e) if want and kind_of(e) in ("car", "bike") else {"top_speed": 0, "zero_to_100": None}, []
     if style:
         apply_style(e, style)
     if drive:
         e.change("fDriveBiasFront", DRIVES[drive])
+    if want:
+        from .wishes import apply  # it changes entries with the functions of this module
+
+        said, targets = apply(e, want, now)
+        top, sprint_time = top or targets["top"], sprint_time or targets["sprint_time"]
     for text in values:
         for one in re.split(r",(?=\s*[A-Za-z]\w+(?:\.\w)?\s*=)", text):
             set_text(e, one)
@@ -575,6 +588,7 @@ def tune(
             set_flag(e, one.strip())
     if top is not None or sprint_time is not None:
         aim(e, top, sprint_time)
+    return said
 
 
 # ---- judging --------------------------------------------------------------------------------------------

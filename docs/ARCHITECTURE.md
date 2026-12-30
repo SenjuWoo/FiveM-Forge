@@ -128,7 +128,7 @@ inside the functions that need it; no `dataclasses`, `typing`, `subprocess`, `ha
 
 A card says two things about a route: `if`, the line a person reads when he has to choose ("Players shall park their own cars and take them out again"), and `also`, more ways to ask. `not` holds words that lead elsewhere. A route without a card or an area works, with its title as the line; `tests/test_route.py` asks for both.
 
-The requests in `tests/fixtures/plan_unseen.json` were written before anybody tuned a word and are never read, only counted. Tune on `tests/fixtures/plan_spoken.json` (`python -X utf8 tests/test_route.py --misses`), then look at the totals of both: right at first in 80 of 100, among the first three in 95, sure and wrong in fewer than 5.
+The requests in `tests/fixtures/plan_unseen.json` were written before anybody tuned a word and are never read, only counted. Tune on `tests/fixtures/plan_spoken.json` (`python -X utf8 tests/test_route.py --misses`), then look at the totals of both. The aim is right at first in 80 of 100, among the first three in 95, sure and wrong in fewer than 5; of the unseen ones 2.0 reaches 75, 91 and 3.
 
 The way to finished work: `work/job.py` the job file of a folder with wishes, steps and checks, `work/made.py` the memory of a template, `work/after.py` the one place behind every command (`cli.answer`) that ticks steps and adds `still_the_template`. A command needs to do nothing for it; `check`, `test`, `boot` and `package` are judged by their `path`.
 

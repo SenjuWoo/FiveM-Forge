@@ -117,16 +117,17 @@ describe('minigames', function()
     it('code: the digits stay on the server, and it counts the tries', function()
         play('code', 5)
         expect(puzzle.digits):is(nil)
-        local found
+        local found, solved
         for a = 1, 6 do
             local hint = p:callback('{{name}}:gameGuess', id, { a, a, a, a })
             expect(hint ~= nil):is(true)
             found = found or hint.right > 0
-            if hint.right == 4 then break end -- four times the same digit
+            solved = hint.right == 4 -- four times the same digit
+            if solved then break end
         end
         expect(found):is(true)
         expect(p:callback('{{name}}:gameGuess', id, { 1, 1, 1, 1 })):is(nil)
-        expect(answer(true)):is(false)
+        expect(answer(true)):is(solved)
 
         play('code')
         sim:eval(RESOURCE, 'math.randomseed(1)')

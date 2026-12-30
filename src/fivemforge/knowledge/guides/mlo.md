@@ -64,7 +64,7 @@ Plan coordinates are metres on the floor plan, x to the east, y to the north. `a
 | `seen` | metres from which the interior is drawn, 20 to 500 (120); `map open` sets it so that the open door is never empty |
 | `models` | your own meshes as props, as in `fivemforge guide props` |
 
-In a room, x and y of objects, lights and blocks are those of the plan, not counted from its corner; heights count from the floor of that room, on every storey. Top-level `objects` and entity sets name their `room`, or count from the zero of the plan. What ends up outside its room is listed in `notes`.
+Objects, lights and blocks: x and y are those of the plan, heights count from the floor of the room. Top-level `objects` and entity sets name their `room`, or count from the zero of the plan. What ends up outside its room is listed in `notes`.
 
 | Light | Values |
 |---|---|

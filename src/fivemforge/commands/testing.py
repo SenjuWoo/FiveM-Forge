@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .. import frameworks, observed, simbuild, simrun, staging
+from ..boot_answer import shorten
 from ..registry import arg, command, component
 from ..resources import MANIFESTS, find_resources, is_category
 from ..script_scope import merge_scopes, script_scope

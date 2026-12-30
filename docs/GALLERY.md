@@ -1,6 +1,6 @@
 # Gallery: 24 things made only with the forge
 
-Every picture shows files the commands beside it wrote: pages in a browser over a drawn street, models and rooms rendered from the finished game files. None was taken in the game, and none shows a model of the game except where the text says so.
+Every picture shows files the commands beside it wrote: pages in a browser over a drawn street, models and rooms rendered from the finished game files. None was taken in the game, and none shows a model of the game.
 
 To make one yourself, open a shell in an empty folder and run its lines. `sources` is the folder [`docs/gallery/sources`](gallery/sources): the drawings, meshes and room plans behind some of them, small files you may use as you like. Models and rooms need Blender for their pictures: `fivemforge setup assets`.
 

@@ -8,7 +8,9 @@ from collections import Counter
 from pathlib import Path
 
 from .. import rage, reload
-from ..assets import KNOWN, check, editions, file_out, game_files, images, inspect, mib, names_file, quoted, show, slim, view
+from ..assets import KNOWN, bring, check, editions, file_out, game_files, images, inspect, mib, names_file, quoted, show, slim, view
+from ..assets import change as reform
+from ..assets.export import export as out_of
 from ..registry import arg, command
 from ..resources import is_resource
 from ..util import ForgeError, clip, home, rel
@@ -17,6 +19,9 @@ ACTIONS = {
     "info": "what is in a file or folder: memory, textures, materials, triangles, bones, collision, archetypes, entities",
     "check": "what will not load, shows wrong, falls through or costs too much",
     "view": "pictures from several sides, with wireframe and collision, without the game",
+    "export": "a model as .glb with bones, weights and pictures, to change in Blender or any 3D program (--as blend, fbx or obj); --out names a new folder",
+    "import": "that folder back into the game file: what you changed is new, all the rest stays as it was; import <folder> --out <file or folder>",
+    "change": "a model bigger, wider, thicker, moved, turned or without a part, without a 3D program: --scale 1.2, --size-m 0.6,0.6,1, --grow 2, --remove lid",
     "convert": "a file or a whole resource for the other edition of the game (--to)",
     "script": "change the geometry of ydr and ybn files with a Python script in Blender: script <files> --run change.py --out <folder>; "
     "cut() makes an opening in a wall, box() adds one (fivemforge guide mlo-edit)",
@@ -50,6 +55,17 @@ ACTIONS = {
         arg("--vlow", type=float, default=0.0, metavar="R", help="lod: very_low LOD ratio (0 skips, default 0)"),
         arg("--max-tris", type=int, default=0, metavar="N", help="lod: cap the high LOD of a model at N triangles first"),
         arg("--size", type=int, default=640, metavar="PX", help="view: side of one picture (default 640)"),
+        arg("--as", dest="kind", choices=["glb", "blend", "fbx", "obj"], default="glb", help="export: kind of file (default glb)"),
+        arg("--lods", action="store_true", help="export: the levels for a distance too, to change them by hand"),
+        arg("--keep-levels", action="store_true", help="import: leave the levels for a distance as they were"),
+        arg("--scale", metavar="N[,N,N]", help="change: 1.2, or wide,deep,high"),
+        arg("--size-m", metavar="N[,N,N]", help="change: the size it should have, in metres; one number is the longest side, 0 keeps a side"),
+        arg("--move", metavar="X,Y,Z", help="change: metres"),
+        arg("--turn", type=float, default=0.0, metavar="DEG", help="change: around the upright axis"),
+        arg("--mirror", action="store_true", help="change: left becomes right"),
+        arg("--grow", type=float, default=0.0, metavar="MM", help="change: thicker all around, in millimetres; negative is thinner"),
+        arg("--only", action="append", default=[], metavar="PART", help="change: this part alone, by texture or bone name; repeat it"),
+        arg("--remove", action="append", default=[], metavar="PART", help="change: take this part out; repeat it"),
         arg("--full", action="store_true", help="info: everything the converter knows"),
         arg("--limit", type=int, default=15, metavar="N", help="rows to print (default 15)"),
         arg("--force", action="store_true", help="replace files that exist"),
@@ -58,6 +74,9 @@ ACTIONS = {
         "fivemforge asset info stream/crate.ydr",
         "fivemforge asset check resources/[maps]/bar",
         "fivemforge asset view stream/crate.ydr",
+        "fivemforge asset export stream/crate.ydr --out crate_edit",
+        "fivemforge asset import crate_edit --out stream/crate.ydr --force",
+        "fivemforge asset change stream/crate.ydr --scale 1.5 --out stream2",
         "fivemforge asset convert resources/[maps]/bar --to enhanced",
         "fivemforge asset optimize resources/[cars]/pack --max 1024",
         'fivemforge asset rpf extract dlc.rpf --match "*.yft|*.ytd|*.meta" --out unpacked',
@@ -78,6 +97,9 @@ def asset(a) -> dict:
         "bin": to_bin,
         "repack": repack,
         "view": render,
+        "export": lambda a: out_of(a.path[0], a.out, a.kind, a.lods, a.force),
+        "import": lambda a: bring.bring(a.path[0], a.out, a.force, a.keep_levels),
+        "change": lambda a: reform.change(a.path[0], a.out, a.scale, a.size_m, a.move, a.turn, a.mirror, a.grow, a.only, a.remove, a.force),
         "convert": convert,
         "script": reshaped,
         "optimize": lambda a: slim.optimize(a.path[0], a.out, a.max, a.force, a.limit) | reload.note_of(a.path[0]),
@@ -113,6 +135,9 @@ def info(a) -> dict:
     row = inspect(files)[0]
     if not row.get("ok"):
         raise ForgeError(f"{files[0].name}: {row['error']}", "export or download it again; fivemforge guide assets")
+    if files[0].suffix.lower() == ".ycd" and not a.full:
+        from .anims import clips_of
+        return show.one(row, a.limit) | clips_of(files[0], a.limit)
     if row.get("kind") == "unknown" and files[0].suffix.lower() not in KNOWN:
         raise ForgeError(f"{files[0].name} is no game file", "game files are ydr, yft, ydd, ytd, ybn, ytyp, ymap, ycd, awc and the like")
     if row.get("kind") == "unknown":

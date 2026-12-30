@@ -336,7 +336,7 @@ def _collect(out: _Findings, s: dict, plays: list, known: set[str] | None) -> No
                 rank=rank,
             )
         for c in p.console:
-            if c["level"] == "log" or "from the audio device" in c["text"]:  # the second is this PC, busy or without a loudspeaker
+            if c["level"] == "log" or re.search("from the audio device|focus-without-user-activation", c["text"]):  # no loudspeaker here; a rule newer than the game's browser
                 continue
             at = re.sub(r"^https?://cfx-nui-[^/]+/", "", c["url"]) + (f":{c['line']}" if c["line"] > 0 else "")
             out.add(c["level"], "console", short(c["text"].split("\n")[0], 220) + (f" ({at})" if at.strip(":0") else ""), size=size)

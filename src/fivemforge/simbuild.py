@@ -123,7 +123,7 @@ def _build(src: Path, cxx: list[str], cc: list[str], name: str) -> dict:
     flags += ["-DGLM_FORCE_SSE2"] if toolchain.target().startswith("x86_64") else \
         ["-D__X86INTRIN_H", "-D__rdtsc()=__builtin_readcyclecounter()", "-D__rdtscp(x)=__builtin_readcyclecounter()"]
     if toolchain.target().endswith("macos"):
-        flags += ["-Dhtole32(x)=(x)", "-Dhtole64(x)=(x)"]       # a name of Linux and BSD; every Mac is little-endian
+        flags += ["-DOS_MACOSX", "-Dhtole32(x)=(x)", "-Dhtole64(x)=(x)"]       # names of Linux and BSD; every Mac is little-endian
     defs = [f"-D{d}" for d in DEFINES]
     obj = src / "obj"
     obj.mkdir(parents=True, exist_ok=True)

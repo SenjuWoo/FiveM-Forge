@@ -2,7 +2,7 @@
 
 The one release path. The archive is `git archive` of the tagged tree, so every tracked file ships and nothing else does.
 
-1. Bump `__version__` in `src/fivemforge/__init__.py` and `version` in `.claude-plugin/plugin.json` (agents update their plugin only when it changes), write the `CHANGELOG.md` entry headed `## X.Y.Z - YYYY-MM-DD`, update the header of `QUALITY.md` and the first lines of `STATE.md`. Patch for fixes, minor when commands or behaviour change.
+1. Bump `__version__` in `src/fivemforge/__init__.py` `version` in `.claude-plugin/plugin.json` (agents update their plugin only when it changes) and both versions in `server.json`, write the `CHANGELOG.md` entry headed `## X.Y.Z - YYYY-MM-DD`, update the header of `QUALITY.md` and the first lines of `STATE.md`. Patch for fixes, minor when commands or behaviour change.
 2. Refresh what ages: `fivemforge sync`, then the pins in `upstreams.json` that moved (each with its test run).
 3. Local gate on the committed, unchanged tree, with every component set up: `python tests/run_tests.py --offline --report <file outside the repository>`, `python tests/quality.py --types` and `python forge_mcp.py --check` all exit 0. The report holds the exit code, every failure in full and every skip with its reason; quote it, not a shortened log. Then once more with `FIVEM_FORGE_HOME` on a folder that holds only what CI sets up (`tools/sim`, `frameworks/{libs,esx,qbcore,qbox}`): a missing `@needs` shows there first.
 4. Search the built archive for private words (`git archive HEAD | tar -xO | grep -iF -f <private words file>` finds nothing).
@@ -10,6 +10,17 @@ The one release path. The archive is `git archive` of the tagged tree, so every 
 6. Local release: commit, then tag `vX.Y.Z`. Publishing needs the owner's word; then push `main`, wait for CI and CodeQL on that exact commit, check that Dependabot, code scanning and secret scanning have no open alerts, and only then push the tag. `.github/workflows/release.yml` builds the archive; it refuses a commit without a green CI run. A published tag never moves and a published file is never replaced; a mistake gets a new patch version.
 7. After publishing, download the archive and check `SHA256SUMS`. Record commit, runs and digest in `STATE.md`.
 8. Install on this PC under Windows PowerShell 5.1: `powershell -ExecutionPolicy Bypass -File Install.ps1`. Then `fivemforge --version` prints X.Y.Z and `fivemforge doctor --full` shows every skill copy as `match`.
+
+## PyPI and the MCP registry
+
+Prepared, never done yet; both are steps for the owner, after the release is public:
+
+1. Once: on pypi.org, under Publishing, add a pending trusted publisher: project `fivem-forge`, owner `SenjuWoo`, repository `FiveM-Forge`, workflow `publish.yml`, environment `pypi`. No token is needed or stored.
+2. Before it, on this PC: `uv build`, install the wheel into an empty environment, and there `fivemforge setup sim libs qbox`, `new shop tuner`, `test tuner` and `fivem-forge mcp --check`. `setup.py` brings `native/`, `dotnet/`, the skill and the MCP server into the wheel as `fivemforge/_root`.
+3. Actions, Publish, Run workflow, with the tag. It builds, tries the wheel as a stranger, puts it on PyPI and then `server.json` into the MCP registry (`io.github.SenjuWoo/fivem-forge`, proven by the `mcp-name` line of the README).
+4. Then `uvx fivem-forge plan "a shop"` works without a download, and hosts that know the registry start `uvx fivem-forge mcp`. Only then write that into the README.
+
+A version on PyPI can never be replaced: a mistake needs a new one.
 
 ## What a push starts
 

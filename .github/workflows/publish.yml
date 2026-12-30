@@ -1,0 +1,75 @@
+# Puts a published release on PyPI and into the MCP registry. It never runs by itself: the owner starts it by hand with the tag, after
+# PyPI knows this repository as a trusted publisher (docs/RELEASE.md). No password or token is kept anywhere.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: the release, such as v2.0.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+      - name: The files say the version of the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, pathlib, re
+          tag = os.environ["TAG"].lstrip("v")
+          code = re.search(r'__version__ = "([^"]+)"', pathlib.Path("src/fivemforge/__init__.py").read_text())[1]
+          server = json.loads(pathlib.Path("server.json").read_text())
+          said = {code, server["version"], server["packages"][0]["version"]}
+          if said != {tag}:
+              raise SystemExit(f"the tag says {tag}, the files say {sorted(said)}")
+          EOF
+      - run: pipx run build
+      - name: A stranger installs it
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl
+          cd /tmp && v/bin/fivemforge new shop tuner && v/bin/fivemforge setup sim libs qbox && v/bin/fivemforge test tuner && v/bin/fivemforge mcp --check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+
+  registry:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Get the publisher of the registry
+        run: |
+          curl -fsSL -o p.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.59/mcp-publisher_linux_amd64.tar.gz
+          echo "e0ba114f5b674f9284de511a88103fbd9a3ec0020c036638ac755adca86e9808  p.tar.gz" | sha256sum -c -
+          tar -xzf p.tar.gz mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

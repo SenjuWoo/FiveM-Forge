@@ -12,7 +12,7 @@ from pathlib import Path
 PKG = Path(__file__).resolve().parent
 KNOWLEDGE = PKG / "knowledge"
 TEMPLATES = PKG / "templates"
-ROOT = PKG.parent.parent  # the checkout; only meaningful when is_checkout()
+ROOT = PKG / "_root" if (PKG / "_root").is_dir() else PKG.parent.parent  # the checkout; in a wheel the few files of it that setup.py brings along
 UA = "fivemforge (offline toolkit)"
 
 # Windows gives accounts with long names a shortened temporary folder (six letters and ~1), macOS one behind a link. Files found in there

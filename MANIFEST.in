@@ -1,0 +1,7 @@
+graft native
+graft dotnet
+graft skills
+graft licenses
+global-exclude __pycache__ *.pyc
+recursive-exclude dotnet bin obj *.dll *.pdb
+include upstreams.json forge_mcp.py AGENTS.md LICENSE THIRD-PARTY.md src/start.py

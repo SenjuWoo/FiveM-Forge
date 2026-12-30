@@ -1,3 +1,4 @@
+<!-- mcp-name: io.github.SenjuWoo/fivem-forge -->
 <div align="center">
 
 ![A brick-walled bar at night: above the counter glows a neon sign that says FiveM Forge, make, check, ship, beside an anvil](docs/presentation/hero.jpg)

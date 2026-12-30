@@ -11,10 +11,19 @@ requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE", "THIRD-PARTY.md", "licenses/*"]
 authors = [{name = "SenjuWoo"}]
+keywords = ["fivem", "gta5", "cfx", "lua", "esx", "qbcore", "qbox", "mlo", "mcp"]
+classifiers = ["Environment :: Console", "Intended Audience :: Developers", "Operating System :: Microsoft :: Windows", "Operating System :: POSIX :: Linux",
+               "Programming Language :: Python :: 3", "Topic :: Games/Entertainment", "Topic :: Software Development :: Quality Assurance"]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/SenjuWoo/FiveM-Forge"
+Changelog = "https://github.com/SenjuWoo/FiveM-Forge/blob/main/CHANGELOG.md"
+Issues = "https://github.com/SenjuWoo/FiveM-Forge/issues"
+
 [project.scripts]
-fivemforge = "fivemforge.cli:main"
+fivemforge = "fivemforge.entry:main"
+fivem-forge = "fivemforge.entry:main"      # what `uvx fivem-forge` and `pipx run fivem-forge` start
 
 [tool.ruff]
 line-length = 150

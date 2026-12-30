@@ -36,7 +36,7 @@ SQLITE_DEFINES = ["SQLITE_THREADSAFE=0", "SQLITE_OMIT_LOAD_EXTENSION", "SQLITE_E
 
 
 def native_dir() -> Path:
-    return ROOT / "native" if is_checkout() else PKG / "native"
+    return ROOT / "native"
 
 
 def sim_dir() -> Path:

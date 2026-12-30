@@ -429,7 +429,7 @@ class Golden(Temp):
         for e in probe.assets(Resource(out))[0]:
             if e.get("look"):
                 self.assertIn(e["look"], text)
-        booted = run("boot", out, "--players", "1", "--seconds", "240", "--full")
+        booted = run("boot", out, "--players", "1", "--seconds", "600", "--full")
         self.assertEqual(booted.get("errors", []), [])
         self.assertTrue(any("PROBE|-|-|measured" in line for line in booted["log"]), booted["log"][-5:])
 

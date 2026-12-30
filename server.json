@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SenjuWoo/fivem-forge",
+  "title": "FiveM-Forge",
+  "description": "Make, check, test and ship anything for FiveM: scripts, pages, maps, cars, clothes, servers.",
+  "repository": {"url": "https://github.com/SenjuWoo/FiveM-Forge", "source": "github"},
+  "version": "0.18.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "fivem-forge",
+      "version": "0.18.0",
+      "runtimeHint": "uvx",
+      "transport": {"type": "stdio"},
+      "packageArguments": [{"type": "positional", "value": "mcp"}]
+    }
+  ]
+}

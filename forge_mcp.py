@@ -25,6 +25,7 @@ from pathlib import Path
 
 BRIDGE_VERSION = "2.0.0"
 ROOT = Path(__file__).resolve().parent
+CODE = ROOT.parent if ROOT.name == "_root" else ROOT / "src" / "fivemforge"        # installed as a Python package, or a checkout
 ID, TITLE = "fivemforge", "FiveM-Forge"
 OUTPUT_LIMIT = 60_000
 IMAGE_LIMIT = 5_000_000
@@ -71,7 +72,7 @@ def _kill(p: subprocess.Popen) -> None:
 
 
 def _version() -> str:
-    return (ROOT / "src/fivemforge/__init__.py").read_text(encoding="utf-8").partition('__version__ = "')[2].partition('"')[0]
+    return (CODE / "__init__.py").read_text(encoding="utf-8").partition('__version__ = "')[2].partition('"')[0]
 
 
 class Spare:
@@ -83,7 +84,7 @@ class Spare:
     @staticmethod
     def _code() -> list:
         """Changes when the forge was updated: a process that loaded the old one is of no use."""
-        return [(e.name, e.stat().st_mtime_ns) for folder in ("src/fivemforge", "src/fivemforge/commands") for e in os.scandir(ROOT / folder) if e.name.endswith(".py")]
+        return [(e.name, e.stat().st_mtime_ns) for folder in (CODE, CODE / "commands") for e in os.scandir(folder) if e.name.endswith(".py")]
 
     def take(self) -> subprocess.Popen:
         with self.lock:

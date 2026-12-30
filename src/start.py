@@ -17,6 +17,8 @@ if __name__ == "__main__":
     here = __file__.replace("\\", "/").rpartition("/")[0] or "."
     if sys.path[:1] != [here] and getattr(sys.flags, "safe_path", False):     # PYTHONSAFEPATH=1 on this PC: then not even this folder is there
         sys.path.insert(0, here)
+    if __file__.replace("\\", "/").endswith("/fivemforge/_root/src/start.py"):      # in a wheel; last, so that no other package there wins
+        sys.path.append(__file__.replace("\\", "/")[:-len("/fivemforge/_root/src/start.py")])
     if sys.argv[1:2] == ["--begin"]:
         from fivemforge.begin import main
         sys.exit(main(sys.argv[2:]))

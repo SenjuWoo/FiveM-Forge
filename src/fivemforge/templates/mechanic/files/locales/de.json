@@ -1,0 +1,18 @@
+{
+  "key_name": "Eine Werkstatt benutzen",
+  "open": "Fahrzeug umbauen: %s",
+  "price": "%d $",
+  "original": "Original",
+  "level": "Stufe %d",
+  "there": "Montiert",
+  "off": "Aus",
+  "on": "An",
+  "nothing": "Dieses Fahrzeug hat hier nichts zur Auswahl.",
+  "fitted": "Fertig. Es bleibt am Fahrzeug.",
+  "already": "Das hat das Fahrzeug schon.",
+  "no_money": "Das kannst du nicht bezahlen.",
+  "not_owned": "Dieses Fahrzeug gehört niemandem. Komm mit einem eigenen wieder.",
+  "staff_only": "Das dürfen nur die Leute, die hier arbeiten.",
+  "refused": "Das geht nicht.",
+  "slow_down": "Eins nach dem anderen."
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Workshop",
+  "group": "vehicle",
+  "summary": "Tuning shop: parts, paint, neon, window tint, plates, wheels, extras, liveries, stance and engine, tried on the vehicle, paid and kept on the server (ox_lib, oxmysql)",
+  "guide": "vehicle-tuning",
+  "vars": {
+    "framework": {"help": "whose money and vehicles; own: a core made with `new framework`", "default": "qbox", "choices": ["qbox", "qbcore", "esx", "ox", "own"]},
+    "core": {"help": "framework=own: the name of its resource", "default": "core"},
+    "repository": {"help": "owner/name on GitHub for the update notice in the server console; none leaves it out", "default": "none"}
+  },
+  "set": {
+    "server_files": "'server/garage.lua',\n    'server/main.lua',",
+    "ui": "ox", "uses_sql": "yes", "uses_pay": "yes", "uses_money": "yes", "uses_driving": "yes", "uses_job": "yes"
+  },
+  "parts": {"guard": "", "framework": "", "world": "", "manifest": "", "version": "repository!=none"}
+}

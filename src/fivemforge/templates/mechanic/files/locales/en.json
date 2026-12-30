@@ -1,0 +1,18 @@
+{
+  "key_name": "Use a workshop",
+  "open": "Work on the vehicle: %s",
+  "price": "$%d",
+  "original": "Original",
+  "level": "Level %d",
+  "there": "Fitted",
+  "off": "Off",
+  "on": "On",
+  "nothing": "This vehicle has nothing to choose here.",
+  "fitted": "Done. It stays on the vehicle.",
+  "already": "The vehicle has that already.",
+  "no_money": "You cannot pay for that.",
+  "not_owned": "This vehicle belongs to nobody. Come back with one of your own.",
+  "staff_only": "Only the people who work here can use this.",
+  "refused": "That is not possible.",
+  "slow_down": "One thing at a time."
+}

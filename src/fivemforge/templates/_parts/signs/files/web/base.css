@@ -102,5 +102,5 @@ kbd { display: inline-block; min-width: 1.5rem; padding: 0.0625rem 0.375rem; bor
 .empty { display: grid; place-content: center; gap: 0.25rem; min-height: 8rem; padding: 1.5rem; color: var(--dim); text-align: center }
 .empty strong { color: var(--paper); font-size: 1.125rem }
 
-.calm *, .calm ::before, .calm ::after { animation-duration: 1ms !important; transition-duration: 1ms !important }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important } }
+.calm *, .calm ::before, .calm ::after { animation-duration: 1ms !important; transition: none !important }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; transition: none !important } }

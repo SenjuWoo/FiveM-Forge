@@ -188,8 +188,8 @@ button.k-row:focus-visible { outline-offset: -0.1875rem; }
 @keyframes k-in { from { opacity: 0; transform: scale(0.985) translateY(0.5rem); } }
 @keyframes k-slide { from { opacity: 0; transform: translateX(1.5rem); } }
 @keyframes k-drain { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-.calm *, .calm ::before, .calm ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+.calm *, .calm ::before, .calm ::after { animation-duration: 1ms !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; transition: none !important; } }
 .calm .k-toast .k-bar > i { animation-duration: var(--time, 5s) !important; }
 
 /* ---- a question over the window, charts ---- */

@@ -10,6 +10,8 @@ Before the release four small models worked with it on real jobs, and it was hel
 - **`NUI-ORDER`**: a page that takes a script or a style from another resource stays without it when that one starts later, or was restarted before somebody joins; a loading screen can only use its own files.
 - **`PCALL-EARLY`**: `pcall(exports.shop.Open, ...)` looks the export up before the `pcall` begins and protects nothing.
 - On a PC with nothing on it: `server create --ready` asks for every tool the first job and the first map need before it begins, and `setup gamedata` is not stopped by one small site that turns some networks away.
+- Pages for players who turned the animations of Windows off: a page that fits its letters to a box measures the right size (`transition: none` instead of one of 1 ms). `ui` tells the browser what it tests, so every PC gives the same answer; `--reduced-motion` is the other case.
+- `find` goes on when one of its lists is not on the PC and cannot be fetched, and names it.
 - The first words people type lead on: `code check`, the name of a way of `plan` typed as a command, `--help` behind a kind of `new` or a module of `add`, `guide phone`.
 
 ### Install, commands, agents, safety

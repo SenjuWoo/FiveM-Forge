@@ -70,6 +70,12 @@ class Templates(Temp):
                     wrong = [f for f in r["findings"] if f["rule"] not in ("ellipsis", "empty")]  # those two are told, for somebody to look at
                     self.assertEqual((r.get("ok", True), wrong, [s["name"] for s in r["scenarios"] if not s["ok"]]), (True, [], []), r)
 
+    @needs("browser", "sim")
+    def test_a_page_that_measures_itself_works_without_animations(self):
+        """`transition-duration: 1ms` for everything holds the old size of a letter back until the next frame: whoever measures in between is wrong."""
+        r = run("ui", self.make("page", "sign", "vanilla"), "--out", self.dir / "out", "--size", "1280x720", "--reduced-motion", code=0)
+        self.assertEqual([], [f for f in r["findings"] if f["rule"] not in ("ellipsis", "empty")])
+
     def test_react_pages_are_built_from_these_sources(self):
         build = builder()
         for kind in build.KINDS:

@@ -585,8 +585,8 @@ class Play:
         self._had_focus = False
         self.tab = uishot.Tab(self.browser, *self.size, self.answer)
         try:
-            if self.reduced:
-                self.tab.call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+            # said in both cases: a PC with the animations of Windows turned off would answer something else than the next one
+            self.tab.call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce" if self.reduced else "no-preference"}]})
             options = {
                 "name": self.frame,
                 "handover": self.s.get("handover") or {},

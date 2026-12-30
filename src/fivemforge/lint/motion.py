@@ -20,7 +20,7 @@ rule(
     "The browser in the game gets no controller from FiveM: read it in the client script and send the page what was pressed.",
 )
 rule(
-    "NUI-NAME",
+    "NUI-PARENT",
     "warning",
     "GetParentResourceName does not exist inside a phone",
     "FiveM puts the function into the page of a resource. An app of a phone is a page inside that page, where it is missing and stops the script.",
@@ -76,4 +76,4 @@ def motion(ctx):
             ctx.report("NUI-GAMEPAD", f.rel, f.line(pad), "navigator.getGamepads() stays empty in the game", "client script: IsDisabledControlJustPressed(2, control), then SendNUIMessage; `new page` brings it")
         name = shown and (not both or any(x.endswith(f.rel) for x in shown)) and _NAME.search(f.text)
         if name:
-            ctx.report("NUI-NAME", f.rel, f.line(name.start()), "inside the phone GetParentResourceName is not a function", "window.GetParentResourceName?.() ?? location.hostname.replace(/^cfx-nui-/, '')")
+            ctx.report("NUI-PARENT", f.rel, f.line(name.start()), "inside the phone GetParentResourceName is not a function", "window.GetParentResourceName?.() ?? location.hostname.replace(/^cfx-nui-/, '')")

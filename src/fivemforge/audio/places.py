@@ -15,7 +15,6 @@ from ..resources import Resource
 from ..util import ForgeError, joaat, save_json, shell_word, write_text
 from ..weapons.pack import lua_string
 from . import bank, packs, rel, wave
-from .base import key
 
 KEEPER = "client/placesounds.lua"
 MARK = "places"

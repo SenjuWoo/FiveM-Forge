@@ -7,7 +7,6 @@ RandomizedSound that does not play the same take twice in a row.
 """
 from __future__ import annotations
 
-import array
 import math
 import re
 import tempfile

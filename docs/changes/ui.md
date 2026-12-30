@@ -18,7 +18,7 @@
 - `--edition both` plays both browsers and names what looks different.
 
 **`check`**
-- `NUI-RATE`: something moves by a fixed step in every frame. `NUI-GAMEPAD`: the page asks the browser for the controller. `NUI-NAME`: `GetParentResourceName()` in an app of a phone.
+- `NUI-RATE`: something moves by a fixed step in every frame. `NUI-GAMEPAD`: the page asks the browser for the controller. `NUI-PARENT`: `GetParentResourceName()` in an app of a phone.
 
 **Guides**: `ui-looks`, `ui-design`, `ui-map`, `ui-sound`, `phone-apps`, `games`.
 

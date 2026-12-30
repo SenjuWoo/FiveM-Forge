@@ -425,7 +425,7 @@ def fresh(name: str, wanted: list[str], given: list[str], adapter: str, core: st
     files.update({f"locales/{lang}.json": as_json(texts) for lang, texts in languages(plan["texts"]).items()})
     intro = preset["summary"] if preset else f"Made of these modules: {', '.join(plan['added'])}"
     how = ("Every module has its settings in `modules/<name>/config.lua`; change them, then restart the resource. Texts are in `locales/`, "
-           f"the language follows `setr ox:locale \"de\"` in `server.cfg`.")
+           "the language follows `setr ox:locale \"de\"` in `server.cfg`.")
     framework = {"auto": "It finds ESX, QBCore, Qbox or ox_core by itself. Without a framework it keeps money, items and jobs itself: `/pockets` shows them.",
                  "standalone": "It works without a framework and keeps money, items and jobs itself: `/pockets` shows them."}.get(adapter, f"It is made for {adapter}.")
     asks = any(speaks(plan, n) for n in plan["added"])

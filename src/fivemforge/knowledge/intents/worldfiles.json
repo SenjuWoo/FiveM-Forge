@@ -19,7 +19,7 @@
   {
     "id": "reload-question",
     "title": "What a change needs: ensure, leave, reconnect or restart",
-    "match": ["do i need to restart the server after a change", "change is not visible after ensure", "players still see the old texture after ensure", "restart or reconnect after changing a file", "hot reload assets", "do players have to reconnect", "ensure does not update my clothing", "handling change without restart", "refresh and ensure enough", "test assets without rejoining"],
+    "match": ["do i need to restart the server after a change", "change is not visible after ensure", "players still see the old texture after ensure", "restart or reconnect after changing a file", "hot reload assets", "do players have to reconnect", "ensure does not update my clothing", "handling change without restart", "change the page while everyone is online", "refresh and ensure enough", "test assets without rejoining"],
     "steps": [
       {"run": "fivemforge check <resource>", "why": "after_a_change names it for the files in this resource"},
       {"run": "fivemforge guide reload", "why": "the table for every kind of file, and the fast loop while you build"}

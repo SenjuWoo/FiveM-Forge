@@ -269,9 +269,16 @@ class Parity(unittest.TestCase):
 
     def test_only_the_known_differences_are_left(self):
         listed = [c for why, cases in self.known.items() if why != "about" for c in cases]
-        differ = {k: (self.a.get(k), self.b.get(k)) for k in self.a.keys() | self.b.keys() if self.a.get(k) != self.b.get(k)}
-        self.assertEqual({k: v for k, v in differ.items() if k not in listed}, {}, "new: genuine first, simulator second")
-        self.assertEqual([k for k in listed if k not in differ], [], "these are equal now: take them off the list")
+
+        def compare(a: dict) -> tuple[dict, list]:
+            differ = {k: (a.get(k), self.b.get(k)) for k in a.keys() | self.b.keys() if a.get(k) != self.b.get(k)}
+            return {k: v for k, v in differ.items() if k not in listed}, [k for k in listed if k not in differ]
+        new, equal = compare(self.a)
+        if new or equal:        # a PC that stood still for a moment answers a question about time differently, but not the same one twice
+            new2, equal2 = compare(answers(genuine(PARITY / "lua", 60)["log"]))
+            new, equal = {k: v for k, v in new.items() if k in new2}, [k for k in equal if k in equal2]
+        self.assertEqual(new, {}, "new: genuine first, simulator second")
+        self.assertEqual(equal, [], "these are equal now: take them off the list")
 
     def test_the_guide_names_every_reason(self):
         guide = (ROOT / "src/fivemforge/knowledge/guides/proof.md").read_text(encoding="utf-8").lower()

@@ -12,6 +12,7 @@ is where its [0, 0, 0] stands in the world.
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 import tempfile
@@ -19,21 +20,26 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..util import TEMPLATES, ForgeError, joaat, read_text
-from . import bounds, build, drawable, geo, meta, models, places, shell, surfaces
+from . import bounds, build, drawable, furnish, geo, meta, models, places, props, shell, surfaces
 from .package import Out, clean_name, only, read_spec
 from .shell import direction, edges, inside
 
-FIELDS = ("name", "at", "heading", "entrance", "inside", "height", "wall", "slab", "materials", "timecycle", "rooms", "openings", "stairs", "entity_sets", "outside",
+FIELDS = ("name", "at", "heading", "entrance", "inside", "height", "wall", "slab", "materials", "timecycle", "rooms", "openings", "stairs", "lifts", "entity_sets", "outside",
           "script", "seen", "private",
           "objects", "import", "models")
-ROOM = ("at", "size", "outline", "z", "level", "height", "wall", "walls", "floor", "ceiling", "skirting", "frame", "trim", "timecycle", "flags",
-        "lights", "objects", "blocks")
-OPENING = ("type", "from", "to", "side", "at", "width", "height", "sill", "count", "model", "material", "locked", "hinge")
-STAIR = ("from", "to", "at", "direction", "width", "material", "rail")
+ROOM = ("at", "size", "outline", "z", "level", "height", "wall", "walls", "lower", "floor", "ceiling", "skirting", "frame", "trim", "timecycle", "flags",
+        "lights", "objects", "blocks", "mesh", "origin")
+OPENING = ("type", "from", "to", "side", "at", "direction", "width", "height", "sill", "count", "model", "material", "locked", "hinge")
+STAIR = ("from", "to", "hole", "at", "direction", "width", "material", "rail")
 LOOKS = {"wall": "plaster", "floor": "wood_floor", "ceiling": "plaster #e9e7e0", "skirting": "paint", "frame": "paint", "door": "wood",
          "metal": "metal", "glass": "glass"}
 OUTSIDE = {"wall": "brick", "roof": "asphalt", "trim": "concrete", "base": 0.3, "parapet": 0.35}
 SIZES = {"door": (0.96, 2.1, 0.0), "double_door": (1.7, 2.15, 0.0), "arch": (1.4, 2.25, 0.0), "window": (1.4, 1.2, 0.95)}
+# openings that bring a door of the game along; two models are the left and the right leaf
+READY = {"garage_door": ("door", "prop_sc1_21_g_door_01"), "big_garage_door": ("door", "prop_com_gar_door_01"), "cell_door": ("door", "v_ilev_ph_cellgate"),
+         "secure_door": ("door", "v_ilev_arm_secdoor"), "vault_door": ("door", "v_ilev_cbankvauldoor01"),
+         "glass_door": ("double_door", ("v_ilev_cor_doorglassa", "v_ilev_cor_doorglassb")),
+         "lift_door": ("double_door", ("v_ilev_cor_doorlift01", "v_ilev_cor_doorlift02"))}
 WAYS = {"east": 0, "north": 90, "west": 180, "south": 270}
 ROOM_OPEN, ROOM_CLOSED = 96, 111
 DOOR_FLAGS = 1 << 26 | 1 << 17 | 1 << 29  # door physics, moves, ambient scale
@@ -56,6 +62,8 @@ class Room:
     blocks: list = field(default_factory=list)
     skirting: bool = True
     trim: bool = True
+    mesh: Path | None = None    # a model somebody made in place of the walls the forge builds, see brought.py
+    origin: tuple = (0.0, 0.0, 0.0)
 
 
 @dataclass(eq=False)
@@ -123,6 +131,7 @@ class Plan:
     metal: surfaces.Look
     seen: float = SHELL_LOD   # metres from which it is drawn
     private: bool = False     # everybody is alone in it
+    lifts: list = field(default_factory=list)  # [[(name of the floor, room, (x, y)), ...], ...]
 
     @staticmethod
     def side(a, b) -> str:
@@ -191,9 +200,15 @@ def parse(spec: dict, base: Path, name: str) -> Plan:
             looks[k] = look(common[k] if r.get(k) in (None, True, False) else r[k])
         only(r.get("walls") or {}, tuple(WAYS), where + ".walls")
         looks["walls"] = {side: look(v) for side, v in (r.get("walls") or {}).items()}
+        looks["lower"] = look(r["lower"]) if r.get("lower") else None
         room = Room(key, i, outline, z, tall, looks, str(r.get("timecycle") or spec.get("timecycle") or ""), r.get("flags"), r.get("lights", "auto"),
                     list(r.get("objects") or []),
                     skirting=r.get("skirting") is not False, trim=r.get("trim") is not False)
+        if r.get("mesh"):
+            room.mesh, room.origin = base / r["mesh"], build.point(r.get("origin", [0, 0, 0]), where + ".origin")
+            if not room.mesh.is_file():
+                raise ForgeError(f"{where}: no file {room.mesh}", "fivemforge map mlo --from <model.glb> --out <folder> writes it")
+            room.skirting = room.trim = False
         for n, b in enumerate(r.get("blocks") or []):
             only(b, ("from", "to", "material"), f"{where}.blocks[{n}]")
             lo, hi = geo.bounds((build.point(b.get("from"), f"{where}.blocks[{n}].from"), build.point(b.get("to"), f"{where}.blocks[{n}].to")))
@@ -203,16 +218,20 @@ def parse(spec: dict, base: Path, name: str) -> Plan:
         made.append(room)
     for i, a in enumerate(made):
         for b in made[:i]:
-            if min(a.z + a.height, b.z + b.height) - max(a.z, b.z) > 1e-3 and shell.overlap(a.outline, b.outline):
+            if not (a.mesh and b.mesh) and min(a.z + a.height, b.z + b.height) - max(a.z, b.z) > 1e-3 and shell.overlap(a.outline, b.outline):
                 raise ForgeError(f"rooms {b.name} and {a.name} overlap",
                                  "rooms on one level share walls, not space; `at` and `size` run along the middle of the walls")
     names = {r.name: r for r in made}
     outside = None
     if spec.get("outside", True) is not False:
         given = spec.get("outside") if isinstance(spec.get("outside"), dict) else {}
-        only(given, tuple(OUTSIDE), "outside")
+        only(given, (*OUTSIDE, "mesh"), "outside")
+        shape = given.get("mesh")
+        given = {k: v for k, v in given.items() if k != "mesh"}
         outside = {k: look(v) if k in ("wall", "roof", "trim") else number(v, f"outside.{k}", 0, 5) for k, v in {**OUTSIDE, **given}.items()}
         outside["panel"] = look("paint #1d2326")
+        if shape:
+            outside["mesh"] = base / shape
     plan = Plan(name, wall, slab, made, [], [], look(common["glass"]), outside, look(common["door"]), look(common["metal"]),
                 number(spec.get("seen", SHELL_LOD), "seen", 20, 500), spec.get("private") is True)
     if plan.private and not spec.get("entrance"):
@@ -221,8 +240,24 @@ def parse(spec: dict, base: Path, name: str) -> Plan:
         plan.stairs.append(_stair(s, f"stairs[{n}]", names, look, common))
     for n, o in enumerate(spec.get("openings") or []):
         plan.openings += _openings(o, f"openings[{n}]", names, plan)
+    plan.lifts = [_lift(s, f"lifts[{n}]", names) for n, s in enumerate(spec.get("lifts") or [])]
     _clashes(plan)
     return plan
+
+
+def _lift(stops, where: str, names: dict) -> list:
+    """{"Ground floor": "lift", "Roof": ["lift_up", [24, 8]]}: name of the floor, its room, and where in the room players stand."""
+    if not isinstance(stops, dict) or len(stops) < 2:
+        raise ForgeError(f"{where}: a lift needs two floors or more", 'write "lifts": [{"Ground floor": "lift", "First floor": "lift_up"}], each a room')
+    out = []
+    for label, stop in stops.items():
+        room, at = (stop, None) if isinstance(stop, str) else (*stop, None)[:2] if isinstance(stop, list) and stop else (None, None)
+        room = _named(room, names, f"{where}.{label}")
+        spot = pair(at, f"{where}.{label}") if at else shell.centre(room.outline)
+        if not inside(room.outline, spot):
+            raise ForgeError(f"{where}.{label}: {list(spot)} is not in {room.name}", "[x, y] on the plan, inside that room")
+        out.append((re.sub(r"[^\w .,-]", "", str(label))[:40], room, spot))
+    return out
 
 
 def _named(value, names: dict, where: str) -> Room:
@@ -258,15 +293,28 @@ def _shared(a: Room, b: Room | None, rooms: list) -> list:
 def _openings(o: dict, where: str, names: dict, plan: Plan) -> list:
     only(o, OPENING, where)
     kind = o.get("type", "door")
+    if kind in READY:
+        o = {**o, "model": o.get("model", READY[kind][1])}
+        kind = READY[kind][0]
     if kind not in SIZES:
-        raise ForgeError(f"{where}: no type {kind!r}", ", ".join(SIZES))
+        raise ForgeError(f"{where}: no type {kind!r}", ", ".join((*SIZES, *READY)))
     ends = [o.get("from"), o.get("to", "outside")]
     if str(ends[0]).lower() == "outside":
         ends.reverse()
     a = _named(ends[0], names, where)
     b = None if str(ends[1]).lower() == "outside" else _named(ends[1], names, where)
     label = f"{where} ({a.name} to {b.name if b else 'outside'})"
-    stretches = _shared(a, b, plan.rooms)
+    free = o.get("direction") is not None
+    if free:   # an opening in a wall the forge did not build: its middle and the way the wall runs are given
+        x, y = pair(o.get("at"), where + ".at")
+        run = math.radians(heading_of(o["direction"], where + ".direction"))
+        d, half = (math.cos(run), math.sin(run)), number(o.get("width", SIZES[kind][0]), where + ".width", 0.3, 40) / 2 + 0.2
+        if _left(a, (x, y), d) < _left(a, (x, y), (-d[0], -d[1])):
+            d = (-d[0], -d[1])
+        stretches = [((x - d[0] * half, y - d[1] * half), (x + d[0] * half, y + d[1] * half))]
+        o = {k: v for k, v in o.items() if k not in ("at", "direction", "side")}
+    else:
+        stretches = _shared(a, b, plan.rooms)
     side = o.get("side")
     if side is not None:
         if side not in WAYS:
@@ -287,7 +335,7 @@ def _openings(o: dict, where: str, names: dict, plan: Plan) -> list:
     floor = max(a.z, b.z) if b else a.z
     bottom = floor + number(o.get("sill", sill), where + ".sill", 0, 30)
     room_top = min(a.z + a.height, b.z + b.height) if b else a.z + a.height
-    if bottom + tall > room_top - 0.04:
+    if bottom + tall > room_top - 0.04 and not free:
         raise ForgeError(f"{label}: the opening ends {bottom + tall - floor:.2f} m above the floor, the room is {room_top - floor:.2f} m high",
                          "lower the height or the sill, or raise the room")
     at, count = o.get("at"), int(number(o.get("count", 1), where + ".count", 1, 50))
@@ -314,6 +362,14 @@ def _openings(o: dict, where: str, names: dict, plan: Plan) -> list:
     return [Opening(kind, a, b, (s[0][0] + d[0] * m, s[0][1] + d[1] * m), d, wide, bottom, bottom + tall, {**o, "where": where}) for m in middles]
 
 
+def _left(room: Room, p, d) -> float:
+    """How much of the room lies left of a line through p: the side a wall of its own would have it on."""
+    lo, hi = geo.bounds(shell.offset(room.outline, 0.0))
+    mid = shell.centre(room.outline)
+    near = (p[0] - d[1] * 0.4, p[1] + d[0] * 0.4)
+    return (100.0 if inside(room.outline, near) else 0.0) + (d[0] * (mid[1] - p[1]) - d[1] * (mid[0] - p[0])) / max(math.dist(lo, hi), 1)
+
+
 def _away(p, a, b) -> float:
     d = direction(a, b)
     t = min(max(shell.direction_length(a, d, p), 0), math.dist(a, b))
@@ -321,6 +377,9 @@ def _away(p, a, b) -> float:
 
 
 def _leaf_size(o: dict, where: str) -> tuple:
+    if isinstance(o["model"], (list, tuple)):
+        one, other = (_leaf_size({**o, "model": m}, where) for m in o["model"])
+        return (one[0] + other[0]) / 2, max(one[1], other[1])
     m = models.find(o["model"])
     if not m:
         near = models.near(o["model"], 4)
@@ -342,6 +401,12 @@ def _stair(s: dict, where: str, names: dict, look, common) -> Stair:
     if high.z < low.z + low.height + 0.05:
         raise ForgeError(f"{where}: {high.name} starts below the ceiling of {low.name}",
                          "a stair joins a room with the one above it; raise z of the upper room")
+    if s.get("hole"):   # the stair is in the model, only the way through the floor is needed
+        hole = [pair(p, where + ".hole") for p in s["hole"]]
+        if len(hole) != 4:
+            raise ForgeError(f"{where}.hole has {len(hole)} corners", "four [x, y] points around the hole in the upper floor")
+        hole = hole if shell.area(hole) > 0 else hole[::-1]
+        return Stair(low, high, hole[0], (1.0, 0.0), 1.0, 0, rise, hole, hole, look(common["floor"]), None)
     at, turn = pair(s.get("at"), where + ".at"), heading_of(s.get("direction", "north"), where + ".direction")
     width = number(s.get("width", 1.1), where + ".width", 0.6, 20)
     d = (math.cos(math.radians(turn)), math.sin(math.radians(turn)))
@@ -461,6 +526,7 @@ def _astray(what: str, room: Room, lo, hi) -> list[str]:
 def _lamps(room: Room, plan: Plan) -> list[dict]:
     """The lamps of a room as light specs in plan space."""
     top = room.z + room.height
+    hangs = {k: size[2] / 2 + down for k, (size, _, down) in build.FIXTURES.items()}   # how far below the ceiling the middle of a lamp is
     if room.lights in ("none", False, None):
         return []
     if room.lights != "auto":
@@ -471,7 +537,7 @@ def _lamps(room: Room, plan: Plan) -> list[dict]:
         for d in room.lights:
             at = d.get("at")
             if isinstance(at, (list, tuple)) and len(at) == 2:
-                at = [*pair(at, f"rooms.{room.name}.lights.at"), top - 0.02]
+                at = [*pair(at, f"rooms.{room.name}.lights.at"), round(top - 0.003 - hangs.get(d.get("fixture", "panel"), 0.02), 3)]
             else:
                 x, y, z = build.point(at, f"rooms.{room.name}.lights.at")
                 at = [x, y, z + room.z]
@@ -505,11 +571,7 @@ def _doors(plan: Plan, pack: Out, archetypes: list, own: dict, used: dict) -> li
         look = surfaces.surface(o.spec["material"], plan.name) if o.spec.get("material") else plan.door
         d, half, yaw = o.direction, o.width / 2, math.degrees(math.atan2(o.direction[1], o.direction[0]))
         model = o.spec.get("model")
-        if model:
-            model = places.model_name(model)
-            m = models.find(model)
-            lo, hi, reversed_leaf = m["lo"], m["hi"], abs(m["lo"][0]) > abs(m["hi"][0])
-        else:
+        if not model:
             size = (round(o.width / count - 0.012, 3), round(o.top - o.bottom - 0.012, 3))
             far = plan.seen if o.b is None else 60.0  # a door to the street is seen as long as the room behind it is
             key = (size, look, far)
@@ -522,11 +584,12 @@ def _doors(plan: Plan, pack: Out, archetypes: list, own: dict, used: dict) -> li
                 pack.add(f"{model}.ydr", leaf.to_xml())
                 used[key] = model
             model = used[key]
-            lo, hi, reversed_leaf = (0.0, 0, 0.0), (size[0], 0, size[1]), False
-        wide, leaves = hi[0] - lo[0], []
-        gap = (o.width - wide * count) / 2
-        z = o.bottom - lo[2] + 0.006
+        both, leaves = model if isinstance(model, (list, tuple)) else (model, model), []
         for left in ([True, False] if count == 2 else [o.spec.get("hinge", "left") != "right"]):
+            model = places.model_name(both[0 if left else 1])
+            m = build.dims(model, own)
+            lo, hi, reversed_leaf = m["lo"], m["hi"], abs(m["lo"][0]) > abs(m["hi"][0]) + 0.01
+            gap, z = (o.width - (hi[0] - lo[0]) * count) / 2, o.bottom - lo[2] + 0.006
             # the hinge edge of the leaf goes to its end of the opening, the leaf points to the other end
             along = (half - gap + (-hi[0] if reversed_leaf else lo[0])) * (-1 if left else 1)
             turn = yaw + (0 if left else 180) + (180 if reversed_leaf else 0)
@@ -545,6 +608,7 @@ def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool
         raise ForgeError("this spec places objects and has no rooms", "fivemforge map build makes placement maps",
                          next=f"fivemforge map build {source} --out {out}")
     name = clean_name(spec.get("name") or Path(source).stem)
+    furnished = furnish.expand(spec, base)
     plan = parse(spec, base, name)
     pack = Out(out, name, edition, keep_xml, force)
     if given is None and any(name in pack.record().get(kind, {}) for kind in ("open", "instance", "place")):
@@ -577,6 +641,12 @@ def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool
             home.append(room)
             return len(entities) - 1
         for r in plan.rooms:
+            if r.mesh:
+                done_, extra = _brought(r, name, pack, archetypes, own, notes, looks, hits, tmp)
+                triangles += done_
+                for model, origin in extra:
+                    add(model, origin, geo.IDENTITY, r.index, lod=plan.seen, flags=places.SHADOWS | places.STATIC)
+                continue
             part = shell.Shell(r, plan).build()
             mid = shell.centre(r.outline)
             origin = (round(mid[0], 1), round(mid[1], 1), r.z)
@@ -648,7 +718,7 @@ def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool
         archetypes.append(_archetype(name, plan, entities, home, portals, sets))
         pack.add(f"{name}.ybn", bounds.to_xml(hits))
         if plan.outside:
-            triangles += _building(plan, name, pack, archetypes, looks, at, turn)
+            triangles += _building(plan, name, pack, archetypes, looks, at, turn, notes, tmp)
         folder = tmp / f"{name}_txd"
         pack.add(f"{name}_txd.ytd", drawable.dictionary_xml(surfaces.encode(sorted(looks, key=lambda k: k.key), folder)), tmp)
         pack.add(f"{name}.ytyp", meta.to_xml(meta.new("CMapTypes", name=name, archetypes=archetypes)))
@@ -667,6 +737,8 @@ def generate(source, out, *, edition: str = "legacy", keep_xml=None, force: bool
         "portals": len(portals), "doors": [{"id": n + 1, "between": d.label, "locked": d.locked, "model": d.leaves[0][0], "coords": [
             [round(c, 3) for c in world_of(at, turn, p)[0]] for _, p, _ in d.leaves]} for n, d in enumerate(doors)],
         "entity_sets": [s[0] for s in sets], "triangles": triangles}
+    if furnished:
+        result["furnished"] = furnished
     if converted:
         result["models"] = dict(list(converted.items())[:12])
     if unknown:
@@ -701,12 +773,12 @@ def _lamp(d: dict, name: str, pack: Out, archetypes: list, own: dict, looks: set
     key = repr(sorted((k, v) for k, v in d.items() if k != "at"))
     if key not in kinds:
         model = f"{name}_lamp_{len(kinds)}"
-        lamp, look = build.light_model(model, d, name)
+        lamp, seen = build.light_model(model, d, name)
         lo, hi, _, _ = lamp.box()
         archetypes.append(build.archetype(model, lo, hi, 60.0, flags=8192 | places.STATIC, textures=f"{name}_txd"))
         own[joaat(model)] = {"name": model, "lo": lo, "hi": hi, "lod": 60.0, "kind": "prop"}
         pack.add(f"{model}.ydr", lamp.to_xml())
-        looks.add(look)
+        looks |= seen
         kinds[key] = model
     return kinds[key]
 
@@ -749,14 +821,24 @@ def _instance(ymap: str, name: str, plan: Plan, at, turn: float, sets: list, por
                     streamingExtentsMin=s_lo, streamingExtentsMax=s_hi)
 
 
-def _building(plan: Plan, name: str, pack: Out, archetypes: list, looks: set, at, turn: float) -> int:
-    part = shell.Outside(plan).build()
-    model = drawable.Drawable(f"{name}_ext", {"High": part.mesh, "Medium": part.far}, {"High": SHELL_LOD * 0.6, "Medium": 400.0})
-    model.collision = [part.hit]
-    lo, hi, _, _ = model.box()
-    archetypes.append(build.archetype(model.name, lo, hi, 400.0, textures=f"{name}_txd", physics=model.name))
-    looks |= part.mesh.looks | part.far.looks
-    pack.add(f"{model.name}.ydr", model.to_xml())
+def _building(plan: Plan, name: str, pack: Out, archetypes: list, looks: set, at, turn: float, notes: list, tmp: Path) -> int:
+    if plan.outside.get("mesh"):
+        made = props.convert(plan.outside["mesh"], f"{name}_ext", tmp / "brought", origin="keep", triangles=60000, collision="mesh", collision_triangles=6000, lod=400)
+        model = made["model"]
+        lo, hi, _, _ = model.box()
+        archetypes.append(made["archetype"])
+        pack.add(f"{model.name}.ydr", made["xml"], made["textures"])
+        count = made["report"]["triangles"]["High"]
+        notes += [f"outside: {n}" for n in made["notes"]]
+    else:
+        part = shell.Outside(plan).build()
+        model = drawable.Drawable(f"{name}_ext", {"High": part.mesh, "Medium": part.far}, {"High": SHELL_LOD * 0.6, "Medium": 400.0})
+        model.collision = [part.hit]
+        lo, hi, _, _ = model.box()
+        archetypes.append(build.archetype(model.name, lo, hi, 400.0, textures=f"{name}_txd", physics=model.name))
+        looks |= part.mesh.looks | part.far.looks
+        pack.add(f"{model.name}.ydr", model.to_xml())
+        count = part.mesh.triangles
     q = geo.from_euler(0, 0, turn)
     e = meta.new("CEntityDef", archetypeName=model.name, flags=places.SHADOWS | places.STATIC, position=at, rotation=geo.stored(q), lodDist=400.0,
                  guid=joaat(model.name))
@@ -765,7 +847,46 @@ def _building(plan: Plan, name: str, pack: Out, archetypes: list, looks: set, at
     m["streamingExtentsMin"], m["streamingExtentsMax"] = geo.grow(m["entitiesExtentsMin"], m["entitiesExtentsMax"], 400.0)
     pack.add(f"{model.name}.ymap", meta.to_xml(m))
     pack.imaps[model.name] = [name]
-    return part.mesh.triangles
+    return count
+
+
+def _brought(r: Room, name: str, pack: Out, archetypes: list, own: dict, notes: list, looks: set, hits: list, tmp: Path) -> tuple:
+    """The mesh of one room of a model: (triangles, [(model, where it stands)]). Its collision keeps every triangle and the number of the room."""
+    from .brought import ROOMS_TRIANGLES, sound
+    made = props.convert(r.mesh, f"{name}_{r.name}", tmp / "brought", origin="keep", collision="none", triangles=ROOMS_TRIANGLES)
+    a = made["archetype"]
+    archetypes.append(a)
+    own[joaat(a["name"])] = {"name": a["name"], "lo": a["bbMin"], "hi": a["bbMax"], "lod": a["lodDist"], "kind": "prop"}
+    model = made["model"]
+    for mesh in model.lods.values():   # red is the daylight of the open sky, a room has none; green and blue are its own light
+        for part, (verts, tris, more) in mesh.parts.items():
+            mesh.parts[part] = ([(p, n, (0, round(shell.INDOOR[1] * c[0] / 255), round(shell.INDOOR[2] * c[0] / 255), 255), uv) for p, n, c, uv in verts], tris, more)
+    pack.add(f"{a['name']}.ydr", model.to_xml(), made["textures"])
+    notes += [f"{r.name}: {n}" for n in made["notes"]]
+    hit = bounds.Mesh()
+    for material, rows in json.loads(read_text(r.mesh.with_suffix(".json")))["solids"].items():
+        surface = bounds.Surface(sound(material)[0], r.index)
+        for t in rows:
+            hit.polygon([tuple(t[:3]), tuple(t[3:6]), tuple(t[6:])], surface)
+    if hit.triangles:
+        hits.append(hit)
+    out, count = [(a["name"], r.origin)], made["report"]["triangles"]["High"]
+    if r.blocks:      # counters and shelves of its furniture: the forge builds these
+        part = shell.Shell.__new__(shell.Shell)
+        part.room, part.mesh, part.hit = r, drawable.Mesh(), bounds.Mesh()
+        for b in r.blocks:
+            shell.block(part.mesh, b["lo"], b["hi"], b["look"], lambda *_: (0, *shell.INDOOR[1:]), collision=part.hit, room=r.index)
+        model = drawable.Drawable(f"{name}_{r.name}_fit")
+        model.lods["High"] = moved(part.mesh, r.origin)
+        lo, hi, _, _ = model.box()
+        archetypes.append(build.archetype(model.name, lo, hi, 60.0, textures=f"{name}_txd"))
+        own[joaat(model.name)] = {"name": model.name, "lo": lo, "hi": hi, "lod": 60.0, "kind": "prop"}
+        pack.add(f"{model.name}.ydr", model.to_xml())
+        looks |= part.mesh.looks
+        hits.append(part.hit)
+        out.append((model.name, r.origin))
+        count += part.mesh.triangles
+    return count, out
 
 
 # ---- scripts ------------------------------------------------------------------------------------------------------------------------
@@ -807,6 +928,13 @@ def data_file(plan: Plan, name: str, at, turn: float, doors: list, sets: list, s
         p = world_of(at, turn, (entry.at[0] + entry.normal[0] * 1.5, entry.at[1] + entry.normal[1] * 1.5, entry.bottom + 1.0))[0]
         look = math.degrees(math.atan2(entry.normal[0], -entry.normal[1])) + turn
         rows.append(f"    entrance = vec4({p[0]:.3f}, {p[1]:.3f}, {p[2]:.3f}, {look % 360:.1f}),")
+    if plan.lifts:
+        rows.append("    lifts = { -- press the key in one: the next floor")
+        for stops in plan.lifts:
+            rows.append("        {")
+            rows += [f"            {{ name = '{label}', coords = {_vec(world_of(at, turn, (*spot, room.z + 1.0))[0])} }}," for label, room, spot in stops]
+            rows.append("        },")
+        rows.append("    },")
     rows.append("    -- in the order of the spec: number, name, on by default")
     rows += ["    sets = {", *[f"        {{ name = '{key}', on = {str(on).lower()} }}," for key, on, _ in sets], "    },", "    doors = {"]
     for n, d in enumerate(doors, 1):

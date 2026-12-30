@@ -167,7 +167,7 @@ class SoundResource(Temp):
             bank.build("x_sounds", {"song": bank.Entry([wave.Sound(8000, array.array("h", [1000]) * 8000 * 90)])}, self.dir)
         self.assertIn("NUI", e.exception.fix)
         long = wave.Sound(32000, array.array("h", (round(9000 * math.sin(i / 7)) for i in range(32000 * 30))))
-        with mock.patch.object(bank, "make_awc", lambda streams, out: (out.parent.mkdir(parents=True, exist_ok=True), out.write_bytes(b"x"), {n: 30.0 for n in streams})[2]):
+        with mock.patch.object(bank, "make_awc", lambda streams, out, plain=False: (out.parent.mkdir(parents=True, exist_ok=True), out.write_bytes(b"x"), {n: 30.0 for n in streams})[2]):
             made = bank.build("many", {f"s{i}": bank.Entry([long]) for i in range(5)}, self.dir)
         self.assertEqual([b["sounds"] for b in made["banks"]], [2, 2, 1])
 

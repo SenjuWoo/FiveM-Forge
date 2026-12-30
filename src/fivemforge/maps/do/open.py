@@ -8,14 +8,14 @@ from ...util import ForgeError, load_json
 from .. import said
 from ..package import RECORD
 
-ACTIONS = {"open": "an interior behind a wall of the game, entered from the street: x y z before the wall; --instance: a room elsewhere, by key press"}
-ARGS = [arg("--heading", type=float, metavar="DEG", help="open/cut/place: where somebody looks who walks out; default: from the nearest wall"),
+ACTIONS = {"open": "an interior behind a wall of the game"}
+ARGS = [arg("--heading", type=float, metavar="DEG", help="open/cut/place: where you look walking out (off the wall)"),
         arg("--width", type=float, metavar="M", help="open/cut: width of the opening (1.4)"),
         arg("--door", choices=["auto", "none", "single", "double"], help="open: leaves in the doorway (default by width)"),
         arg("--windows", type=int, metavar="N", help="open: windows beside the door"),
-        arg("--instance", action="store_true", help="open/place: classic kind, a room under the map entered with a key press at this point"),
-        arg("--private", action="store_true", help="open/place: like --instance, and everybody has the room alone")]
-EXAMPLES = ["fivemforge map open 465.2 -1879.4 26 --picture wall.png", "fivemforge map open 465.2 -1879.4 26 --out resources/abc_shop"]
+        arg("--instance", action="store_true", help="open/place: a room far away, entered by key press"),
+        arg("--private", action="store_true", help="open/place: --instance, each player alone")]
+EXAMPLES = ["fivemforge map open 465.2 -1879.4 26 --picture wall.png"]
 SEAMLESS = ["walk in and out: no step, no wall you cannot see",
             "walk away and look back from across the street and from 200 m: the door stays, nothing flickers",
             "stand inside and look out: the street is there"]
@@ -52,7 +52,7 @@ def _again(folder: str, how: dict) -> dict:
         return _finish(elsewhere.rebuild(folder, **how), folder, BY_KEY)
     if "open" in record:
         return _finish(walkin.rebuild(folder, **how), folder, SEAMLESS)
-    raise ForgeError(f"{folder} was not made by `map open`", "a place and a new folder: x y z --out <resource>", next=EXAMPLES[1])
+    raise ForgeError(f"{folder} was not made by `map open`", "a place and a new folder: x y z --out <resource>", next="fivemforge map open 465.2 -1879.4 26 --out resources/abc_shop")
 
 
 def _finish(done: dict, out, tries: list) -> dict:

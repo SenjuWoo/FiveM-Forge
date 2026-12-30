@@ -129,3 +129,43 @@ if Interior.teleport then -- no doorway leads outside: a key press at the entran
         end
     end)
 end
+
+if Interior.lifts then -- the key takes a player to the next floor of the lift, after the last one to the first again
+    local RIDE <const> = 38 -- INPUT_PICKUP, the E key
+    local HINT <const> = Interior.name .. '_LIFT'
+    AddTextEntry(HINT, '~INPUT_PICKUP~ ~a~')
+
+    local function nearest(here)
+        local best, stops, at = math.huge, nil, nil
+        for i = 1, #Interior.lifts do
+            for s = 1, #Interior.lifts[i] do
+                local away = #(here - Interior.lifts[i][s].coords)
+                if away < best then best, stops, at = away, Interior.lifts[i], s end
+            end
+        end
+        return best, stops, at
+    end
+
+    CreateThread(function()
+        while true do
+            local ped = PlayerPedId()
+            local away, stops, at = nearest(GetEntityCoords(ped))
+            if away < 1.3 and not moving then
+                local goal = stops[at % #stops + 1]
+                BeginTextCommandDisplayHelp(HINT)
+                AddTextComponentSubstringPlayerName(goal.name)
+                EndTextCommandDisplayHelp(0, false, false, -1)
+                if IsControlJustPressed(0, RIDE) then
+                    moving = true
+                    DoScreenFadeOut(200)
+                    Wait(600)
+                    SetEntityCoordsNoOffset(ped, goal.coords.x, goal.coords.y, goal.coords.z, false, false, false)
+                    Wait(400)
+                    DoScreenFadeIn(300)
+                    moving = false
+                end
+            end
+            Wait(away < 3.0 and 0 or 500)
+        end
+    end)
+end

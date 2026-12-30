@@ -1,0 +1,85 @@
+{
+"police_station": {"title": "Police station: lobby, office, cells, armoury, lockers; briefing room and boss upstairs, roof terrace", "words": "police polizei polizeiwache pd sheriff mrpd comisaria station", "style": "modern", "outside": {"parapet": 1.0},
+ "rooms": {
+  "lobby": {"kind": "reception", "at": [0, 0], "size": [9, 7]}, "office": {"kind": "office", "at": [9, 0], "size": [10, 7]},
+  "hall": {"kind": "hall", "at": [0, 7], "size": [19, 2.4]}, "stairs": {"kind": "hall", "furnish": [], "at": [19, 0], "size": [2.8, 9.4], "clutter": 0},
+  "cell_1": {"kind": "cell", "at": [0, 9.4], "size": [2.8, 3.8]}, "cell_2": {"kind": "cell", "at": [2.8, 9.4], "size": [2.8, 3.8]}, "cell_3": {"kind": "cell", "at": [5.6, 9.4], "size": [2.8, 3.8]},
+  "lockers": {"kind": "locker_room", "at": [8.4, 9.4], "size": [6, 5]}, "armoury": {"kind": "armoury", "at": [14.4, 9.4], "size": [5.4, 5]},
+  "hall_up": {"kind": "hall", "at": [9, 7], "size": [10, 2.4], "level": 1}, "landing": {"kind": "hall", "at": [19, 0], "size": [2.8, 9.4], "level": 1},
+  "chief": {"kind": "boss_office", "at": [10, 0], "size": [9, 7], "level": 1}, "briefing": {"kind": "classroom", "at": [9, 9.4], "size": [10, 7], "level": 1}},
+ "openings": [
+  {"type": "double_door", "from": "lobby", "to": "outside", "side": "south"}, {"type": "window", "from": "lobby", "to": "outside", "side": "west", "count": 2},
+  {"type": "window", "from": "office", "to": "outside", "side": "south", "count": 3}, {"type": "secure_door", "from": "lobby", "to": "hall", "at": 6.5, "locked": true},
+  {"type": "door", "from": "office", "to": "hall", "at": 5}, {"type": "arch", "from": "hall", "to": "stairs"},
+  {"type": "cell_door", "from": "hall", "to": "cell_1", "at": 1.4, "locked": true}, {"type": "cell_door", "from": "hall", "to": "cell_2", "at": 1.4, "locked": true}, {"type": "cell_door", "from": "hall", "to": "cell_3", "at": 1.4, "locked": true},
+  {"type": "door", "from": "hall", "to": "lockers"}, {"type": "secure_door", "from": "hall", "to": "armoury", "locked": true},
+  {"type": "arch", "from": "landing", "to": "hall_up"}, {"type": "door", "from": "hall_up", "to": "chief"}, {"type": "double_door", "from": "hall_up", "to": "briefing"},
+  {"type": "door", "from": "hall_up", "to": "outside", "side": "west"}, {"type": "window", "from": "chief", "to": "outside", "side": "south", "count": 3},
+  {"type": "window", "from": "briefing", "to": "outside", "side": "north", "count": 3}, {"type": "window", "from": "landing", "to": "outside", "side": "east", "count": 2}],
+ "stairs": [{"from": "stairs", "to": "landing", "at": [21.13, 1.3], "direction": "north"}]},
+"hospital": {"title": "Hospital: reception, waiting room, ward, surgery, lab; second ward upstairs by lift", "words": "hospital krankenhaus clinic klinik ems medical medic", "style": "modern",
+ "rooms": {
+  "reception": {"kind": "reception", "at": [0, 0], "size": [10, 7]}, "waiting": {"kind": "waiting_room", "at": [10, 0], "size": [7, 7]}, "office": {"kind": "office", "at": [17, 0], "size": [7, 7]},
+  "corridor": {"kind": "hall", "at": [0, 7], "size": [24, 2.6]}, "lift": {"kind": "lift", "at": [24, 7], "size": [2.4, 2.6]},
+  "ward": {"kind": "ward", "at": [0, 9.6], "size": [9.5, 7]}, "surgery": {"kind": "surgery", "at": [9.5, 9.6], "size": [7.5, 7]}, "lab": {"kind": "lab", "at": [17, 9.6], "size": [7, 7]},
+  "corridor_up": {"kind": "hall", "at": [10, 7], "size": [14, 2.6], "level": 1}, "lift_up": {"kind": "lift", "at": [24, 7], "size": [2.4, 2.6], "level": 1},
+  "ward_up": {"kind": "ward", "at": [10, 9.6], "size": [9.5, 7], "level": 1}, "chief": {"kind": "boss_office", "at": [15, 0], "size": [9, 7], "level": 1}},
+ "openings": [
+  {"type": "glass_door", "from": "reception", "to": "outside", "side": "south"}, {"type": "window", "from": "reception", "to": "outside", "side": "west", "count": 2},
+  {"type": "arch", "from": "reception", "to": "waiting", "width": 2.4}, {"type": "window", "from": "waiting", "to": "outside", "side": "south", "count": 2}, {"type": "window", "from": "office", "to": "outside", "side": "south", "count": 2},
+  {"type": "double_door", "from": "reception", "to": "corridor", "at": 8.2}, {"type": "door", "from": "office", "to": "corridor"}, {"type": "double_door", "from": "corridor", "to": "ward"},
+  {"type": "double_door", "from": "corridor", "to": "surgery"}, {"type": "door", "from": "corridor", "to": "lab"}, {"type": "lift_door", "from": "corridor", "to": "lift"},
+  {"type": "window", "from": "ward", "to": "outside", "side": "north", "count": 3}, {"type": "lift_door", "from": "corridor_up", "to": "lift_up"},
+  {"type": "double_door", "from": "corridor_up", "to": "ward_up"}, {"type": "door", "from": "corridor_up", "to": "chief"}, {"type": "window", "from": "ward_up", "to": "outside", "side": "north", "count": 3},
+  {"type": "window", "from": "chief", "to": "outside", "side": "south", "count": 2}],
+ "lifts": [{"Ground floor": "lift", "First floor": "lift_up"}]},
+"house": {"title": "House for a family: garage, living room, kitchen, two bedrooms, terrace over the garage", "words": "home haus villa family_house casa wohnhaus einfamilienhaus apartment wohnung", "style": "classic", "outside": {"parapet": 1.0},
+ "rooms": {
+  "garage": {"kind": "home_garage", "at": [0, 0], "size": [6.5, 7.2]}, "hall": {"kind": "hall", "at": [6.5, 0], "size": [3.6, 7.2]}, "living": {"kind": "living_room", "at": [10.1, 0], "size": [6.5, 7.2]},
+  "kitchen": {"kind": "home_kitchen", "at": [4, 7.2], "size": [6.1, 5]}, "bath": {"kind": "bathroom", "at": [10.1, 7.2], "size": [3.6, 3.2]},
+  "landing": {"kind": "hall", "at": [6.5, 0], "size": [3.6, 7.2], "level": 1}, "bedroom": {"kind": "bedroom", "at": [10.1, 0], "size": [6.5, 7.2], "level": 1},
+  "bedroom_2": {"kind": "bedroom", "style": "modern", "at": [5.1, 7.2], "size": [5, 5], "level": 1}, "bath_up": {"kind": "bathroom", "at": [10.1, 7.2], "size": [3.6, 3.2], "level": 1}},
+ "openings": [
+  {"type": "garage_door", "from": "garage", "to": "outside", "side": "south"}, {"type": "door", "from": "hall", "to": "outside", "side": "south", "at": 2.6}, {"type": "arch", "from": "hall", "to": "living"},
+  {"type": "door", "from": "garage", "to": "kitchen"}, {"type": "arch", "from": "hall", "to": "kitchen", "at": 1.2}, {"type": "door", "from": "living", "to": "bath"},
+  {"type": "window", "from": "living", "to": "outside", "side": "south", "count": 2}, {"type": "window", "from": "living", "to": "outside", "side": "east", "count": 2}, {"type": "window", "from": "kitchen", "to": "outside", "side": "north", "count": 2, "sill": 1.15, "height": 1.0},
+  {"type": "window", "from": "bath", "to": "outside", "side": "east", "width": 0.7, "height": 0.6, "sill": 1.5}, {"type": "door", "from": "landing", "to": "outside", "side": "west", "at": 1.2},
+  {"type": "door", "from": "landing", "to": "bedroom"}, {"type": "door", "from": "landing", "to": "bedroom_2", "at": 2.6}, {"type": "door", "from": "bedroom", "to": "bath_up"},
+  {"type": "window", "from": "bedroom", "to": "outside", "side": "south", "count": 2}, {"type": "window", "from": "bedroom_2", "to": "outside", "side": "north"}, {"type": "window", "from": "landing", "to": "outside", "side": "south", "at": 2.4}],
+ "stairs": [{"from": "hall", "to": "landing", "at": [7.18, 1.0], "direction": "north"}]},
+"nightclub": {"title": "Nightclub: foyer, dance floor, toilets; office and hidden lab in the basement", "words": "club disco diskothek discoteca", "style": "dark",
+ "rooms": {
+  "club": {"kind": "nightclub", "at": [0, 0], "size": [16, 12], "height": 4.2}, "foyer": {"kind": "hall", "furnish": ["wall reception_small", "wall lounge *2", "corner v_corp_potplant1 *2", "wall v_corp_bk_rope"], "at": [4.5, -5.5], "size": [7, 5.5], "height": 3.4}, "toilets": {"kind": "toilets", "at": [16, 0], "size": [5.4, 4]},
+  "hall": {"kind": "hall", "at": [16, 4], "size": [3.4, 8]}, "cellar": {"kind": "hall", "at": [16, 4], "size": [3.4, 8], "level": -1},
+  "lab": {"kind": "meth_lab", "at": [7, 5], "size": [9, 6], "level": -1}, "office": {"kind": "boss_office", "style": "luxury", "at": [12, 12], "size": [9, 6.5], "level": -1}},
+ "openings": [
+  {"type": "double_door", "from": "foyer", "to": "outside", "side": "south"}, {"type": "arch", "from": "foyer", "to": "club", "width": 2.4, "height": 2.5}, {"type": "arch", "from": "club", "to": "toilets", "width": 1.1},
+  {"type": "door", "from": "club", "to": "hall", "at": 6, "locked": true}, {"type": "door", "from": "cellar", "to": "lab", "locked": true}, {"type": "door", "from": "cellar", "to": "office", "at": 1.2}, {"type": "door", "from": "hall", "to": "outside", "side": "north", "at": 1.2}],
+ "stairs": [{"from": "cellar", "to": "hall", "at": [18.73, 5.0], "direction": "north"}]},
+"car_workshop": {"title": "Workshop with two gates a car drives through, office, changing room, store", "words": "mechanic workshop werkstatt tuning tuner taller lsc benny", "style": "industrial",
+ "rooms": {
+  "hall": {"kind": "garage", "at": [0, 0], "size": [13, 10], "height": 4.6}, "office": {"kind": "office", "at": [13, 0], "size": [6.5, 5.5]}, "lockers": {"kind": "locker_room", "at": [13, 5.5], "size": [6.5, 4.5]},
+  "store": {"kind": "evidence_room", "at": [0, 10], "size": [7, 5]}, "toilets": {"kind": "toilets", "at": [7, 10], "size": [6, 4.4]}},
+ "openings": [
+  {"type": "big_garage_door", "from": "hall", "to": "outside", "side": "south", "count": 2}, {"type": "door", "from": "hall", "to": "office"}, {"type": "door", "from": "hall", "to": "lockers"}, {"type": "door", "from": "hall", "to": "store"},
+  {"type": "door", "from": "hall", "to": "toilets", "at": 0.9}, {"type": "window", "from": "office", "to": "outside", "side": "south"}, {"type": "door", "from": "office", "to": "outside", "side": "east"}, {"type": "window", "from": "hall", "to": "outside", "side": "west", "count": 3, "sill": 2.6, "width": 2.0}]},
+"restaurant": {"title": "Restaurant with kitchen and toilets", "words": "bistro ristorante steakhouse gasthaus restaurante", "style": "classic",
+ "rooms": {
+  "guests": {"kind": "restaurant", "at": [0, 0], "size": [12, 9]}, "kitchen": {"kind": "kitchen", "at": [12, 0], "size": [7, 5]}, "toilets": {"kind": "toilets", "at": [12, 5], "size": [5.5, 4]}},
+ "openings": [
+  {"type": "double_door", "from": "guests", "to": "outside", "side": "south", "at": 2.4}, {"type": "window", "from": "guests", "to": "outside", "side": "south", "at": 5.6, "width": 2.2}, {"type": "window", "from": "guests", "to": "outside", "side": "south", "at": 9, "width": 2.2},
+  {"type": "window", "from": "guests", "to": "outside", "side": "west", "count": 3}, {"type": "double_door", "from": "guests", "to": "kitchen", "at": 3.6}, {"type": "door", "from": "guests", "to": "toilets"}, {"type": "door", "from": "kitchen", "to": "outside", "side": "east"}]},
+"bank": {"title": "Bank with tellers, office and vault", "words": "bank_branch sparkasse banco fleeca heist", "style": "luxury",
+ "rooms": {
+  "lobby": {"kind": "bank", "at": [0, 0], "size": [14, 10], "height": 4}, "office": {"kind": "boss_office", "at": [14, 0], "size": [7.5, 5.5]}, "hall": {"kind": "hall", "at": [14, 5.5], "size": [7.5, 2.4]}, "vault": {"kind": "vault", "at": [14, 7.9], "size": [7.5, 5.5]}},
+ "openings": [
+  {"type": "glass_door", "from": "lobby", "to": "outside", "side": "south"}, {"type": "window", "from": "lobby", "to": "outside", "side": "south", "at": 2.6, "width": 2.2, "height": 1.9, "sill": 0.6}, {"type": "window", "from": "lobby", "to": "outside", "side": "south", "at": 11.4, "width": 2.2, "height": 1.9, "sill": 0.6},
+  {"type": "secure_door", "from": "lobby", "to": "hall", "locked": true}, {"type": "door", "from": "hall", "to": "office"}, {"type": "vault_door", "from": "hall", "to": "vault", "locked": true}, {"type": "window", "from": "office", "to": "outside", "side": "south"}]},
+"hideout": {"title": "Run-down hideout of a gang with lab and gun room", "words": "gang trap_house versteck gang_house guarida traphouse", "style": "worn",
+ "rooms": {
+  "living": {"kind": "living_room", "at": [0, 0], "size": [7, 6]}, "lab": {"kind": "meth_lab", "at": [7, 0], "size": [7, 6]}, "hall": {"kind": "hall", "at": [0, 6], "size": [14, 2.2]},
+  "guns": {"kind": "armoury", "at": [0, 8.2], "size": [5, 4.5]}, "bedroom": {"kind": "bedroom", "at": [5, 8.2], "size": [5.4, 4.5]}, "bath": {"kind": "bathroom", "at": [10.4, 8.2], "size": [3.6, 3.2], "wear": 0.8}},
+ "openings": [
+  {"type": "door", "from": "living", "to": "outside", "side": "south", "at": 1.6}, {"type": "window", "from": "living", "to": "outside", "side": "south", "at": 4.8}, {"type": "arch", "from": "living", "to": "hall"}, {"type": "door", "from": "lab", "to": "hall", "locked": true},
+  {"type": "door", "from": "hall", "to": "guns", "locked": true}, {"type": "door", "from": "hall", "to": "bedroom"}, {"type": "door", "from": "hall", "to": "bath"}, {"type": "window", "from": "bedroom", "to": "outside", "side": "north"}, {"type": "door", "from": "hall", "to": "outside", "side": "east"}]}
+}

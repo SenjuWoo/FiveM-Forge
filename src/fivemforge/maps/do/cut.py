@@ -8,11 +8,11 @@ from ...util import ForgeError
 from .. import said
 
 ACTIONS = {
-    "cut": "openings in a building of the game (x y z ... or a json list) or in a model file; --house: the whole house goes",
-    "occluders": "what hides things at a place or inside an interior; --out writes the maps of the game without it",
+    "cut": "an opening in a building of the game or a model",
+    "occluders": "what hides things at a place, and maps without it",
 }
-ARGS = [arg("--sill", type=float, metavar="M", help="cut: height above the ground, for a window"),
-        arg("--house", action="store_true", help="cut: the whole house at x y z goes, near by and from afar, and the ground is closed"),
+ARGS = [arg("--sill", type=float, metavar="M", help="cut: height above the ground"),
+        arg("--house", action="store_true", help="cut: the whole house goes, the ground is closed"),
         arg("--depth", type=float, metavar="M", help="cut: how deep things are taken away (1)")]
 EXAMPLES = ["fivemforge map cut 465.2 -1879.4 26 --width 2 --out resources/abc_hole"]
 HOUSE = "fivemforge map cut 75 -1970 20.8 --house --out resources/abc_lot"

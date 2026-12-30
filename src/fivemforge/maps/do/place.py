@@ -8,8 +8,8 @@ from ...util import ForgeError, load_json
 from .. import said
 from ..package import RECORD
 
-ACTIONS = {"place": "an interior.json, an MLO resource or a model to x y z: on the ground, props in the way go; --replace takes a house away for it"}
-ARGS = [arg("--replace", action="store_true", help="place: take the house of the game away that stands there, near by and from afar")]
+ACTIONS = {"place": "an interior or model on the ground at x y z"}
+ARGS = [arg("--replace", action="store_true", help="place: the house that stands there goes")]
 EXAMPLES = ["fivemforge map place interior.json 205 -935 30.7 --heading 90 --out resources/abc_kiosk",
             "fivemforge map place interior.json 158 -987.5 30 --instance --out resources/abc_room"]
 

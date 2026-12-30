@@ -1,6 +1,9 @@
 """map: placement maps, interiors and props: build, look, check, compare, convert."""
 from __future__ import annotations
 
+import json
+import shutil
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -8,23 +11,23 @@ from .. import pictures, reload
 from ..maps import do
 from ..registry import arg, command
 from ..resources import find_resources, is_resource
-from ..util import ForgeError, fitting
+from ..util import ForgeError, fitting, write_text
 
 ACTIONS = {
-    "build": "placements/XML/list to a map resource",
-    "mlo": "interior JSON to a complete MLO resource",
-    "edit": "edit objects, rooms, portals, sets or place of an interior/map",
-    "prop": "mesh (glb/fbx/obj/blend) to a streamable prop resource",
-    "check": "check ymap/ytyp/ybn files, resource or server; what is changed of the game also against the game",
-    "info": "rooms, portals, models, sizes; --room lists objects; --picture draws plan",
-    "view": "render pictures of a map, interior or prop (--interior, --annotate, --camera/--portal/--object); --world: where it stands in the city",
-    "merge": "find map/.ymt clashes; merge ymaps (auto-fetches vanilla if indexed)",
-    "export": "export map props as json, lua, csv or Menyoo xml",
-    "refs": "script coordinates mapped to server interiors and rooms",
-    "atlas": "search server MLOs, vanilla interiors and zones",
-    "doors": "extract MLO door list, labels, entity sets and double-door pairs",
-    "routes": "MLO portal paths from limbo, disconnected rooms and cut portals (.ytyp, .ytyp.xml or resource)",
-    "density": "count overlapping .ymap streaming extents or find MapDataLoadedNode hotspots",
+    "build": "placements, xml or a list to a map",
+    "mlo": "an interior from a json, by name (--kind) or from a model (--from)",
+    "edit": "objects, rooms, portals, lamps, sets of what exists",
+    "prop": "a mesh to a prop",
+    "check": "mistakes in files, a resource or server",
+    "info": "rooms, portals, sizes; --picture draws the plan",
+    "view": "pictures from every side; --world: in the city",
+    "merge": "clashes between maps, and one map out of several",
+    "export": "objects as json, lua, csv or Menyoo xml",
+    "refs": "which script coordinates lie in which room",
+    "atlas": "search interiors and zones",
+    "doors": "the doors of an interior, for a lock script",
+    "routes": "ways from the street to each room",
+    "density": "too many maps at one spot",
     **do.actions(),
 }
 SCRIPTED = {".json": "json", ".lua": "lua", ".csv": "csv", ".xml": "menyoo"}
@@ -35,14 +38,14 @@ def _q(p) -> str:
     return f'"{p}"' if " " in str(p) else str(p)
 
 
-@command("map", "Maps, interiors (MLO) and props: build, open a building of the city, cut, place, view, check, repair and merge", "assets",
+@command("map", "Maps, interiors (MLO), props: make, open in the city, change, look at, check; one word says what: map kinds, map mlo, map edit", "assets",
          args=[arg("action", choices=list(ACTIONS), help="; ".join(f"{k}: {v}" for k, v in ACTIONS.items())),
                arg("paths", nargs="*", metavar="path", help="file, resource, folder, or atlas query"),
                arg("--out", metavar="PATH", help="output resource folder or file"),
                arg("--name", metavar="NAME", help="prop/build name (default: file name)"),
                arg("--edition", choices=["legacy", "both"], help="both adds stream_enhanced/ (default both, mlo legacy)"),
                arg("--model", metavar="MODEL", help="build/export: model for bare coordinate lines"),
-               arg("--xml", metavar="DIR", help="build/mlo/prop/merge/open/cut/place/occluders: keep CodeWalker XML there"),
+               arg("--xml", metavar="DIR", help="keep CodeWalker XML there"),
                arg("--force", action="store_true", help="replace files the forge did not make"),
                arg("--scale", type=float, metavar="N", help="prop: scale factor"),
                arg("--height", type=float, metavar="M", help="prop: height in metres; open/cut: height of the opening (2.3)"),
@@ -57,19 +60,19 @@ def _q(p) -> str:
                arg("--lod", type=float, metavar="M", help="prop: LOD distance in m"),
                arg("--texture", type=int, metavar="PX", help="prop: max texture side (1024)"),
                arg("--directx", action="store_true", help="prop: normal maps are already DirectX"),
-               arg("--picture", metavar="FILE", help="info/atlas: save plan/atlas PNG; open: the wall with a red frame where the door goes"),
-               arg("--room", metavar="NAME", help="info: list room objects; view: only this room; routes: room name or index; open: size of a new room, 8x6x3"),
-               arg("--interior", metavar="NAME", help="info/view/refs/routes/doors: select one interior by name; open: an interior.json of your own"),
+               arg("--picture", metavar="FILE", help="info/atlas/open/mlo --from: draw the plan"),
+               arg("--room", metavar="NAME", help="info/view/routes/edit: only this one; open: size, 8x6x3"),
+               arg("--interior", metavar="NAME", help="which one, by name; open: your interior.json"),
                arg("--annotate", action="store_true", help="info/view: stamp object #id labels"),
                arg("--refs", metavar="SERVER", help="info --picture: overlay script coords from SERVER"),
-               arg("--camera", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: camera position (interior or world coords, space-separated)"),
-               arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: target for --camera (interior or world coords, space-separated)"),
+               arg("--camera", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: camera at (interior or world)"),
+               arg("--look", nargs=3, type=float, metavar=("X", "Y", "Z"), help="view: what --camera looks at"),
                arg("--portal", type=int, metavar="ID", help="view: shoot both sides of portal ID"),
                arg("--object", type=int, metavar="ID", dest="object_id", help="view: zoom onto object ID"),
-               arg("--world", action="store_true", help="view: where it stands in the city, with the buildings of your game around it"),
+               arg("--world", action="store_true", help="view: in the city, with the buildings around"),
                arg("--size", type=int, default=960, metavar="PX", help="view: picture width (960)"),
                arg("--near", nargs="+", type=float, metavar="N", help="refs/atlas/density: filter near x y [z]"),
-               arg("--radius", type=float, metavar="M", help="refs/atlas/density: search radius (40/200); occluders: metres around the point (5)"),
+               arg("--radius", type=float, metavar="M", help="metres around: refs 40, atlas 200, occluders 5"),
                arg("--resource", metavar="NAME", help="refs: limit to one resource"),
                arg("--limit", type=int, metavar="N", help="refs/atlas/density: max rows"),
                arg("--set", action="append", default=[], metavar="NAME", dest="sets", help="view/doors: show entity set (or all)"),
@@ -142,13 +145,67 @@ def _build(a) -> dict:
 
 def _mlo(a) -> dict:
     from ..maps import interior
-    source, out = _file(a, "the description of an interior (json)"), _out(a, "resource folder")
-    made = interior.generate(source, out, edition=a.edition or "legacy", keep_xml=a.xml, force=a.force)
-    made["not_made"] = "audio occlusion (street noise inside) and navmesh (peds of scripts find no way): fivemforge guide mlo"
+    how = {"edition": a.edition or "legacy", "keep_xml": a.xml, "force": a.force}
+    if a.brought and not a.out:
+        from ..maps import brought
+        picture = a.picture
+        found = brought.plan(a.brought, a.scale or 1.0, picture)
+        where = " ".join([" ".join(map(str, a.paths)), f"--from {_q(a.brought)}", *([f"--scale {a.scale:g}"] if a.scale else [])]).strip()
+        return {"nothing_written": "this is the plan", **found, **({"picture": f"{picture}: rooms in colours, doorways green, windows blue"} if picture else {}),
+                "choices": ["it is right: run `next`", "a room is missing or two are one: name boxes room_<name> and planes portal_<room>_<room> in the model",
+                            "a doorway is closed by its door: name the leaf door_1, it is left out and a working one is hung"],
+                "next": f"fivemforge map mlo {where} --out resources/abc_house"}
+    if a.room_kind or a.brought:
+        source, made = _by_name(a, how)
+        out = _out(a, "resource folder")
+    else:
+        source, out = _file(a, "the description of an interior (json); a room or building by name: --kind, see fivemforge map kinds"), _out(a, "resource folder")
+        made = interior.generate(source, out, **how)
+    made["not_made"] = {"sound of the rooms": f"fivemforge map occlusion {_q(out)}",
+                        "navmesh": "peds of scripts find no way by themselves, clerks need none: fivemforge guide mlo-ready#people-inside"}
     made["into_the_city"] = [f"on free ground, or instead of a house (--replace): fivemforge map place {_q(source)} <x> <y> <z> --out <resource>",
                              f"behind a wall of the game, with a door to the street: fivemforge map open <x> <y> <z> --interior {_q(source)} --out <resource>",
                              f"far away, by key press: fivemforge map place {_q(source)} <x> <y> <z> --instance --out <resource>"]
     return finish(made, out, f"fivemforge map view {_q(out)} --out pictures")
+
+
+def _by_name(a, how: dict) -> tuple:
+    """--kind: write the description, build it, and leave it in the resource to go on with."""
+    from ..maps import interior, ready, said
+    from ..maps.package import clean_name
+    at, heading = said.one_spot(a.paths, a.heading, "fivemforge map mlo 1740 3270 41 --kind bar --out resources/abc_bar", looks_in=False) if a.paths else (None, a.heading)
+    out = _out(a, "resource folder")
+    name, found = a.name or clean_name(Path(out).name), {}
+    with tempfile.TemporaryDirectory(prefix="forge-kind-") as td:
+        file = Path(td) / "interior.json"
+        if a.brought:
+            from ..maps import brought
+            spec, found = brought.describe(a.brought, td, name, a.scale or 1.0)
+            spec |= {"at": list(at or (1740.0, 3270.0, 41.1)), "heading": heading or 0}
+        else:
+            spec = ready.describe(a.room_kind, a.style, name, at, heading, a.wear)
+        write_text(file, _lines(spec))
+        made = interior.generate(file, out, **how)
+        shutil.copyfile(file, Path(out) / "interior.json")
+        if a.brought:
+            shutil.copytree(Path(td) / "model", Path(out) / "model", dirs_exist_ok=True)
+            made |= {k: found[k] for k in ("openings", "unsure") if found.get(k)}
+    source = Path(out) / "interior.json"
+    made["description"] = f"{source.as_posix()}: change it (rooms, furnish, style), then fivemforge map mlo {_q(source)} --out {_q(out)}"
+    if not a.paths:
+        made.setdefault("notes", []).insert(0, "no place was given, it stands on the airfield of Sandy Shores: x y z behind `map mlo` puts it elsewhere")
+    return source, made
+
+
+def _lines(spec: dict) -> str:
+    """The description with one room and one opening a line: made for reading and changing."""
+    def value(v):
+        if isinstance(v, dict) and any(isinstance(c, (dict, list)) for c in v.values()):
+            return "{\n" + ",\n".join(f"    {json.dumps(k)}: {json.dumps(c, ensure_ascii=False)}" for k, c in v.items()) + "\n  }"
+        if isinstance(v, list) and v and isinstance(v[0], dict):
+            return "[\n" + ",\n".join("    " + json.dumps(c, ensure_ascii=False) for c in v) + "\n  ]"
+        return json.dumps(v, ensure_ascii=False)
+    return "{\n" + ",\n".join(f"  {json.dumps(k)}: {value(v)}" for k, v in spec.items()) + "\n}\n"
 
 
 def _edit(a) -> dict:

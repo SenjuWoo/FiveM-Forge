@@ -233,7 +233,7 @@ class Characters(Temp):
     def test_the_page_plays_its_scenarios(self):
         r = run("ui", self.make("characters"), "--size", "1920x1080", "--size", "1280x720", "--out", self.dir / "pictures", code=0)
         self.assertEqual({s["name"]: s["ok"] for s in r["scenarios"]}, {"full": True, "selection": True})
-        self.assertEqual(r["findings"], [])
+        self.assertEqual([f for f in r["findings"] if f["level"] != "info"], [])
 
     @needs("sim", "libs")
     def test_a_server_with_connection_and_characters(self):

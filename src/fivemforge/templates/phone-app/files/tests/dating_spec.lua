@@ -22,7 +22,6 @@ before_each(function()
     sim:advance(500)
 end)
 
-
 ---@param player table
 ---@param name string
 ---@return integer number of the profile

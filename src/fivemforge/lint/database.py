@@ -354,8 +354,8 @@ def _loops(n, fn) -> bool:
 
 def _per_row(side, s, c, entries, report) -> None:
     n = c
-    while (n := n.up) is not None and n is not c.owner:
-        if n.k != "GenFor" or not n.values:
+    while (below := n) is not None and (n := n.up) is not None and n is not c.owner:
+        if n.k != "GenFor" or not n.values or any(below is v for v in n.values):     # the list of a loop is asked for once
             continue
         it = bare(n.values[0])
         over = value_of(it.args[0]) if it.k == "Call" and lp.callee(it) in ("pairs", "ipairs") and it.args else None

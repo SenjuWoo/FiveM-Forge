@@ -488,7 +488,7 @@ class Reload(Temp):
     def test_check_names_what_a_change_needs(self):
         quiet = self.resource("abc script", {"client.lua": "print('hi')\n"})
         self.write("abc script/tests/a_spec.lua", "it('is', function() end)\n")
-        self.assertTrue(run("check", quiet)["next"].endswith('abc script"'), "a path with a space is quoted")
+        self.assertRegex(run("check", quiet)["next"], r'"[^"]*abc script"', "a path with a space is quoted")
         self.assertNotIn("after_a_change", run("check", quiet, code=0))
         res = self.resource("abc_props", {"client.lua": "print('hi')\n"})
         (res / "stream").mkdir()

@@ -28,7 +28,11 @@ local function buy(...)
 end
 
 before_each(function()
+--@if framework=auto
+    sim = Sim.new{ items = { 'burger', 'mustard' } } -- the first goods of config/shop.lua, which ESX and QBCore do not know
+--@else
     sim = Sim.new()
+--@end
 --@if framework=standalone
     player = sim:join('Ann'):login()
 --@else

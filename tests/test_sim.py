@@ -13,7 +13,7 @@ class Building(unittest.TestCase):
     ABLE = [(["a++"], ["a"], "clang++"), (["b++"], ["b"], "g++")]
 
     def install(self, *answers):
-        with mock.patch.multiple(simbuild, compilers=lambda: self.ABLE, sources=mock.DEFAULT, _build=mock.DEFAULT) as m:
+        with mock.patch.object(simbuild.toolchain, "compilers", lambda: self.ABLE), mock.patch.multiple(simbuild, sources=mock.DEFAULT, _build=mock.DEFAULT) as m:
             m["_build"].side_effect = answers
             return simbuild.install()
 

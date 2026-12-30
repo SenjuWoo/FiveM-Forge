@@ -166,7 +166,7 @@ class Siren(Temp):
         again = run("audio", "siren", self.res, self.slow, code=0)  # the engine it had is remembered
         self.assertEqual((again["engine_doors_and_rest_from"], again["changed"]), ("police3", []))
         (self.res / "data/patrol_siren_sounds.dat54.rel").unlink()
-        self.assertIn("AUDIO-SIREN", {f["rule"] for f in run("check", self.res, code=1)["findings"]})
+        self.assertIn("AUDIO-SIREN", {f["rule"] for f in run("check", self.res, "--full", code=1)["findings"]})
 
     def test_wrong_input(self):
         got = run("audio", "siren", self.res, tone(self.dir / "wav/melody.wav"), code=2)

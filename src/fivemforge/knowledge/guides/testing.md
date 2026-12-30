@@ -15,7 +15,7 @@ runs: yes
 | does the page look right? | `fivemforge ui <resource>` |
 | does it feel right? | only the game: `fivemforge guide live-testing` |
 
-A framework starts by itself when the manifest depends on it, or when `.fivemforge.json` in the resource says `{"framework": "qbox"}`. `--framework esx` chooses another one. A resource inside a server runs with the framework of that server; when neither its scripts nor its specs call one, `test` leaves it out and says so in `without_framework`.
+A framework starts by itself when the manifest depends on it, or when `.fivemforge.json` in the resource says `{"framework": "qbox"}`. `--framework esx` chooses another one. A resource inside a server runs with the framework of that server; when neither its scripts nor its specs call one, `test` leaves it out and says so in `without_framework`. `{"framework": "none"}` asks for that, for a script that only looks which framework runs.
 
 For large servers with stream packs or escrowed resources, `--scripts-only` skips resources without scripts and `.fxap` packs. A server-root `.fivemforge.json` can set defaults: `{"scripts_only": true, "skip": ["[maps]/*"], "setup": "tests/enter.lua"}`.
 

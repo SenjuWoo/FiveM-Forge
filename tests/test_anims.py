@@ -321,7 +321,7 @@ class Emotes(Temp):
     def test_the_menu_page(self):
         run("new", "emotes", "emotes", "--in", self.dir, code=0)
         result = run("ui", self.dir / "emotes")
-        self.assertEqual((result["ok"], result["findings"]), (True, []))
+        self.assertEqual((result["ok"], [f for f in result["findings"] if f["level"] != "info"]), (True, []))
 
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/nanguard.py` | does a guard in a dispatcher cover a value of the client |
 | `src/fivemforge/blend.py`, `blender/` | headless Blender with Sollumz in its own profile |
 | `src/fivemforge/packing.py`, `handover.py` | `package`: what ships and what is refused; the overview for several resources and what belongs into files of others |
-| `src/fivemforge/scaffold.py`, `templates/` | `new`: one folder per template; `_parts/` holds what several templates and recipes share |
+| `src/fivemforge/scaffold.py`, `templates/` | `new`: one folder per template; `_parts/` holds what several templates and recipes share; `_parts/signs` is the page of the modules, `_parts/kit` that of the templates |
 | `src/fivemforge/modules.py`, `merge.py`, `inside.py` | recipes that fit together: needs, order and clashes; writing them into a resource with a record; what is inside, update, removal |
 | `src/fivemforge/nativewishes.py`, `knowledge/native-wishes.txt` | natives by meaning: a wish in words leads to the natives for it |
 | `templates/_parts/kit`, `looks/<look>`, `games`, `phone` | the page kit: how parts are built (`kit.css`, `parts.js`, `nui.js`), the seven looks (only `look.css`, fonts, and the shapes of HUD and loading screen), the game kit, the bridge into phones. A template asks with `"look"`; a page takes no colour, font or corner from anywhere else, so `ui wear` can exchange them |

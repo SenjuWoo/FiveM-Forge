@@ -142,7 +142,7 @@ function Framework.setJob(charId, jobName, grade)
     return not grade or MySQL.update.await('INSERT INTO character_groups (charId, name, grade) VALUES (?, ?, ?)', { tonumber(charId), jobName, grade }) == 1
 end
 --@end
---@if uses_money=yes
+--@if uses_money=yes|uses_pay=yes|uses_balance=yes
 
 ---@param src integer
 ---@return integer?
@@ -151,6 +151,8 @@ local function bankAccount(src)
     local account = player and player.charId and core:GetCharacterAccount(player.charId)
     return account and account.accountId
 end
+--@end
+--@if uses_money=yes
 
 ---@param src integer
 ---@param account 'cash'|'bank'

@@ -7,7 +7,7 @@ Framework = {}
 
 --@end
 local ESX = exports.es_extended:getSharedObject()
---@if uses_money=yes
+--@if uses_money=yes|uses_pay=yes|uses_balance=yes
 local ACCOUNTS = { cash = 'money', bank = 'bank' }
 --@end
 

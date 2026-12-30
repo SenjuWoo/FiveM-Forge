@@ -300,7 +300,7 @@ class Page(Temp):
         old, new = (Path(tempfile.mkdtemp(prefix="forge-ui-")) for _ in range(2))
         self.addCleanup(shutil.rmtree, new, ignore_errors=True)
         os.utime(old, (0, 0))
-        self.ui(COUNTER, *SMALL)
+        uishot.Browser().close()
         self.assertEqual((old.exists(), new.exists()), (False, True))
 
     @needs("browser-enhanced")

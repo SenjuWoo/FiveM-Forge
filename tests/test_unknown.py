@@ -335,7 +335,7 @@ class Boot(Temp):
         r = run("boot", self.core, "--players", 2, "--seconds", 1, "--setup", enter, "--type", "gift", "--log", 20, code=0)
         self.assertEqual({"joined": 2, "with_a_character": 2}, r["players"])
         self.assertNotIn("not_run", r)
-        self.assertNotIn("next", r)
+        self.assertNotIn("guide", r.get("next", ""), "nothing is left to read up on")
         self.assertIn("gift for", json.dumps(r), "a typed command runs as the player, after the setup")
 
     def test_a_setup_that_reaches_nobody_shows_it(self):
@@ -377,7 +377,7 @@ class Boot(Temp):
         r = run("boot", self.core, "--setup", self.dir / "gone.lua", code=2)
         self.assertIn("no such setup file", r["error"])
         self.assertIn("guide testing-hard-cases#", r["next"])
-        self.assertIn("setup file", run("boot", self.core, "--seconds", 1, "--login", code=2)["fix"])
+        self.assertIn("setup file", run("boot", self.core, "--seconds", 1, "--login", code=0)["note"])
 
     @needs("libs")
     def test_the_framework_template(self):

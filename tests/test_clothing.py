@@ -391,7 +391,7 @@ class Packs(unittest.TestCase):
         got = {f["rule"] for f in self.rows(run("clothing", "check", broken, "--full", code=1))}
         want = {"CLOTH-MISSING", "CLOTH-EXTRA", "CLOTH-NAME", "CLOTH-RACE", "CLOTH-CREATURE", "CLOTH-REGISTER"}
         self.assertEqual(got, want)
-        found = run("check", broken, code=1)["findings"]
+        found = run("check", broken, "--full", code=1)["findings"]
         self.assertEqual({f["rule"] for f in (found if isinstance(found, list) else found["items"]) if f["rule"].startswith("CLOTH")}, want)
 
     def test_adding_textures_to_an_item(self):

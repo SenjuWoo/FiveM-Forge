@@ -22,7 +22,6 @@ before_each(function()
     sim:advance(500)
 end)
 
-
 describe('a room', function()
     it('shows everybody what somebody writes, under the chosen name', function()
         expect(ask(ann, 'rename', { name = 'Night Owl' }).name):is('Night Owl')

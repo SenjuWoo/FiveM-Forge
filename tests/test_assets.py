@@ -64,7 +64,7 @@ class Built(Temp):
 
 class Frame(unittest.TestCase):
     def test_the_frame_of_models_agrees_with_the_games_own_cars(self):
-        bones = json.loads((ROOT / "src/fivemforge/knowledge/data/vehicle_skeleton.json").read_text(encoding="utf-8"))["bones"]
+        bones = json.loads((ROOT / "src/fivemforge/knowledge/data/vehicle_skeleton.json").read_text(encoding="utf-8"))["kinds"]["car"]["bones"]
         said = show.axes(([-1.0, -2.4, -0.5], [1.0, 2.4, 0.9]))
         self.assertLess(bones["wheel_lf"][1], 0, "left is -X")
         self.assertGreater(bones["wheel_rf"][1], 0, "right is +X")

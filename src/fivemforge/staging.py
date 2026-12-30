@@ -61,8 +61,19 @@ def spoken(found: list) -> list[str]:
     return list(dict.fromkeys(CORES.get("qbx_core" if n.startswith("qbx_") else n) for n in names))
 
 
+def _wants_none(r) -> bool:
+    own = r.path / ".fivemforge.json"
+    try:
+        said = json.loads(read_text(own)) if own.is_file() else None
+    except ValueError:
+        return False
+    return isinstance(said, dict) and said.get("framework") == "none"
+
+
 def _alone(found: list, search: list[Path]) -> bool:
-    """Neither the resources nor what they depend on has to do with a framework."""
+    """Neither the resources nor what they depend on has to do with a framework, or they say so themselves: "framework": "none" in .fivemforge.json,
+    for a script that asks which one runs and whose specs want none."""
+    found = [r for r in found if not _wants_none(r)]
     ordered, _ = simrun.with_dependencies(found, search, [])
     return not any(r.name in CORES or r.name == "ox_inventory" for r in ordered) and not any(
         SPEAKS.search(read_text(p)) for r in found for p in r.path.rglob("*.lua") if "node_modules" not in p.parts)

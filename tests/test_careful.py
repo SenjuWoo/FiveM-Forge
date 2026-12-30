@@ -50,7 +50,7 @@ class Pictures(Temp):
         res = mock.Mock(files=[], path=self.dir)
         res.name = "shop"
         with mock.patch.object(uireport, "registered", return_value=set()), mock.patch.object(uireport.uishot, "start") as start:
-            self.assertRaises(ForgeError, uireport.play, res, [], [{"name": "shop"}], [], self.dir)
+            self.assertRaises(ForgeError, uireport.play, res, [], [{"name": "shop"}], [(1280, 720)], self.dir)
             start.assert_not_called()
         self.assertEqual(2, len(list(self.dir.glob("*.png"))))
 

@@ -24,7 +24,6 @@ before_each(function()
     first, second = config.Goods[1], config.Goods[2]
 end)
 
-
 describe('an order', function()
     it('is paid at once and taken when it has arrived', function()
         local before = ask(ann, 'start').balance

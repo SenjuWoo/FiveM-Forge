@@ -2,7 +2,7 @@
  {
   "id": "module-fishing",
   "title": "Fishing",
-  "match": ["fishing", "fishing script", "fishing with rods and bait", "fishing job", "players can fish with a rod", "go fishing at the pier", "catch rare fish and sell them", "fish minigame", "angeln script", "angler job", "leute sollen angeln können", "script de pesca", "pescar con caña", "bait and rod"],
+  "match": ["fishing", "fishing script", "fishing with rods and bait", "fishing job", "fish at the lake", "los jugadores pueden pescar", "players can fish with a rod", "go fishing at the pier", "catch rare fish and sell them", "fish minigame", "angeln script", "angler job", "leute sollen angeln können", "script de pesca", "pescar con caña", "bait and rod"],
   "steps": [
    {"run": "fivemforge new script <name> --with fishing,minigames,skills,dealer --set framework=<framework>", "why": "a new script out of finished parts that fit together, with tests; leave out what you do not want"},
    {"run": "fivemforge add fishing <resource>", "why": "instead, when it shall go into a script you have"},

@@ -72,8 +72,9 @@ def files(ctx, report) -> None:
     if ctx.manifest.meta.get("loadscreen"):
         for f in res.files:
             if f.lower().endswith((".js", ".html")) and (res.path / f).stat().st_size < 700_000:
-                m = SCREEN.search((res.path / f).read_text(encoding="utf-8", errors="ignore"))
-                if m:
+                text = (res.path / f).read_text(encoding="utf-8", errors="ignore")
+                m = SCREEN.search(text)
+                if m and "loadProgress" not in text:
                     report("ENH-LOADSCREEN", f, 1, f"the loading screen waits for {m[0]}")
                     break
 

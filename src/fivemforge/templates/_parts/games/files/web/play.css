@@ -30,7 +30,7 @@
 .hero[data-game=racer] { --tint: linear-gradient(150deg, #ff8a2b, #a83417); }
 .hero[data-game=shooter] { --tint: linear-gradient(150deg, #4d6dff, #24123f); }
 .hero[data-game=quiz] { --tint: linear-gradient(150deg, #c0479b, #3a1d6e); }
-.board ol { display: grid; }
+.board ol { display: grid; grid-template-columns: minmax(0, 1fr); }
 .board li { display: flex; align-items: center; gap: var(--s3); padding: 0.55rem 0.5rem; border-top: 1px solid var(--up2); }
 .board li:first-child { border-top-color: transparent; }
 .board li b { width: 1.75rem; color: var(--muted); text-align: right; }

@@ -24,5 +24,7 @@
 .sign > .picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .is-poster > .k-head { grid-row: 2; margin: 0; padding: 1.25rem 1.75rem 1.375rem; background: var(--head-bg, var(--solid)); }
 .is-poster > .k-head > .k-title { display: block; }
+.is-poster > .k-head > .k-title h1 { font-size: 1.75rem; }
+.is-poster > .k-head > .k-title h1::after, .sign.is-poster > .k-head > .k-title h1::before { width: 0; }
 .is-poster > .k-head > .k-title p { margin-top: 0.375rem; }
 .is-poster > footer { grid-row: 3; background: var(--solid); }

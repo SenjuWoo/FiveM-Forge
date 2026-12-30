@@ -49,7 +49,7 @@
 
   // The part of a rectangle that survives the ancestors' overflow, and why something is missing.
   const clipped = (el, r) => {
-    let { left, top, right, bottom } = r, cut = null, scrolls = false;
+    let { left, top, right, bottom } = r, cut = null, scrolls = false, aside = false;
     let pos = css(el).position;
     for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
       const s = css(p), b = p.getBoundingClientRect();
@@ -60,14 +60,17 @@
         if (s[axis] === 'visible' || p === document.body) continue;
         const over = Math.max(b[lo] - (lo === 'left' ? left : top), (hi === 'right' ? right : bottom) - b[hi]);
         if (over > 2) {
-          if (s[axis] === 'auto' || s[axis] === 'scroll') scrolls = true;
+          if (s[axis] === 'auto' || s[axis] === 'scroll') {
+            if (axis === 'overflowX' && !scrolls && s.overflowY === s.overflowX && p.scrollHeight > p.clientHeight + 1) aside = true; // a list to scroll down
+            scrolls = true;
+          }
           else if (!scrolls && !cut) cut = { by: over, axis, box: p };
         }
       }
       if (s.overflowX !== 'visible') { left = Math.max(left, b.left); right = Math.min(right, b.right); }
       if (s.overflowY !== 'visible') { top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom); }
     }
-    return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top), cut, scrolls };
+    return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top), cut, scrolls, aside };
   };
   const opacity = el => { let o = 1; for (let e = el; e; e = e.parentElement) o *= +css(e).opacity; return o; };
   const shown = el => el.getClientRects().length > 0 && css(el).visibility === 'visible' && opacity(el) > 0.05;
@@ -247,6 +250,7 @@
           if ((lineCut || inside) && dots) add('ellipsis', r.el, 'shortened with an ellipsis', b, r.text);
           else if (r.el.closest('[aria-hidden=true]')) continue; // a moving strip, a drawing: not text to read
           else if (lineCut || inside) add('cut', r.el, 'text is cut off', b, r.text);
+          else if (b.aside) add('sideways', r.el, 'text runs out of the side of a list that scrolls down', b, r.text);
           else if (!b.scrolls) {
             if (f.left < -2 || f.top < -2 || f.right > W + 2 || f.bottom > H + 2) add('offscreen', r.el, 'text runs off the screen', b, r.text);
             else {

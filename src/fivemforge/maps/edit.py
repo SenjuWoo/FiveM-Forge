@@ -14,7 +14,7 @@ from pathlib import Path
 from .. import rage
 from ..assets import inspect
 from ..util import ForgeError, load_json, write_text
-from . import bounds, build, check, geo, meta, models, places
+from . import bounds, build, check, geo, meta, models, places, rework
 from .package import only
 from .plan import pick_interior
 
@@ -33,6 +33,7 @@ FIELDS = {
     "set": ("set", "on", "objects", "drop"),
     "place": ("world", "heading"),
     "fit": ("model",),
+    **rework.FIELDS,
 }
 DOES = {
     "add": 'an object: {"do": "add", "model": "prop_table_03", "room": "bar", "at": [2, 3]}; two numbers stand it on the floor, `portal` hangs a '
@@ -49,6 +50,7 @@ DOES = {
     "place": 'the whole interior: {"do": "place", "world": [x, y, z], "heading": 90}',
     "fit": 'after `asset script` made a model larger: {"do": "fit", "model": "abc_bar_shell"} takes over its new size, or it vanishes at the edge of '
            "the screen",
+    **rework.DOES,
 }
 LOST = 0.35  # an object further than this outside its room is worth a word
 
@@ -83,6 +85,8 @@ class Work:
         self.touched: set[int] = set()
         self.log: list[dict] = []
         self.notes: list[str] = []
+        self.numbers: dict = {}           # {old: new} number of a room, after one was removed
+        self.lamps: dict = {}             # {name: (model, looks)} of lamps that were added, see rework.py
 
     # places
     def to_world(self, p):
@@ -405,7 +409,7 @@ class Work:
         a["bbMin"], a["bbMax"], a["bsCentre"] = tuple(lo), tuple(hi), geo.scale(geo.add(lo, hi), 0.5)
         a["bsRadius"] = math.dist(lo, hi) / 2
 
-    def _between(self, o: dict, where: str) -> tuple:
+    def box_of(self, o: dict, where: str) -> tuple:
         rows = o.get("between")
         if not isinstance(rows, (list, tuple)) or len(rows) != 2:
             raise ForgeError(f"{where} needs `between`: two corners of a box", DOES[o["do"]])
@@ -426,7 +430,7 @@ class Work:
             if len(c) != 4:
                 raise ForgeError(f"{where}: a portal has four corners", DOES["opening"])
         else:
-            lo, hi = self._between(o, where)
+            lo, hi = self.box_of(o, where)
             k = min(range(3), key=lambda i: hi[i] - lo[i])
             u, v = (i for i in range(3) if i != k)
             c = []
@@ -454,7 +458,7 @@ class Work:
         self.log.append({"did": "opening", "portal": n, "from": rooms[one]["name"], "to": rooms[two]["name"], "corners": [_short(p, 2) for p in c]})
 
     def another_room(self, o: dict, where: str):
-        lo, hi = self._between(o, where)
+        lo, hi = self.box_of(o, where)
         name = str(o.get("name") or "")
         if not name or any(r["name"].lower() == name.lower() for r in self.a["rooms"]):
             raise ForgeError(f"{where}: a new room needs a name of its own", DOES["new_room"])
@@ -796,7 +800,10 @@ def run(source, changes, out=None, *, force: bool = False) -> dict:
         for n, o in enumerate(spec["changes"]):
             if not a and o["do"] not in ("add", "move", "remove", "replace"):
                 raise ForgeError(f"changes[{n}]: `{o['do']}` is for interiors, {place} is a plain map", "use add, move, remove or replace")
-            acts[o["do"]](o, f"changes[{n}]")
+            if o["do"] in rework.ACTS:
+                rework.ACTS[o["do"]](work, o, f"changes[{n}]")
+            else:
+                acts[o["do"]](o, f"changes[{n}]")
         placement_warnings = work.placement_warnings()
         work.finish()
         result = {"interior": a["name"]} if a else {"map": place}
@@ -807,6 +814,10 @@ def run(source, changes, out=None, *, force: bool = False) -> dict:
             result["placement_warnings"] = placement_warnings
         jobs = [(m, files_[f][0]) for f, m, files_ in ((stem, types, files.types), (place, ymap, files.maps)) if m and meta.to_xml(m) != was[f]]
         made = {path: _write(m, path.name.removesuffix(".xml"), known, tmp) for m, path in jobs}
+        if work.numbers:
+            made |= rework.floor_numbers(files, physics, work.numbers, tmp)
+        if work.lamps:
+            made |= rework.lamp_files(work, files.types[stem][0].parent, tmp)
         if out is None:
             return {"ok": True, "written": False, **result, "would_write": [files.rel(p) for p in made]}
         return {"ok": True, "written": True, **result, **_deliver(source, Path(out), made, before, force)}
@@ -838,7 +849,7 @@ def _deliver(source: Path, out: Path, made: dict, before: set, force: bool) -> d
         if old not in made:
             continue
         twins = [] if source.is_file() else [p for p in out.rglob(new.name) if p != new and "stream_enhanced" in p.parts]
-        original = old.read_bytes()
+        original = old.read_bytes() if old.is_file() else b""   # a lamp that was added is new
         for p in [new, *twins]:
             if p in twins and p.read_bytes() != original:
                 notes.append(f"{p.relative_to(out).as_posix()} was a different file and is unchanged: edit it on its own")

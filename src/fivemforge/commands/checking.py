@@ -80,6 +80,8 @@ LEFT_OUT = {"path": ".", "next": False, "run": False, "apply": None, "dry": Fals
                arg("--edition", choices=["legacy", "enhanced", "both"], default="legacy", help="which FiveM the resource must run on (default legacy)"),
                arg("--level", choices=list(lint.LEVELS), help="hide findings below this level (default info; warning for --next)"),
                arg("--rule", action="append", default=[], metavar="ID", help="only this rule; repeat it"),
+               arg("--policy", action="store_true", help="what the rules of the platform say about it: paid chance, selling money, music, brands, names, escrow; advice with clause, date and link"),
+               arg("--pictures", metavar="DIR", help="with --policy: all pictures and textures on sheets, to look for logos"),
                arg("--explain", metavar="ID", help="what a rule means and why it matters; STATE lists all rules that begin with STATE-"),
                arg("--rules", action="store_true", help="list every rule"),
                arg("--limit", type=int, metavar="N", help=f"findings to print (default: the first {FIRST}, the rest is counted)"),
@@ -98,6 +100,9 @@ def check(a) -> dict:
         return {"rules": {level: [r for r in sorted(lint.RULES) if lint.RULES[r].level == level] for level in lint.LEVELS}, "next": "fivemforge check --explain <rule, or its first word>"}
     if a.explain:
         return _explain(a.explain)
+    if getattr(a, "policy", False):
+        from .. import policy
+        return policy.look(a.path, a.full, a.rule, a.pictures)
     wanted = {x.upper() for x in a.rule}
     if wanted - set(lint.RULES):
         raise ForgeError(f"no rule {', '.join(sorted(wanted - set(lint.RULES)))}", "fivemforge check --rules", next="fivemforge check --rules")

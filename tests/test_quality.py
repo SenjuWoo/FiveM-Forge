@@ -24,7 +24,7 @@ class Limits(unittest.TestCase):
         for f in sorted((quality.ROOT / ".github/workflows").glob("*.yml")):
             text = f.read_text(encoding="utf-8")
             for line in re.findall(r"uses: *(.+)", text):
-                self.assertRegex(line, r"^(actions|github)/[\w./-]+@[0-9a-f]{40}  # v\d+\.\d+\.\d+$", f.name)
+                self.assertRegex(line, r"^(actions|github|pypa)/[\w./-]+@[0-9a-f]{40}  # v\d+\.\d+\.\d+$", f.name)
             self.assertIn("\npermissions:\n  contents: " + ("write" if f.stem == "release" else "read"), text)
             self.assertNotIn("pull_request_target", text)
 

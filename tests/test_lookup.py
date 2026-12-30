@@ -197,8 +197,8 @@ class Tables(unittest.TestCase):
                 continue
             with self.subTest(p.stem):
                 self.assertTrue(t["source"])
-                self.assertTrue(t["rows"])
-                self.assertEqual({len(r) for r in t["rows"]}, {len(t["columns"])})
+                self.assertTrue(t["rows"] or p.stem == "proven")  # empty says: nobody has seen it in the game
+                self.assertLessEqual({len(r) for r in t["rows"]}, {len(t["columns"])})
                 self.assertEqual(len({json.dumps(r) for r in t["rows"]}), len(t["rows"]), "a row is there twice")
 
     def test_every_table_can_be_had(self):

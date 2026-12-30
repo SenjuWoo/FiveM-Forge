@@ -76,6 +76,22 @@ def parts(ped: str, arms: int = 15) -> dict:
     return out
 
 
+@lru_cache(maxsize=2)
+def mapped(ped: str) -> list[tuple]:
+    """The bare body with its second UV map, the one tattoos, dirt and blood are drawn with: (points, normals, spots, triangles).
+    A spot is (1 + u, -(2 * zone + v))."""
+    if not vanilla.ready():
+        return []
+    where = [vanilla.file(f"{names.PEDS[ped]}^{names.model(slot, n, True)}", "ydd") for slot, n in BARE[ped].items()]
+    out = []
+    for path in place.fetch([f["at"] for f in where if f]).values():
+        for g in rsc.drawables(path)[0].lods["high"]:
+            m = g.vertices()
+            if "TexCoord1" in m.columns:
+                out.append((m.columns["Position"], m.columns["Normal"], m.columns["TexCoord1"], list(m.indices)))
+    return out
+
+
 def measures(ped: str) -> dict:
     """Width and depth of the trunk, thickness of the limbs, in metres. {} without the game."""
     body = parts(ped)

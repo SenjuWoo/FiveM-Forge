@@ -18,119 +18,13 @@ from pathlib import Path
 from .. import blend
 from ..util import ForgeError, load_json, save_json
 from . import check, images, names, rsc, skeleton, ydd
+from .fit import SHOULDER, SLEEVES, _ramp, body_map, lower_arms, place, t_pose, turns
 from .pack import Item, _item
 
-# slot -> (axis that says how large it is, its size in metres, "top" or "bottom", its height, middle of the depth); medians of the game's own items
-FIT = {
-    "body": (2, 1.819, "bottom", -1.003, 0.0),
-    "jbib": (1, 0.341, "top", 0.610, 0.010),
-    "accs": (1, 0.264, "top", 0.573, -0.020),
-    "task": (1, 0.335, "top", 0.559, -0.021),
-    "uppr": (1, 0.227, "top", 0.561, -0.002),
-    "decl": (1, 0.300, "top", 0.505, 0.020),
-    "teef": (1, 0.221, "top", 0.567, -0.010),
-    "lowr": (1, 0.283, "top", 0.088, 0.006),
-    "feet": (1, 0.320, "bottom", -1.003, -0.043),
-    "hand": (2, 0.518, "top", 0.584, 0.035),
-    "berd": (0, 0.200, "top", 0.827, -0.026),
-    "hair": (0, 0.208, "top", 0.847, -0.002),
-    "head": (0, 0.181, "top", 0.816, -0.022),
-    "p_head": (0, 0.215, "top", 0.844, -0.017),
-    "p_eyes": (0, 0.159, "top", 0.719, -0.046),
-    "p_lwrist": (0, 0.079, "top", 0.060, 0.046),
-    "p_rwrist": (0, 0.079, "top", 0.060, 0.046),
-}
-ASIDE = {"p_lwrist": 0.491, "p_rwrist": -0.491}
-SLEEVES = {"jbib", "accs", "uppr"}
-SHOULDER, DROP = (0.200, 0.049, 0.459), 57.0  # the arms of the bind pose hang 57 degrees below a T-pose
 FORMATS = {".glb", ".gltf", ".fbx", ".obj", ".blend"}
 
 
 # ---- place on the body ----------------------------------------------------------------------------------------------------------
-
-
-def turns(text: str) -> list[tuple]:
-    """'180' or 'x90,z180' -> rotations"""
-    out = []
-    for part in str(text).replace(" ", "").lower().split(",") if text else []:
-        m = re.fullmatch(r"([xyz]?)(-?\d+(?:\.\d+)?)", part)
-        if not m:
-            raise ForgeError(f"--turn {text}: {part!r} is no rotation", "degrees about the vertical axis, or with an axis: 180 or x90,z180")
-        out.append(skeleton.turn({"x": (1, 0, 0), "y": (0, 1, 0)}.get(m[1], (0, 0, 1)), float(m[2])))
-    return out
-
-
-def place(points: list, slot: str, like: list | None, scale: float, move: tuple, fit: bool, arms: float | None = None) -> tuple[float, tuple, str]:
-    """Scale and offset that put the garment on the body, and how they were found. `like`: points of a finished item of the same kind;
-    `arms`: height of the sleeves of a T-pose, a better mark than the collar."""
-    lo, hi = skeleton.bounds(points)
-    said, k, at = "as modelled", 1.0, [0.0, 0.0, 0.0]
-    if fit and slot in FIT:
-        axis, size, edge, height, depth = FIT[slot]
-        if like:
-            a, b = skeleton.bounds(like)
-            size, height, depth = b[axis] - a[axis], b[2] if edge == "top" else a[2], (a[1] + b[1]) / 2
-        have = hi[axis] - lo[axis]
-        if have <= 0:
-            raise ForgeError("the mesh is flat", "clothing needs a mesh with depth")
-        end = hi[2] if edge == "top" else lo[2]
-        if arms is not None:
-            end, height = arms, SHOULDER[2]
-        aside = ASIDE.get(slot, 0.0)
-        fits = (
-            0.7 < have / size < 1.4
-            and abs(end - height) < 0.10
-            and abs((lo[0] + hi[0]) / 2 - aside) < 0.05
-            and abs((lo[1] + hi[1]) / 2 - depth) < 0.08
-        )
-        soles = 0.7 < have / size < 1.4 and abs(end - 1 - height) < 0.10  # modelled with the soles at 0
-        if fits and not like:
-            said = "already in place"
-        elif soles and not like:
-            at[2], said = -1.0, "moved down 1 m: it was modelled with the soles at 0"
-        else:
-            k = size / have
-            at = [aside - (lo[0] + hi[0]) / 2 * k, depth - (lo[1] + hi[1]) / 2 * k, height - end * k]
-            mark = "sleeves" if arms is not None else edge
-            said = (
-                f"scaled by {k:.3g} and moved so that its {('width', 'depth', 'height')[axis]} and its {mark} match "
-                f"{'the reference' if like else 'a typical item of the game'}"
-            )
-    k *= scale
-    if scale != 1:
-        pivot = [ASIDE.get(slot, 0.0), FIT.get(slot, (0, 0, 0, 0, 0.0))[4], FIT[slot][3] if slot in FIT else 0.0]
-        at = [p + (a - p) * scale for a, p in zip(at, pivot)]
-        said += f", then scaled by {scale:g}"
-    if any(move):
-        said += f", then moved by {', '.join(f'{v:g}' for v in move)} m"
-    return k, tuple(a + m for a, m in zip(at, move)), said
-
-
-def t_pose(points: list) -> float | None:
-    """The height of the sleeves when they stand out sideways, else None. Works at any size: compares with the depth of the chest."""
-    lo, hi = skeleton.bounds(points)
-    middle, half, depth = (lo[0] + hi[0]) / 2, (hi[0] - lo[0]) / 2, hi[1] - lo[1]
-    far = sorted(p[2] for p in points if abs(p[0] - middle) > half * 0.75)
-    height = far[len(far) // 2]
-    return height if half > 0.85 * depth and hi[2] - height < 0.8 * depth else None
-
-
-def _ramp(v: float, a: float, b: float) -> float:
-    t = max(0.0, min(1.0, (v - a) / (b - a)))
-    return t * t * (3 - 2 * t)
-
-
-def lower_arms(points: list, normals: list) -> tuple[list, list]:
-    """T-pose to the game's bind pose: everything beyond the shoulder turns about the shoulder joint."""
-    out, turned = [], []
-    for p, n in zip(points, normals):
-        side = 1 if p[0] > 0 else -1
-        s = _ramp(abs(p[0]), 0.13, 0.25) * max(_ramp(p[2], 0.33, 0.41), _ramp(abs(p[0]), 0.24, 0.30))  # the flanks below the armpit stay
-        q = skeleton.turn((0, 1, 0), side * DROP * s)
-        at = (SHOULDER[0] * side, SHOULDER[1], SHOULDER[2])
-        out.append(tuple(a + b for a, b in zip(skeleton.rotate(q, tuple(v - a for v, a in zip(p, at))), at)))
-        turned.append(skeleton.rotate(q, n))
-    return out, turned
 
 
 # ---- weights --------------------------------------------------------------------------------------------------------------------
@@ -299,6 +193,8 @@ def make(
             notes.append(
                 "the mesh has no UV map, so a texture cannot be laid out on it: unwrap it in Blender (Smart UV Project is enough for one colour)"
             )
+        if data.get("smoothed"):
+            notes.append("the file has no normals: shaded round, with hard edges where the surface bends by more than 60 degrees")
         high = data["lods"]["high"]
         full = sum(len(p["triangles"]) // 3 for p in high)
         if full < 0.95 * data["source_triangles"]:
@@ -337,7 +233,8 @@ def make(
         if whole:
             k, at, placed = place(points, "body", None, 1.0, (0.0, 0.0, 0.0), fit)
         else:
-            k, at, placed = place(points, slot, reference.points if reference and fit else None, scale, move, fit, sleeves)
+            k, at, placed = place(points, slot, reference.points if reference and fit else None, scale, move, fit, sleeves,
+                                  names.PED_WORD[ped], _corners(high))
         for p in (p for ps in data["lods"].values() for p in ps):
             p["positions"] = [tuple(v * k + a for v, a in zip(q, at)) for q in p["positions"]]
         if sleeves is not None:
@@ -350,8 +247,9 @@ def make(
                 p["positions"] = [tuple(v * scale + shift for v, shift in zip(q, move)) for q in p["positions"]]
         own_rig = not reference and own_weights(high)
         lods, how = {}, ""
+        skin_map = body_map(names.PED_WORD[ped]) if skin or slot in ("uppr", "head") else None
         for lod, parts in data["lods"].items():
-            geos = [_geometry(p, slot, kinds[p["material"]], reference, own_rig, heels is not None) for p in parts]
+            geos = [_geometry(p, slot, kinds[p["material"]], reference, own_rig, heels is not None, skin_map) for p in parts]
             lods[lod] = _merged(geos)
         if names.is_prop(slot):
             how = f"rigid, on {skeleton.PROP_BONE[slot]}"
@@ -394,6 +292,15 @@ def make(
     }
 
 
+def _corners(parts: list) -> list:
+    """The triangles of all parts, counted through."""
+    out, base = [], 0
+    for p in parts:
+        out += [i + base for i in p["triangles"]]
+        base += len(p["positions"])
+    return out
+
+
 def _uvs(p: dict, where: tuple, shared: bool, notes: list) -> None:
     uv = [(u, 1 - v) for u, v in p["uvs"]]
     if shared and uv:
@@ -411,7 +318,7 @@ def _uvs(p: dict, where: tuple, shared: bool, notes: list) -> None:
     p["uvs"] = uv
 
 
-def _geometry(p: dict, slot: str, kind: str, reference, own_rig: bool, heels: bool) -> ydd.Geometry:
+def _geometry(p: dict, slot: str, kind: str, reference, own_rig: bool, heels: bool, skin_map=None) -> ydd.Geometry:
     points, normals = p["positions"], p["normals"]
     if names.is_prop(slot):
         a, b = skeleton.to_prop(slot, points, normals)
@@ -424,10 +331,10 @@ def _geometry(p: dict, slot: str, kind: str, reference, own_rig: bool, heels: bo
         rows = [[(ix[swap.get(b, b)], w) for b, w in reference.at(q, n).items()] for q, n in zip(points, normals)]
     else:
         rows = skeleton.weights(slot, points, p["triangles"], heels)
-    return _mapped(ydd.Geometry(kind, points, normals, p["uvs"], p["triangles"], rows))
+    return _mapped(ydd.Geometry(kind, points, normals, p["uvs"], p["triangles"], rows), skin_map)
 
 
-def _mapped(g: ydd.Geometry) -> ydd.Geometry:
+def _mapped(g: ydd.Geometry, skin_map=None) -> ydd.Geometry:
     """Second UV set per triangle corner: one zone per triangle and no jump from 1 to 0 inside a triangle."""
     keep: dict = {}
     order, uv2, tri = [], [], []
@@ -436,7 +343,7 @@ def _mapped(g: ydd.Geometry) -> ydd.Geometry:
         corners = g.triangles[t : t + 3]
         zones = [skeleton.zone(strongest[c]) for c in corners]
         zone = max(zones, key=zones.count)
-        spots = [skeleton.zone_uv(g.positions[c], zone) for c in corners]
+        spots = [(skin_map.at if skin_map else skeleton.zone_uv)(g.positions[c], zone) for c in corners]
         first = spots[0][0]
         for c, (u, v) in zip(corners, spots):
             spot = (round(u - round(u - first), 4), round(v, 4))

@@ -96,6 +96,12 @@ def _rows(designs, pictures: dict | None = None) -> list[tuple]:
     return out
 
 
+def _draw(rows: list[tuple], out: Path, ped: str, force: bool = False) -> dict:
+    from ..clothing import tattoo_view
+
+    return tattoo_view.draw(rows, out, force=force, ped=ped)
+
+
 def _build(a) -> dict:
     from ..clothing import pack
     from ..clothing import tattoo as t
@@ -123,7 +129,7 @@ def _build(a) -> dict:
     if not a.no_picture:
         files = {d.name: out / "stream" / f"{name}_{d.name}.ytd" for d in designs}
         shown = designs[:12]
-        result["picture"] = t.draw(_rows(shown, files), Path("tattoo_views") / f"{name}.png")
+        result.update(_draw(_rows(shown, files), out.parent / "tattoo_views" / f"{name}.png", designs[0].sexes[0]))
         if len(shown) < len(designs):
             result["picture_shows"] = "the first 12 designs"
     return {
@@ -163,7 +169,7 @@ def _view(a) -> dict:
                 f"no tattoo with a texture found in {path}" + (f" for {a.name}" if a.name else ""), "fivemforge tattoo check " + str(path)
             )
         return {
-            "picture": t.draw(rows[:12], look.target(a.out or "tattoo_views", f"{path.name}.png"), force=a.force),
+            **_draw(rows[:12], look.target(a.out or path.parent / "tattoo_views", f"{path.name}.png"), "f" if a.ped == "female" else "m", a.force),
             "shows": names[:12],
             **({"more": len(rows) - 12, "hint": "--name <part of a name> picks others"} if len(rows) > 12 else {}),
             "not_checked": UNPROVEN,
@@ -171,7 +177,7 @@ def _view(a) -> dict:
     designs, _ = t.scan(path, a.place, **_common(a))
     uv, scale = designs[0].on(designs[0].sexes[0])
     return {
-        "picture": t.draw(_rows(designs[:12]), look.target(a.out or "tattoo_views", f"{path.stem}.png"), force=a.force),
+        **_draw(_rows(designs[:12]), look.target(a.out or path.parent / "tattoo_views", f"{path.stem}.png"), designs[0].sexes[0], a.force),
         "place": designs[0].place,
         "uvPos": uv,
         "scale": scale,

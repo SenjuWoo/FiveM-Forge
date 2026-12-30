@@ -22,8 +22,8 @@ SCENE = bpy.context.scene
 MATERIALS = {}
 
 
-def material(texture, alpha):
-    key = (texture, alpha)
+def material(texture, alpha, clip=False):
+    key = (texture, alpha, clip)
     if key not in MATERIALS:
         m = bpy.data.materials.new("m")
         m.use_nodes = True
@@ -31,6 +31,8 @@ def material(texture, alpha):
         if texture:
             node = m.node_tree.nodes.new("ShaderNodeTexImage")
             node.image = bpy.data.images.load(texture)
+            if clip:
+                node.extension = "CLIP"  # a design is printed once, it does not repeat
             if not alpha:
                 node.image.alpha_mode = "NONE"
             m.node_tree.nodes.active = node
@@ -46,7 +48,7 @@ def mesh(m, place):
     uv = np.array(m["uvs"], np.float32)[np.array([l.vertex_index for l in me.loops])]
     uv[:, 1] = 1 - uv[:, 1]
     layer.data.foreach_set("uv", uv.ravel())
-    me.materials.append(material(m["texture"], m["alpha"]))
+    me.materials.append(material(m["texture"], m["alpha"], m.get("clip", False)))
     me.shade_smooth()
     o = bpy.data.objects.new("g", me)
     o.matrix_world = place

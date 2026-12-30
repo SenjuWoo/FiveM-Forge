@@ -474,8 +474,10 @@ def _model(a) -> dict:
             if k not in ("slot", "textures")
         }
     findings = got.pop("findings")
+    wrong = next((f for f in findings if f["level"] == "error"), None)
     return {
-        "ok": not any(f["level"] == "error" for f in findings),
+        "ok": not wrong,
+        **({"error": wrong["message"], "fix": wrong["fix"]} if wrong else {}),
         **got,
         **pictures,
         **_findings(findings, a),
@@ -609,7 +611,7 @@ def _texture(a) -> dict:
 
 
 def _body(a) -> dict:
-    from ..clothing import body, model, names
+    from ..clothing import body, fit, names
 
     ped = names.PED_WORD[a.ped or "male"]
     measures = body.measures(ped)
@@ -632,7 +634,7 @@ def _body(a) -> dict:
         "arms_note": "numbers of component 3 in the base game that leave the least skin beside a sleeve; a top without them shows gaps or skin",
         "typical_garments": {
             names.LABELS[slot]: f"{size} m {('wide', 'deep', 'tall')[axis]}, {edge} at {height}"
-            for slot, (axis, size, edge, height, _) in model.FIT.items()
+            for slot, (axis, size, edge, height, _) in fit.FIT.items()
             if slot in names.LABELS
         },
         "next": [

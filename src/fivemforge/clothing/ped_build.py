@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .. import reload, vanilla
 from ..util import ForgeError, replace_retry, save_json
-from . import appearance, model, pack, ped_catalog
+from . import appearance, fit, pack, ped_catalog
 
 GUIDE = "fivemforge guide ped-create"
 MAX_TRIANGLES = 250_000  # input budget, before the clothing importer generates the game LODs
@@ -68,7 +68,7 @@ def _options(a) -> dict:
     size = a.size if a.size is not None else 1024
     if size < 4 or size > 2048 or size & (size - 1):
         raise ForgeError("invalid --size", "use a power of two from 4 to 2048")
-    model.turns(a.turn)
+    fit.turns(a.turn)
     reference = Path(a.weights_from) if a.weights_from else None
     if reference and (not reference.is_file() or reference.suffix.lower() != ".ydd"):
         raise ForgeError(f"invalid --weights-from {reference}", "supply a skinned freemode .ydd")

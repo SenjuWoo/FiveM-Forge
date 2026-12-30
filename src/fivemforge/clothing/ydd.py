@@ -249,6 +249,10 @@ def xml(name: str, lods: dict, textures: dict, embedded: str) -> str:
     points = [p for geos in lods.values() for g in geos for p in g.positions]
     lo, hi = [[f(p[k] for p in points) for k in range(3)] for f in (min, max)]
     centre = [(a + b) / 2 for a, b in zip(lo, hi)]
+    radius = max(math.dist(p, centre) for p in points)
+    if any(g.weights is not None for geos in lods.values() for g in geos):
+        # the game's own clothing keeps the box of the drawable one metre above its vertices: counted from the soles, not from the hip
+        lo, hi, centre = [[v[0], v[1], v[2] + 1.0] for v in (lo, hi, centre)]
     items = "".join(
         f'<Item><Name>{s}</Name><FileName>{f}</FileName><RenderBucket value="{b}" /><Parameters>{_parameters(s, textures, dict(t))}'
         f"</Parameters></Item>"
@@ -259,7 +263,7 @@ def xml(name: str, lods: dict, textures: dict, embedded: str) -> str:
     )
     return (
         f'<?xml version="1.0" encoding="UTF-8"?>\n<DrawableDictionary><Item><Name>{name}</Name>{_box("BoundingSphereCenter", centre)}'
-        f'<BoundingSphereRadius value="{_n(max(math.dist(p, centre) for p in points))}" />{_box("BoundingBoxMin", lo)}{_box("BoundingBoxMax", hi)}'
+        f'<BoundingSphereRadius value="{_n(radius)}" />{_box("BoundingBoxMin", lo)}{_box("BoundingBoxMax", hi)}'
         + "".join(f'<LodDist{x} value="9998" />' for x in ("High", "Med", "Low", "Vlow"))
         + flags
         + f"<ShaderGroup><TextureDictionary>{embedded}</TextureDictionary><Shaders>{items}</Shaders></ShaderGroup>{''.join(models)}<Lights "

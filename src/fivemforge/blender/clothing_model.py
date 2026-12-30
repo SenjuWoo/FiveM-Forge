@@ -7,6 +7,7 @@ UVs keep Blender's direction (v upwards); groups: [[name, weight], ...] per vert
 """
 
 import json
+import math
 from pathlib import Path
 
 import bpy
@@ -35,6 +36,26 @@ def load(path):
     else:
         raise ValueError(f"{ext} files cannot be read; use glb, gltf, fbx, obj or blend")
     bpy.context.view_layer.update()
+
+
+def bare_normals(path):
+    """An .obj may leave out its normals; Blender then shows every triangle flat, and the garment looks like cut paper."""
+    if path.suffix.lower() != ".obj":
+        return False
+    with path.open("rb") as f:
+        return not any(line.startswith(b"vn ") for line in f)
+
+
+def smoothed(o, degrees=60):
+    """Corners at the same place become one, and everything flatter than this angle is shaded round."""
+    bpy.context.view_layer.objects.active = o
+    weld = o.modifiers.new("weld", "WELD")
+    weld.merge_threshold = 0.00001
+    bpy.ops.object.modifier_apply(modifier="weld")
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(degrees))
+    return o
 
 
 def joined(objects):
@@ -183,6 +204,9 @@ def main():
     if not meshes:
         raise ValueError("the file has no mesh")
     o = joined(meshes)
+    flat = bare_normals(Path(args["file"]))
+    if flat:
+        smoothed(o)
     full = min(len(o.data.polygons), args["targets"]["high"][1])
     lods = {lod: dump(lowered(o, max(60, min(int(full * share), most)))) for lod, (share, most) in args["targets"].items()}
     used = sorted({p["material"] for ps in lods.values() for p in ps})
@@ -193,7 +217,7 @@ def main():
             p["material"] = used.index(p["material"])
     (OUT / "mesh.json").write_text(
         json.dumps(
-            {"lods": lods, "materials": rows, "has_uvs": bool(o.data.uv_layers), "source_triangles": len(o.data.polygons), "objects": len(meshes)}
+            {"lods": lods, "materials": rows, "has_uvs": bool(o.data.uv_layers), "source_triangles": len(o.data.polygons), "objects": len(meshes), "smoothed": flat}
         ),
         encoding="utf-8",
     )

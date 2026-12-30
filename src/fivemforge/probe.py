@@ -714,7 +714,7 @@ def report(d: dict, out: Path, force: bool = False) -> str:
     parts.append(sheet.section("Everything that was measured", sheet.table(["asset", "step", "", "the game said"], [
         [f"{k} {n}", s["step"], "ok" if s["ok"] else "FAILED", s.get("value") or ""] for (k, n), steps in rows.items() for s in steps], 3000)))
     title = f"{d.get('resource', 'A resource')} in the game"
-    return sheet.save(folder / "report.html", sheet.page(title, f"Measured by the game itself {str(d.get('at', ''))[:16].replace('T', ' ')}. What a person answered is marked `person`.", parts))
+    return sheet.save(folder / "report.html", sheet.page(title, f"Measured by the game itself {str(d.get('at', ''))[:16].replace('T', ' ')}. What a person answered begins with "person".", parts))
 
 
 def servers_ready(server: Path) -> None:

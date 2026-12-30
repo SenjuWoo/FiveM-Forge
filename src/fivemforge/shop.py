@@ -297,7 +297,7 @@ def build(res: Resource, files: list[str], report, install_facts: dict, dest: Pa
     clip, about_clip = _clip(res, folder / "pictures", shots)
     for k, v in {**texts, "STORE.md": store_page(a, store, contact, said), "BEFORE-YOU-SELL.md": steps(a, advice, contact, bool(text))}.items():
         sheet.save(folder / k, v)
-    parts = [sheet.section("What was run", sheet.table(["what", "result"], [[k, v] for k, v in said.items()])),
+    parts = [sheet.section("What was run", sheet.table(["what", "result"], [[k, v if not v.startswith("[") else "not written down here"] for k, v in said.items()])),
              sheet.section("Rules of the platform that it touches", sheet.table(["rule", "do", "read it"], [[r["rule"], r["do"], r["link"]] for r in advice]) if advice else sheet.words(["None of the rules the forge knows is touched by what stands in the files."])),
              sheet.section("Findings of the check", sheet.table(["level", "where", "what"], [[f["level"], f"{f['file']}:{f['line']}", f["message"]] for f in report.findings][:60]) if report.findings else sheet.words(["None."])),
              *([sheet.section("Pictures", sheet.shots([("pictures/" + Path(s["file"]).name, s["shows"]) for s in shots]))] if shots else [])]

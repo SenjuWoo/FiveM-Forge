@@ -148,7 +148,7 @@
   {"run": "fivemforge audio make <names> --out wav", "why": "sounds that do not exist yet"},
   {"run": "fivemforge audio sounds wav --out resources/<sounds resource> --distance 15", "why": "the resource that plays them; the emotes name it in their option sounds"},
   {"run": "fivemforge test <resource>"}],
- "guides": ["animations#sounds-in-step", "audio#sounds-that-do-not-exist-yet"],
+ "guides": ["animation-make#sounds-in-step", "audio#sounds-that-do-not-exist-yet"],
  "watch": ["never time a sound with Wait() after TaskPlayAnim: it drifts, and others see the animation at another moment"],
  "done": ["the preview shows the sound on the blow, and the spec passes; the ear in the game decides"]},
 
@@ -163,7 +163,7 @@
   {"run": "fivemforge audio sounds wav --out resources/scene_sounds", "why": "the resource the scene plays them from"},
   {"run": "fivemforge check <name>"},
   {"run": "fivemforge test <name>"}],
- "guides": ["animations#a-scene-on-one-timeline", "animations#sounds-in-step", "cameras"],
+ "guides": ["animation-make#a-scene-on-one-timeline", "animation-make#sounds-in-step", "cameras"],
  "watch": ["every other player has to agree; the server picks place and roles"],
  "done": ["the spec passes with two players and with NPCs; how it looks and sounds needs the game"]},
 
@@ -193,7 +193,7 @@
  "done": ["check, test and ui pass"]},
 
 {"id": "anim-own", "title": "Make or convert an own animation", "match": [
-  "make my own animation", "fbx to ycd", "mixamo animation to gta", "make a dance for fivem", "animation from blender to gta", "ycd file", "convert animation to ycd", "bvh to fivem",
+  "make my own animation", "como hago una animacion propia", "eigene animation machen", "fbx to ycd", "mixamo animation to gta", "make a dance for fivem", "animation from blender to gta", "ycd file", "convert animation to ycd", "bvh to fivem",
   "import my own dance", "stream a ycd", "create an animation dictionary", "motion capture to gta", "what is inside this ycd", "own emote animation",
   "make a custom emote", "make an animation", "custom animation where he", "create an animation from a description", "new emote without blender", "mirror an animation", "cut an animation shorter", "wave while walking", "join two animations", "slow an animation down", "make a new emote where my character", "custom emote where two players shake hands", "own emote for two people", "create a new emote", "make an emote of my own", "design an emote"],
  "steps": [
@@ -204,7 +204,7 @@
   {"run": "fivemforge anim info resources/<name>/stream/<me@name>.ycd", "why": "clips, length, bones"},
   {"run": "fivemforge anim play <me@name> <clip>", "why": "the code for it"},
   {"run": "fivemforge new emotes <name>", "why": "a menu to play it from; anim make prints its line for the list"}],
- "guides": ["animations#an-animation-from-words", "animations#own-animations-from-other-programs"],
+ "guides": ["animation-make#an-animation-from-words", "animation-make#own-animations-from-other-programs"],
  "watch": ["a small hand-made animation needs Blender: `fivemforge setup blender`"],
  "done": ["the pictures of the file that was read back look right; hands on props need the game"]},
 

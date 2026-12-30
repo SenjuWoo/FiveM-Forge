@@ -1,0 +1,220 @@
+[
+  {
+    "id": "find-thing",
+    "lookup": true,
+    "title": "Find a prop, sound, animation, effect, person, car or icon by what it is",
+    "match": ["find a prop that looks like a bench", "which prop is a cash register", "is there a model of a trash can", "model name for a fridge", "what is the name of the animation for smoking", "a sound for buying something",
+              "what sound does a door make", "icon for a garage", "name of the effect for smoke", "how big is this prop", "a prop the size of a table", "prop of a big red neon sign", "wie heisst das modell von einem stuhl",
+              "suche ein objekt", "como se llama el modelo", "busco un objeto", "whats the prop called", "find an object by description", "find a model by what it is", "ped model of an old man"],
+    "steps": [
+      {"run": "fivemforge find \"<what it is, in your words>\"", "why": "English, German or Spanish; say `sound of ...`, `... animation` or `icon for ...` for those. Props come with their size"},
+      {"run": "fivemforge vanilla preview <names> --out look.png", "why": "a picture of up to 16 of them; a name says little"},
+      {"run": "fivemforge data <table> <name>", "why": "everything the forge knows about the one you took"}
+    ],
+    "guides": ["lookups"],
+    "watch": ["found by its name: look at it, listen to it or play it before you build on it"],
+    "done": ["you have seen the picture, and the name stands in the code exactly as printed"]
+  },
+  {
+    "id": "what-is",
+    "lookup": true,
+    "title": "What a word means, or what kinds of things can be made",
+    "match": ["what is a ytyp", "what is a resource", "what does escrow mean", "what is an mlo", "explain what a state bag is", "what is the difference between client and server", "what is possible in fivem", "ideas for my server",
+              "what kinds of things can be made", "i do not understand the word", "meaning of a word", "was ist ein mlo", "was bedeutet ensure", "was kann man alles machen", "was kann ich alles machen", "que es un recurso",
+              "que significa", "que se puede hacer", "how hard is it to make", "explain it to a beginner", "what is a ymap", "what is a ydr file", "what is an archetype", "what is a shell", "what is onesync", "was ist ein ymap",
+              "que es un mlo", "what do i need for a prison", "what do i need for a casino", "what does it take to make a bakery", "was brauche ich fuer ein casino", "que necesito para un casino"],
+    "steps": [
+      {"run": "fivemforge atlas \"<word or idea>\"", "why": "what it is, how it is done, the commands in order, what is easy and hard, what must be bought or asked"},
+      {"run": "fivemforge atlas", "why": "everything that can be made, by group, with questions that lead to the right way"}
+    ],
+    "guides": ["start-here"],
+    "done": ["you can say in one sentence what it is and which command comes first"]
+  },
+  {
+    "id": "first-resource",
+    "title": "Put something downloaded onto a server, or make the very first script",
+    "match": ["i downloaded a script how do i install it", "how do i put a car i downloaded on my server", "install a resource", "i am new where do i start", "i am a complete beginner", "how do i add a mod to my server",
+              "where do i put this folder", "how to ensure a resource", "i have a zip file with a script", "downloaded a map how do i use it", "wie installiere ich ein script", "ich bin neu wo fange ich an",
+              "heruntergeladenes auto auf den server", "como instalo un script", "soy nuevo por donde empiezo", "how to add scripts", "my first resource", "never made anything for fivem", "script from github into my server",
+              "how do i start a resource"],
+    "steps": [
+      {"run": "fivemforge guide start-here", "why": "the five words everybody uses, and the seven steps from the zip to the running resource"},
+      {"run": "fivemforge audit <folder>", "why": "before it touches the server: hidden loaders and back doors"},
+      {"run": "fivemforge check <folder>", "why": "what will not work, and what it needs"},
+      {"do": "copy the folder that holds fxmanifest.lua into resources/[local], add `ensure <name>` at the end of server.cfg, start the server"},
+      {"run": "fivemforge explain \"<first red line of the console>\"", "why": "only when it does not start"}
+    ],
+    "guides": ["start-here", "server"],
+    "ask": ["Which framework does the server use: ESX, QBCore, Qbox or none? The download has to be made for it."],
+    "watch": ["one new resource at a time", "a car or map from the single player game has no fxmanifest.lua: it has to become a resource first"],
+    "done": ["the console shows `Started resource <name>` without a red line, and it does in the game what it should"]
+  },
+  {
+    "id": "cannot-join",
+    "title": "Nobody, or one person, cannot join the server",
+    "match": ["friends cannot join my server", "cannot connect to the server", "connection timed out when joining", "my server is not in the server list", "server does not show up", "failed to get info from server",
+              "players get kicked out with a timeout", "stuck on awaiting scripts", "stuck in the loading screen", "keiner kann auf meinen server", "ich komme nicht auf den server", "freunde koennen nicht joinen",
+              "nadie puede entrar al servidor", "no puedo entrar al servidor", "one player cannot connect", "couldnt load resource when joining", "server shows as private", "cant connect", "my friends cant join my server",
+              "friends cant join", "nobody can join my server", "nobody can connect", "my friend cannot get in", "amigos no pueden entrar"],
+    "steps": [
+      {"do": "open http://<address>:30120/info.json in a browser from outside your network: no page means server or port, a page means UDP or that one person's PC"},
+      {"run": "fivemforge server status", "why": "does it run, and what went wrong since the start"},
+      {"run": "fivemforge explain \"<the message on the screen>\"", "why": "says whether it is the way, the server or the PC"},
+      {"run": "fivemforge guide cannot-connect", "why": "the steps for nobody, only people outside, one person, not in the list, thrown out later"}
+    ],
+    "guides": ["cannot-connect", "joining"],
+    "ask": ["Can nobody join, only people outside your house, or only one person?"],
+    "done": ["somebody outside your network joined and stayed for ten minutes"]
+  },
+  {
+    "id": "where-to-host",
+    "title": "Choose where the server runs, or move it to another machine",
+    "match": ["where should i host my server", "which hosting is good", "can i host it on my own pc", "how much ram does a server need", "do i need a root server", "vps or game host", "move my server to another host",
+              "change hosting provider", "what does a server cost", "server mieten", "wo hoste ich meinen server", "wie viel ram braucht ein server", "server umziehen", "donde alojo mi servidor", "alquilar un servidor",
+              "cambiar de host", "rent a fivem server", "best cpu for a server"],
+    "steps": [
+      {"run": "fivemforge guide hosting", "why": "what each kind can and cannot do, what a server needs, who holds the accounts"},
+      {"run": "fivemforge optimize <server>", "why": "how heavy yours is, before you pay for a machine"},
+      {"run": "fivemforge server backup <server> --out <folder>", "why": "moving house: the zip holds files, database and txData"},
+      {"run": "fivemforge guide production", "why": "firewall, database user, daily backup, updates"}
+    ],
+    "guides": ["hosting", "production"],
+    "ask": ["How many players at the same time, and who looks after the machine?"],
+    "done": ["a restore of the backup was tried on the new machine before the old one is given up"]
+  },
+  {
+    "id": "economy",
+    "title": "Prices, wages and an economy that does not inflate",
+    "match": ["how much should a job pay", "how much should things cost", "my economy is broken", "everybody is rich on my server", "players have too much money", "stop inflation", "balance the economy", "price list for my server",
+              "money sinks", "set good prices for cars", "wie viel soll ein job verdienen", "preise fuer meinen server", "die wirtschaft ist kaputt", "alle haben zu viel geld", "cuanto debe pagar un trabajo",
+              "precios para mi servidor", "economia rota", "realistic economy", "how much should a taxi driver earn", "how much should a police officer earn", "wie viel geld soll ein taxifahrer verdienen"],
+    "steps": [
+      {"do": "decide what one honest hour of work earns; every price is a number of hours"},
+      {"run": "fivemforge guide economy", "why": "an example city in hours, sources and sinks, the two database questions that show inflation"},
+      {"run": "fivemforge catalog <server> items", "why": "the prices and items that exist now; `jobs` shows the wages"},
+      {"run": "fivemforge surface <resource>", "why": "one source far above the others is mostly a hole, not a rich city"}
+    ],
+    "guides": ["economy", "logging"],
+    "ask": ["Is it a new city, or do people already have money?"],
+    "done": ["a table of prices in hours exists, and every change of money is written down with its reason"]
+  },
+  {
+    "id": "staff-and-bans",
+    "title": "Server rules, staff roles, reports and bans",
+    "match": ["rules for my server", "write server rules", "staff roles and permissions", "how do we handle bans", "ban system with reasons and appeals", "what may a moderator do", "admin abuse on my server",
+              "report system for players", "what is rdm and vdm", "new life rule", "regeln fuer meinen server", "wie sperre ich spieler richtig", "teamrollen fuer den server", "reglas para mi servidor", "normas del servidor",
+              "sistema de baneos", "handle rule breakers", "unban a player"],
+    "steps": [
+      {"run": "fivemforge guide moderation", "why": "rules on one page, roles, from a report to a decision, a ban that holds"},
+      {"run": "fivemforge new connection my_door", "why": "whitelist and bans with reason, end and a log"},
+      {"run": "fivemforge guide permissions", "why": "who may use which command"}
+    ],
+    "guides": ["moderation", "permissions", "joining"],
+    "ask": ["How many people are in the team, and who decides in the end?"],
+    "done": ["every ban has a reason, an end and a person who decided it"]
+  },
+  {
+    "id": "platform-rules",
+    "title": "What the platform allows: selling, music, brands, the server list",
+    "match": ["what am i allowed to sell", "is it legal to sell vip", "can i sell cars for real money", "set up a tebex store", "are loot boxes allowed", "can i use copyrighted music", "can i use real car brands", "rules of cfx",
+              "missing server data", "how do i get more than 48 slots", "server entry with tags and picture", "darf ich vip verkaufen", "ist das erlaubt", "was darf man verkaufen", "puedo vender vip", "que esta permitido",
+              "donations for my server", "monetize my server"],
+    "steps": [
+      {"run": "fivemforge guide rules-and-listing", "why": "the licence of September 2026 in plain words, Tebex, the entry in the server list, slots"},
+      {"do": "read the page itself before money is involved: https://fivem.net/terms"}
+    ],
+    "guides": ["rules-and-listing"],
+    "watch": ["this is a summary, not legal advice; the page of the platform counts"],
+    "done": ["site, shop and list entry carry a contact address and the sentence about Rockstar Games"]
+  },
+  {
+    "id": "which-interior",
+    "title": "Decide which kind of interior fits before building one",
+    "match": ["walk into my bar without a loading screen", "seamless interior", "shell or mlo", "which kind of interior do i need", "every player should have his own apartment", "use an interior of gta online",
+              "enter a building that is closed", "players are invisible inside my interior", "people disappear in the building", "in ein gebaeude reingehen ohne ladebildschirm", "welche art von innenraum",
+              "spieler sind im gebaeude unsichtbar", "entrar a un edificio sin pantalla de carga", "jugadores invisibles en el interior", "a building i can walk into", "difference between shell and mlo", "eine baeckerei bauen in die man reingehen kann", "laden zum reingehen", "teleport into an interior"],
+    "steps": [
+      {"run": "fivemforge guide interior-kinds", "why": "seven ways with their work, and why people are invisible inside"},
+      {"run": "fivemforge data interiors \"<what it should be>\"", "why": "the game may have it already"},
+      {"run": "fivemforge new mlo <name>", "why": "your own, to walk in from the street"},
+      {"run": "fivemforge map check <resource>", "why": "portals, rooms and boxes: nearly every invisible person comes from there"}
+    ],
+    "guides": ["interior-kinds", "mlo"],
+    "ask": ["Do people walk in from the street, or is a teleport fine? Does everybody see the same room, or has each his own?"],
+    "done": ["two players see each other inside, through the door and from outside"]
+  },
+  {
+    "id": "replace-building",
+    "title": "Open or replace a building of the city",
+    "match": ["replace a building of the city", "replace the car workshop building with my own", "replace the police station", "open a building that has a painted door", "cut a door into a building",
+              "the old building still shows from far away", "invisible wall where the building was", "put my own house where the old one stands", "ein gebaeude in der stadt ersetzen", "gebaeude entfernen", "reemplazar un edificio",
+              "quitar un edificio del mapa", "delete a house from the map", "swap a building"],
+    "steps": [
+      {"run": "fivemforge vanilla at <x> <y> --radius 40", "why": "every model at the place, its file, its distant model and the collision under it"},
+      {"run": "fivemforge guide replace-building", "why": "near model, distant models, collision, lights, hiding shapes: all of them, or a ghost stays"},
+      {"run": "fivemforge new mlo <name>", "why": "the interior that comes behind the new door"},
+      {"run": "fivemforge map check <resource>", "why": "before every upload"}
+    ],
+    "guides": ["replace-building", "interior-kinds"],
+    "ask": ["Only a door into the building, or the whole building away?"],
+    "watch": ["one map file of the game can be changed by one resource only", "a replaced building was not tried from start to end in the game by this forge"],
+    "done": ["walked through, driven into and seen from 100, 300 and 1,000 metres, by day and at night"]
+  },
+  {
+    "id": "moving-map",
+    "title": "Something in the map that turns, swings or shows a moving picture",
+    "match": ["a rotating sign", "a fan that spins", "prop that turns all the time", "moving texture on a prop", "ferris wheel that turns", "a sign that blinks", "drehendes schild", "ventilator der sich dreht", "letrero que gira",
+              "animate a map object", "scrolling text on a sign", "make an object spin", "moving platform in the map"],
+    "steps": [
+      {"run": "fivemforge guide map-animation", "why": "a few lines of script, or an animation in the files: which one for what"},
+      {"run": "fivemforge find \"<the thing>\"", "why": "a model of the game that can be turned"},
+      {"run": "fivemforge new script <name>", "why": "a resource for the script of the guide"}
+    ],
+    "guides": ["map-animation", "props"],
+    "done": ["two players see it at the same angle, and it is gone after the resource stops"]
+  },
+  {
+    "id": "use-git",
+    "title": "Keep every version and undo mistakes with git",
+    "match": ["how do i use git", "undo what the ai changed", "go back to an older version of my script", "keep versions of my server", "what is a commit", "restore a file from yesterday", "should i put my server on github",
+              "gitignore for a server", "wie benutze ich git", "aenderungen rueckgaengig machen", "alte version wiederherstellen", "como uso git", "deshacer cambios", "version control for my server"],
+    "steps": [
+      {"run": "fivemforge guide git-basics", "why": "five commands, what never goes in, how to undo"},
+      {"do": "`git status` and `git diff` show what is different now; `git restore <file>` takes back what is not kept yet"}
+    ],
+    "guides": ["git-basics"],
+    "watch": ["keys and passwords in a version stay in the history: make new ones"],
+    "done": ["`git status` says that nothing is left over, and no key is in any file"]
+  },
+  {
+    "id": "map-odd",
+    "title": "Something in a map looks wrong: grass through the floor, a lamp that glows in the air, two houses in one, nobody walks there",
+    "match": ["grass grows through my floor", "weeds inside my building", "a light still glows where i removed the lamp", "my building shows twice", "my map is only visible when i stand in it", "things vanish when i look through the opened house", "nobody walks on my new square", "no peds on my plaza", "lodlights", "street lamps of my map are dark from far away",
+              "gras waechst durch den boden", "laterne leuchtet noch obwohl sie weg ist", "haus ist doppelt zu sehen", "hierba atraviesa el suelo", "farola sigue brillando", "edificio se ve dos veces"],
+    "steps": [
+      {"run": "fivemforge guide map-fields", "why": "the table at the top leads from what you see to the field in the file"},
+      {"run": "fivemforge vanilla building <x> <y>", "why": "which files of the game belong to that place, distant models and hiding boxes too"},
+      {"run": "fivemforge map check <resource>", "why": "extents, parents, rooms and collision of your own files"},
+      {"do": "change one thing, restart the resource, look from near and from far, by day and by night"}
+    ],
+    "guides": ["map-fields", "replace-building", "collision#materials-and-room-numbers"],
+    "watch": ["a client keeps the old file of a map until it joins again"],
+    "done": ["seen from near and from far away, at noon and at midnight"]
+  },
+  {
+    "id": "new-land",
+    "title": "Cayo Perico, a road of your own with traffic and GPS, or a new island",
+    "match": ["turn on cayo perico", "cayo perico does not load", "island has no ground", "there is no traffic on my new road", "gps does not work on my road", "cars drive across the field instead of my road", "build my own island",
+              "add a new city to the map", "custom terrain", "new map area in the sea", "path nodes for a new road", "cayo perico einschalten", "auf meiner strasse faehrt niemand", "eigene insel im meer", "activar cayo perico",
+              "mi carretera no tiene trafico", "crear una isla"],
+    "steps": [
+      {"run": "fivemforge guide island", "why": "the switch for Cayo Perico, what a road needs, and the order for land of your own"},
+      {"run": "fivemforge new map <name>", "why": "an empty map resource for a first small piece"},
+      {"run": "fivemforge map check <resource>"},
+      {"do": "drive over it before you build the next piece"}
+    ],
+    "guides": ["island", "map-fields#far-models", "collision"],
+    "watch": ["roads need files named nodes<number>.ynd, made in CodeWalker: no command of the forge writes them"],
+    "done": ["stood on it, drove over it, saw it from far away"]
+  }
+]

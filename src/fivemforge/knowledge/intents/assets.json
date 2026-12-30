@@ -38,7 +38,7 @@
   {
     "id": "asset-optimize",
     "title": "Shrink assets: large textures, texture loss, oversized files",
-    "match": ["optimize textures", "reduce ytd size", "texture loss on my server", "city not loading", "buildings missing textures", "oversized assets warning", "asset uses 32 MiB of physical memory", "compress my car textures", "blurry textures in the city",
+    "match": ["optimize textures", "reduce ytd size", "texture loss on my server", "city not loading", "city wont load", "buildings missing", "buildings missing textures", "oversized assets warning", "asset uses 32 MiB of physical memory", "compress my car textures", "blurry textures in the city",
               "shrink stream folder", "too many assets", "server download is huge", "make my cars lighter", "lower texture resolution", "optimise ytd files", "16mb limit", "my textures are too big", "ytd too big", "ytd file over 16 mb", "asset size warning in the console", "oversized ytd", "file is too large to stream", "textures not loading in", "invisible roads and buildings"],
     "steps": [
       {"run": "fivemforge check <server or resource>", "why": "lists the oversized, uncompressed and doubled files"},

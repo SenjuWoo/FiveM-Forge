@@ -142,7 +142,7 @@ class Guide(unittest.TestCase):
         self.assertIn("natives", run("guide", "natvies", code=0)["topic"])
 
     def test_unknown_topic(self):
-        self.assertIn("--kind guide", run("guide", "quantum", code=2)["next"])
+        self.assertIn('search "quantum"', run("guide", "quantum", code=2)["next"])
 
     def test_every_guide_and_section_is_short(self):
         for topic, g in guides.guides().items():

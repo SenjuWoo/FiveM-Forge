@@ -38,7 +38,7 @@
   {
     "id": "publish-server",
     "title": "Open a server to players and secure it",
-    "match": ["how many slots can i have", "more player slots", "make my server public", "make my server public", "friends cant join my server", "nobody can connect to my server", "server not showing in the list", "port forwarding for fivem", "go live with my server", "launch the server", "secure my server", "harden the server", "protect my server against cheaters and dumpers",
+    "match": ["how many slots can i have", "more player slots", "make my server public", "make my server public", "nobody can connect to my server", "server not showing in the list", "port forwarding for fivem", "go live with my server", "launch the server", "secure my server", "harden the server", "protect my server against cheaters and dumpers",
               "is my server safe", "more than 48 slots", "server list name and banner", "check my server for backdoors", "put my server online", "let my friends join"],
     "steps": [
       {"run": "fivemforge live remove <folder>", "why": "the development resource runs any code and must not stay"},

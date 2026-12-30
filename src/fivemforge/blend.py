@@ -31,7 +31,7 @@ def profile() -> Path:
 def blender() -> str:
     exe = which("blender")
     if not exe:
-        raise ForgeError("Blender is not on this PC", "the forge brings it with everything it needs; or `fivemforge config tools.blender=<path of the program>`",
+        raise ForgeError("Blender is not on this PC", "the forge brings it with everything it needs; one of your own (4.2 to 5.3; 4.5.10 LTS and 5.3.1 are tested): `fivemforge config tools.blender=<path of the program>`",
                          next="fivemforge setup blender")
     return exe
 

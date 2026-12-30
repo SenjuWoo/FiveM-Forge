@@ -89,7 +89,7 @@ class Jobs(Work):
     def test_wrong_calls(self):
         self.assertIn("plan", run("next", "--done", code=2)["next"])
         self.assertIn("next", run("next", "nowhere", code=2))
-        self.assertIn("next", run("plan", "a shop script", "--start", "nowhere", code=2))
+        self.assertIn("next", run("plan", "a shop script", "--route", "shop-script", "--start", "nowhere", code=2))
         self.write(job.FILE, "{broken")
         self.assertIn("damaged", run("next", code=2)["fix"])
         run("new", "shop", "tackle", code=0)        # a damaged job file stops no command

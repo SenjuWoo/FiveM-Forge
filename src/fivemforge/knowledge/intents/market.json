@@ -1,0 +1,354 @@
+[
+ {
+  "id": "platform-rules",
+  "title": "What the platform allows: selling, chances for money, brands, music, names",
+  "match": [
+   "is my server allowed to sell loot boxes",
+   "are loot boxes allowed on fivem",
+   "am i allowed to sell ingame money",
+   "can i sell vip and priority on my server",
+   "check my server for real car brands",
+   "are real car brands allowed",
+   "can i use real music on my server",
+   "is a casino with real money allowed",
+   "will my server get banned by rockstar",
+   "does my server break the rules of rockstar",
+   "check --policy",
+   "platform license agreement",
+   "rules of cfx for servers",
+   "what am i allowed to sell on tebex",
+   "legal check for my server",
+   "can i get in trouble for real logos",
+   "do i have to write not affiliated with rockstar",
+   "darf ich auf meinem server lootboxen verkaufen",
+   "darf ich ingame geld verkaufen",
+   "sind echte automarken erlaubt",
+   "regeln von rockstar für fivem server",
+   "darf ich echte musik benutzen",
+   "puedo vender cajas de botin en mi servidor",
+   "puedo vender dinero del juego",
+   "se permiten marcas reales de coches",
+   "reglas de rockstar para servidores",
+   "can i put crypto in my server",
+   "wheel of fortune for real money allowed",
+   "is my server name allowed",
+   "server got delisted why",
+   "can i sell crates with random cars for euros",
+   "sell random crates for real money",
+   "my server has bmw and nike stuff is that a problem",
+   "bmw nike gucci logos on my server allowed",
+   "problem with real brands on my server",
+   "is it legal to sell cars for real money",
+   "will rockstar shut me down",
+   "will rockstar shut me down if i use a ferrari",
+   "ferrari and lamborghini on my server allowed",
+   "nike and bmw stuff on my server"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge check <server> --policy",
+    "why": "which rules the files touch, each with its text, its date and its link; it blocks nothing"
+   },
+   {
+    "run": "fivemforge check <server> --policy --pictures seen",
+    "why": "puts the textures it cannot read into a folder, to look at them for logos"
+   },
+   {
+    "run": "fivemforge data platform-rules",
+    "why": "all rules the forge knows, also those no file can show"
+   }
+  ],
+  "guides": [
+   "policy"
+  ],
+  "watch": [
+   "advice of a tool, no lawyer: the text behind the link counts, and it changes",
+   "names in files are found, pictures and sounds have to be looked at and heard"
+  ],
+  "done": [
+   "every row was read by the owner of the server, who decided what to do"
+  ]
+ },
+ {
+  "id": "economy-balance",
+  "title": "Balance an economy: pay, prices, hours until a car, money that never ends",
+  "match": [
+   "balance my economy",
+   "how long until a player can buy a car",
+   "is my economy broken",
+   "players are too rich on my server",
+   "everybody is a millionaire after a week",
+   "how do i stop inflation on my server",
+   "too much money in my server",
+   "check the prices of my server",
+   "are my job salaries too high",
+   "compare job pay on my server",
+   "plan an economy for a new server",
+   "simulate the economy of my server",
+   "money sinks",
+   "how much should a job pay",
+   "how much should a car cost",
+   "prices make no sense",
+   "economy report",
+   "find infinite money",
+   "can somebody buy cheap and sell for more",
+   "wirtschaft auf meinem server ist kaputt",
+   "wie lange braucht man für ein auto",
+   "alle spieler sind zu reich",
+   "was soll ein job bezahlen",
+   "inflation auf dem server",
+   "equilibrar la economia de mi servidor",
+   "cuanto debe pagar un trabajo",
+   "los jugadores tienen demasiado dinero",
+   "cuantas horas para comprar un coche",
+   "make my server grindy but fair",
+   "salaries and car prices dont fit together",
+   "is my server economy good or bad",
+   "server economy good or bad",
+   "new players take forever to afford a car",
+   "players can not afford anything",
+   "cars are too expensive for new players",
+   "die preise auf meinem server passen nicht zusammen",
+   "preise und gehälter passen nicht",
+   "prices on my server do not fit",
+   "economy of my server is broken",
+   "how many hours of work for the first car",
+   "hours of work until the first car",
+   "prices and wages of my server",
+   "tell me what is wrong with the prices and wages",
+   "mein server hat zu viel geld im umlauf",
+   "zu viel geld im umlauf"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge economy <server> --out economy",
+    "why": "reads jobs, shops, cars and what can be sold: hours until a car, endless money, numbers that do not fit; a page with charts and a design to go on with"
+   },
+   {
+    "do": "change pay, costs and prices in economy/design.json, not in the server yet"
+   },
+   {
+    "run": "fivemforge economy economy/design.json --days 180 --out economy",
+    "why": "plays it: money made and destroyed, rich and poor, how much prices would have to rise"
+   },
+   {
+    "run": "fivemforge economy new my_economy.json",
+    "why": "without a server: start from an example"
+   }
+  ],
+  "guides": [
+   "economy"
+  ],
+  "watch": [
+   "it reads what stands in the files: prices set in the game and kept in the database are not in there",
+   "a simulated player is a simple rule, no person: take the direction from it, not the last digit"
+  ],
+  "done": [
+   "no endless money, and the hours until the first car are what you want"
+  ]
+ },
+ {
+  "id": "sell-resource",
+  "title": "Get a resource ready to sell or to give away: texts, pictures, licence, checks",
+  "match": [
+   "sell my script",
+   "i want to sell my resource",
+   "make a store page for my script",
+   "package for tebex",
+   "prepare my script for sale",
+   "what do i need to sell a fivem script",
+   "write a readme for my script",
+   "make a readme for my resource",
+   "release my script on the cfx forum",
+   "publish my resource",
+   "sell my mlo",
+   "sell my car pack",
+   "store description for my script",
+   "preview picture for my script",
+   "cover image for my resource",
+   "package --shop",
+   "make install instructions for my script",
+   "put my script on the market",
+   "bundle my resource for buyers",
+   "customers need instructions for my script",
+   "ich will mein script verkaufen",
+   "shop seite für mein script",
+   "anleitung für mein script schreiben",
+   "mein mlo verkaufen",
+   "vorschaubild für mein script",
+   "vender mi script",
+   "quiero vender mi recurso",
+   "pagina de tienda para mi script",
+   "escribir instrucciones para mi script",
+   "trailer and screenshots for my script",
+   "i made a garage script and want to put it on tebex",
+   "put my script on tebex",
+   "i want to put it on tebex",
+   "give me everything i need to sell my car",
+   "everything i need to sell my script",
+   "make my script look professional for buyers",
+   "what buyers need to get with my script",
+   "turn my hud into something i can sell",
+   "make something i can sell out of my resource"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge check <resource>",
+    "why": "nothing with an error is packed"
+   },
+   {
+    "run": "fivemforge package <resource> --shop --store \"<name of the store>\" --license personal",
+    "why": "the zip, README, INSTALL, SUPPORT, text of the store page, pictures, cover, clip, and a page with what was checked"
+   },
+   {
+    "do": "fill what stands in square brackets in STORE.md, and look at every picture"
+   },
+   {
+    "do": "work through BEFORE-YOU-SELL.md in the same folder: the upload to the Cfx.re Portal and the shop are steps of the person"
+   }
+  ],
+  "guides": [
+   "selling",
+   "escrow"
+  ],
+  "watch": [
+   "nothing is uploaded",
+   "pictures from the game sell better than drawn ones: `fivemforge probe make`, or `fivemforge live shot`"
+  ],
+  "done": [
+   "no square brackets are left, and somebody installed the zip on an empty server by following INSTALL.md"
+  ]
+ },
+ {
+  "id": "gta6-port",
+  "title": "Not possible: anything from GTA VI in FiveM",
+  "match": [
+   "port gta 6 car to fivem",
+   "gta 6 assets for fivem",
+   "gta vi map in fivem",
+   "put the gta 6 map into my server",
+   "gta 6 cars addon",
+   "convert gta 6 models",
+   "extract gta 6 files",
+   "leonida map for fivem",
+   "vice city map from gta 6",
+   "gta 6 lucia ped",
+   "gta 6 auto in fivem",
+   "gta 6 karte für fivem",
+   "autos de gta 6 para fivem",
+   "mapa de gta 6 en fivem",
+   "fivem for gta 6 script",
+   "import a gta 6 car",
+   "can you import gta 6"
+  ],
+  "steps": [
+   {
+    "do": "say it plainly: files of GTA VI do not belong into FiveM. Rockstar's guidelines for mods forbid maps, places, characters and assets of one of its games in another one, and servers and shops lose their account over it"
+   },
+   {
+    "run": "fivemforge data platform-rules titles",
+    "why": "the rule with its link"
+   },
+   {
+    "run": "fivemforge vehicle new <name> --body supercar",
+    "why": "an own car in that spirit; `map mlo` and `map prop` for places and things"
+   }
+  ],
+  "guides": [
+   "policy"
+  ],
+  "watch": [
+   "a mesh somebody else made after a trailer is still somebody else's: ask for the licence"
+  ],
+  "done": [
+   "the person knows why, and has an own thing instead"
+  ]
+ },
+ {
+  "id": "ai-npc",
+  "title": "Characters that answer with a language model",
+  "match": [
+   "ai npc that talks with chatgpt",
+   "npc with chatgpt",
+   "npc that talks with ai",
+   "openai npc fivem",
+   "llm npc",
+   "npcs that answer in natural language",
+   "ki npc der mit spielern redet",
+   "npc con inteligencia artificial que habla",
+   "ai shopkeeper that talks",
+   "connect chatgpt to my fivem server",
+   "voice ai npc"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge data platform-rules ai",
+    "why": "what the documents say about it today; where they are silent, that is said"
+   },
+   {
+    "run": "fivemforge guide npcs",
+    "why": "the character itself: owned by the server, standing where he should"
+   },
+   {
+    "do": "the question goes from the server with PerformHttpRequest, the key stands in a convar set with `set`, never in a file players load"
+   },
+   {
+    "run": "fivemforge guide security",
+    "why": "limit how often and how long a player may ask: every question costs you money"
+   }
+  ],
+  "guides": [
+   "npcs",
+   "security",
+   "policy"
+  ],
+  "watch": [
+   "whether the terms of Rockstar allow it is not settled: say so before anybody builds it",
+   "the answer of a model never decides about money or items: the server does",
+   "tell players that a machine answers and that their words leave the server"
+  ],
+  "done": [
+   "a player who asks a hundred times in a minute costs nothing extra (`fivemforge test`)"
+  ]
+ },
+ {
+  "id": "test-server-now",
+  "title": "A test server on this PC in one line",
+  "match": [
+   "make me a test server",
+   "test server in one line",
+   "quick test server",
+   "i need a server to test my script now",
+   "give me a server to try my script",
+   "testserver auf meinem pc",
+   "schnell einen testserver",
+   "servidor de prueba en mi pc",
+   "servidor de pruebas rapido",
+   "server just for testing",
+   "one command test server"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge server create my_test --framework qbox --ready",
+    "why": "folder, database, a job, a map and all tests with the genuine server program; esx, qbcore or qbox"
+   },
+   {
+    "do": "the person writes the licence key from portal.cfx.re into secrets.cfg of that folder; nobody else sees it"
+   },
+   {
+    "run": "fivemforge server start my_test",
+    "why": "then connect localhost in FiveM"
+   }
+  ],
+  "guides": [
+   "server",
+   "live-testing"
+  ],
+  "watch": [
+   "scripts alone need no server: `fivemforge boot <resource>` and `fivemforge test <resource>` run them offline"
+  ],
+  "done": [
+   "`fivemforge server start` answers with the address, and the game joins it"
+  ]
+ }
+]

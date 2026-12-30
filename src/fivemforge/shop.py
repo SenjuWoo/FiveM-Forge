@@ -134,7 +134,7 @@ def steps(a: dict, advice: list[dict], contact: str, licence: bool) -> str:
         "3. A new version goes to the same asset, so buyers find it where the old one was. Mark it as a release candidate until somebody has tried it",
         "4. Write down what the asset is, with its pictures, in the listing of the Portal too", "",
         "## In the shop", "", "1. STORE.md is the text, `pictures/cover.png` the first picture", "2. Buyers pay through the shop system that Cfx.re names for assets. Money for chances (boxes, spins) is not allowed: `fivemforge check <resource> --policy`",
-        "3. The sentence about Rockstar Games at the end of STORE.md stays", ""])
+        "3. The sentence about Rockstar Games at the end of STORE.md stays, and the website of the shop shows an e-mail address", ""])
 
 
 def _pictures(res: Resource, folder: Path, name: str) -> tuple[list[dict], list[str]]:

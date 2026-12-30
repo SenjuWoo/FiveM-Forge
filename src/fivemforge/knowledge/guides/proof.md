@@ -87,7 +87,7 @@ A person starts the game, the rest runs by itself. Three ways to the same result
 
 | Way | Good for |
 |---|---|
-| `fivemforge probe golden --out forge_golden` | does everything the forge makes work in the game? One small asset of each type in one resource, with `CHECKLIST.md` |
+| `fivemforge probe golden --out forge_golden` | does everything the forge makes work in the game? One small asset of each kind in one resource, with `CHECKLIST.md`: `guide proof golden-results` |
 | `fivemforge probe make <resource> --out my_probe` | your own cars, clothes, maps: a copy that tests itself |
 | `fivemforge probe run <resource>` | a resource on your test server while somebody plays there; needs `fivemforge live install` |
 
@@ -95,18 +95,27 @@ Without a server, Legacy only: copy the folder to `FiveM.app/usermaps/resources/
 
 It then spawns, wears, plays and enters every asset and compares with what the files promise: model, size, collision, handling, seats, tuning parts, rooms and portals, clothing pieces, weapon damage and components, sound, animation clips, textures. That takes seconds per asset. Then it shows them one by one and asks what only eyes can judge: **Y** yes, **N** no, **Delete** ends. `/probe look` asks again, `/probe` does everything again.
 
+It pushes a prop that may fall, walks from the street through the door of an interior, drives, and listens to a radio station in a car. On a test server it also takes a picture of every asset into `pictures/`; without a server nothing can be saved, so there are none.
+
 ```
-fivemforge probe read                                              # the newest client log of this PC
-fivemforge probe read myserver/resources/forge_golden/result.json  # with a server
+fivemforge probe read --out report                                 # the newest client log of this PC, and a page
+fivemforge probe read myserver/resources/forge_golden --out report # with a server: with the pictures
 ```
 
 `read` says what failed, why, and what to do. After a crash it names the asset that was loading; when the player joins again, the probe leaves that one out and goes on.
+
+## Golden results
+
+The samples: a crate that falls and a map that places it, an interior in the open, one behind a wall of the game (`map open`, only when the PC has the game), one under the map (`map place --instance`), a car with a wing and skirts and an own siren, a station on the radio wheel, a sound, a vest, a tattoo, a pistol, an animation, and a page over the game.
+
+`probe read` writes down which kinds had no failed step. From then on every answer that makes such a file carries a line `proof`: `a sample of this kind (car) worked in the game`, with date, build and version, or `not proven in the game yet`. `fivemforge probe proven` lists both. A sample that worked says the way of making it is right; it says nothing about your model: `probe make` does.
 
 ## What one run does not prove
 
 - One edition. Do it on Legacy and on Enhanced; the files are different ones. Interiors are left out of the Enhanced samples, because a new interior still crashes that client.
 - The first load. Clothing, weapon and ped data is read when a player joins: reconnect after a change. Then test once more after a restart of the game, when the files come from the cache.
 - Many players, long distances, other mods. Leave the resource on the test server for an evening.
+- A picture shows one moment from one side. Flicker, sound and feel are the questions to the person.
 - Particle effects and peds are not among the samples, since the forge changes them and does not draw them: use `probe make` on yours.
 
 Steps whose behaviour in the game nobody has confirmed yet: `plays` for a sound (the game may report an unknown name as finished at once or not at all), `rooms` for interiors (the count includes `limbo`) and the clothing pieces (the probe takes it that `HaveAllStreamingRequestsCompleted` never becomes true for a piece whose file is missing: a green result there needs one look, or one run with a file taken out). When only one of these fails and your eyes and ears say it works, trust them and report it.

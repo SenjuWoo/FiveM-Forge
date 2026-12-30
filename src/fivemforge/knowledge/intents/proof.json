@@ -31,11 +31,12 @@
 
 {"id": "golden-samples", "title": "Prove every asset type the forge makes in one session in the game", "match": [
   "golden samples", "prove that everything the forge makes loads in the game", "does the output of the forge really work ingame", "test resource with one asset of each type", "sample of every asset type",
-  "make a test pack with car map clothing weapon and sound", "verify the asset tools in the real game", "ten minute test of all asset types", "do the forge assets work on enhanced"],
+  "make a test pack with car map clothing weapon and sound", "verify the asset tools in the real game", "ten minute test of all asset types", "is it proven that the cars of the forge work", "beweise dass die forge im spiel funktioniert", "probar que todo funciona en el juego", "one test for car radio siren interior and clothes", "do the forge assets work on enhanced"],
  "steps": [
-  {"run": "fivemforge probe golden --out forge_golden", "why": "map, car, interior, clothing, tattoo, weapon, sound and animation in one resource; --edition enhanced for the other game"},
-  {"do": "ask the person to follow forge_golden/CHECKLIST.md: about ten minutes, most of it watching"},
-  {"run": "fivemforge probe read", "why": "what failed and why; with a server give it the result.json of the resource"}],
+  {"run": "fivemforge probe golden --out forge_golden", "why": "a prop that falls, three interiors, a car with parts and siren, a radio station, clothing, tattoo, weapon, sound, animation and a page in one resource; --edition enhanced for the other game"},
+  {"do": "ask the person to follow forge_golden/CHECKLIST.md: about fifteen minutes, most of it watching"},
+  {"run": "fivemforge probe read --out report", "why": "what failed and why, and a page with the pictures; with a server give it the folder of the resource there"},
+  {"run": "fivemforge probe proven", "why": "which kinds were seen working, and which were only read back"}],
  "guides": ["proof#probe", "proof#what-one-run-does-not-prove"],
  "watch": ["one run proves one edition"],
  "done": ["the checklist is ticked and `probe read` shows no failed step"]}

@@ -128,7 +128,7 @@ class Routes(unittest.TestCase):
                 got = run("plan", q, code=None).get("route")
                 if got != want:
                     wrong.append(f"{q!r}: {got}, expected {want}")
-        self.assertEqual(wrong, [])
+        self.assertEqual([], wrong)
 
     def test_short_requests_reach_a_route_that_helps(self):
         got = {q: run("plan", q, code=None).get("route") for q in LOOSE}
@@ -140,7 +140,7 @@ class Routes(unittest.TestCase):
 
     def test_a_list_of_jobs_comes_apart_in_the_order_of_work(self):
         got = run("plan", "take over an undocumented qbcore server: map it, fix holes, update it, roll back", code=0)
-        self.assertEqual(["survey", "server-backup", "server-update"], [x for x in got["order_of_work"] if x != "secure-script"])
+        self.assertEqual(["survey", "host-rollback", "server-update"], [x for x in got["order_of_work"] if x != "secure-script"])
         got = run("plan", "drift car and police car with sirens, a hoodie in 3 colours for male and female, and a melee weapon with icon and sound", code=0)
         self.assertLessEqual({"vehicle-handling", "vehicle-siren", "weapon-new"}, set(got["order_of_work"]))
 
@@ -172,7 +172,7 @@ class Routes(unittest.TestCase):
             got = run("plan", q, code=None)
             if got.get("route") != want:
                 wrong.append(f"{q!r}: {got.get('route')}, expected {want} (also_fits={list((got.get('also_fits') or {}).keys())})")
-        self.assertEqual(wrong, [])
+        self.assertEqual([], wrong)
 
     def test_ambiguous_terse_requests_carry_note(self):
         for q in ("take a snapshot", "panel", "tow event"):
@@ -203,7 +203,7 @@ class Routes(unittest.TestCase):
                 got = run("plan", q, code=None)
                 if got.get("route") != want:
                     wrong.append(f"{q!r}: {got.get('route')}, expected {want}")
-        self.assertEqual(wrong, [])
+        self.assertEqual([], wrong)
 
 
 if __name__ == "__main__":

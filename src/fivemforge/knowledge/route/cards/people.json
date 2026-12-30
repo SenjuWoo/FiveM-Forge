@@ -18,7 +18,7 @@
  "job-outfits": {"if": "A job shall have a uniform to put on",
   "also": ["police uniform", "uniform for ems", "job clothing", "change into work clothes", "outfits by rank", "swat outfit", "locker room", "clothes for my mechanic job", "save outfits for a job", "uniform when on duty", "prison clothes", "police uniform for the job", "work clothes in the locker", "outfit by rank", "medic clothes", "nurse outfit", "change clothes when on duty"]},
  "appearance": {"if": "How players make and change their look: creator, clothing shop, barber",
-  "also": ["character creator", "clothing store", "barber shop script", "skin menu", "outfit saver", "change my face", "wardrobe", "save outfits", "clothing menu", "plastic surgery", "skin not saving", "players stay naked", "let players choose clothes", "change clothes at home", "makeup", "haircut", "barber chair", "cut hair", "players without clothes", "barber shop", "change my hair"]},
+  "also": ["character creator", "clothing store", "barber shop script", "skin menu", "outfit saver", "change my face", "wardrobe", "save outfits", "clothing menu", "plastic surgery", "skin not saving", "players stay naked", "let players choose clothes", "change clothes at home", "makeup", "haircut", "barber chair", "cut hair", "players without clothes", "barber shop", "change my hair", "my skin resets when i log in", "clothes are gone after login"]},
  "tattoos": {"if": "Tattoos or hair fades: own ones, or a shop for them",
   "also": ["tattoo shop", "own tattoo design", "face tattoo", "gang tattoo", "tattoo from a picture", "hair fade", "tattoos disappear", "sleeve tattoo", "tattoo parlor", "fade haircut", "scars", "body paint"]},
  "addon-ped": {"if": "You have a finished ped model and want it on the server",
@@ -52,5 +52,7 @@
  "module-pets": {"if": "Players shall own an animal that follows them",
   "also": ["pet system", "own a dog", "police dog k9", "cat as a pet", "dog that follows me", "buy a pet", "dog attacks people", "feed my pet", "animal shop", "walk my dog", "buy a cat", "pet shop"]},
  "module-drone": {"if": "Players shall fly a small drone with a camera",
-  "also": ["drone script", "fly a drone", "police drone", "camera drone", "drone with night vision"]}
+  "also": ["drone script", "fly a drone", "police drone", "camera drone", "drone with night vision"]},
+ "prop-moves": {"if": "A prop of yours shall move by itself or open and close",
+  "also": ["my own chest that opens", "a prop with a lid that opens", "windmill prop that spins", "make a prop with a moving part", "a machine prop with moving parts", "animate my own prop"]}
 }

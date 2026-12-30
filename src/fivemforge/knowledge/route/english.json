@@ -48,7 +48,7 @@
   "robbery": "heist heists rob robs robbed robbing robberies robber robbers burglary holdup stickup",
   "drug": "drugs weed coke meth cocaine heroin",
   "permission": "ace permissions admin admins rights staff moderator moderators",
-  "convert": "port migrate migration conversion translate switch porting converting",
+  "convert": "port migrate migration conversion switch porting converting",
   "sell": "selling sells seller tebex sold",
   "publish": "release",
   "upload": "uploading uploads sftp ftp deploy push",
@@ -71,7 +71,7 @@
   "radio": "radios",
   "walkie": "walkies talkie walkietalkie",
   "voice": "voip voices pma mumble mic microphone speak speaking talks talking talk",
-  "language": "locale locales translation translations english german french portuguese turkish italian polish russian arabic dutch",
+  "language": "locale locales translations english german french portuguese turkish italian polish russian arabic dutch",
   "test": "tests testing unittest spec verify",
   "check": "lint validate review scan audit inspect",
   "event": "events netevent",
@@ -263,7 +263,8 @@
   "bakery": "",
   "dentist": "",
   "firm": "",
-  "declutter": "cluttered clutter"
+  "declutter": "cluttered clutter",
+  "translate": "translator translate translation translated translating"
  },
  "own_words": "drift weather town scratch ownframework carry",
  "texts": {

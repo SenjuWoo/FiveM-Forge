@@ -168,9 +168,10 @@ class Shown(Temp):
     def test_a_page_that_counts_frames_is_found_at_240_hz(self):
         body = """<!doctype html><title>t</title><style>html, body { margin: 0; overflow: hidden } main { background: #111; color: #eee; font: 18px sans-serif }</style>
             <main><p id="n">0</p></main><script>let x = 0, last = 0; const out = document.getElementById('n');
-            function frame(now) { x += %s; last = now; out.textContent = Math.round(x); requestAnimationFrame(frame); } requestAnimationFrame(frame);</script>"""
+            function frame(now) { x += %s; last = now; out.textContent = Math.round(x); requestAnimationFrame(frame); } requestAnimationFrame(frame);
+            fetch(`https://${GetParentResourceName()}/hi`, { method: 'POST', body: '{}' });</script>"""
         for step, same in (("1", False), ("(now - last) * 0.06", True)):
-            page = self.resource(f"p{same}", {"web/index.html": body % step, "tests/ui/a.json": json.dumps({"steps": [{"wait": 1000}, {"shot": "a"}]})},
+            page = self.resource(f"p{same}", {"web/index.html": body % step, "tests/ui/a.json": json.dumps({"callbacks": {"hi": {"reply": 1}}, "steps": [{"called": "hi"}, {"wait": 1000}, {"shot": "a"}]})},
                                  "ui_page 'web/index.html'\nfiles { 'web/index.html' }")
             r = self.ui(page, "--hz", "60,240", *SMALL, code=None)
             self.assertEqual("speed" not in {f["rule"] for f in r["findings"]}, same, r["findings"])

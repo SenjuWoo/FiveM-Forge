@@ -6,7 +6,7 @@
 .k-status { position: relative; z-index: 3; grid-area: 1 / 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 2.75rem; padding: 0 1.6rem; font-size: 0.875rem; font-weight: 700; pointer-events: none; }
 .k-status i { width: 6rem; height: 1.6rem; border-radius: 1rem; background: #08080a; }
 .k-status span:last-child { display: flex; justify-content: end; gap: 0.35rem; }
-.k-app { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-auto-rows: auto; height: 100%; overflow: hidden; padding-top: 2.75rem; background: var(--solid); color: var(--text); }
+.k-app { position: relative; display: grid; width: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-auto-rows: auto; height: 100%; overflow: hidden; padding-top: 2.75rem; background: var(--solid); color: var(--text); }
 .k-app::before { content: ""; position: absolute; inset: 0; background: var(--texture, none); pointer-events: none; }
 .k-app > * { position: relative; min-width: 0; }
 .k-bar-top { display: flex; align-items: center; gap: var(--s2); min-height: 3.5rem; padding: var(--s2) var(--s4) var(--s2) 1.25rem; }

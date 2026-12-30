@@ -17,6 +17,7 @@
     #edge { position: absolute; left: 2200px; top: 20px; white-space: nowrap; color: #000; }
     #fake { cursor: pointer; width: 80px; background: #111; }
     #radar { position: fixed; left: 40px; bottom: 60px; color: #fff; background: #000; }
+    #list { position: absolute; left: 260px; top: 20px; width: 120px; height: 60px; overflow-y: auto; background: #111; white-space: nowrap; }
     #blur { position: absolute; inset: 320px 0 0 0; backdrop-filter: blur(8px); }
     @keyframes pulse { to { width: 200px } }
     #pulse { width: 10px; height: 10px; background: red; animation: pulse 1s infinite; }
@@ -30,6 +31,7 @@
     <button id="under">Under the lid</button>
     <div id="lid"></div>
     <p id="edge">Past the right edge of the screen</p>
+    <div id="list"><p>Only the first words of this line can be read</p><p>two</p><p>three</p></div>
     <div id="fake">Fake button</div>
     <p id="radar">On the minimap</p>
     <img src="photo.avif" alt=""><img src="missing.png" alt="">

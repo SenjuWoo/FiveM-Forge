@@ -233,7 +233,7 @@ class Play:
         if n:
             code = f"performance.getEntriesByType('resource').filter(e => e.name === {json.dumps(url)}).length >= {n}"
             self.tab.until(lambda: self.tab.eval(code, self.frame), 0.6, self.tick)
-            self.tab.eval("new Promise(r => setTimeout(r, 0))", self.frame)
+            self.tab.eval("new Promise(r => __clock.real.wait(r, 0))", self.frame)
 
     def ask_script(self, call: dict) -> Reply:
         r = self.live.ask({"op": "callback", "id": call["n"], "resource": self.res.name, "name": call["name"], "data": call["data"]})

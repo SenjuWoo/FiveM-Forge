@@ -187,6 +187,7 @@ class Page(Temp):
             "radar",
             "remote",
             "request",
+            "sideways",
             "spill",
             "tiny",
             "unnamed",

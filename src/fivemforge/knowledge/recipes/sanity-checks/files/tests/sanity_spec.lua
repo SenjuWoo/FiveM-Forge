@@ -36,13 +36,15 @@ describe('checks of what can be true', function()
         sim:advance(2000)
         new:drop()
         for i, event in ipairs({ 'esx:playerLoaded', 'QBCore:Server:PlayerLoaded', 'ox:playerLoaded' }) do
-            sim:trigger(event, i == 2 and { PlayerData = { source = p.id } } or p.id)
-            p:setCoords(i % 2 * 3000.0, 0.0, 70.0)
-            sim:advance(2000)
+            if event:match('^%a+') ~= sim:framework() then -- the framework itself wants to know more about a player than his number
+                sim:trigger(event, i == 2 and { PlayerData = { source = p.id } } or p.id)
+                p:setCoords(i % 2 * 3000.0, 0.0, 70.0)
+                sim:advance(2000)
+            end
         end
         expect(suspects()):equals({})
         sim:advance(120000)
-        p:setCoords(0.0, 0.0, 70.0)
+        p:setCoords(-3000.0, 0.0, 70.0)
         sim:advance(2000)
         expect(suspects()):equals({ 'teleport' })
     end)

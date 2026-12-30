@@ -14,6 +14,7 @@ function Town.new(options)
         options.files[path] = function(text) return text .. '\n' .. lua .. '\n' end
     end
     options.config = nil
+    options.jobs = options.jobs or { police = { 'Recruit', 'Officer', 'Sergeant', 'Chief' } } -- ox_core brings no job at all
     return Sim.new(options)
 end
 

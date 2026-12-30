@@ -122,6 +122,7 @@ describe('minigames', function()
             local hint = p:callback('{{name}}:gameGuess', id, { a, a, a, a })
             expect(hint ~= nil):is(true)
             found = found or hint.right > 0
+            if hint.right == 4 then break end -- four times the same digit
         end
         expect(found):is(true)
         expect(p:callback('{{name}}:gameGuess', id, { 1, 1, 1, 1 })):is(nil)

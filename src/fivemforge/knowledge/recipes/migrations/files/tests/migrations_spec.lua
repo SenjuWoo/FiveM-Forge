@@ -112,6 +112,7 @@ describe('migrations', function()
     end)
 
     it('asks a database that is away at the start again', function()
+        if Sim.new():framework() then return end -- without its database a framework does not start at all
         local sim = Sim.new({ setup = function(sim) sim:database(false) end })
         sim:advance(3000)
         expect(ready(sim)):is(false)

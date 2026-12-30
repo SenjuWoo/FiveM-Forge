@@ -27,6 +27,7 @@ describe('numbers for a web page', function()
         local sim = Town.new({ convars = { ['{{ident}}_stats_token'] = 'long-word' } })
         local ann = Town.person(sim, 'Ann')
         sim:eval(RESOURCE, "Activity.done(..., 'fishing', 2)", ann.id)
+        sim:advance(500) -- what other parts still ask of the database
         sim:restart(RESOURCE)
         sim:advance(2000)
         expect(ask(sim, 'long-word').json.today.done.fishing):is(2)

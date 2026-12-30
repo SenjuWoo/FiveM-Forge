@@ -39,7 +39,8 @@ def prove(folder, names: list[str], frameworks) -> str:
     r = run("new", "script", folder.name, "--in", folder.parent, "--with", ",".join(names), code=None)
     if r["_exit"]:
         return f"{names}: new: {str(r)[:900]}"
-    for argv in (("check", folder), *(("test", folder, "--framework", f) for f in frameworks)):
+    fit = [f for f in frameworks if f != "none" or "framework-layer" not in names]  # that one is about the frameworks
+    for argv in (("check", folder), *(("test", folder, "--framework", f) for f in fit)):
         r = run(*argv, code=None)
         trouble = [r[k] for k in ("error", "findings", "failures", "errors", "unhandled", "defaulted") if r.get(k)]
         if trouble or argv[0] == "test" and not r["passed"]:

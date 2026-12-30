@@ -7,6 +7,7 @@ describe('cooldowns', function()
         sim:eval('{{name}}', "Cooldown.start('bank', 600)")
         expect(left(sim, 'bank')):near(600, 2)
         expect(left(sim, 'shop')):is(0)
+        sim:advance(500) -- what other parts still ask of the database
         sim:restart('{{name}}')
         sim:advance(500)
         expect(left(sim, 'bank')):near(600, 3)

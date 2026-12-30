@@ -11,7 +11,7 @@ from unittest import mock
 
 from support import FIXTURES, Temp, needs, run
 
-from fivemforge import golden, probe
+from fivemforge import golden, probe, probe_reading
 from fivemforge.maps import meta
 from fivemforge.resources import Resource
 from fivemforge.server import live, process
@@ -279,9 +279,9 @@ class Read(Temp):
             self.assertIn(f"function probes.{kind}(", lua)
             for n in names:
                 with self.subTest(f"{kind}: {n}"):
-                    self.assertTrue(all(probe.why(step(kind, "x", n, False, "0")).get(k) for k in ("means", "fix")))
+                    self.assertTrue(all(probe_reading.why(step(kind, "x", n, False, "0")).get(k) for k in ("means", "fix")))
         self.assertEqual(lua.count("function probes."), len(kinds))
-        self.assertTrue(probe.why(step("car", "x", "script", False, "boom")))
+        self.assertTrue(probe_reading.why(step("car", "x", "script", False, "boom")))
 
     def test_failures_come_with_the_reason(self):
         d = self.result(step("car", "a", "handling", False, "mass 1800"), step("car", "b", "spawns"))

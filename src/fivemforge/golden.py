@@ -285,8 +285,8 @@ def checklist(out: Path, entries: list[dict], left: dict, edition: str) -> str:
     )
 
 
-def build(out, only: list[str] | None = None, edition: str = "legacy", force: bool = False) -> dict:
-    out = Path(out)
+def _name(out: Path, only: list[str] | None, force: bool) -> str:
+    """The prefix of every model, when the folder and the wishes are good."""
     name = re.sub(r"[^a-z0-9]+", "_", out.resolve().name.lower()).strip("_")
     if not re.fullmatch(r"[a-z][a-z0-9_]{2,19}", name):
         raise ForgeError(
@@ -305,6 +305,30 @@ def build(out, only: list[str] | None = None, edition: str = "legacy", force: bo
                 "--force builds them again; a result.json in there is lost",
                 next=f"fivemforge probe read {out.as_posix()}",
             )
+    return name
+
+
+def _make_all(only: list[str] | None, edition: str, d: Path, name: str, parts: dict, left: dict) -> None:
+    for part, (make, needs, _) in PARTS.items():
+        if only and part not in only:
+            continue
+        missing = [c for c in needs if not COMPONENTS[c].probe().get("ready")]
+        if edition == "enhanced" and part in ENHANCED:
+            left[part] = ENHANCED[part]
+        elif make is None:
+            continue
+        elif missing:
+            left[part] = f"needs fivemforge setup {' '.join(missing)}"
+        else:
+            try:
+                parts[part] = make(d / "made", d / "src", name)
+            except (ForgeError, OSError) as e:
+                left[part] = f"was not built: {e}"
+
+
+def build(out, only: list[str] | None = None, edition: str = "legacy", force: bool = False) -> dict:
+    out = Path(out)
+    name = _name(out, only, force)
     load()
     if only and set(only) & {"parts", "siren"}:
         only = ["car", *only]
@@ -315,21 +339,7 @@ def build(out, only: list[str] | None = None, edition: str = "legacy", force: bo
         (d / "src").mkdir()
         os.chdir(d)  # some commands put a picture for the eye into the current folder
         try:
-            for part, (make, needs, _) in PARTS.items():
-                if only and part not in only:
-                    continue
-                missing = [c for c in needs if not COMPONENTS[c].probe().get("ready")]
-                if edition == "enhanced" and part in ENHANCED:
-                    left[part] = ENHANCED[part]
-                elif make is None:
-                    continue
-                elif missing:
-                    left[part] = f"needs fivemforge setup {' '.join(missing)}"
-                else:
-                    try:
-                        parts[part] = make(d / "made", d / "src", name)
-                    except (ForgeError, OSError) as e:
-                        left[part] = f"was not built: {e}"
+            _make_all(only, edition, d, name, parts, left)
         finally:
             os.chdir(before)
         if not parts and only != ["page"]:

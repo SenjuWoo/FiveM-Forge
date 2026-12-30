@@ -110,7 +110,7 @@ def lines(title: str, note: str, label: str, x: list, rows: list[tuple[str, list
     every = max(1, len(x) // 6)
     grid += "".join(f'<text x="{px[i]:.1f}" y="{down + 20}" text-anchor="middle">{esc(x[i])}</text>' for i in range(0, len(x), every))
     ends, used = "", []
-    for n, (name, y) in enumerate(sorted(enumerate(rows), key=lambda r: -r[1][1][-1])):
+    for y in sorted(rows, key=lambda r: -r[1][-1]):
         at = down - (down - up) * y[1][-1] / top
         at = max(at, used[-1] + 15) if used else at
         used.append(at)

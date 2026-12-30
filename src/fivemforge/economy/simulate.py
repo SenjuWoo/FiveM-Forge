@@ -153,7 +153,7 @@ def verdict(r: dict) -> dict:
     notes = []
     if grew > 3 and over > 0:
         notes.append(f"money piles up: at the end a player has {grew:.1f} times what it was after a week, and prices between players will follow. "
-                     f"About {over:,.0f} an hour and player stays too much: higher running costs, a higher tax, or goals people keep spending on")
+                     f"Every hour of play leaves a player about {over:,.0f} too much: higher running costs, a higher tax, or goals people keep spending on")
     elif grew < 0.7 or last["middle"] < d["start_money"] * 0.2:
         notes.append("money runs dry: running costs take more than most earn. Lower them or raise the pay")
     else:

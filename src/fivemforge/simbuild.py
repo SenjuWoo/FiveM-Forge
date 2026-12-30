@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import toolchain
-from .util import PKG, ROOT, ForgeError, download, extract, github_tar, home, is_checkout, run_proc, tail, tools_dir, write_bytes
+from .util import ROOT, ForgeError, download, extract, github_tar, home, run_proc, tail, tools_dir, write_bytes
 
 SOURCES = {  # folder -> (repository, commit)
     "lua": ("citizenfx/lua", "4b086dc082da96a8e21aaa38ef7c0f4a7697f2a4"),

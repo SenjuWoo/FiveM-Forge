@@ -167,18 +167,18 @@ ACTIONS = {
     "on one with up to 10 slots. More: fivemforge guide proof",
 )
 def probing(a) -> dict:
-    from .. import golden, probe, proven
+    from .. import golden, probe, probe_reading, proven
     from ..server import locate_server, quote
 
     def told(d: dict) -> dict:
-        page = {"page": probe.report(d, Path(a.out), a.force)} if a.out else {}
+        page = {"page": probe_reading.report(d, Path(a.out), a.force)} if a.out else {}
         kept = proven.keep(d)
-        return {**probe.read(d, a.full), **page, **({"golden": kept} if kept else {})}
+        return {**probe_reading.read(d, a.full), **page, **({"golden": kept} if kept else {})}
 
     if a.action == "proven":
         return {**proven.status(), "means": "a kind counts when every measurement of its golden sample was right in the game", "next": "fivemforge probe golden --out forge_golden"}
     if a.action == "read":
-        file, d = probe.load(a.path)
+        file, d = probe_reading.load(a.path)
         return {"from": str(file), **told(d)}
     if a.action in ("make", "run") and not a.path:
         raise ForgeError(f"probe {a.action} needs a resource", ACTIONS[a.action], next="fivemforge probe --help")

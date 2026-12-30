@@ -48,7 +48,7 @@ def design(r: dict, v: dict) -> str:
         (f"{days[-1]['average']:,}", f"money per player on day {x[-1]}"),
         (f"{v['money_per_player']['times']:g} times", "what it was after a week"),
         (f"{v['destroyed_percent']}%", "of all money made was taken out again"),
-        (f"{first['hours']:g} h" if first else "never", f"until `{first['name']}`" if first else "the first goal is reached"),
+        (f"{first['hours']:g} h" if first else "never", f"until the goal \"{first['name']}\"" if first else "the first goal is reached"),
     ]), section("In words", words(v["in_words"]))]
     parts.append(lines("Money of a player", "The average is pulled up by the rich, the middle is what an ordinary player has.", "day", x,
                        [("average", [d["average"] for d in days]), ("middle", [d["middle"] for d in days])]))

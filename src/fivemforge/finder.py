@@ -103,11 +103,22 @@ class _Index:
         return math.log(1 + len(self.rows) / (1 + len(self.has.get(token, ()))))
 
 
+_away: dict[str, ForgeError] = {}        # lists that are not on this PC and cannot be fetched now: the others answer without them
+
+
+def _table(name: str):
+    try:
+        return data.table(name)
+    except ForgeError as e:
+        _away[name] = e
+        return None
+
+
 @lru_cache(None)
 def _index(kind: str) -> _Index:
     ix = _Index()
     for table, names, more in SOURCES[kind]:
-        t = data.table(table)
+        t = _table(table)
         if not t:
             continue
         at, also = [t.columns.index(c) for c in names if c in t.columns], [t.columns.index(c) for c in more if c in t.columns]
@@ -289,7 +300,9 @@ def _picked(kind: str, name: str, sees: str) -> dict:
     if b:
         return {"name": a, "set": b, "looks": sees}
     for table, names, _ in SOURCES[kind]:
-        t = data.table(table)
+        t = _table(table)
+        if not t:
+            continue
         at = [t.columns.index(c) for c in (*names, "id") if c in t.columns]
         if row := next((r for r in t.rows if any(str(r[i]).lower() == a.lower() for i in at)), None):
             return {**_hit(kind, table, row, [str(row[at[0]])], t.columns), "looks": sees}
@@ -311,6 +324,9 @@ def _ranked(wish: Wish) -> list[tuple]:
 
 def find(text: str, kind: str | None = None, limit: int = 5, size: tuple[float, float] | None = None) -> dict:
     """{"kind", "hits", "table", "dropped", "also"}: best first, never empty unless no list knows any of the words."""
+    if _away:
+        _away.clear()
+        _index.cache_clear()
     wish = understand(text, kind)
     ranked = _ranked(wish)
     if not kind and ranked[0][0] < 0.3 and not wish.picks:       # the list it named knows nothing like it: another one may
@@ -339,9 +355,11 @@ def find(text: str, kind: str | None = None, limit: int = 5, size: tuple[float, 
         elif len(hits) < limit:
             hits.append(hit)
             families[_family(hit)] = hit
+    if _away and not _index(best).rows:
+        raise next(iter(_away.values()))
     also = {} if wish.kind else {k: _name(_hit(k, *r[0], data.table(r[0][0]).columns)) for s, k, r, _ in ranked if k != best and r and s >= 0.6}
     return {"kind": best, "table": "anims" if hits and "clip" in hits[0] else hits[0].get("table") or TABLE[best] if hits else TABLE[best], "hits": hits, "chosen": chosen, "dropped": sorted(lost) if not chosen else [],
-            "weak": share < 0.5 and not chosen, "also": dict(list(also.items())[:3])}
+            "weak": share < 0.5 and not chosen, "also": dict(list(also.items())[:3]), "away": sorted(_away)}
 
 
 def _name(hit: dict) -> str:

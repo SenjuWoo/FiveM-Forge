@@ -34,6 +34,8 @@ def find(a) -> dict:
         out["note"] = "a weak match: say it in one or two plain nouns"
     if r["also"]:
         out["also"] = r["also"]
+    if r["away"]:
+        out["not_asked"] = f"{', '.join(r['away'])}: not on this PC and no connection; `fivemforge data {r['away'][0]}` fetches it"
     if use := _use(r["table"], hits[0]):
         out["use"] = use
     names = [h["name"] for h in hits if "name" in h]

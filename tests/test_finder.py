@@ -3,19 +3,21 @@ import json
 import re
 import sys
 import unittest
+from unittest import mock
 
-from support import ROOT, Temp, needs, run
+from support import ROOT, Temp, ready, run
 
 sys.path.insert(0, str(ROOT / "src"))
 from fivemforge import data, finder
 from fivemforge.registry import COMMANDS, load
-from fivemforge.util import KNOWLEDGE, dumps, load_json
+from fivemforge.util import KNOWLEDGE, ForgeError, dumps, load_json
 
 QUESTIONS = json.loads((ROOT / "tests/find_questions.json").read_text(encoding="utf-8"))["questions"]
 WORDS = load_json(KNOWLEDGE / "words.json")
+LISTS = unittest.skipUnless(ready("gamedata") and (data.data_sources.tables_dir() / "anims.json.gz").is_file(), "fivemforge setup gamedata; fivemforge data anims")
 
 
-@needs("gamedata")
+@LISTS
 class Questions(unittest.TestCase):
     def test_most_are_answered_first_and_nearly_all_among_five(self):
         """A change of the word file may win some and lose one: the floor is the share of all."""
@@ -33,7 +35,7 @@ class Questions(unittest.TestCase):
         self.assertGreaterEqual(five / len(QUESTIONS), 0.97, lost)
 
 
-@needs("gamedata")
+@LISTS
 class Words(unittest.TestCase):
     def test_every_picked_answer_exists(self):
         for kind, _, name, _ in WORDS["picks"]:
@@ -67,7 +69,7 @@ class Words(unittest.TestCase):
                 self.assertEqual({*names, *more} - {*data.table(table).columns}, set(), kind)
 
 
-@needs("gamedata")
+@LISTS
 class Command(Temp):
     def test_the_answer_can_be_used(self):
         r = run("find", "cash", "register", code=0)
@@ -106,6 +108,19 @@ class Command(Temp):
                 r = run("find", "a", "red", "--kind", kind, "--limit", "40", code=None)
                 self.assertLess(len(dumps(r)), 8000)
                 self.assertIn(r["next"].split()[1], COMMANDS)
+
+    def test_a_list_that_is_not_there_does_not_stop_the_others(self):
+        real = data.table
+        def table(name, *more):
+            if name in ("anims", "sounds"):
+                raise ForgeError(f"the table {name} is not on this PC", "fetch it", next="fivemforge setup gamedata")
+            return real(name, *more)
+        with mock.patch.object(finder.data, "table", table):
+            r = run("find", "cash", "register", code=0)
+            self.assertEqual(r["hits"][0]["name"], "prop_till_01")
+            self.assertIn("anims, sounds", r["not_asked"])
+            self.assertIn("sounds", run("find", "cash", "register", "--kind", "sounds", code=2)["error"])
+        self.assertNotIn("not_asked", run("find", "cash", "register", code=0))
 
 
 if __name__ == "__main__":

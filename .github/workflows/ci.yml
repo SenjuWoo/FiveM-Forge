@@ -59,6 +59,7 @@ jobs:
           key: assets-${{ hashFiles('src/fivemforge/*.py', 'src/fivemforge/server/artifacts.py', 'native/**', 'dotnet/**') }}
           restore-keys: assets-
       - run: python -m fivemforge setup rage texconv ffmpeg stylua gamedata sim libs esx qbcore qbox nd ox fxserver --progress
+      - run: python -m fivemforge data anims wave  # a large list that setup leaves out until somebody asks for it
       - run: python tests/run_tests.py --offline --slow 15 --needs rage,texconv,ffmpeg,stylua,gamedata,nd,ox,fxserver
 
   # A person with nothing on the PC: the installer finds or brings Python, the tools come with one question answered.

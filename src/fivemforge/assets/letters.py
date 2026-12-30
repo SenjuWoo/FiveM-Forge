@@ -15,7 +15,8 @@ from pathlib import Path
 
 from ..util import ForgeError
 
-FALLBACK = ("arialbd", "arial", "segoeui", "DejaVuSans-Bold", "LiberationSans-Bold", "Arial Bold", "DejaVuSans", "NotoSans-Bold", "NotoSans-Regular")
+FALLBACK = ("arialbd", "arial", "segoeui", "DejaVuSans-Bold", "LiberationSans-Bold", "Arial Bold", "DejaVuSans", "NotoSans-Bold", "NotoSans-Regular",
+            "malgunbd", "YuGothB", "msgothic", "msyhbd", "Nirmala", "LeelawUI", "seguisym", "Arial Unicode")
 
 
 class Font:

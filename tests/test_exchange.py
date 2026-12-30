@@ -12,6 +12,7 @@ from fivemforge import rage
 from fivemforge.assets import change, glb
 from fivemforge.assets.mesh import Model
 from fivemforge.clothing import images as pixels
+from fivemforge.maps import meta
 from fivemforge.util import ForgeError
 
 SQUARE = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)]
@@ -98,7 +99,7 @@ class RoundTrip(Built):
         low = [x for x in old if float(x.split()[2]) < 0.5]
         self.assertTrue(low and set(low) <= set(new))
         self.assertAlmostEqual(max(float(x.split()[0]) for x in new), 0.5, 4)
-        self.assertIn('"do": "fit"', " ".join(r["notes"]))
+        self.assertIn("the .ytyp that names it needs the new size", " ".join(r["notes"]))
 
     def test_a_painted_picture_comes_back_and_the_mesh_stays(self):
         pixels.blank(64, 64, (200, 20, 20, 255)).save(self.folder / "textures" / "abc_crate_d.png")
@@ -180,6 +181,23 @@ class Programs(Built):
             run("asset", "export", file, "--as", kind, "--out", folder, code=0)
             r = run("asset", "import", folder / f"abc_crate.{kind}", "--out", self.dir / "o", code=2)
             self.assertIn("nothing", r["error"], kind)
+
+
+@needs("blender", "rage")
+class Resource(Temp):
+    def test_the_type_file_grows_with_its_model(self):
+        crate = square(self.dir / "crate.glb")
+        home = self.dir / "abc [x]"
+        run("map", "prop", str(crate), "--name", "abc_crate", "--out", str(home))
+        types, model = home / "stream" / "abc_crate.ytyp", home / "stream" / "abc_crate.ydr"
+        old = types.read_bytes()
+        run("asset", "change", str(model), "--scale", "1.5", "--out", str(self.dir / "elsewhere.ydr"))
+        self.assertEqual(types.read_bytes(), old)
+        got = run("asset", "change", str(model), "--scale", "1.5", "--out", str(model), "--force")
+        self.assertIn("abc_crate.ytyp has the new size", " ".join(got["notes"]))
+        self.assertAlmostEqual(meta.load(types)["archetypes"][0]["bbMax"][0], 0.75, 3)
+        self.assertEqual((home / ".forge" / "before" / "abc_crate-1.ytyp").read_bytes(), old)
+        self.assertNotIn("ytyp", " ".join(f["message"] for f in run("asset", "check", str(home))["findings"]))
 
 
 if __name__ == "__main__":

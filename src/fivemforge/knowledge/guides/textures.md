@@ -14,6 +14,23 @@ runs: yes
 
 png, tga, jpg, psd and dds are read. A psd needs its flattened picture (saved with maximum compatibility).
 
+## Draw
+
+Signs, posters, logos and patterns out of words, with a font of this PC:
+
+```bash
+fivemforge draw sign "Rosa's Bakery" --small "since 1984" --out bakery.png
+fivemforge draw sign "OPEN" --style neon --prop abc_open --wide 1.2
+fivemforge draw camo --colours "#4b5320,#2f3a1c,#8a7f5c,#1d1d18" --out camo.png
+fivemforge draw wear bakery.png --wear 0.5 --out bakery_old.png
+```
+
+- `--style`: shop, neon, street, warning, poster, graffiti, logo, stencil. The last three are transparent around the design. `|` in the words begins a new line.
+- `--colours` in the order ground, letters, extra. `--picture logo.png` puts a picture beside, above or inside the words.
+- `--prop <folder>` makes a resource with it: on a wall, `--stand posts` on two posts, `--stand sticker` flat on a wall. The back lies on the wall.
+- Another `--seed` is another accident: drips, patches, scratches. The same seed gives the same picture.
+- Open the picture: a font may lack taste, and only you know the right spelling.
+
 ## Format and size
 
 `texture make` decides by the pixels; `--format` and `--max` overrule it.

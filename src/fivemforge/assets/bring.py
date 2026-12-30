@@ -16,7 +16,7 @@ from .. import blend, place, rage, reload
 from ..clothing import images as pixels
 from ..maps.drawable import Shader
 from ..util import ForgeError, which
-from . import export, glb, images, quoted
+from . import export, glb, images, quoted, typefile
 from .mesh import LEVELS, Model, Surface, pair, same
 
 FORMAT = {"D3DFMT_DXT1": "BC1", "D3DFMT_DXT3": "BC3", "D3DFMT_DXT5": "BC3", "D3DFMT_ATI1": "BC4", "D3DFMT_ATI2": "BC5", "D3DFMT_BC7": "BC7"}
@@ -425,7 +425,7 @@ def bring(given, out, force: bool = False, keep_levels: bool = False) -> dict:
         notes.append(f"{source_file.name} was changed after the export: what was done to it there is not in the new file")
     bigger = max(abs(a - b) for x, y in zip(size, new_size) for a, b in zip(x, y)) > 0.02
     if bigger and original.suffix.lower() != ".ydd":
-        notes.append(f'its size changed: tell the ytyp with map edit, {{"do": "fit", "model": "{original.stem.lower()}"}}, or it vanishes at the edge of the screen')
+        notes += typefile.follow(out, new_size)
         if model.root.find("Bounds") is not None or model.root.tag == "Fragment":
             notes.append("the collision is the old one: people walk through what is new, and bump into what is gone. asset change scales both together")
     if others and moved and keep_levels:

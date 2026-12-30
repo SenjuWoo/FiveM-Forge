@@ -15,7 +15,7 @@ from .. import reload
 from ..clothing import skeleton as freemode
 from ..maps.meta import num
 from ..util import ForgeError
-from . import glb, quoted
+from . import glb, quoted, typefile
 from .export import diffuse
 from .mesh import Model, Surface, _set, _value, _vector
 
@@ -280,7 +280,7 @@ def change(path, out, scale=None, size=None, move=None, turn: float = 0.0, mirro
         out.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(made, out)
     if path.suffix.lower() != ".ydd" and max(abs(a - b) for x, y in zip(before, after) for a, b in zip(x, y)) > 0.02:
-        notes.append(f'its size changed: tell the ytyp with map edit, {{"do": "fit", "model": "{path.stem.lower()}"}}, or it vanishes at the edge of the screen')
+        notes += typefile.follow(out, after)
     if only and shaped and (far := [k for k in now if k not in {g.level for g, *_ in pick(model, only)}]):
         notes.append(f"{', '.join(far)}: this part is no part of its own there, so from far away it looks as before")
     if (only or remove) and (model.root.find("Bounds") is not None or model.root.tag == "Fragment"):

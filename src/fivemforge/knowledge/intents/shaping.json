@@ -1,0 +1,199 @@
+[
+ {
+  "id": "model-round-trip",
+  "title": "Take a model out of a game file, change it in a 3D program, put it back",
+  "match": [
+   "open a ydr in blender",
+   "export ydr to glb",
+   "ydr to fbx",
+   "ydd to blender",
+   "yft to blender",
+   "take a model out of a resource and edit it",
+   "edit a model in blender and put it back",
+   "edit a prop from another resource in blender",
+   "edit clothes from a pack in blender",
+   "change the shape of a gun model",
+   "modell blender bearbeiten",
+   "ydr blender öffnen",
+   "modell exportieren und importieren",
+   "abrir ydr blender",
+   "exportar modelo blender",
+   "editar modelo del juego blender",
+   "cambiar forma modelo blender"
+  ],
+  "steps": [
+   {"run": "fivemforge asset info <file.ydr>", "why": "what is in it: size, materials, bones"},
+   {"run": "fivemforge asset export <file.ydr> --as blend --out edit", "why": "a new folder with the model, its pictures and a file that keeps what a 3D program cannot hold; --as glb, fbx or obj for other programs"},
+   {"do": "change the model or its pictures in that folder and save under the same name; keep the names of materials and bones"},
+   {"run": "fivemforge asset import edit --out <new.ydr>", "why": "what you changed is new, the rest stays byte for byte as it was"},
+   {"run": "fivemforge asset view <new.ydr> --out pictures", "why": "look at it from every side"}
+  ],
+  "guides": ["assets#edit-a-model-in-a-3d-program"],
+  "watch": ["work on a copy; files of an escrowed resource cannot be opened by anybody but their author"],
+  "done": ["the picture shows the change and nothing else moved; loading in the game is for a person to see"]
+ },
+ {
+  "id": "model-change",
+  "title": "Make a model bigger, thicker, turned or without a part, without a 3D program",
+  "match": [
+   "make a prop bigger",
+   "make this prop smaller",
+   "scale a ydr",
+   "resize a model",
+   "the hat is too small",
+   "make the shirt thicker, skin pokes through",
+   "remove a part from a model",
+   "turn a model around",
+   "mirror a model",
+   "modell größer",
+   "prop kleiner",
+   "teil modell entfernen",
+   "jacke dicker machen",
+   "hacer prop más grande",
+   "hacer modelo más pequeño",
+   "quitar parte modelo"
+  ],
+  "steps": [
+   {"run": "fivemforge asset info <file.ydr>", "why": "its size in metres and the names of its parts"},
+   {"run": "fivemforge asset change <file.ydr> --scale 1.5 --out <new.ydr>", "why": "or --size-m 0.6,0.6,1, --grow 2 (millimetres, for clothes), --turn 90, --mirror, --remove <part>; collision and levels follow"},
+   {"run": "fivemforge asset view <new.ydr> --out pictures"}
+  ],
+  "guides": ["assets#edit-a-model-in-a-3d-program"],
+  "watch": ["in a resource, write over the file itself (--out <the same file> --force): then the size in the .ytyp follows; else the model vanishes at the edge of the screen"],
+  "done": ["size in the answer is what was asked for, the picture is right from every side"]
+ },
+ {
+  "id": "prop-moves",
+  "title": "A prop that moves: a fan that turns, a lid that opens, a machine",
+  "match": [
+   "spinning fan prop",
+   "rotating sign prop",
+   "a prop that spins",
+   "animated prop",
+   "chest that opens",
+   "prop with a door that opens",
+   "drawer that slides out",
+   "windmill that turns",
+   "machine with moving parts from blender",
+   "animate a ydr",
+   "ycd for a prop",
+   "prop dreht",
+   "ventilator dreht",
+   "truhe öffnen",
+   "prop tür aufgeht",
+   "schublade aufgeht",
+   "kiste öffnen",
+   "ventilador gira",
+   "cofre abre",
+   "prop mueve",
+   "puerta prop abre"
+  ],
+  "ask": ["which part moves, and how"],
+  "steps": [
+   {"run": "fivemforge prop spin <model.glb> --out <resource>", "why": "without --part it names the parts of the file"},
+   {"run": "fivemforge prop spin <model.glb> --part <part> --rpm 60 --out <resource>", "why": "turns by itself, for ever"},
+   {"run": "fivemforge prop animate <model.glb> --out <resource>", "why": "takes the movement that was made in Blender instead"},
+   {"run": "fivemforge prop open <model.glb> --part <part> --angle 100 --out <resource>", "why": "for a lid, a door or a drawer (--slide 0,-0.35,0): a script opens and closes it"},
+   {"do": "open the picture named in look_at: 8 moments of the movement"},
+   {"run": "fivemforge check <resource>"}
+  ],
+  "guides": ["moving-props"],
+  "watch": ["the moving part has no collision: a door that has to stop people is a door of the game, fivemforge guide doors"],
+  "done": ["the picture shows the right part turning the right way; the command in try_it shows it in the game"]
+ },
+ {
+  "id": "texture-runs",
+  "title": "A picture that runs: screens, water, belts, blinking neon",
+  "match": [
+   "animated texture",
+   "scrolling texture on prop",
+   "screen with moving picture prop",
+   "tv prop that plays frames",
+   "blinking sign",
+   "flickering neon prop",
+   "conveyor belt that moves",
+   "waterfall texture that moves",
+   "uv animation",
+   "animierte textur",
+   "bildschirm läuft",
+   "blinkendes schild",
+   "laufband bewegt",
+   "textura animada",
+   "pantalla mueve",
+   "letrero parpadea"
+  ],
+  "steps": [
+   {"run": "fivemforge prop scroll <model.glb> --part <material> --speed 0.25,0 --out <resource>", "why": "the picture runs on without an end: water, belts, tickers"},
+   {"run": "fivemforge prop film <model.glb> --part <material> --sheet 4x2 --fps 8 --out <resource>", "why": "single pictures one after the other, laid out in one texture: screens, blinking neon"},
+   {"do": "open the picture named in look_at"},
+   {"run": "fivemforge check <resource>"}
+  ],
+  "guides": ["moving-props#pictures-that-run"],
+  "watch": ["a web page or a video on a screen is something else: fivemforge plan \"video on a tv\""],
+  "done": ["the 8 moments show the run; seen in the game with the command in try_it"]
+ },
+ {
+  "id": "draw-sign",
+  "title": "A sign, poster, logo or graffiti out of words",
+  "match": [
+   "make a sign",
+   "make a graffiti sign",
+   "sign for my shop",
+   "shop sign with my text",
+   "neon sign with my name",
+   "make a poster",
+   "graffiti on a wall",
+   "gang tag prop",
+   "logo for my gang",
+   "logo for my company",
+   "street sign with my own name",
+   "warning sign",
+   "text on texture",
+   "schild laden",
+   "neonschild namen",
+   "graffiti wand",
+   "plakat",
+   "logo gang",
+   "straßenschild namen",
+   "cartel tienda",
+   "letrero neón nombre",
+   "grafiti pared",
+   "logo banda"
+  ],
+  "ask": ["the words, and shop, neon, street, warning, poster, graffiti, logo or stencil"],
+  "steps": [
+   {"run": "fivemforge draw sign \"<words>\" --style neon --out sign.png", "why": "look at it first; --small adds a second line, --colours changes it, --picture puts a picture in"},
+   {"run": "fivemforge draw sign \"<words>\" --style neon --prop <resource> --wide 1.5", "why": "the same as a prop for a wall; --stand posts puts it on two posts"},
+   {"run": "fivemforge check <resource>"}
+  ],
+  "guides": ["textures#draw"],
+  "watch": ["the font comes from this PC; --font takes a name or a .ttf file"],
+  "done": ["the words are spelled right in the picture; the prop seen in the game"]
+ },
+ {
+  "id": "draw-pattern",
+  "title": "Camouflage and worn, dirty pictures",
+  "match": [
+   "make camo texture",
+   "camouflage pattern",
+   "digital camo",
+   "make texture look old",
+   "make a sign dirty",
+   "rusty worn texture",
+   "scratches on texture",
+   "tarnmuster",
+   "tarnfarbe textur",
+   "textur alt dreckig",
+   "schild verrostet",
+   "textura camuflaje",
+   "textura vieja"
+  ],
+  "steps": [
+   {"run": "fivemforge draw camo --colours \"#4b5320,#2f3a1c,#8a7f5c,#1d1d18\" --out camo.png", "why": "repeats without a seam; --digital makes squares, --seed gives another one"},
+   {"run": "fivemforge draw wear <picture.png> --wear 0.5 --out old.png", "why": "0.2 is used, 0.5 is old, 0.9 is a wreck"},
+   {"run": "fivemforge texture set <file.ytd or model> camo.png --out <new file>", "why": "into the model; the picture carries the name of the texture it replaces"}
+  ],
+  "guides": ["textures#draw"],
+  "done": ["the picture is right on the model: fivemforge asset view"]
+ }
+]

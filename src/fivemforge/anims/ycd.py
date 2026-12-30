@@ -243,7 +243,8 @@ def compare(motions: dict[str, Motion], clips: list[Clip], file: str) -> dict:
     for name, motion in motions.items():
         got = back.get(name)
         if not got or got.frames != motion.frames or set(got.tracks) != set(motion.tracks):
-            raise ForgeError(f"{file}: the clip {name} did not survive the conversion", "report it: a forge bug", code=3)
+            raise ForgeError(f"{file}: the clip {name} did not survive the conversion",
+                             "did a second run write into the same folder? Then run it again; else report it: a forge bug", code=3)
         for key in motion.tracks:
             for frame in range(motion.frames):
                 a, b = motion.at(key, frame), got.at(key, frame)

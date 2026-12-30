@@ -57,6 +57,7 @@ def _size(text: str) -> tuple[int, int]:
 def draw(a) -> dict:
     from ..assets import file_out, paint, quoted
     from ..clothing import images
+    from ..maps.package import clean_name
 
     if not a.out and not a.prop:
         raise ForgeError(f"draw {a.action} needs --out", "the picture to write, for example --out sign.png" + ("; or --prop <folder> for a prop" if a.action == "sign" else ""))
@@ -69,6 +70,8 @@ def draw(a) -> dict:
         raise ForgeError(f"{out} exists", "another --out, or --force replaces it")
     if not 0 <= a.wear <= 1:
         raise ForgeError(f"--wear {a.wear:g}", "0 to 1: 0.2 is used, 0.5 is old, 0.9 is a wreck")
+    if a.prop:
+        clean_name(a.name or Path(a.prop).name)  # before anything is written
     colours = [c.strip() for c in (a.colours or "").split(",") if c.strip()]
     said: dict = {}
     if a.action == "wear":

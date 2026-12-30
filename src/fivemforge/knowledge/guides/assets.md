@@ -17,7 +17,7 @@ Everything here works without the game: `asset info` measures, `asset check` jud
 | `.ybn` | collision of a map or interior | `map mlo`, Sollumz |
 | `.ytyp` | archetypes: name, size, draw distance, dictionaries of each model; interiors with rooms | `map prop`, `map mlo` |
 | `.ymap` | what stands where | `map build` |
-| `.ycd` | animations | Sollumz |
+| `.ycd` | animations | `anim convert`, `prop` |
 | `.awc`, `.rel` | sounds | `audio sounds` |
 | `_manifest.ymf` | which ytyp a ymap needs | written by the map commands |
 | `.rpf` | an archive of the above; FiveM cannot stream it | `asset rpf extract` |
@@ -37,9 +37,24 @@ Everything here works without the game: `asset info` measures, `asset check` jud
 - Textures: `fivemforge texture set <file> <pictures>`, no detour through XML.
 - Anything else: `fivemforge asset xml <file> --out <folder>`, edit the XML, `fivemforge asset bin <file>.xml --out <file>`. The result is read back and compared: a misspelt field is an error and nothing is written. `--allow <field>` lets one go on purpose.
 - Keep the XML name as it is (`crate.ydr.xml`): the middle part says what it becomes. Its textures lie in a folder `crate` next to it.
-- Shapes: export from Blender with Sollumz, or build anew with `map prop`, `clothing model`, `weapon new`. Do not edit vertices in XML.
+- Shapes: the next section. Do not edit vertices in XML.
 - Files written without their `RSC7` header: `fivemforge asset repack <files> --out <folder>` writes each as `<folder>/<name>`; a folder input keeps its subfolders. Two inputs with the same name keep their folders so neither overwrites the other. `--force` without `--out` rewrites them in place.
 - Work on a copy, always from the first source. Collision loses a little precision at every round.
+
+## Edit a model in a 3D program
+
+```bash
+fivemforge asset export stream/crate.ydr --as blend --out edit
+# change edit/crate.blend, save it
+fivemforge asset import edit --out crate_new.ydr
+```
+
+- `--as glb` (default), `blend`, `fbx` or `obj`. `obj` has no bones or weights: they are kept from the original where the points are the same.
+- The folder also holds the pictures and a file with what a 3D program cannot store: shaders, boxes, flags, levels. Leave it there.
+- Keep the names of materials and bones; that is how the forge finds them again. New faces take the material they are given.
+- The levels for a distance are made anew from the changed model; `--keep-levels` leaves them, `--lods` exports them to change by hand.
+- Without a 3D program: `fivemforge asset change crate.ydr --scale 1.5 --out crate_big.ydr`; also `--size-m`, `--grow` (millimetres, against skin that pokes through), `--move`, `--turn`, `--mirror`, `--remove <part>`, `--only <part>`.
+- The `.ytyp` of a resource holds the size of each model a second time. Written into the resource (`--out <resource>/stream/<file> --force`), the forge changes it there too and keeps the old one in `.forge/before`.
 
 ## Place or attach a prop by arithmetic
 

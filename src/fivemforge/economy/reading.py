@@ -19,7 +19,7 @@ ADD = re.compile(r"(?:^|[.:])(?:[aA]dd(?:Account)?Money)$")
 TAKE = re.compile(r"(?:^|[.:])(?:[rR]emove(?:Account)?Money|[cC]hargeMoney)$")
 OTHER = re.compile(r"(?i)/(tests?|examples?|locales?|node_modules)/")
 INSERT = re.compile(r"(?is)insert\s+(?:ignore\s+)?into\s+[`\"]?(\w+)[`\"]?\s*(?:\(([^)]*)\))?\s*values\s*(.+?);")
-ROW = re.compile(r"\(((?:'(?:[^'\\]|\\.|'')*'|[^()'])*)\)")
+ROW = re.compile(r"\(((?:'(?:[^'\\]|\\.)*'|[^()'])*)\)")     # a doubled quote inside a text reads as two texts side by side
 CELL = re.compile(r"\s*'((?:[^'\\]|\\.|'')*)'|([^,]+)")
 TABLES = {"job_grades": ["id", "job_name", "grade", "name", "label", "salary"], "vehicles": ["name", "model", "price", "category"]}
 

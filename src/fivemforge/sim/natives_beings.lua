@@ -112,7 +112,7 @@ function N.IsPedAPlayer(w, res, h) local e = ent(w, res, h) return e and e.playe
 
 -- ---- entities ------------------------------------------------------------------------------------------------------
 local TYPES = { ped = 1, vehicle = 2, object = 3 }
-function N.DoesEntityExist(w, res, h) return ent(w, res, h) ~= nil end
+function N.DoesEntityExist(w, res, h) local e = ent(w, res, h) return e ~= nil and not e.finalizing end
 function S.GetEntityScript(w, res, h) local e = ent(w, res, h) return e and e.script and e.createdBy or nil end
 function N.GetEntityType(w, res, h) local e = ent(w, res, h) return e and TYPES[e.type] or 0 end
 function N.GetEntityModel(w, res, h) local e = ent(w, res, h) return e and signed(e.model) or 0 end
@@ -227,7 +227,7 @@ S.SetEntityDistanceCullingRadius, S.SetPlayerCullingRadius = function() end, fun
 local function pool(w, res, kind, only)
   local list = {}
   for _, e in pairs(w.entities) do
-    if e.type == kind and not e.deleted and (e.net or e.realmId == res.realm.id) and (not only or visible(w, res.realm, e)) and (e.existsAt or 0) <= w.clock then
+    if e.type == kind and not e.deleted and not e.finalizing and (e.net or e.realmId == res.realm.id) and (not only or visible(w, res.realm, e)) and (e.existsAt or 0) <= w.clock then
       list[#list + 1] = w:handle(res.realm, e)
     end
   end

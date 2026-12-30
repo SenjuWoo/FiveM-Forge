@@ -100,15 +100,18 @@ function World:entity(realm, handle)
 end
 
 function World:entityByNet(net)
-  for _, e in pairs(self.entities) do if e.net == net and not e.deleted then return e end end
+  for _, e in pairs(self.entities) do if e.net == net and not e.deleted and not e.finalizing then return e end end
 end
 
 function World:removeEntity(e)
-  if e.deleted then return end
+  if e.deleted or e.finalizing then return end
+  -- FXServer (ServerGameState.cpp, OnCloneRemove): first the event, then the entity goes. Meanwhile natives still answer for it,
+  -- only DoesEntityExist, NetworkGetEntityFromNetworkId and the lists say no (ServerGameState_Scripting.cpp, IsEntityValid)
+  e.finalizing = true
+  if e.net then self:emit(self.server, 'entityRemoved', '', self.server.handleBase + e.id) end
   e.deleted = true
   for seat, ped in pairs(e.seats) do ped.vehicle = nil e.seats[seat] = nil end
   if e.vehicle then for s, p in pairs(e.vehicle.seats) do if p == e then e.vehicle.seats[s] = nil end end end
-  if e.net then self:emit(self.server, 'entityRemoved', '', self.server.handleBase + e.id) end
 end
 
 -- ---- what clients may do with entities (ServerGameState.cpp) -------------------------------------------------------

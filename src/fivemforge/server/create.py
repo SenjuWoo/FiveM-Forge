@@ -310,7 +310,7 @@ def _build(folder: Path, framework: str, edition: str, name: str, port: int) -> 
     text = SECRETS.format(page=KEY_PAGE, db=DB if framework != "none" else "")
     write_text(folder / "secrets.example.cfg", text)
     write_text(folder / "secrets.cfg", text.replace("# Copy to secrets.cfg, which Git ignores. Never send this file to anyone.",
-                                                    "# Git ignores this file. Never send it to anyone."))
+                                                    "# Git ignores this file. Never send it to anyone."), private=True)
     write_text(folder / ".gitignore", GITIGNORE)
     write_text(folder / "README.md", _readme(name, framework, edition, port, sql))
     save_settings(folder, edition=edition, framework=framework if framework not in ("none", "own") else None, third_party=list(LAYOUT[framework]))

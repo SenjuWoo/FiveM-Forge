@@ -144,17 +144,17 @@ def read_text(path: Path) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def write_text(path: Path, text: str) -> None:
-    """Write through a temporary file in the same folder, then rename: a crash never leaves half a file."""
-    write_bytes(path, text.encode("utf-8"))
+def write_text(path: Path, text: str, private: bool = False) -> None:
+    """Write through a temporary file in the same folder, then rename: a crash never leaves half a file. private: only this account may read it."""
+    write_bytes(path, text.encode("utf-8"), private)
 
 
-def write_bytes(path: Path, data: bytes) -> None:
+def write_bytes(path: Path, data: bytes, private: bool = False) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid():x}-{os.urandom(4).hex()}.tmp")
     try:
-        with open(tmp, "xb") as f:
+        with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600 if private else 0o666), "wb") as f:
             f.write(data)
         replace_retry(tmp, path)
     except BaseException:

@@ -16,7 +16,7 @@
 ["entityCreating", "server", "entity", true, "cancel to refuse an entity a client wants to create"],
 ["entityCreated", "server", "entity", false, "check DoesEntityExist(entity) first: it can be gone already"],
 ["serverEntityCreated", "server", "entity", false, "an entity the server made with CreateVehicleServerSetter, CreatePed or CreateObjectNoOffset"],
-["entityRemoved", "server", "entity", false, ""],
+["entityRemoved", "server", "entity", false, "the getters (coords, model, plate, state) still answer inside the handler, DoesEntityExist already says no: do not ask it first"],
 ["onPlayerBucketChange", "server", "player, bucket, oldBucket", false, ""],
 ["onEntityBucketChange", "server", "entity, bucket, oldBucket", false, ""],
 ["onPedHealthChanged", "server", "ped, oldHealth, health, oldArmour, armour, attacker, weaponHash", false, "only produced while something handles it"],

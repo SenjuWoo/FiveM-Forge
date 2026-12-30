@@ -65,7 +65,7 @@ FILLER = set(
     "ein eine einen einem einer der die das den dem des mit fur von zum zur im am auf an und oder ich brauche suche will welche welcher welches wo wie heisst gibt es fur wer jemand etwas nummer steht "
     "fast quick slow schnell langsam rapido lento un una unos unas el la los las de del con para por en y o que quiero busco necesito donde como cual se llama alguien algo numero sound noise animation prop effect person man woman".split())
 _BAD = re.compile(r"(_lod\d*|_slod\d*|_l\d|_dam\d*|_shadow|_reflproxy|_col|_milo_?|_fr\d*)$|proxy|^cs\d?_|^(ap|bh|cs|ch|dt|fwy|hw|id|kt|lr|po|sc|sm|sp|ss|vb)\d")
-_TAIL = re.compile(r"(?:[_ ]?(?:\d+[a-z]?|[a-z]|\d+[a-z]*\d*))+$")
+_TAIL = re.compile(r"(?:[_ ][a-z]|[_ ]?\d+[a-z]?)$")        # one piece of what tells variants apart: _01a, 02, _s
 
 
 def plain(text: str) -> str:
@@ -289,7 +289,10 @@ def _hit(kind: str, table: str, row: list, said: list, columns: list) -> dict:
 
 def _family(hit: dict) -> str:
     text = str(hit.get("name") or hit.get("dict") or hit.get("place") or hit.get("voice") or hit)
-    return _TAIL.sub("", text.lower()) or text.lower()
+    name = whole = text.lower()
+    while piece := _TAIL.search(name):
+        name = name[:piece.start()]
+    return name or whole
 
 
 def _picked(kind: str, name: str, sees: str) -> dict:

@@ -58,6 +58,32 @@ end)
         out = run("test", self.dir / "book", code=0)
         self.assertEqual((1, 0), (out["passed"], out["failed"]), out)
 
+    def test_an_entity_goes_after_its_event(self):
+        """FXServer (OnCloneRemove, IsEntityValid): in entityRemoved the getters still know it, DoesEntityExist does not. Whoever saves there needs both."""
+        self.resource("cars", {"server.lua": """
+AddEventHandler('entityRemoved', function(entity)
+    Gone = { exists = DoesEntityExist(entity), kind = GetEntityType(entity), plate = GetVehicleNumberPlateText(entity), listed = #GetAllVehicles() }
+end)
+""", "tests/gone_spec.lua": """
+describe('a vehicle that goes', function()
+    it('is still readable in the event and nowhere afterwards', function()
+        local sim = Sim.new { players = 0, resources = { 'cars' } }
+        sim:eval('cars', "Car = CreateVehicleServerSetter(joaat('adder'), 'automobile', 0.0, 0.0, 70.0, 0.0)")
+        sim:advance(100)
+        sim:eval('cars', 'Plate = GetVehicleNumberPlateText(Car) DeleteEntity(Car)')
+        sim:advance(100)
+        expect(sim:eval('cars', 'return Gone.exists')):is(false)
+        expect(sim:eval('cars', 'return Gone.kind')):is(2)
+        expect(sim:eval('cars', 'return #Plate > 0 and Gone.plate == Plate')):is(true)
+        expect(sim:eval('cars', 'return Gone.listed')):is(0)
+        expect((sim:eval('cars', 'return pcall(GetEntityType, Car)'))):is(false)
+    end)
+end)
+"""}, "server_script 'server.lua'")
+        out = run("test", self.dir / "cars", code=0)
+        self.assertEqual((1, 0), (out["passed"], out["failed"]), out)
+
+
 
 if __name__ == "__main__":
     unittest.main()

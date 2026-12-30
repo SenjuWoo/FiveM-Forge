@@ -38,7 +38,7 @@ Pick the ones your script can meet and write a spec for each.
 - `TriggerClientEvent(..., -1, ...)` for something one player needs.
 - `GetPlayerPed(-1)`, `GetDistanceBetweenCoords`, `ESX = nil` with a loop around `getSharedObject`.
 - A webhook in a shared config. English texts in the middle of the code. Code of three frameworks in every file.
-- No `onResourceStop`: blips double with each restart.
+- No `onResourceStop`: props, peds and frozen players stay after a restart. Blips the game takes away itself.
 - A README that says "drag and drop".
 
 `fivemforge check` finds most of these by itself.

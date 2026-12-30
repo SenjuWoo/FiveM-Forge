@@ -182,7 +182,7 @@ def _write_login(server: Path, who: dict) -> None:
     p = server / "secrets.cfg"
     old = read_text(p) if p.is_file() else ""
     line = re.compile(r"(?im)^[ \t]*(set[ \t]+)?mysql_connection_string\b.*$")
-    write_text(p, line.sub(lambda _: text, old, count=1) if line.search(old) else old.rstrip("\n") + ("\n\n" if old.strip() else "") + text + "\n")
+    write_text(p, line.sub(lambda _: text, old, count=1) if line.search(old) else old.rstrip("\n") + ("\n\n" if old.strip() else "") + text + "\n", private=True)
 
 
 # ---- programs --------------------------------------------------------------------------------------------------------------------

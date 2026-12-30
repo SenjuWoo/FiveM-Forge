@@ -12,6 +12,8 @@ Before the release four small models worked with it on real jobs, and it was hel
 - On a PC with nothing on it: `server create --ready` asks for every tool the first job and the first map need before it begins, and `setup gamedata` is not stopped by one small site that turns some networks away.
 - Pages for players who turned the animations of Windows off: a page that fits its letters to a box measures the right size (`transition: none` instead of one of 1 ms). `ui` tells the browser what it tests, so every PC gives the same answer; `--reduced-motion` is the other case.
 - `find` goes on when one of its lists is not on the PC and cannot be fetched, and names it.
+- `entityRemoved` in the simulator comes as on FXServer: the entity can still be read in the handler, only `DoesEntityExist` already says no.
+- `find` shows one answer per kind of thing and how many variants it has, not five times the same bench. Files with a password are readable by their owner only.
 - The first words people type lead on: `code check`, the name of a way of `plan` typed as a command, `--help` behind a kind of `new` or a module of `add`, `guide phone`.
 
 ### Install, commands, agents, safety

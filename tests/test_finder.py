@@ -109,6 +109,13 @@ class Command(Temp):
                 self.assertLess(len(dumps(r)), 8000)
                 self.assertIn(r["next"].split()[1], COMMANDS)
 
+    def test_variants_are_one_answer(self):
+        hits = run("find", "bench", "--kind", "props", "--limit", "8", code=0)["hits"]
+        names = [finder._family(h) for h in hits]
+        self.assertEqual(len(names), len(set(names)), names)
+        self.assertTrue(any(h.get("variants", 1) > 1 for h in hits))
+        self.assertEqual("prop_bench", finder._family({"name": "prop_bench_01a"}))
+
     def test_a_list_that_is_not_there_does_not_stop_the_others(self):
         real = data.table
         def table(name, *more):

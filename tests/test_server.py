@@ -173,6 +173,8 @@ class Create(Temp):
                 for s in started:
                     self.assertTrue(any((folder / "resources").rglob(s.replace("[", "[[]"))), s)
                 self.assertIn("secrets.cfg", (folder / ".gitignore").read_text())
+                if os.name != "nt":
+                    self.assertEqual(0, (folder / "secrets.cfg").stat().st_mode & 0o077, "a password only its owner may read")
                 self.assertEqual(
                     name != "none", "add_convar_permission oxmysql read mysql_connection_string" in (folder / "permissions.cfg").read_text()
                 )

@@ -65,7 +65,7 @@ def install(server: Path) -> dict:
     shutil.copytree(SOURCE, dest)
     for name, data in placed.items():
         (dest / name).write_bytes(data)
-    write_text(dest / "token.txt", secrets.token_hex(32) + "\n")
+    write_text(dest / "token.txt", secrets.token_hex(32) + "\n", private=True)
     write_text(dest / ".gitignore", "*\n")
     p = server / "server.cfg"
     text = BLOCK.sub("\n", read_text(p)).rstrip("\n")

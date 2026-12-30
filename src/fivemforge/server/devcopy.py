@@ -298,6 +298,7 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
             "# Type your own FiveM license key from https://portal.cfx.re/servers/registration-keys\n"
             'set sv_licenseKey ""\n'
             'set mysql_connection_string "mysql://root@127.0.0.1/fivem_dev?charset=utf8mb4"\n',
+            private=True,
         )
     if not (out_p / ".gitignore").exists():
         write_text(out_p / ".gitignore", create.GITIGNORE)

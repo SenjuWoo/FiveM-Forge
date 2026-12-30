@@ -61,7 +61,7 @@ def _place(a) -> dict:
         raise ForgeError("how large is the zone?", "add --size length,width,height in metres, for example --size 80,60,20; for one point: audio emitter")
     at = _numbers(a.at, "--at", 3, "25.7,-1347.3,29.5")
     size = _numbers(a.size, "--size", 3, "80,60,20") if a.action == "zone" else None
-    name = a.name or re.sub(r"(_loop|_?\d+)+$", "", Path(files[0]).stem) or a.action
+    name = a.name or re.sub(r"(?:_loop|_?\d)+$", "", Path(files[0]).stem) or a.action
     made = places.put(folder, name, [Path(f) for f in files], at, size, None if size else a.distance or 20.0, a.turn or 0.0,
                       _pair(a.every, "--every", "20-60") if a.every else None, _pair(a.hours, "--hours", "21-5") if a.hours else None, lufs=a.loudness, plain=a.pcm)
     warnings = [f"{n}: {w}" for n, r in made["sounds"].items() for w in r.pop("warnings", [])] + bank.hiss(made["noise_db"], "--pcm stores it without")

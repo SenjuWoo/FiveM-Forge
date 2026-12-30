@@ -9,9 +9,9 @@ from .. import said
 from ..package import RECORD
 
 ACTIONS = {"open": "an interior behind a wall of the game"}
-ARGS = [arg("--heading", type=float, metavar="DEG", help="open/cut/place: where you look walking out (off the wall)"),
+ARGS = [arg("--heading", type=float, metavar="DEG", help="open/cut/place: the way out looks there"),
         arg("--width", type=float, metavar="M", help="open/cut: width of the opening (1.4)"),
-        arg("--door", choices=["auto", "none", "single", "double"], help="open: leaves in the doorway (default by width)"),
+        arg("--door", choices=["auto", "none", "single", "double"], help="open: door leaves (by width)"),
         arg("--windows", type=int, metavar="N", help="open: windows beside the door"),
         arg("--instance", action="store_true", help="open/place: a room far away, entered by key press"),
         arg("--private", action="store_true", help="open/place: --instance, each player alone")]

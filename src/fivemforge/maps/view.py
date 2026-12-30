@@ -20,6 +20,19 @@ AROUND = 60.0  # metres: what stands further from an interior is left out, else 
 REAL = 150  # different props of the game in one picture; more of them stay boxes
 
 
+def _drawn(out: Path, job: dict) -> dict:
+    """Blender's answer. It can die in the graphics driver when the card is busy: once more then, and no half set of pictures stays behind."""
+    before = set(out.glob("*.png"))
+    for again in (True, False):
+        try:
+            return blend.run("map_render.py", job)
+        except ForgeError as e:
+            for half in set(out.glob("*.png")) - before:
+                half.unlink(missing_ok=True)
+            if not again or "without a result" not in str(e):
+                raise
+
+
 def interiors(found: dict) -> list[dict]:
     names = check.texts(found)
     return [a for f in found.get("ytyp", {}).values() for a in meta.load(f, names)["archetypes"] if a["_type"] == "CMloArchetypeDef"]
@@ -306,7 +319,7 @@ def render(path, out, *, room: str | None = None, sets: tuple = (), size: int = 
         for d in sorted(tmp.rglob("*.dds"), key=lambda d: "game" in d.parts or d.parent.name in game):  # a texture of the resource wins
             if textures not in d.parents and not (textures / d.name).exists():
                 shutil.copyfile(d, textures / d.name)
-        r = blend.run("map_render.py", {
+        r = _drawn(out, {
             "folder": str(tmp), "textures": str(textures), "models": wanted, "rooms": rooms, "levels": levels, "frame": frame, "around": bool(room),
             "outside": outside, "out": str(out), "width": size,
             "height": round(size * 0.62), "cameras": cameras, "annotate": bool(annotate),

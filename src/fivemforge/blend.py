@@ -112,7 +112,7 @@ def run(script, args: dict | None = None, blend_file=None, timeout: float = 900,
                                  trace=trace, blender_log=notes(r["stdout"])[:6])
             log = notes(r["stdout"] + "\n" + r["stderr"])
             return {**out["result"], **({"blender_warnings": log} if log else {})}
-    why = "it ran out of time" if r["timed_out"] else "it ended without a result"
+    why = "it ran out of time" if r["timed_out"] else f"it ended without a result, exit code {r['code']}"
     raise ForgeError(f"{path.name}: {why}", "\n".join(tail(r["stdout"] + r["stderr"], 8)))
 
 

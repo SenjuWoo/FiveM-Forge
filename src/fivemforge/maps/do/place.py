@@ -10,8 +10,8 @@ from ..package import RECORD
 
 ACTIONS = {"place": "an interior or model on the ground at x y z"}
 ARGS = [arg("--replace", action="store_true", help="place: the house that stands there goes")]
-EXAMPLES = ["fivemforge map place interior.json 205 -935 30.7 --heading 90 --out resources/abc_kiosk",
-            "fivemforge map place interior.json 158 -987.5 30 --instance --out resources/abc_room"]
+EXAMPLES = ["fivemforge map place interior.json 205 -935 30.7 --out resources/abc_kiosk"]
+FAR = "fivemforge map place interior.json 158 -987.5 30 --instance --out resources/abc_room"
 
 
 def run(a) -> dict:
@@ -40,7 +40,7 @@ def _elsewhere(a, at: tuple, heading: float | None) -> dict:
     """The same interior out of sight, and only its door here: `map open --instance` with this description."""
     from . import open as opened
     if Path(a.paths[0]).suffix.lower() != ".json":
-        raise ForgeError("--instance needs the description of an interior", "an interior.json; fivemforge new mlo <name> makes one", next=EXAMPLES[1])
+        raise ForgeError("--instance needs the description of an interior", "an interior.json; fivemforge new mlo <name> makes one", next=FAR)
     a.action, a.interior, a.heading, a.paths = "open", a.paths[0], heading, [f"{c:g}" for c in at]
     return opened.run(a)
 

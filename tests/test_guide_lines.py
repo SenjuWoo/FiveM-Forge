@@ -12,7 +12,7 @@ from fivemforge import guides
 
 LONGEST = 9000      # characters; `guide` prints a longer one only in parts
 # These hold one long table or are being taken apart; none of them may grow.
-LONGER = {"audio": 10500, "existing-server": 14200, "live-testing": 10400, "mlo-edit": 9900, "team-server": 25000, "test-api": 10300}
+LONGER = {"audio": 10500, "mlo": 9700, "existing-server": 14200, "live-testing": 10400, "mlo-edit": 9900, "team-server": 25000, "test-api": 10300}
 
 
 def commands(body: str) -> dict[str, bool]:

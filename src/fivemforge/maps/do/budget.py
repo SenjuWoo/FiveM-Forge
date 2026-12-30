@@ -74,6 +74,6 @@ def run(a) -> dict:
     size = sum(s for s, _ in sheets)
     textures = {"files": len(sheets), "megabytes": round(size / (1 << 20), 1)}
     if size > TEXTURES:
-        textures["do"] = f"{sheets[0][1]} is the largest: half the size of its pictures (fivemforge asset textures)"
+        textures["do"] = f"{sheets[0][1]} is the largest: half the size of its pictures (fivemforge asset optimize)"
     return {"interiors": out, "textures": textures, "compared_with": "the 391 interiors of the game (fivemforge data interior-budgets)",
             "not_tested": "frames per second in the game", "next": f"fivemforge map view {said.quoted(root)} --out pictures"}

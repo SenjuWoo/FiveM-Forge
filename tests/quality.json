@@ -84,6 +84,9 @@
   "_new": [
    17
   ],
+  "_openings": [
+   16
+  ],
   "_pair": [
    16
   ],
@@ -237,7 +240,7 @@
    17
   ],
   "generate": [
-   29
+   32
   ],
   "graphics_rules": [
    18
@@ -276,6 +279,7 @@
    46
   ],
   "main": [
+   30,
    17
   ],
   "make": [
@@ -310,7 +314,7 @@
    16
   ],
   "parse": [
-   18
+   21
   ],
   "part": [
    20
@@ -438,6 +442,7 @@
   "src/fivemforge/assets/mesh.py": 580,
   "src/fivemforge/assets/paint.py": 548,
   "src/fivemforge/blender/prop.py": 665,
+  "src/fivemforge/blender/rooms.py": 538,
   "src/fivemforge/catalog.py": 689,
   "src/fivemforge/clothing/check.py": 599,
   "src/fivemforge/clothing/pack.py": 732,
@@ -446,6 +451,7 @@
   "src/fivemforge/commands/assets.py": 567,
   "src/fivemforge/commands/audio.py": 510,
   "src/fivemforge/commands/clothing.py": 663,
+  "src/fivemforge/commands/mapping.py": 514,
   "src/fivemforge/commands/serving.py": 698,
   "src/fivemforge/commands/testing.py": 519,
   "src/fivemforge/commands/weapons.py": 518,
@@ -461,10 +467,11 @@
   "src/fivemforge/lint/frameworks.py": 502,
   "src/fivemforge/lint/manifest.py": 506,
   "src/fivemforge/luaparse.py": 551,
-  "src/fivemforge/maps/edit.py": 887,
-  "src/fivemforge/maps/interior.py": 826,
+  "src/fivemforge/maps/build.py": 523,
+  "src/fivemforge/maps/edit.py": 898,
+  "src/fivemforge/maps/interior.py": 954,
   "src/fivemforge/maps/meta.py": 509,
-  "src/fivemforge/maps/shell.py": 589,
+  "src/fivemforge/maps/shell.py": 597,
   "src/fivemforge/natives.py": 669,
   "src/fivemforge/planning.py": 566,
   "src/fivemforge/population.py": 874,

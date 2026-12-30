@@ -97,7 +97,7 @@
    "my model has rooms how do i make portals",
    "room detection for a model",
    "aus meinem blender modell ein mlo machen",
-   "mein haus als glb begehbar machen",
+   "mein haus als glb in ein mlo verwandeln",
    "convertir mi casa de blender en mlo",
    "importar un modelo glb como interior",
    "make an mlo out of a blend file"
@@ -215,7 +215,7 @@
     "run": "fivemforge map check <resource>"
    },
    {
-    "run": "fivemforge asset textures <resource>/stream",
+    "run": "fivemforge asset optimize <resource> --out <folder>",
     "why": "too large pictures"
    }
   ],

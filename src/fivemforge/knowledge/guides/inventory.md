@@ -3,6 +3,7 @@ title: Items and inventories
 summary: Giving and taking items safely, usable items, stashes, shops, item data, hooks, drops, and moving from qb-inventory to ox_inventory
 group: frameworks
 keywords: inventory, ox_inventory, qb-inventory, esx_inventory, item, usable, stash, shop, metadata, durability, hook, swapitems, trunk, glovebox, crafting, drop, weight, slots, additem, removeitem
+runs: qbox
 ---
 | Server | Inventory |
 |---|---|

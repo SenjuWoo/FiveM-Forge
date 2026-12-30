@@ -60,7 +60,7 @@ end)
 
 - Ground height: the coordinates of a player stand about 1 m above the ground, a ped is created at its feet. Coordinates copied from a player need `z - 1.0`.
 - `SetBlockingOfNonTemporaryEvents` is what stops the NPC from running when a gun comes out.
-- Many of them: `lib.points.new` from ox_lib does the distance work for all in one loop.
+- Many of them: `lib.points.new` of ox_lib does the distance work.
 
 ## Guards that fight
 
@@ -143,8 +143,9 @@ end)
 - Weapon and armour are given by the owner too. The server natives of the same name only ask the owning client to do it; with nobody near they wait for the first owner. They run once, so the next owner knows the weapon but not the task.
 - What the guards guard is paid out by the server when *it* sees them dead (`GetEntityHealth(ped) <= 0`), never by a client event "all guards dead".
 - Nobody near: nobody owns them and nobody simulates them. Peds of a server script are not cleaned up; delete them yourself.
-- `setr sv_protectServerEntities true` in server.cfg stops clients from deleting them.
+- `setr sv_protectServerEntities true` stops clients from deleting them.
 - Hostile to one player only: leave the group neutral (3), put that player's id into the ped's state, and let the owner call `TaskCombatPed`.
+- What else a guard can be told: `fivemforge data combat-attributes`, `fivemforge data firing-patterns` (short bursts or full fire), `fivemforge data relationship-groups`.
 - One player can carry 256 peds in total, traffic included. Ten guards are fine, eighty are not.
 
 ## Tasks
@@ -175,38 +176,11 @@ end
 exports('leaveAndSmoke', leaveAndSmoke)
 ```
 
-`GetScriptTaskStatus(ped, hash)` returns 7 when the task is over or never started: check it a moment after giving the task, not in the same frame. A task given to a ped that this client does not own is lost without a message.
+Is it done? `GetScriptTaskStatus(ped, hash)`: 0 about to start, 1 running, 7 over or never given; 2 and 3 are rare. Wait a moment after giving the task, then until it is neither 0 nor 1. A task given to a ped that this client does not own is lost without a message.
 
 ## Several people in one animation
 
-Handcuffing, carrying, a heist scene: a synchronised scene keeps everybody aligned.
-
-```lua
--- client
-local function scene(pos, heading, dict, parts, seconds)
-    RequestAnimDict(dict)
-    local stop = GetGameTimer() + 5000
-    while not HasAnimDictLoaded(dict) and GetGameTimer() < stop do Wait(10) end
-    if not HasAnimDictLoaded(dict) then return false end
-    local id = NetworkCreateSynchronisedScene(pos.x, pos.y, pos.z, 0.0, 0.0, heading, 2, false, false, 1.0, 0.0, 1.0)
-    for _, part in ipairs(parts) do -- { entity, clip }
-        if IsEntityAPed(part[1]) then
-            NetworkAddPedToSynchronisedScene(part[1], id, dict, part[2], 8.0, -8.0, 4 + 8, 0, 1000.0, 0)
-        else
-            NetworkAddEntityToSynchronisedScene(part[1], id, dict, part[2], 8.0, -8.0, 1)
-        end
-    end
-    NetworkStartSynchronisedScene(id)
-    Wait(seconds * 1000)
-    NetworkStopSynchronisedScene(id)
-    RemoveAnimDict(dict)
-    return true
-end
-
-exports('scene', scene)
-```
-
-The server throws the whole scene away when it holds a ped or prop that another client owns. For another player, let the server allow it only for that moment: `SetEntityRemoteSyncedScenesAllowed(entity, true)`, and `false` afterwards.
+Handcuffing, carrying, a heist scene: a synchronised scene keeps everybody aligned. The code, and what the server refuses: `fivemforge guide animations#synchronised-scene`. For a ped or a player another client owns, let the server allow it for that moment: `SetEntityRemoteSyncedScenesAllowed(entity, true)`, and `false` afterwards.
 
 ## When it does not work
 

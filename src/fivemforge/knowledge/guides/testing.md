@@ -3,6 +3,7 @@ title: Testing a script without the game
 summary: What to test, a first spec, hostile clients, time, leaving in the middle, money and items of a framework, database, web requests, pages
 group: code
 keywords: test, spec, unit test, simulator, Sim, expect, mock, fake player, hostile client, exploit test, coverage, offline test, regression, two players, oxmysql test, framework test
+runs: yes
 ---
 `fivemforge test <resource>` runs `tests/*_spec.lua` against the real scripts of the resource in FiveM's own Lua: one server, as many clients as you ask for, a database, and the genuine code of ox_lib, ox_inventory, ox_target, ESX, QBCore and Qbox. Nothing is installed in the game and no key is needed. Every call and option: `fivemforge guide test-api`.
 

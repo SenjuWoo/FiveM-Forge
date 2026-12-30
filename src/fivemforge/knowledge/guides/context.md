@@ -1,21 +1,41 @@
 ---
-title: Who calls what
-summary: Callers and definitions across resources
+title: Who uses this, and what breaks when I change it
+summary: Every place that fires, handles or calls an event, export, callback, command or page message, across all resources of a server
 group: code
-keywords: context, callers, providers, references, change impact, exports, events, NUI
+keywords: context, callers, providers, references, who calls, where is it used, change impact, rename an event, delete an export, exports, events, NUI
 ---
-## Scope
+## Ask before you rename or delete
 
 ```text
-fivemforge context . shop:buy --exact
-fivemforge context . my_shop
-fivemforge context . --resource my_shop --kind callback
+fivemforge context <server folder> shop:buy --exact       one name: who handles it, who sends it
+fivemforge context <server folder> my_shop                one resource: all its ways in and out, and who uses them
+fivemforge context . --resource my_shop --kind callback   only this resource, only one kind
 ```
 
-Start at the server root for cross-resource results. A symbol query searches names without regard to case. Use `--exact` to match the whole name literally. A resource name without `--exact` shows that resource's own interfaces and direct connections; a unique `provide 'alias'` in a manifest resolves to its owner for the same impact view, and when several resources provide the same alias the answer lists them under `ambiguous` instead of guessing. Matching includes manifest dependencies, script imports, provider aliases, exports, events, callbacks, NUI routes and commands. `--resource` reads just the named resource's scripts and omits outside callers. Use `--limit N`, `--offset N` (or follow `matches.next`) or `--full` to see more.
+Always give the folder of the whole server: with one resource alone, callers in others stay unseen. `--kind` is `event`, `callback`, `export`, `nui`, `command` or `dependency`.
 
-Open the listed relative paths at the indicated lines. Check both ends and run `fivemforge check` and `fivemforge test` on each resource you edit. The results are static candidates. Check the skipped counts and look separately for computed names, aliases in source code, custom wrappers, inline HTML, unlisted modules and other languages. In Lua, immutable local aliases of the recognised APIs are followed (`local register = lib.callback.register; register('shop:cached', handler)`); an alias call whose alias was reassigned or shadowed, or whose name argument is not literal, is counted in `skipped.unresolved_calls` so an empty list is not mistaken for no callers. The scan uses declared Lua, JavaScript and TypeScript (`.ts`/`.tsx`) files up to 2 MiB (C# is explicitly excluded). Local `@resource/file` imports inside the scanned tree are resolved under the consuming resource and side; unresolved, excluded, ambiguous, missing or out-of-tree imports are counted in `skipped`. Escrow is skipped, and the project's `ignore_dirs`, `skip` and `scripts_only` are honoured. No server is started and no index is written.
+## Read the answer
 
-## NUI calls
+| Field | Meaning |
+|---|---|
+| `matches.items` | one row per place: `role` `define` is the place that answers, `call` the place that asks; `at` is file and line |
+| `counts` | how many of each kind, also those not shown; `matches.next` is the command for the rest |
+| `related` | resources that are touched as well |
+| `ambiguous` | several resources offer the same name with `provide`: only one of them can run |
+| `skipped` | places that could not be read. **Not zero: an empty list proves nothing** |
 
-In a page script the scan recognises direct `fetch` and `$.post` calls to the own resource's NUI URL and literal calls to local functions whose first argument becomes the URL path after `GetParentResourceName()`, including guarded browser fallbacks such as `const res = typeof GetParentResourceName === "function" ? GetParentResourceName() : "store"` (and `window.GetParentResourceName`). Keep the helper and its call in the same file. It folds template strings, `+` concatenation and adjacent static fragments, and follows locally constant host aliases declared from `GetParentResourceName()` (`const host = GetParentResourceName()`); a reassigned or shadowed host is not trusted. Ordinary external URLs such as `https://example.com/...` are excluded. Both `fetch` and `$.post` are recognised (template literal or `+` concatenation, folding adjacent static fragments), and matches keep the path and line. Cross-file helpers, computed routes and nested or shadowed functions need manual review.
+Then open each place, change both ends, and run `fivemforge check` and `fivemforge test` on every resource you touched.
+
+## What it cannot see
+
+It reads names that stand in the code as text. It follows a local name for a known function (`local register = lib.callback.register`) and files imported with `@resource/file`. It does not see:
+
+- names put together while running: `TriggerEvent('shop:' .. action)`. Search for the first half as text;
+- encrypted resources, C#, scripts inside an HTML file, files above 2 MiB;
+- wrappers it does not know: your own `Notify(...)` that fires an event for others. Ask for the event and for the wrapper.
+
+A part of a name finds more than the whole: `fivemforge context . shop`. Large and small letters do not matter; `--exact` takes the name as it is written, also when a resource has the same one.
+
+## Messages of a page
+
+`fetch('https://my_shop/buy')`, `$.post` and small helpers around them are recognised as calls of `RegisterNUICallback('buy')`, also with `GetParentResourceName()` and a template string. Keep the helper and its calls in one file. A route that is worked out while running, or a helper imported from another file, has to be looked up by hand.

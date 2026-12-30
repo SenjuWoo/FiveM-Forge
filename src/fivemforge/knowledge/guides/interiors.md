@@ -108,7 +108,7 @@ Freeze, move, request collision, wait for the floor and for `IsInteriorReady`, u
 | You see | Cause | Look at |
 |---|---|---|
 | nothing there, collision works | the ytyp is not loaded, or the MLO has another name than the ymap says | `fivemforge map check` |
-| next room black until you enter | no portal for that opening | `fivemforge map info --picture` |
+| next room black until you enter | no portal for that opening | `fivemforge map info <resource> --picture plan.png` |
 | outside flickers from inside | a portal is reversed or too small, or two maps edit the same `_occl_` ymap | `fivemforge map check`, `fivemforge map merge` |
 | everything vanishes in first person | room numbers in the collision | `fivemforge guide collision` |
 | vanishes while jumping, or in a high hall | the game looks 4 m down for a floor | `SetInteriorProbeLength` |

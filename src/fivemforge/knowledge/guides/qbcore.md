@@ -3,6 +3,7 @@ title: QBCore
 summary: The calls a script needs on QBCore 1.3, its events, the player data change of May 2026 that leaves old scripts with stale money, qb-inventory and its traps
 group: frameworks
 keywords: qbcore, qb-core, qb, player.functions, citizenid, setplayerdata, onplayerupdated, stale money, old money hud, qb-inventory, qb-target, qb-menu, qb-banking, usable item, duty, gang
+runs: qbcore
 ---
 ```lua
 local QBCore = exports['qb-core']:GetCoreObject()

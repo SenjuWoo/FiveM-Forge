@@ -3,6 +3,7 @@ title: Shops, purchases and crafting that cannot be robbed
 summary: Which command makes which shop, the order of a sale that survives two buyers and a disconnect, holes of ox_inventory and qb-inventory and what closes them, crafting, shipped scripts with faults
 group: code
 keywords: shop, store, buy, sell, purchase, price, stock, dealer, vehicle shop, car dealer, crafting, recipe, ingredient, dupe, duplicate, exploit, registershop, createshop, openinventory, hook, buyitem, itembought, refund, two buyers
+runs: qbox
 ---
 ## Which one
 

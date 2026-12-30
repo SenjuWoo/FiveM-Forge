@@ -12,7 +12,7 @@ Go up this ladder and stop where the question is answered:
 | Server code of one resource in the genuine engine | `fivemforge real` | the server build |
 | The real server reads the folder | `fivemforge server scan` | the server build |
 | Server scripts run, with their dependencies | `fivemforge server start`, then `live restart`, `live errors`, `live lua` | the owner's licence key, no player |
-| Client scripts, models, UI in the game | `fivemforge live ...` | a person with the game, connected |
+| Client scripts, models, UI in the game | `fivemforge live` | a person with the game, connected |
 | Every asset of a resource, measured in the game | `fivemforge probe`: `fivemforge guide proof probe` | a person with the game |
 
 There is no FiveM client without the game, so nobody can automate the last step. A person starts the game and joins with `connect 127.0.0.1` in F8; from there the forge works alone.

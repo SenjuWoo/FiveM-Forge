@@ -20,7 +20,7 @@ print(type(vec(1, 2, 3)), type(vec4(1, 2, 3, 4)))
 ## What a vector has
 
 - `vector2` is `x, y`; `vector3` is `x, y, z`; `vector4` is `x, y, z, w`. `w` is commonly used as a heading in this ecosystem and in spawn recipes, but that is a convention, not an engine guarantee; read each native's signature.
-- Read `.x`, `.y`, `.z`, `.w` and swizzles such as `.xy`, `.xyz`, `.xyz` on a `vector4`. Vectors are immutable: do not assign `v.x = 1`; build a new vector.
+- Read `.x`, `.y`, `.z`, `.w` and swizzles such as `.xy`, `.xz`, `.xyz` on a `vector4`. Vectors are immutable: do not assign `v.x = 1`; build a new vector.
 - Componentwise `+`, `-`, `*`, `/`, unary `-`, equality, `#v` (length/magnitude), `norm(v)` (the same length), and `table.unpack(v)` work. Distance is `#(a - b)` for the same dimensionality, or `#(a.xy - b.xy)` to ignore height.
 - Plain tables are **not** vectors: they have no vector arithmetic, and `#table` is the table length (usually 0), not a distance.
 

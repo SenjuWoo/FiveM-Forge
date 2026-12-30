@@ -3,6 +3,7 @@ title: Handling
 summary: Tune a car in the right order, with targets instead of guesses: speed, 0-100, grip, drift, brakes, suspension, flags; measure it, keep it, sync it
 group: vehicles
 keywords: handling.meta, drift, grip, top speed, acceleration, traction, suspension, brakes, drive bias, rwd, awd, wheelie, rollover, SetVehicleHandlingFloat, handling editor, sub handling, bike, boat, plane, helicopter
+runs: yes
 ---
 ```bash
 fivemforge vehicle handling sultan                      # every value, with the middle of its class

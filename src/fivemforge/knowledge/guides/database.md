@@ -3,6 +3,7 @@ title: The database in a script
 summary: oxmysql calls and what they return, tables of your own, changing tables later, money and counters without duplicates, transactions, a database that is away
 group: frameworks
 keywords: oxmysql, mysql.query, mysql.update, mysql.scalar, prepare, transaction, starttransaction, migration, create table, add a column, save data, persist, insert, affected rows, sql injection, json column
+runs: yes
 ---
 ```lua
 -- fxmanifest.lua

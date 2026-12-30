@@ -1,4 +1,5 @@
 ---
+runs: yes
 title: txAdmin: panel, restarts, events, recipes
 summary: Running a server under txAdmin, reacting to its restarts and heals in scripts, writing a recipe, and what cannot be automated
 group: server

@@ -3,6 +3,7 @@ title: From a car file to a car somebody owns
 summary: Every step from the streamed model to a car in a garage on ESX, QBCore, Qbox, ox_core and ND_Core; giving a character a car, plates, keys, saved colours and tuning, moving a vehicle table to another framework
 group: vehicles
 keywords: owned vehicle, owned_vehicles, player_vehicles, give car, add car to dealer, vehicle shop, garage, plate, keys, vehiclekeys, impound, properties, props, mods, extras, livery, convert, migrate vehicles, setvehicleproperties
+runs: yes
 ---
 ## The chain
 

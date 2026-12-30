@@ -3,6 +3,7 @@ title: Permissions: admins, groups, commands
 summary: Who may use which command: ACE lines in server.cfg, framework groups, checks in Lua, and locking secrets to single resources
 group: server
 keywords: ace, add_ace, add_principal, principal, admin, group, permission, command, god, superadmin, identifier, IsPlayerAceAllowed, access denied
+runs: yes
 ---
 Two kinds of lines, kept in `permissions.cfg` on a server the forge made:
 

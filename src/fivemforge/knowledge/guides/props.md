@@ -3,6 +3,7 @@ title: Props of your own
 summary: A glb, fbx, obj or blend as a streamable prop: size, materials, LODs, collision, budget, and how a script uses it
 group: maps
 keywords: prop, custom prop, model, glb, gltf, fbx, obj, blender, ydr, ytyp, stream prop, object, sollumz, convert model, texture, lod, dynamic prop
+runs: yes
 ---
 `fivemforge map prop` turns a mesh into a `.ydr` with embedded textures and collision, a `.ytyp`, and the manifest lines. The files were read back and rendered; loading in the game was not tested.
 
@@ -53,6 +54,8 @@ The answer puts your numbers next to those of the game's 12,187 prop files.
 | memory without a separate texture file | 0.22 MB | 1.37 MB | 6.85 MB |
 | largest texture side | 512 | 1024 | 2048 |
 
+A model holds up to four versions, from high to very low, each with a distance. After the last one, the last version is drawn until the `lodDist` of the ytyp: a prop with only one version and `lodDist` 300 costs all its triangles at 300 m. `fivemforge asset lod <file.ydr> --out <folder>` makes the others.
+
 Textures weigh more than triangles: `--texture 512` for anything smaller than a person. A single prop may be heavy, one that stands a hundred times on the map may not.
 
 ## Using it
@@ -80,6 +83,21 @@ end)
 ```
 
 Something that stands there for good belongs in a ymap: it costs no script and no network object.
+
+## Props that break or swing
+
+`map prop` makes solid things. A window that breaks or a sign that falls is a fragment (`.yft`); take one of the game: `fivemforge find "breakable window"`. In a fragment of your own, made in Blender with Sollumz, these numbers decide (read from the format, not tried here):
+
+| Number | Meaning |
+|---|---|
+| `Strength` of a group | force that tears it off; -1 never |
+| `MinDamageForce`, `DamageHealth` | hits above the first take from the second; at 0 the broken model appears |
+| `LatchStrength` | force that opens a lid or door; -1 only a script |
+| `GlassWindowIndex`, `GlassFlags` | this part is a pane of glass |
+| `PristineMass`, `DamagedMass` | weight, whole and broken |
+| `Damping...` | what stops it: near 0 it slides for ever |
+
+At most 255 groups and 255 parts.
 
 ## It is invisible, or white, or falls
 

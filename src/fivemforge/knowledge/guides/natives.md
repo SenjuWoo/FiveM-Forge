@@ -77,6 +77,22 @@ Natives such as `SetEntityCoords`, `TaskWarpPedIntoVehicle` or `SetPedArmour` ex
 
 The server version often has another parameter list. `fivemforge native <Name>` prints both.
 
+## Natives that surprise
+
+| Native | Surprise | Do |
+|---|---|---|
+| `SetEntityCoords` | lifts the entity by its own radius | `SetEntityCoordsNoOffset` for an exact place |
+| `GetEntityHealth` of a ped | 100 is dead, 200 is full | percent = (health - 100) / (max - 100) * 100; kill with `SetEntityHealth(ped, 0)` |
+| female freemode model | full health is 175 | `SetPedMaxHealth(ped, 200)` after every change of the model |
+| `SetPlayerModel` | it is a new ped: old handles are dead | `PlayerPedId()` again, then health, clothes, flags |
+| `GetClosestVehicle` with flags 70 | never finds police cars and helicopters | go through `GetGamePool('CVehicle')` and compare distances |
+| `IsPedArmed(ped, 0)` | always false | 7 for any weapon; 1 melee, 2 explosive, 4 the rest |
+| `SetPedToRagdoll` with type 1 | nothing happens in multiplayer | type 0 |
+| `GetGroundZFor_3dCoord` | false and 0.0 where the map is not loaded | `RequestCollisionAtCoord`, wait, ask again |
+| `CreateModelHide`, `CreateModelSwap` | only on this client | run them on every client |
+| `Task...` on a ped of another client | lost without a message | send it to the owner |
+| `CreateMobilePhone(3)` | crashes | 0, 1, 2 and 4 exist |
+
 ## Things that are gone
 
 Every wait can outlive a ped, a vehicle or a player. Check again after each one, and give each loading loop an end.

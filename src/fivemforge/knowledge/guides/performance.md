@@ -109,6 +109,8 @@ end)
 - A 50-slot inventory takes about 0.1 ms to pack and unpack, on each side, every time.
 - Positions, health and vehicles are synced by the game. Never send them yourself.
 
+Numbers that end the fun, all in `fivemforge data game-limits`: others exist for a player up to 424 m, measured on the ground, and 128 of them at most; about 60 moving cars around one player; 65,534 networked things on the whole server. When new cars stop appearing for others, a script creates and never deletes.
+
 ## Database
 
 - Load when a player joins, write when something changes or every few minutes, never in a loop per player: collect and use one statement.

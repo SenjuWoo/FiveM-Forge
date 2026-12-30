@@ -142,7 +142,7 @@ local function lookingAt(range)
         Wait(0)
         status, hit, coords, _, entity = GetShapeTestResult(ray)
     until status ~= 1
-    if status == 2 and hit then return coords, entity end
+    if status == 2 and (hit == 1 or hit == true) then return coords, entity end
 end
 
 exports('lookingAt', lookingAt)

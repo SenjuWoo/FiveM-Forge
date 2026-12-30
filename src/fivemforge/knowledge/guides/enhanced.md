@@ -52,7 +52,7 @@ end
 - `print(0.1 + 0.2)` shows 17 digits. Format numbers for players: `('%.2f'):format(x)`.
 - The length of a table with holes comes out differently: use `table.pack` and `.n`, or no holes.
 - `error(nil)` arrives as the text `<no error object>`.
-- `global x = 5` is a declaration there and a syntax error on Legacy. The word as a variable name still works.
+- `global` is a reserved word according to Cfx.re (RFC 669). Plain Lua 5.5.1 still took it as a name here, so rename such variables and functions and you are right either way. `global x = 5` is a declaration there and a syntax error on Legacy.
 
 ## Pages
 
@@ -68,7 +68,7 @@ The browser of the Enhanced client is **Chromium 103**, on Legacy it is 144 (mea
 - Models and textures need the format of the ninth generation. Alchemist of Cfx (Windows 11, from portal.cfx.re, the person logs in and accepts the terms once) converts YDR, YTD, YFT, YPT and YDD.
 - `data_file` types must be in capitals: `handling_file` is skipped.
 - A new interior (MLO) in a resource ymap crashes the client in every published reproduction so far. Replacing one of the game works.
-- Escrow: reported to work since 2026-12-03 (Cfx.re, RFC 669), while the official page still said "Not implemented yet" on 2026-12-25. `fivemforge guide escrow#enhanced`.
+- Escrow works there since 2026-12-03 (Cfx.re, RFC 669) and needs a server build from that day or later. `fivemforge guide escrow#enhanced`.
 - Pools are smaller for some asset kinds: several add-on vehicles can need `increase_pool_size`.
 
 ## Server

@@ -206,4 +206,4 @@ With ox_lib, `lib.points.new` and `lib.zones` do the distance work; with a targe
 - Ammo and weapon wheel of the game: `HideHudComponentThisFrame(id)` each frame; the ids are in `fivemforge native HideHudComponentThisFrame --full`.
 - Health that comes back by itself: `SetPlayerHealthRechargeMultiplier(PlayerId(), 0.0)`, again after each respawn.
 - Cars at fixed places: `SetAllVehicleGeneratorsActiveInArea` off for the area, or a ymap without those generators (`fivemforge guide maps`).
-- Other cars or peds per zone and hour, add-on cars in traffic: `fivemforge guide population`.
+- Other cars or peds per zone and hour, add-on cars in traffic: `fivemforge guide population`. Cayo Perico: `fivemforge guide island`.

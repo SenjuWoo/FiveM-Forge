@@ -3,6 +3,7 @@ title: Qbox
 summary: The calls a script needs on Qbox 1.24, its groups, vehicles and keys, running QBCore scripts on the bridge, and changing them to native Qbox
 group: frameworks
 keywords: qbox, qbx, qbx_core, playerdata, qbx.playerdata, hasgroup, qbx_vehicles, qbx_vehiclekeys, qbx_garages, renewed-banking, qb bridge, convert qbcore to qbox, enablebridge, multijob
+runs: qbox
 ---
 ```lua
 -- fxmanifest.lua

@@ -1,0 +1,44 @@
+[
+  {
+    "match": "Connection timed out\\.?(?: after \\d+ seconds)?$|Client -> server connection timed out|Fetching info timed out|Failed to (?:get ?info|connect to) (?:from )?server(?: \\(tried \\d+ times\\)| after \\d+ attempts)|Couldn't connect\\b",
+    "means": "the game got no answer from the server: it is not running, the address or port is wrong, or UDP on its port (30120) is closed by a firewall, a router or the hoster. TCP alone is not enough",
+    "fix": "open http://<address>:30120/info.json in a browser. No page: the server or its port. A page: UDP is closed. Everybody else gets in: the player's own network, try without a VPN",
+    "where": "client",
+    "guide": "cannot-connect"
+  },
+  {
+    "match": "Server->client connection timed out",
+    "means": "the server heard nothing from this player for a minute: his game froze or crashed, his line dropped, or a page or script held his game up",
+    "fix": "one player: his PC or line. Several at one moment: the server itself stood still, look for `server thread hitch warning` just before it. Several at one place: `fivemforge guide crashes`",
+    "where": "server",
+    "guide": "cannot-connect#thrown-out-while-playing"
+  },
+  {
+    "match": "Couldn't load resource \\S+",
+    "means": "this player's game could not take in a resource he had downloaded: usually a damaged download, a full disk, or a file that changed on the server while he joined",
+    "fix": "reconnect. If it stays: the player closes FiveM and deletes the folder server-cache-priv in FiveM Application Data/data (it is downloaded again); restart the resource once on the server. Everybody has it: `fivemforge check <resource>`",
+    "where": "client",
+    "guide": "cannot-connect"
+  },
+  {
+    "match": "Client/[Ss]erver version mismatch",
+    "means": "the player's FiveM and the server do not speak the same version of the protocol",
+    "fix": "restart FiveM so that it updates. If everybody has it, update the server program: `fivemforge guide artifacts`",
+    "where": "client",
+    "guide": "cannot-connect"
+  },
+  {
+    "match": "Server is outdated\\. Please update the server|using a outdated deferVersion|end[- ]of[- ]life",
+    "means": "the server program is too old for the game of today: builds more than three months out of support cannot be joined",
+    "fix": "update the server program (artifacts) to the recommended build; the resources stay",
+    "where": "server",
+    "guide": "artifacts"
+  },
+  {
+    "match": "Failed to fetch server variables|Failed to fetch /info\\.json",
+    "means": "the first contact worked, the web address of the server did not: TCP on the port is closed, or a proxy in front of the server answers something else",
+    "fix": "open the same port for TCP as well as UDP. With a reverse proxy look at its settings first",
+    "where": "client",
+    "guide": "cannot-connect"
+  }
+]

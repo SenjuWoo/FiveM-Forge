@@ -53,6 +53,17 @@ Afterwards players reconnect; a change of the groups alone needs only `ensure`.
 
 `data_file 'DLC_POP_GROUPS' 'popgroups.ymt'` only adds: a model you removed from that file still drives around. In the XML every name must be plain text; a line with `hash_1A2B3C4D` in it is a model that does not exist.
 
+## Hard numbers
+
+| In the settings file of the game | |
+|---|---|
+| people the game makes and counts | 200 |
+| moving cars around one player | 60 |
+| parked cars | 100 |
+| a car appears at most this far away, and goes beyond | 255 m, 311 m |
+
+A density of 1.0 cannot go above them. Where many players stand together, each one's game makes only its share. More limits: `fivemforge data game-limits`.
+
 ## Traps
 
 - **One sp_manifest.ymt per server.** It lists every scenario region of the map. With two map packs that bring one, one loses its points: merge them.

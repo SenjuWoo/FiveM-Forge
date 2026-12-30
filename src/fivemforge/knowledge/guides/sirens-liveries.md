@@ -3,6 +3,7 @@ title: Liveries and emergency lights
 summary: Police, ambulance, taxi and company cars: paint a livery on a template, flashing lights with patterns, extras, and the scripts that switch them
 group: vehicles
 keywords: livery, skin, wrap, decal, police car, ambulance, fire truck, siren, els, lightbar, emergency lights, flash pattern, sirenSettings, carcols, SetVehicleLivery, wigwag, strobe, template
+runs: yes
 ---
 ```bash
 fivemforge vehicle new cop --class emergency --like police3       # no model yet: the forge's own car, with a light bar that works

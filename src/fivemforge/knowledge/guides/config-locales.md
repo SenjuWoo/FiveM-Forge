@@ -3,6 +3,7 @@ title: Config and texts
 summary: What goes into which config file, checking a config at start, convars, texts in several languages with and without ox_lib, live changes
 group: code
 keywords: config, config.lua, settings, convar, setr, GetConvar, locale, locales, translation, language, translate, lib.locale, ox:locale, json, secrets, webhook
+runs: yes
 ---
 Two questions decide where a value lives: may every player see it, and who changes it.
 

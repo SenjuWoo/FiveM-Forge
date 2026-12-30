@@ -30,7 +30,7 @@ A loop in every frame is right while something is drawn or a key is awaited, and
 | Prop (`.ydr`) | `<= 7,000` (median 616) | `<= 6` | add Med/Low if single-LOD and > 1,500 tris |
 | Interior model (`.ydr`) | `<= 6,000` (median 384) | `<= 8` | Med/Low for large shells/furniture |
 | Clothing piece (`.ydd`) | `<= 3,800` (median 1,579; hair `<= 6,658`) | `<= 4` | lower LODs if > 3,000 tris |
-| Vehicle L0 (`_hi.yft`) | `60k–120k` good | — | always keep L1/L2/L3/L4 (`20k–30k`, `5k–10k`, `500–1k`) |
+| Vehicle (`.yft`) | `fivemforge guide vehicle-model#budget` | — | five levels, all of them kept |
 | Whole interior | `<= 80 MiB` (`<= 150` warn) | — | split/share `.ytd` dictionaries |
 
 Every drawable must carry `Colour0` vertex colours, valid normals facing outward, and simple collision bounds with type flags.

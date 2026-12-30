@@ -3,6 +3,7 @@ title: Collision of maps, interiors and props
 summary: ybn or embedded, shapes, flags, surface materials, room numbers, falling through the floor, invisible walls
 group: maps
 keywords: ybn, collision, fall through floor, falling through map, invisible wall, bounds, bvh, composite, material, footsteps, hi@, stairs, cover, physics
+runs: yes
 ---
 `map mlo` and `map prop` write all of this. The guide is for reading `map check`, for files of others and for work in Sollumz.
 
@@ -48,6 +49,10 @@ Every surface has a material for sound, dust and bullet marks: `fivemforge data 
 - After adding, removing or sorting rooms, all numbers have to be set again.
 
 Wrong or missing numbers show as: the room vanishes in first person or when jumping, street sound inside, rain in the room, objects of scripts are invisible.
+
+Two more numbers sit in the same record. A **procedural id** other than 0 plants grass or stones on the surface: copied ground goes on growing through your floor until it is 0. **pedDensity** 0 means that nobody of the game walks there; pavements have 1 to 7.
+
+A pillar or a pipe is better one capsule or cylinder than thirty triangles: cheaper, and nobody gets stuck on it (`fivemforge data bound-polygon-types`).
 
 The game looks for the floor only 4 m below. In high halls, or for a camera under the roof, call `SetInteriorProbeLength(20.0)` on the client, and `SetInteriorProbeLength(0.0)` afterwards.
 

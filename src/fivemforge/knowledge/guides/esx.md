@@ -3,6 +3,7 @@ title: ESX Legacy
 summary: The calls a script needs on ESX 1.16, its events, accounts and jobs, society money, identifiers with characters, and what changed in 2026
 group: frameworks
 keywords: esx, es_extended, esx legacy, xplayer, getsharedobject, addaccountmoney, society, esx_addonaccount, setjob, usable item, esx_multicharacter, esx 1.16, black money
+runs: esx
 ---
 ```lua
 -- fxmanifest.lua

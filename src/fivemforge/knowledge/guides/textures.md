@@ -104,6 +104,50 @@ end)
 
 A page or video as a texture: `CreateDui` opens the page, `CreateRuntimeTextureFromDuiHandle` makes a texture of it, and the same replacement puts it on a model. Call `DestroyDui` on stop.
 
+## A screen in the world
+
+Some screens of the game are made to be drawn on: television, cinema, billboards. Their model has a texture called `script_rt_<name>`; `<name>` is what the script asks for. No page is needed, and it costs little.
+
+```lua
+-- client: writes on the televisions prop_tv_flat_01 near the player
+local NAME <const>, MODEL <const> = 'tvscreen', `prop_tv_flat_01`
+local AT <const>, NEAR <const> = vec3(215.0, -810.0, 30.7), 25.0
+
+local function screen()
+    if not IsNamedRendertargetRegistered(NAME) then RegisterNamedRendertarget(NAME, false) end
+    if not IsNamedRendertargetLinked(MODEL) then LinkNamedRendertarget(MODEL) end
+    return GetNamedRendertargetRenderId(NAME)
+end
+
+CreateThread(function()
+    while true do
+        local near = #(GetEntityCoords(PlayerPedId()) - AT) < NEAR
+        if near then
+            SetTextRenderId(screen())
+            SetScriptGfxDrawOrder(4)
+            DrawRect(0.5, 0.5, 1.0, 1.0, 12, 16, 24, 255)
+            SetTextScale(1.0, 2.0)
+            SetTextCentre(true)
+            BeginTextCommandDisplayText('STRING')
+            AddTextComponentSubstringPlayerName('OPEN UNTIL 22:00')
+            EndTextCommandDisplayText(0.5, 0.35)
+            SetTextRenderId(GetDefaultScriptRendertargetRenderId()) -- or the HUD lands on the television
+        end
+        Wait(near and 0 or 1000)
+    end
+end)
+
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then ReleaseNamedRendertarget(NAME) end
+end)
+```
+
+- A model without such a texture shows nothing. In a model of your own, name the texture of the screen that way.
+- All props of that model show the same picture. The prop has to be there when it is linked.
+- To try in the game: put a `prop_tv_flat_01` at `AT` and walk up to it. The writing has to stand on the screen and not on yours.
+
+A website or a video needs a page instead: `fivemforge guide text`.
+
 ## Save memory
 
 `fivemforge check <server>` shows what is too large. `fivemforge asset optimize <resource> --max 1024` then writes a copy next to the resource with smaller, compressed and mipped textures, says what it saves and which pictures are stored several times. Look at the copy (`asset view`) before you use it.

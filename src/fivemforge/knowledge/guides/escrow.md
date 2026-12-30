@@ -69,4 +69,10 @@ Escrowed models cannot be converted, shrunk or checked: ask the author.
 
 ## Enhanced
 
-Reported by Cfx.re in its RFC 669 of 2026-12-03, not tried here: an asset uploaded for Legacy is converted by the portal. The page [legacy-vs-enhanced](https://docs.fivem.net/docs/developers/legacy-vs-enhanced/) still said "Not implemented yet" on 2026-12-25, so upload one asset and look before you promise it to buyers. When the conversion fails there is **no message**, only no Enhanced version. So convert it yourself first (`fivemforge asset convert <resource> --to enhanced`) and see whether anything is refused. How a protected resource behaves in an Enhanced client was not tested here.
+Works since 2026-12-03 (Cfx.re, [RFC 669](https://github.com/citizenfx/rfc/discussions/669)); the server build has to be from that day or later. The page [legacy-vs-enhanced](https://docs.fivem.net/docs/developers/legacy-vs-enhanced/) still says "Not implemented yet" (2026-12-29), which is out of date.
+
+- **Author:** an upload made for Legacy is converted by itself. For an older upload press **Upgrade** on the Assets page. One asset may hold a resource for each game; the `game` line of the manifest says which.
+- **Buyer:** the portal has one download button for each game. No Enhanced button but an **Upgrade** button: press it, it helps every owner. Neither: the author has to upload a version that works.
+- When the conversion fails there is **no message**, only no Enhanced version. Convert it yourself first (`fivemforge asset convert <resource> --to enhanced`) and see what is refused.
+
+How a protected resource behaves in an Enhanced client was not tried here.

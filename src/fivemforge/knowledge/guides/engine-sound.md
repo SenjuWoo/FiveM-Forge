@@ -3,6 +3,7 @@ title: Engine sound of a vehicle
 summary: Borrow the sound of a game car, swap it while driving, or build a sound resource from loops with a turbo, exhaust pops and gears; why a car is silent
 group: vehicles
 keywords: engine sound, audioNameHash, silent car, no engine sound, custom engine sound, v8 sound, ForceUseAudioGameObject, sound pack, dat151, awc, engine swap, electric car sound, turbo sound, blow off valve, dump valve, exhaust pops, backfire, gear whine
+runs: yes
 ---
 | You want | Do |
 |---|---|

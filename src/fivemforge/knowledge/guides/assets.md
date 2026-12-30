@@ -17,7 +17,7 @@ Everything here works without the game: `asset info` measures, `asset check` jud
 | `.ybn` | collision of a map or interior | `map mlo`, Sollumz |
 | `.ytyp` | archetypes: name, size, draw distance, dictionaries of each model; interiors with rooms | `map prop`, `map mlo` |
 | `.ymap` | what stands where | `map build` |
-| `.ycd` | animations | `anim convert`, `prop` |
+| `.ycd` | animations | `anim make`, `anim edit`, `anim convert`, `prop`, Sollumz |
 | `.awc`, `.rel` | sounds | `audio sounds` |
 | `_manifest.ymf` | which ytyp a ymap needs | written by the map commands |
 | `.rpf` | an archive of the above; FiveM cannot stream it | `asset rpf extract` |
@@ -58,9 +58,9 @@ fivemforge asset import edit --out crate_new.ydr
 
 ## Place or attach a prop by arithmetic
 
-`fivemforge asset info <file>` gives `bounds_m` (`min`, `max`, `centre`, `size_m` in metres) on each model, collision and archetype, and `axes` with the GTA V local frame (`+X` length, `+Y` width, `+Z` up; `[0,0,0]` is the model origin used by offsets and attachment), the measured `longest_axis`, `middle_axis`, `shortest_axis`, `top_face` (`+Z`) and `wheel_sides` (`+Y` and `-Y`). `collision.part_boxes` lists each collision part's own `centre`, `size_m`, `min` and `max` (up to 128 parts, listed up to `--limit`).
+`fivemforge asset info <file>` gives `bounds_m` (`min`, `max`, `centre`, `size_m` in metres) on each model, collision and archetype, and `axes` with the GTA V local frame (`+Y` front and length, `+X` right side, `+Z` up; `[0,0,0]` is the model origin used by offsets and attachment), the measured `longest_axis`, `middle_axis`, `shortest_axis`, `top_face` (`+Z`) and `wheel_sides` (`-X` left, `+X` right). `collision.part_boxes` lists each collision part's own `centre`, `size_m`, `min` and `max` (up to 128 parts, listed up to `--limit`).
 
-Use these instead of guessing in game: compute the offset from `bounds_m.centre` to the point you want on the ped bone, and rotate around the model origin. A model built to the GTA frame has its length on X, top at max Z and wheels on the Y faces; if the measured axes disagree, the model was authored differently. Geometry alone cannot tell which end is the front or where a particular wheel sits: confirm that in game once, then reuse the arithmetic.
+Use these instead of guessing in game: compute the offset from `bounds_m.centre` to the point you want on the ped bone, and rotate around the model origin. A vehicle has its front at max Y, its wheels left and right on X and its top at max Z. A weapon points along `+X`. If the measured axes disagree, the model was made differently. A box does not say which end of a prop is the front: look at `asset view`, or try it in the game once, then reuse the arithmetic.
 
 ## Take files out of an archive
 

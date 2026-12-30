@@ -207,7 +207,7 @@ Could not add data_file @shop/x.meta - invalid type DLCTEXT_FILE.
             "bad argument #1 to 'for iterator' (table expected, got nil)": "no list",
             "unexpected symbol near 'end'": "cannot be read",
             "C stack overflow": "calls itself",
-            "Uncaught TypeError: Cannot read properties of undefined (reading 'name')": "undefined",
+            "Uncaught TypeError: Cannot read properties of undefined (reading 'name')": "not there",
             "SyntaxError: Unexpected token < in JSON at position 0": "a web page came",
             "net::ERR_CONNECTION_REFUSED": "nothing listens",
             "ER_PARSE_ERROR: You have an error in your SQL syntax": "",

@@ -171,6 +171,8 @@ def rank(text: str) -> tuple[list[tuple[float, dict]], dict]:
 
 
 def _begin(text: str, found: list[tuple[str, dict, float]], out: list[tuple[float, dict]]) -> list[tuple[float, dict]]:
+    if out[0][0] > 1.0 and not parts(text):
+        return out      # one thing, and a route knows it as a whole: `test my script without the game`
     ids = [it["id"] for _, it, _ in found]
     _, it, points = min(found, key=lambda x: min(5, stage(x[1]["id"], ids)) if x[1]["id"] != "server-backup" else 5)
     better = max(0.8, out[0][0] + 0.05) if len(parts(text)) < 3 else max(0.55, out[0][0])

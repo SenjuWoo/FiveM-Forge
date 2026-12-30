@@ -479,7 +479,7 @@
   "sound": "sonido, sonidos, ruido, ruidos, suene, suena, suenen, timbre, bocinazo",
   "voice": "voz, voces, micrófono, micro",
   "voice radio": "walkie, radio policial, frecuencia, frecuencias",
-  "radio station": "emisora, emisoras, estación de radio, estacion, locutor",
+  "radio station": "emisora, emisoras, estación de radio, estacion",
   "radio": "radio, altavoz, altavoces, bocinas, parlante",
   "news": "noticias, periódico, periodista",
   "loading screen": "carga",
@@ -703,6 +703,6 @@
   "hacker": "hacks",
   "friends": "compas, colegas",
   "number id": "número, números",
-  "talk show": "locutora, presentador"
+  "radio host talk": "locutor, locutora, presentador"
  }
 }

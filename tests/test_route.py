@@ -16,13 +16,18 @@ from fivemforge.route.decide import decide
 from fivemforge.util import dumps, load_json
 
 
+# A route that came after the requests were written, and does the same job for a part of them.
+LATER = {"mlo-build": {"mlo-ready"}, "stuck-joining": {"cannot-join"}, "publish-server": {"cannot-join"}, "server-performance": {"what-costs"},
+         "find-data": {"find-thing"}, "map-remove": {"map-house-away", "replace-building"}, "hosted-mailbox": {"dev-hosted"}}
+
+
 def measure(name: str) -> tuple[Counter, list[str]]:
     """Per language and for all: how many were asked, right at first, right among the first three, sure, sure and wrong."""
     known, out, misses = {it["id"] for it in cards.wishes()}, Counter(), []
     for lang, text, wants in load_json(FIXTURES / name)["requests"]:
         if wants[0] not in known and not wants[0].startswith("kind:"):
             continue        # the route it was written for is not in this copy
-        got = decide(text)
+        got, wants = decide(text), [*wants, *(n for w in wants for n in LATER.get(w, ()))]
         right = [i in wants for i in got["offered"][:3]]
         kind, sure = f"kind:{got['kind']}" in wants, got["kind"] in ("do", "gap")
         first = kind or right[:1] == [True]
@@ -142,7 +147,8 @@ class Data(unittest.TestCase):
         """Every template and recipe, asked for with its own title, is in one of the first three routes or in the search."""
         own, lost = ROOT / "src/fivemforge", []
         made = [(f.parent.name, "new", load_json(f).get("title", f.parent.name)) for f in own.glob("templates/*/template.json")]
-        made += [(f.parent.name, "recipe", load_json(f)["title"]) for f in own.glob("knowledge/recipes/*/recipe.json")]
+        recipes = [(f.parent.name, load_json(f)) for f in own.glob("knowledge/recipes/*/recipe.json")]
+        made += [(name, "recipe", r["title"]) for name, r in recipes if r.get("group") != "library"]     # those only help other recipes
         self.assertGreater(len(made), 50)
         steps = {it["id"]: dumps(it["steps"]) for it in cards.wishes()}
         for name, command, title in made:

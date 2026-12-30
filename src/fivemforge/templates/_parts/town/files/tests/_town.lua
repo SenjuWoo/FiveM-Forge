@@ -31,7 +31,7 @@ function Town.person(sim, name, opts)
     local p = sim:join(name)
     if sim:framework() then
         local grade = opts.job and (opts.grade or 1) or nil
-        if grade and sim:framework() ~= 'ox' then grade = grade - 1 end
+        if grade and sim:framework() ~= 'ox' and sim:framework() ~= 'own' then grade = grade - 1 end -- those two count from 1
         return p:login({ first = name, last = 'Town', cash = opts.cash or 0, bank = opts.bank or 0, items = opts.items, job = opts.job, grade = grade, duty = opts.job and true or nil })
     end
 

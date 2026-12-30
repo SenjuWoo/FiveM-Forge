@@ -743,8 +743,8 @@ class Knowledge(unittest.TestCase):
             "asset uses 45 MiB of physical memory",
             "my ytd files are oversized",
         ],
-        "asset-fix": ["model has holes in it", "black texture on my car", "what is inside this ydr"],
-        "asset-edit": ["extract a dlc.rpf", "edit lod distance in a ytyp"],
+        "asset-fix": ["model has holes in it", "black texture on my car"],
+        "asset-edit": ["what is inside this ydr", "extract a dlc.rpf", "edit lod distance in a ytyp"],
         "vehicle-new": ["turn a gta5-mods car into a fivem resource"],  # vehicle new takes the folder, the zip and the dlc.rpf
         "asset-conflict": ["two resources have the same ytd", "texture doesnt update after restart", "pgRawStreamer full"],
         "escrow": ["how do i escrow my script", "protect my code from leakers", "buyers cant edit the config"],

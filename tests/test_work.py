@@ -141,6 +141,16 @@ class Memory(Work):
         self.write("tackle/.git/HEAD", "ref: refs/heads/main\n")
         self.assertEqual(made.state(self.dir / "tackle")["own"], [])
 
+    def test_a_framework_is_two_resources(self):
+        r = run("new", "framework", "mycore", code=0)
+        self.assertEqual({p.name for p in (self.dir / "[mycore]").iterdir()}, {"mycore", "mycore_miner"})
+        self.assertRegex(r["make_it_yours"][0], r"^mycore\w*/")
+        self.assertIn("still_the_template", run("check", "[mycore]/mycore_miner", code=0))
+
+    def test_parts_put_in_at_once_belong_to_the_template(self):
+        run("new", "script", "town", "--with", "cooldown", code=0)
+        self.assertEqual(made.state(self.dir / "town")["own"], [])
+
     def test_the_records_are_not_shipped(self):
         run("new", "shop", "tackle", code=0)
         self.write(f"tackle/{job.FILE}", "{}")

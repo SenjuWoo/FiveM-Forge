@@ -4,6 +4,7 @@ Nothing is written unless somebody began a job (`plan .. --start`), except the m
 """
 from __future__ import annotations
 
+import contextlib
 import os
 from pathlib import Path
 
@@ -29,12 +30,11 @@ def after(name: str, argv: list[str], call, result):
 
 def _made(name: str, result: dict) -> Path | None:
     """The new resource, with the memory of its template in it."""
-    if name != "new" or not all(result.get(k) for k in ("kind", "path", "files")):
+    if name != "new" or not all(isinstance(result.get(k), str) for k in ("kind", "path")) or not os.path.isdir(result["path"]):
         return None
     from . import made as memory
     folder = Path(result["path"])
-    memory.write(folder, result["kind"], result.get("options") or {}, result["files"])
-    if first := memory.places(folder, result["files"]):
+    if first := memory.write(folder, result["kind"], result.get("options") or {}):
         result.setdefault("make_it_yours", first)
     return folder
 
@@ -56,7 +56,8 @@ def _keep(file: Path, name: str, argv: list[str], made: Path | None, folder: Pat
     if folder:
         jobs["checks"].setdefault(job.key(file, folder), {})[name] = {"ok": good, "when": job.now(), "says": _says(result), "mark": job.mark(folder)}
     if changed or folder:
-        job.save(file, jobs)
+        with contextlib.suppress(OSError):      # somebody has the file open; the command itself did its work
+            job.save(file, jobs)
 
 
 def _says(result: dict) -> str:

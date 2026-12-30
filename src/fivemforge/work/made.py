@@ -30,9 +30,20 @@ def _mark(data: bytes) -> int:
     return zlib.crc32(data.replace(b"\r\n", b"\n"))
 
 
-def write(folder: Path, kind: str, options: dict, files: list[str]) -> None:
-    rows = {f: _mark((folder / f).read_bytes()) for f in files if (folder / f).is_file()}
-    write_text(folder / FILE, json.dumps({"kind": kind, "options": options, "version": __version__, "files": rows}, indent=1) + "\n")
+def write(folder: Path, kind: str, options: dict) -> list[str]:
+    """Remembers what `new` just made, for each resource in it; returns the lines to begin with."""
+    first: list[str] = []
+    for one in [folder] if (folder / "fxmanifest.lua").is_file() else sorted(p.parent for p in folder.glob("*/fxmanifest.lua")):
+        rows = {f: _mark((one / f).read_bytes()) for f in _files(one)}
+        write_text(one / FILE, json.dumps({"kind": kind, "options": options, "version": __version__, "files": rows}, indent=1) + "\n")
+        first = first or [f"{one.name}/{x}" if one != folder else x for x in places(one, list(rows))]
+    return first
+
+
+def _files(folder: Path) -> list[str]:
+    """Every file of a resource but those of the forge, of git and of npm."""
+    found = (p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+    return sorted(f for f in found if not any(x.startswith(".") or x == "node_modules" for x in f.split("/")))
 
 
 def read(folder: Path) -> dict:
@@ -50,8 +61,7 @@ def state(folder: Path) -> dict:
     if not was:
         return {}
     own = [f for f, mark in was["files"].items() if (folder / f).is_file() and _mark((folder / f).read_bytes()) != mark]
-    now = (p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
-    own += [f for f in now if f not in was["files"] and not any(x.startswith(".") or x == "node_modules" for x in f.split("/"))]
+    own += [f for f in _files(folder) if f not in was["files"]]
     return {"kind": was.get("kind", ""), "files": len(was["files"]), "own": sorted(own)}
 
 

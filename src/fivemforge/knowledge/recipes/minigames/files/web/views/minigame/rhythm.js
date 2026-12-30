@@ -20,7 +20,7 @@ function arrow(lane) {
 
 /** @param {HTMLElement} field @param {{ notes: { at: number, lane: number }[], window: number, need: number }} puzzle @param {import("../minigame.js").Api} api */
 export function play(field, puzzle, api) {
-  const lanes = h("div.lanes", null, h("div.line"), SIGNS.map((sign, i) => h("span.key", { style: `left: ${i * 5}rem` }, sign)));
+  const lanes = h("div.lanes", null, h("div.line"), SIGNS.map((sign, i) => h("span.key", { style: `left: ${i * 5}rem`, "aria-label": sign }, arrow(i + 1))));
   const notes = puzzle.notes.map(({ lane }) => h("div.note", { style: `left: ${(lane - 1) * 5}rem`, hidden: true }, arrow(lane)));
   lanes.append(...notes);
   field.append(lanes);

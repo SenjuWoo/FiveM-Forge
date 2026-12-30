@@ -134,6 +134,8 @@ function World:newState(realm, def)
     self.systemSource[name] = self.systemSource[name] or assert(readFile(sys .. '/' .. name), 'missing ' .. sys .. '/' .. name)
     self:must(res, res.state:run(self.systemSource[name], '@citizen:/scripting/lua/' .. name))
   end
+  -- A page is played several times and the pictures are compared: the dice of its scripts fall the same way each time
+  if self.plan.mode == 'nui' then self:must(res, res.state:run('math.randomseed(2026)', '@citizen:/dice.lua')) end
   -- In FiveM these names are cleared after the scheduler has loaded.
   return res
 end

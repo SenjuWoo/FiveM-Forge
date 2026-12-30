@@ -11,7 +11,7 @@ from ..registry import arg, command, component
 from ..resources import MANIFESTS, find_resources, is_category
 from ..script_scope import merge_scopes, script_scope
 from ..server import quote, startup
-from ..util import ForgeError, clip, dumps, fitting, read_text
+from ..util import ForgeError, clip, fitting, read_text
 
 component("sim", "test, boot, exact syntax checks: run resources offline in FiveM's own Lua", simbuild.probe,
           size="20 MB", needs=["zig"], default=True)(simbuild.install)
@@ -389,28 +389,6 @@ def _helpers(spec: Path, base: Path) -> list[dict]:
     return [{"path": p.as_posix(), "name": simrun.rel_to(str(p), base)} for p in sorted(spec.parent.glob("_*.lua")) if not p.stem.endswith("_spec")]
 
 
-def _shorten(out: dict, log: bool) -> None:
-    """Only an answer above 8 KB changes: the costly resources, the first messages and the last log lines stay, with the count of the rest."""
-    if len(dumps(out).encode()) < 8000:
-        return
-    rest = {}
-    if out.get("not_run", {}).pop("names", None):
-        rest["names of what did not run"] = "all"
-    out["resources"] = sorted(out["resources"], key=lambda r: (r.get("status") == "started", -(r.get("instructions_per_tick") or 0)))
-    sizes = {"resources": 2000, "errors": 1800, "warnings": 900, "unhandled": 500, "defaulted": 500, "commands": 700, "log": 1200}
-    for k, size in sizes.items():
-        rows = out.get(k)
-        if not isinstance(rows, list) or k == "log" and not log:
-            continue
-        n = fitting(rows[::-1] if k == "log" else rows, None, len(rows), size)
-        if n < len(rows):
-            if k == "resources" and (up := [r["resource"] for r in rows if r.get("status") == "started"]):
-                out["started"] = ", ".join(dict.fromkeys(up))      # whoever tried one resource wants to see its name
-            out[k], rest[k] = rows[-n:] if k == "log" else rows[:n], len(rows) - n
-    if rest:
-        out["not_shown"] = {**rest, "all": "--full"}
-
-
 SETUP_GUIDE = "fivemforge guide testing-hard-cases#a-boot-that-gets-past-the-character-screen"
 
 
@@ -517,5 +495,5 @@ def boot(a) -> dict:
     out.setdefault("next", f"fivemforge check {quote(a.path)} --run" if out.get("errors") else f"fivemforge boot {quote(a.path)} --drive")
     out["not_checked"] = observed.ONLY_THE_GAME
     if not getattr(a, "full", True):  # a caller in code that does not know --full gets everything, as before
-        _shorten(out, log=a.log <= 30)  # more lines than the default: somebody asked for them
+        shorten(out, log=a.log <= 30)  # more lines than the default: somebody asked for them
     return out

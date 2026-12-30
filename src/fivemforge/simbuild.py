@@ -122,6 +122,8 @@ def _build(src: Path, cxx: list[str], cc: list[str], name: str) -> dict:
     # Lua takes the header of Intel's instructions wherever the compiler has the file; clang has it on an ARM Mac too, where it does not compile
     flags += ["-DGLM_FORCE_SSE2"] if toolchain.target().startswith("x86_64") else \
         ["-D__X86INTRIN_H", "-D__rdtsc()=__builtin_readcyclecounter()", "-D__rdtscp(x)=__builtin_readcyclecounter()"]
+    if toolchain.target().endswith("macos"):
+        flags += ["-Dhtole32(x)=(x)", "-Dhtole64(x)=(x)"]       # a name of Linux and BSD; every Mac is little-endian
     defs = [f"-D{d}" for d in DEFINES]
     obj = src / "obj"
     obj.mkdir(parents=True, exist_ok=True)

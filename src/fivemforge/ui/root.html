@@ -45,6 +45,7 @@ window.nui = {
     const url = new URL(file, location.href).href, img = Object.assign(new Image(), { src: url });
     await img.decode().catch(() => {});
     document.getElementById('game').style.backgroundImage = `url("${url}")`;
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));     // drawn, not only named: a slow PC measured the old one
   },
   // What TriggerScreenblurFadeIn does to the game; the pages stay sharp.
   blur(on) { document.getElementById('game').classList.toggle('blurred', on); },

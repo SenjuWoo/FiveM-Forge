@@ -1,6 +1,6 @@
 """Any model file -> plain triangles in the game's weapon space, for weapons/model.py. Also draws the check picture.
 
-args: file, out, base {min, max}, axis (0 = the barrel runs along +X, 2 = the blade runs up +Z), forward, up, length, scale, offset, hi, low, texture, one_part
+args: file, out, base {min, max}, barrel (find its end), marks {bone: place}, axis (0 = the barrel runs along +X, 2 = the blade runs up +Z), forward, up, length, scale, offset, hi, low, texture, one_part
 Writes out/<part>_<hi|low>_<n>.bin (float32 x y z nx ny nz u v per corner, already unique, then uint32 triangles) and PNG textures.
 """
 import math
@@ -287,10 +287,12 @@ def picture(objects, marks, file):
         sc.collection.objects.link(s)
     sc.render.engine = "BLENDER_WORKBENCH"
     sh = sc.display.shading
-    sh.light, sh.color_type, sh.show_xray, sh.xray_alpha = "STUDIO", "TEXTURE", True, 0.8
+    sh.light, sh.color_type, sh.show_xray, sh.xray_alpha = "STUDIO", "TEXTURE", True, 0.9
+    sh.show_cavity, sh.cavity_type, sh.studiolight_intensity = True, "BOTH", 1.6
     sc.render.film_transparent = False
     if sc.world is None:
         sc.world = bpy.data.worlds.new("w")
+    sh.background_type, sh.background_color = "VIEWPORT", (0.42, 0.45, 0.5)  # guns are dark
     sc.render.resolution_x, sc.render.resolution_y = 900, 420
     sc.view_settings.view_transform = "Standard"
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -314,6 +316,25 @@ def picture(objects, marks, file):
     img.pixels.foreach_set(a.astype(np.float32).ravel())
     img.filepath_raw, img.file_format = file, "PNG"
     img.save()
+
+
+def muzzle(q, points):
+    """Put the muzzle, and the suppressor that sits on it, on the end of the barrel: the middle of the foremost two centimetres of the mesh.
+    Without this the flash and the bullet start where the base weapon ends. Adds to points and returns what to tell."""
+    bone = next((n for n in args["marks"] if n.lower() == "gun_muzzle"), None)
+    if not bone or any(n.lower() == "gun_muzzle" for n in points):
+        return ""
+    tip = q[q[:, 0] > q[:, 0].max() - 0.02]
+    if tip[:, 2].max() - tip[:, 2].min() > 0.12:
+        return "the front of the mesh is no barrel, so the muzzle stays where the base weapon has it: add an empty named Gun_Muzzle to the file"
+    end = np.array([tip[:, 0].max(), *(tip[:, 1:].min(0) + tip[:, 1:].max(0)) / 2])
+    off = end - np.array(args["marks"][bone])
+    points[bone] = end.tolist()
+    for n, at in args["marks"].items():
+        if re.match(r"(?i)wapsupp", n) and n not in points:
+            points[n] = (np.array(at) + off).tolist()
+    far = float(np.linalg.norm(off))
+    return f"muzzle put on the end of the barrel, {100 * far:.1f} cm from where the base weapon has it" if far > 0.005 else ""
 
 
 def main():
@@ -354,7 +375,8 @@ def main():
     for o in parts.values():
         o.data.transform(place)
     points = {n: list(place @ q) for n, q in points.items()}
-    out = {"forward": forward, "decided": said, "scale": round(s, 5), "points": points, "parts": {}, "textures": []}
+    said_muzzle = muzzle(coords(parts["body"]), points) if args["barrel"] else ""
+    out = {"muzzle": said_muzzle, "forward": forward, "decided": said, "scale": round(s, 5), "points": points, "parts": {}, "textures": []}
     for name, o in parts.items():
         full = len(o.data.polygons)
         hi_o = lowered(o, args["hi"] if name == "body" else args["low"], f"{name}_hi")

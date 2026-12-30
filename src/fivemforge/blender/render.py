@@ -7,6 +7,7 @@ Entities whose model is not among the files are drawn as a grey box of the right
 """
 
 import math
+import re
 from pathlib import Path
 
 import bpy
@@ -48,6 +49,29 @@ def is_bound(o):
     return "bound" in o.sollum_type
 
 
+def tinted(nodes):
+    """Weapons keep the shape of their paint in the alpha of the picture and its colours in a palette, a row per tint. The first row is what a
+    new weapon shows; without it the metal is white."""
+    palette = next((n.image for n in nodes if n.image and n.image.size[0] and re.search(r"(?i)pal(ette)?$", Path(n.image.name).stem)), None)
+    base = next((n for want in DIFFUSE for n in nodes if n.name == want and n.image and n.image.size[0]), None)
+    if not palette or not base or base.image == palette:
+        return
+    name = f"{base.image.name}|{palette.name}"
+    made = bpy.data.images.get(name)
+    if not made:
+        px, row = (np.empty(i.size[0] * i.size[1] * 4, np.float32) for i in (base.image, palette))
+        base.image.pixels.foreach_get(px)
+        palette.pixels.foreach_get(row)
+        px, wide = px.reshape(-1, 4), palette.size[0]
+        colours = row.reshape(-1, wide, 4)[-1]  # Blender counts rows from below
+        px[:, :3] *= colours[np.clip((px[:, 3] * (wide - 1)).round().astype(int), 0, wide - 1), :3]
+        px[:, 3] = 1
+        made = bpy.data.images.new(name, *base.image.size)
+        made.pixels.foreach_set(px.ravel())
+        made.pack()
+    base.image = made
+
+
 def look(m):
     """What Workbench draws of a material: the picture of its active node, and its viewport colour."""
     if not m or not m.node_tree or m.sollum_type != "sollumz_material_shader":
@@ -57,6 +81,7 @@ def look(m):
         file = args["textures"].get((Path(n.image.name).stem if n.image else "").lower())
         if file and not (n.image.has_data and n.image.size[0]):
             n.image = bpy.data.images.load(file, check_existing=True)
+    tinted(nodes)
     best = next((n for want in DIFFUSE for n in nodes if n.name == want and n.image), None)
     if best and best.image.size[0]:
         m.node_tree.nodes.active = best

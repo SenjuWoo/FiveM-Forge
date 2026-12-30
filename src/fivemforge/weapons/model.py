@@ -198,14 +198,12 @@ def convert(source: Path, skeleton: dict, name: str, stream: Path, picture: Path
     with tempfile.TemporaryDirectory(prefix="forge-weapon-") as t:
         td = Path(t)
         mesh = blend.run("weapon_mesh.py", {"file": str(source.resolve()), "out": str(td), "base": {"min": skeleton["min"], "max": skeleton["max"]}, "axis": axis, "hi": hi,
-                                            "low": max(100, hi // 4), "texture": texture, "one_part": bool(part or not magazine), "marks": at,
+                                            "low": max(100, hi // 4), "texture": texture, "one_part": bool(part or not magazine), "marks": at, "barrel": axis == 0 and not part,
                                             "picture": str(Path(picture).resolve()) if picture else "", **{k: v for k, v in place.items() if v}})
         known = {b[0].lower() for b in bones}
         unknown = sorted(n for n in mesh["points"] if n.lower() not in known)
         points = {n: p for n, p in mesh["points"].items() if n.lower() in known}
         body = mesh["parts"]["body"]
-        if axis == 0 and not part and "Gun_Muzzle" in at and "gun_muzzle" not in {n.lower() for n in points} and (place.get("length") or place.get("scale")):
-            points["Gun_Muzzle"] = [body["max"][0], at["Gun_Muzzle"][1], at["Gun_Muzzle"][2]]
         bones = moved(bones, points) if points else bones
         textures, files, dds = {}, [], td / name
         for i, row in enumerate(mesh["textures"]):
@@ -236,7 +234,7 @@ def convert(source: Path, skeleton: dict, name: str, stream: Path, picture: Path
             shutil.copyfile(stream / f"{name}.ytd", stream / f"{magazine}.ytd")  # it uses the gun's textures under its own dictionary name
             out["files"].append(f"{magazine}.ytd")
             out["magazine"] = magazine
-        notes = []
+        notes = [mesh["muzzle"]] if mesh["muzzle"] else []
         if not body["uv"]:
             notes.append("the mesh has no UV map, so its textures cannot show; unwrap it first")
         if unknown:

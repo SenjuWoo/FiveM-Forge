@@ -236,6 +236,47 @@ def _early(manifest: str, needed: set[str]) -> int | None:
     return max(used) if used else found[0].start() if found else None
 
 
+def _take_out(text: str, files: set[str]) -> tuple[str, list[str]]:
+    """The manifest without the lines of `files`, and those lines as single statements."""
+    moved = []
+
+    def line(m: re.Match) -> str:
+        if m[2] not in files:
+            return m[0]
+        side = m[1] or re.findall(r"(\w+)_scripts?\b", text[:m.start()])[-1]
+        moved.append(f"{side}_script '{m[2]}'")
+        return ""
+
+    return re.sub(r"""^[ \t]*(?:(shared|client|server)_script[ \t]*\(?[ \t]*)?["']([^"'\n]+)["'][ \t]*[,)]?[ \t]*\n""", line, text, flags=re.M), moved
+
+
+def _placed(text: str, early: list[str], plan: dict, kept: dict) -> tuple[str, list[str], set[str]]:
+    """(the manifest, the lines to put in, the scripts they go below). New modules load after what they use, and before the older
+    ones that use them: those move down with them, for `if Skills then` is asked only once."""
+    new = plan["added"]
+    old = {n: set(m.get("files") or {}) for n, m in kept.items() if n in modules.known() and n not in new}
+    everybody = [*old, *new]
+    under = {n: modules.below(n, everybody) for n in everybody}
+    movers = [n for n in old if under[n] & set(new)]
+    text, moved = _take_out(text, {f for n in movers for f in old[n] if modules.side_of(f) and not f.endswith("/config.lua")})
+    row: list[str] = []
+
+    def visit(n: str) -> None:
+        if n not in row:
+            row.append(n)
+            for other in sorted(under[n] & {*movers, *new}, key=everybody.index):
+                visit(other)
+            row.remove(n)
+            row.append(n)
+
+    for n in [*new, *movers]:
+        visit(n)
+    of = {f: row.index(n) for n in row for f in (old.get(n) or plan["of"][n])}
+    lines = sorted([*early, *moved], key=lambda x: of.get(x.split("'")[1], -1))
+    needed = {f for n in row for other in under[n] & set(old) - set(movers) for f in old[other]}
+    return text, lines, set(plan["parts"]) | set(plan["kept"]) | needed
+
+
 def lines_of(r: dict[str, list[str]]) -> tuple[list[str], list[str]]:
     """(lines above the scripts of the resource, lines at the end). The settings come last: `Config = {` of the resource would wipe them."""
     early = [f"{side}_script '{f}'" for side in ("shared", "server", "client") for f in r[side]]
@@ -341,7 +382,8 @@ def wire(res: Resource, plan: dict) -> dict:
         old = json.loads(read_text(path)) if path.is_file() else {}
         write_bytes(path, as_json({**old, **{k: v for k, v in add.items() if k not in old}}))
     if early or late:
-        write_text(res.manifest_path, into_manifest(read_text(res.manifest_path), early, late, set(plan["parts"]) | set(plan["kept"])))
+        text, lines, needed = _placed(read_text(res.manifest_path), early, plan, record(folder).get("modules") or {})
+        write_text(res.manifest_path, into_manifest(text, lines, late, needed))
     return {k: v for k, v in (("manifest_added", early + late), ("manifest_had", covered)) if v}
 
 

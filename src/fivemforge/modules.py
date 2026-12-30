@@ -113,6 +113,17 @@ def _walk(names: list[str], have, wanted: set[str]) -> list[str]:
     return out
 
 
+def below(name: str, among) -> set[str]:
+    """The modules of `among` that have to load before `name`: what it needs, also what it only uses when it is there, and what those need."""
+    recipes, out, look = known(), set(), [name]
+    while look:
+        for need, _ in _needs(look.pop()):
+            fresh = {k for k in among if k in recipes and k != name and (k == need or need in recipes[k].get("provides", []))} - out
+            out |= fresh
+            look += fresh
+    return out
+
+
 def options(names: list[str], given: list[str], general: tuple = ("framework", "core")) -> tuple[dict[str, dict], dict]:
     """({module: its options}, the general ones). `key=value` goes to every module that has the key, `module.key=value` to one."""
     recipes, out, common = known(), {n: {} for n in names}, {}

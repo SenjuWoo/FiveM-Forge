@@ -1,13 +1,21 @@
 {
   "title": "The app without a phone",
+//@if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login()"},
+//@else if framework=standalone
   "live": true,
+//@else if framework=own
+  "live": {"lua": "player:login()"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login()"},
+//@end
   "steps": [
     {"command": "townapp"},
     {"see": "text=Small ads"},
     {"shot": "empty"},
     {"type": "Selling a red bicycle, almost new", "into": ".phone-app textarea"},
     {"click": "[data-key=new]"},
-    {"see": "text=red bicycle"},
+    {"see": "[data-key^=drop]"},
     {"shot": "posted"},
     {"press": "Escape"},
     {"gone": ".handheld"}

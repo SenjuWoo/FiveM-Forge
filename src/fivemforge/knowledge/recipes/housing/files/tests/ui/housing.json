@@ -1,6 +1,14 @@
 {
   "title": "A home for sale",
+//@if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login()"},
+//@else if framework=standalone
   "live": true,
+//@else if framework=own
+  "live": {"lua": "player:login()"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login()"},
+//@end
   "steps": [
     {"lua": "local at = sim:eval('{{name}}', 'return Config.Housing.homes[1].door') player:setCoords(at.x, at.y, at.z) player:emit('{{name}}:homeDoor', sim:eval('{{name}}', 'return Config.Housing.homes[1].id'))"},
     {"see": ".menu"},

@@ -1,6 +1,14 @@
 {
   "title": "A bench with its recipes",
+//@if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login()"},
+//@else if framework=standalone
   "live": true,
+//@else if framework=own
+  "live": {"lua": "player:login()"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login()"},
+//@end
   "steps": [
     {"lua": "local at = sim:eval('{{name}}', 'return Config.Crafting.benches[1].coords') player:setCoords(at.x, at.y, at.z) player:emit('{{name}}:bench', 1)"},
     {"see": ".menu"},

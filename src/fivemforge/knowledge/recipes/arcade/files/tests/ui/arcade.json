@@ -1,6 +1,14 @@
 {
   "title": "Arcade: the list, three games, and four in a row",
-  "live": true,
+//@if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login() sim.bo = sim:join('Bo')"},
+//@else if framework=standalone
+  "live": {"lua": "sim.bo = sim:join('Bo')"},
+//@else if framework=own
+  "live": {"lua": "player:login() sim.bo = sim:join('Bo')"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login() sim.bo = sim:join('Bo')"},
+//@end
   "steps": [
     {"command": "arcade"},
     {"see": ".menu"},
@@ -37,7 +45,16 @@
     {"press": "Escape"},
     {"gone": ".arcade"},
     {"wait": 300},
-    {"lua": "local bo = sim:join('Bo') sim:advance(500) sim:eval('{{name}}', \"Arcade.versus(...)\", player.id, bo.id) sim:advance(200) local id = (bo:last('{{name}}:four')).id player:emit('{{name}}:fourDrop', id, 4) sim:advance(200) bo:emit('{{name}}:fourDrop', id, 3) sim:advance(200) player:emit('{{name}}:fourDrop', id, 4) sim:advance(200) bo:emit('{{name}}:fourDrop', id, 5)"},
+    {"lua": "sim:eval('{{name}}', \"Arcade.versus(...)\", player.id, sim.bo.id)"},
+    {"wait": 500},
+    {"lua": "player:emit('{{name}}:fourDrop', sim.bo:last('{{name}}:four').id, 4)"},
+    {"wait": 300},
+    {"lua": "sim.bo:emit('{{name}}:fourDrop', sim.bo:last('{{name}}:four').id, 3)"},
+    {"wait": 300},
+    {"lua": "player:emit('{{name}}:fourDrop', sim.bo:last('{{name}}:four').id, 4)"},
+    {"wait": 300},
+    {"lua": "sim.bo:emit('{{name}}:fourDrop', sim.bo:last('{{name}}:four').id, 5)"},
+    {"wait": 300},
     {"see": ".four .board"},
     {"wait": 300},
     {"shot": "four"},

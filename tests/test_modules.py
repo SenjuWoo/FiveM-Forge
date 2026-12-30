@@ -141,6 +141,15 @@ class Together(Temp):
         self.assertEqual(merge.record(self.dir / "town")["framework"], "esx")
         self.assertFalse((self.dir / "town/server/framework/qbox.lua").exists())
 
+    def test_put_in_one_by_one_every_module_still_loads_after_what_it_uses(self):
+        folder = self.resource("town", {"server.lua": "-- mine\n"})
+        for name in ("daily", "cooldown", "crafting", "skills", "dealer", "fishing", "dispatch-alert", "missions", "crew"):
+            run("add", name, folder, code=0)
+            order = re.findall(r"'(?:modules/([\w-]+)/)server\.lua'", read_text(folder / "fxmanifest.lua"))
+            self.assertEqual(len(order), len(set(order)), order)
+            self.assertEqual([(a, b) for i, a in enumerate(order) for b in modules.below(a, order) if order.index(b) > i], [], name)
+        self.assertEqual(run("check", folder, code=0)["findings"], [])
+
     def test_a_name_that_a_script_uses_already_is_found(self):
         self.write("town/fxmanifest.lua", EMPTY + "server_script 'server/main.lua'\n")
         self.write("town/server/main.lua", "Cooldown = {}\nfunction Cooldown.left() return 0 end\n")

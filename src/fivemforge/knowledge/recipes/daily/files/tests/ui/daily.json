@@ -1,6 +1,14 @@
 {
   "title": "The tasks of today and of the week",
+//@if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login()"},
+//@else if framework=standalone
   "live": true,
+//@else if framework=own
+  "live": {"lua": "player:login()"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login()"},
+//@end
   "steps": [
     {"lua": "sim:eval('{{name}}', \"Activity.done(..., 'playing', 30)\", player.id)"},
     {"command": "daily"},

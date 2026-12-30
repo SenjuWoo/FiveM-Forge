@@ -1,6 +1,14 @@
 {
   "title": "A conversation",
+//@if framework=auto
+  "live": {"framework": "qbox", "lua": "player:login()"},
+//@else if framework=standalone
   "live": true,
+//@else if framework=own
+  "live": {"lua": "player:login()"},
+//@else
+  "live": {"framework": "{{framework}}", "lua": "player:login()"},
+//@end
   "steps": [
     {"lua": "local at = sim:eval('{{name}}', 'return Config.People[1].coords') player:setCoords(at.x, at.y, at.z) player:emit('{{name}}:talk', sim:eval('{{name}}', 'return Config.People[1].id'))"},
     {"see": ".menu"},

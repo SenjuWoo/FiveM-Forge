@@ -18,7 +18,7 @@ and reading files back are not the game.
 
 ## Release
 
-2.1.0: see the release on GitHub for commit, digest and files. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
+2.1.0, 2026-12-30: commit `68d625e`, CI, CodeQL and the release run green, `fivem-forge-v2.1.0.zip` SHA-256 `ca726cab90f5f65d61190f80ea31890eaa45a2f81cb15fedfe9a62cb1e0b6fc2`, downloaded and compared. `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
 
 ## Known and left alone
 

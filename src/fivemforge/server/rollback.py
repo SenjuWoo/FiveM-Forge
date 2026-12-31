@@ -7,7 +7,7 @@ ones. It is written down as an upload of its own, so it can be taken back too.
 from __future__ import annotations
 
 from ..util import ForgeError, clip
-from . import changes, deploys, hosted, transfer, trial
+from . import changes, deploys, hosted, others, transfer, trial
 
 
 def rollback(repo_dir, target: str = "", *, to: int | None = None, base: str = "", info: str = "", port: int | None = None, force: bool = False,
@@ -38,11 +38,12 @@ def rollback(repo_dir, target: str = "", *, to: int | None = None, base: str = "
         hosted.wait_for_stop(at.cfg["info"])
     with at.open() as remote:
         there, against = transfer.inspect(remote, job)
-        if against and (not force or "sftp_said" in against):
-            foreign = against.get("foreign_changes") or against.get("not_on_the_server") or []
+        foreign = [n for k in ("foreign_changes", "not_on_the_server") for n in against.get(k, ())]
+        counts, said = others.may_force(repo, at.name, {n: there[n] for n in foreign}, force) if foreign else (force, {})
+        if against and (not counts or "sftp_said" in against):
             return {**out, "ok": False, "error": "NOTHING CHANGED: files were changed on the server since that upload", "changed_there": clip(foreign, 30)["items"],
                     **({"sftp_said": against["sftp_said"]} if "sftp_said" in against else {}),
-                    "fix": "look at them with `host sync`; --force writes the old files over them, and what lies there now is kept in git",
+                    "fix": "look at them with `host sync`; --force writes the old files over them, and what lies there now is kept in git", **said,
                     "next": at.command("sync"), "exit": 1}
         rehearsed = transfer.rehearse(job, there)
         if rehearsed.get("ok") is False:

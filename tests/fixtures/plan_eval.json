@@ -646,6 +646,7 @@
     ["compare two client logs, one good and one bad", ["worked-before"]],
     ["rewrite my old script but keep everything it does", ["keep-behaviour"]],
     ["did my clean up of this resource break something", ["keep-behaviour"]],
-    ["make a zip of the whole server for my friends", ["share-copy"]]
+    ["make a zip of the whole server for my friends", ["share-copy"]],
+    ["make sure i do not overwrite what the other devs uploaded", ["team-server"]]
   ]
 }

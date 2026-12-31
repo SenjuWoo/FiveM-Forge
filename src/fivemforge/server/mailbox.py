@@ -24,7 +24,7 @@ from .. import survey as sv
 from ..leaks import mask
 from ..resources import find_resources
 from ..util import PKG, ForgeError, dumps, read_text, shell_word, write_bytes, write_text
-from . import changes, deploys, push, quote, sftp, texts, transfer, trial
+from . import changes, deploys, others, push, quote, sftp, texts, transfer, trial
 
 DEFAULT_NAME = "forge-mailbox"
 SOURCE = PKG / "live" / DEFAULT_NAME
@@ -422,10 +422,10 @@ class MailboxSession:
         if stop:
             return compact({**failed, **stop, "error": "NOTHING UPLOADED: " + stop["error"]}, full)
         diff, before, want = self._inspect_delta(plan, undo)
-        if "error" in diff and (not force or diff.get("read_errors")):
-            return compact({**failed, **diff, "error": "NOTHING UPLOADED: " + diff["error"]}, full)
-        # A file already at the desired revision does not need another upload. The request still
-        # reloads the whole group because matching bytes cannot tell which version is running.
+        against, looked = others.live(plan, diff, before, self.connection, self.base, self._fetch_many, undo=undo, force=force)
+        if against:
+            return compact({**failed, **against, "error": "NOTHING UPLOADED: " + against["error"]}, full)
+        out.update(looked)     # what is there already is not sent again, but its group restarts: nobody knows which version runs
         far = {n: plan["far"][n] for n in files if before[n] != want[n]}
         if len(far) != len(files):
             out["already_matching"] = len(files) - len(far)

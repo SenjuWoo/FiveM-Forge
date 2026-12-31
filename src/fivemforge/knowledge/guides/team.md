@@ -16,6 +16,23 @@ fivemforge host push
 
 `host push` refuses until the merged files are committed, so nobody's work gets lost in between.
 
+## What an upload checks by itself
+
+It does not matter who starts it, a person or an AI, and whether they remember the rule. Before the first byte is written, `host push` reads on the server:
+
+| It reads | Changed by somebody else |
+|---|---|
+| the files that go up | nothing is sent: `foreign_changes` |
+| the other scripts of the same resources, of those they need and of those that need them | nothing is sent: `beside_yours`. Both work alone and break together: take them in, test, upload |
+| the files that go up, once more right before writing | nothing is sent: `changed_just_now`. Somebody works on them at this moment |
+
+Afterwards every file is read back. `others` in the answer says how many files were looked at.
+
+- `--force` counts only for changes that an earlier answer has shown. Ask the person who made them first. What lay there is kept in git.
+- `--dry-run` does not ask the server. A change far away from your files is no reason to stop: `host sync --all` shows it.
+- **No program can check what goes past it.** An upload with WinSCP, FileZilla or the file manager of the panel asks nobody. Agree that everybody, and every AI, uploads with `host push`, and write it into the `AGENTS.md` of the project.
+- Two people who upload different things in the same minute do not disturb each other's files, but the restart of one is felt by both: say it in your chat.
+
 ## What sync tells you
 
 | Group | What happened | With `--apply` |

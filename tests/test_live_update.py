@@ -138,11 +138,22 @@ class LiveUpdate(Temp):
         self.edit()
         (self.there / "server.lua").write_bytes(b"other edit")
         m = self.session()
+        self.assertIn("did not count", m.push_live(self.repo, force=True, wait_ms=0)["force"])     # nobody had seen that edit yet
+        self.assertEqual((self.there / "server.lua").read_bytes(), b"other edit")
         with patch.object(m, "call", side_effect=[{"ok": False}, {"ok": True}]):
             result = m.push_live(self.repo, force=True, wait_ms=0)
         self.assertFalse(result["ok"])
         self.assertTrue(result["rolled_back"])
         self.assertEqual((self.there / "server.lua").read_bytes(), b"other edit")
+
+    def test_a_change_beside_a_live_upload_stops_it(self):
+        self.edit()
+        (self.there / "fxmanifest.lua").write_bytes((self.there / "fxmanifest.lua").read_bytes() + b"server_script 'his.lua'\n")
+        m = self.session()
+        with patch.object(m, "call", side_effect=AssertionError("nothing may restart")):
+            result = m.push_live(self.repo, wait_ms=0)
+        self.assertEqual((False, ["resources/[local]/shop/fxmanifest.lua"]), (result["ok"], result["beside_yours"]))
+        self.assertEqual((self.there / "server.lua").read_bytes(), self.original)
 
     def test_failed_rollback_reload_is_never_a_success(self):
         self.edit()

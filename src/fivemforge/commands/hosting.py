@@ -33,7 +33,7 @@ ARGS = [
     arg("--to", type=int, metavar="N", help="rollback: the state after upload N; 0 is before the first"),
     arg("--since", metavar="REF", help="push, sync, plan, pack, mailbox: compare with this git version instead of the last upload"),
     arg("--undo", action="store_true", help="push, mailbox: bring back what was before instead"),
-    arg("--force", action="store_true", help="push, rollback, mailbox: also over files somebody changed on the server (they are kept in git); plan: --out into a folder with files; pack: files with a key in them, too"),
+    arg("--force", action="store_true", help="push, rollback, mailbox: also over files somebody changed on the server (they are kept in git); counts only for changes an answer has shown before; plan: --out into a folder with files; pack: files with a key in them, too"),
     arg("--leave-removed", action="store_true", help="push: leave files that were deleted here on the server"),
     arg("--test", dest="test_dir", metavar="DIR", help="push, sync, mailbox: a folder of this PC plays the server"),
     arg("--full", action="store_true", help="plan, push, sync, history, rollback, mailbox: every row"),

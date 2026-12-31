@@ -43,6 +43,7 @@
       {"run": "fivemforge host mailbox init --out <folder>", "why": "writes the small resource that does the work on the server; upload it once with the server stopped and add the two lines it shows"},
       {"run": "fivemforge host mailbox status", "why": "does it answer, who is online"},
       {"run": "fivemforge host plan", "why": "says whether a change can go up while the server runs"},
+      {"run": "fivemforge host sync --all", "why": "what others changed on the server since your last look; take it in with --apply before you go on"},
       {"run": "fivemforge host push --live", "why": "uploads, restarts only what changed, reads the console, puts the old files back when a resource does not start"},
       {"run": "fivemforge capabilities host mailbox", "why": "the other operations: console, players, lua, sql, reload, screenshots"}
     ],

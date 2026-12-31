@@ -34,7 +34,7 @@
  "hosted-mailbox": {"if": "Change or read a rented server while people play, without a panel",
   "also": ["read the console of my rented server", "restart a resource on the hosted server", "remote control my server", "change the live server without restart", "run a command on the rented server", "change something while people play", "control my rented server without the panel", "run a console command on my host"]},
  "team-server": {"if": "Several people change the same server",
-  "also": ["my friend changed files on the server", "work together on a server", "two developers", "merge changes", "git for my server", "somebody overwrote my changes", "work in a team", "who changed this file", "work together with a friend", "several developers", "my co owner overwrites my files"]},
+  "also": ["my friend changed files on the server", "work together on a server", "two developers", "merge changes", "git for my server", "somebody overwrote my changes", "work in a team", "who changed this file", "work together with a friend", "several developers", "my co owner overwrites my files", "check what the other developers pushed before i upload", "several people work on one server with ai", "do not overwrite the other devs", "look at the server before i push"]},
  "dev-loop": {"if": "You change a script again and again and want to see each time whether it works",
   "also": ["auto restart on save", "hot reload", "watch files", "see changes at once", "restart resource when i save", "live reload", "test after every change", "quick way to try changes", "watch my files"]},
  "dev-hosted": {"if": "The same, on a rented server",

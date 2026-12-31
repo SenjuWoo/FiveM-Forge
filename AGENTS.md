@@ -35,6 +35,7 @@ A task is done when `check` and `test` pass and you have looked at every picture
 - The server decides. Clients send wishes, never amounts, prices, coordinates to trust or other players' ids. `fivemforge guide security`.
 - Never invent a native, export, event or field. `native` knows the natives, `api` the frameworks and libraries, `data events` the events of FiveM, `search` all of it. What none of them finds does not exist, or belongs to a script that has to be read first.
 - Two platforms: FiveM for GTA V Legacy (default) and for GTA V Enhanced. Where it matters, commands take `--edition`.
+- **A server that others work on, too:** `fivemforge host sync --all` before you begin and before you upload. Upload only with `host push`: it reads the server first and stops when somebody else changed the same files or files beside them. No other SFTP program and no panel upload past it, no `--force` before the person who made the change was asked. `fivemforge guide team`.
 - The licence key of a server belongs to the person: it goes into that server's `secrets.cfg` by their hand.
 - Asset tools read back what they wrote; a field they report as lost is lost.
 

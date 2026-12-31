@@ -25,6 +25,7 @@
       {"run": "fivemforge dev --host main --server <project>", "why": "every saved resource goes there and restarts; players online see it"},
       {"run": "fivemforge dev wait --server <project>", "why": "the errors of the console there"},
       {"run": "fivemforge dev stop --server <project>", "why": "the server gets its own files back, your work stays here"},
+      {"run": "fivemforge host sync --all", "why": "what others changed on the server since your last look; take it in with --apply before you go on"},
       {"run": "fivemforge host push --live", "why": "when it is good and committed: this is the upload"}
     ],
     "guides": ["dev#on-a-server-at-a-hoster", "hosted-server#while-people-play"],

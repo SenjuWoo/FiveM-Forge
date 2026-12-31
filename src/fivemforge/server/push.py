@@ -16,7 +16,7 @@ import json
 import re
 
 from ..util import ForgeError, clip, save_json
-from . import changes, deploys, hosted, rollback, state_dir, transfer, trial
+from . import changes, deploys, hosted, others, rollback, state_dir, transfer, trial
 
 MANIFEST_FORMAT = "fivemforge-push-manifest/1"
 
@@ -84,7 +84,7 @@ def push(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
     if not job.want:
         return {**out, "note": "nothing to upload: the server has this version", "next": at.command("sync --all")}
     if dry_run:
-        return {**out, "dry_run": True, "checked": "the commits here; the server was not asked", "next": at.command("push")}
+        return {**out, "dry_run": True, "checked": "the commits here; the server was not asked. The upload itself looks there first and stops when somebody else changed something", "next": at.command("push")}
     if at.cfg["info"] and not test_dir:
         hosted.wait_for_stop(at.cfg["info"])
     with at.open() as remote:
@@ -110,30 +110,49 @@ def _plan(at: hosted.Place, ch: changes.Changes, undo: bool, leave_removed: bool
             "resources": sorted({ch.resource[n] for n in names})}, job
 
 
+def _stops(at: hosted.Place, against: dict, there: dict, near: others.Beside, force: bool) -> dict:
+    """{} when this may go up."""
+    if "sftp_said" in against or not (against or near.there):
+        return refusal(at, against) if against else {}
+    changed = {n: there[n] for k in ("foreign_changes", "not_on_the_server") for n in against.get(k, ())} | near.there
+    counts, said = others.may_force(at.repo, at.name or str(at.test_dir), changed, force)
+    if counts:
+        return {}
+    return {**refusal(at, {**against, **({"beside_yours": sorted(near.there)} if near.there else {})}), **said}
+
+
 def refusal(at: hosted.Place, against: dict) -> dict:
     """What stands against writing, and what to do about each."""
     foreign, missing = against.get("foreign_changes"), against.get("not_on_the_server")
     out = {k: clip(v, 30)["items"] for k, v in against.items()}
     if foreign:
         return {"error": "NOTHING UPLOADED: files on the server were changed there", **out,
-                "fix": "bring those changes into the project first: `host sync` shows them, with --apply it writes them here. --force would write over them",
-                "next": at.command("sync --apply")}
+                "fix": "bring those changes into the project first: `host sync` shows them, with --apply it writes them here",
+                "next": at.command("sync --all --apply" if "beside_yours" in against else "sync --apply")}
     if missing:
         return {"error": "NOTHING UPLOADED: files that should be on the server are not there", **out,
                 "fix": "is --base the resources folder of this server? If somebody deleted them there: `host sync` names them. --force uploads them anyway",
                 "next": at.command("sync")}
+    if against.get("beside_yours"):
+        return {"error": f"NOTHING UPLOADED: {others.BESIDE}", **out, "fix": others.TAKE_IN, "next": at.command("sync --all --apply")}
     return {"error": "NOTHING UPLOADED: the server could not be read", **out, "fix": "check --base and the rights of this account"}
 
 
 def _send(at, ch, job, out, plan, remote, *, force, manifest, full, undo) -> dict:
     out.update(at.said)
     there, against = transfer.inspect(remote, job)
-    if against and (not force or "sftp_said" in against):
-        return {**out, "ok": False, "uploaded": 0, **refusal(at, against), "exit": 1}
+    near = others.Beside() if undo else others.beside(at.repo, ch, lambda n: at.far(n, ch.root), remote.fetch)
+    if stop := _stops(at, against, there, near, force):
+        return {**out, "ok": False, "uploaded": 0, **stop, "exit": 1}
+    if not (undo or against or near.there):
+        out.update(near.said(len(job.far)))
     rehearsed = transfer.rehearse(job, there)
     if rehearsed.get("ok") is False:
         return {**out, "ok": False, "uploaded": 0, "error": "NOTHING UPLOADED: the rehearsal on a copy did not give the files as wanted, there and back",
                 "rehearsal": rehearsed, "fix": "a file name this system cannot hold, for example; rename the files under `differs`", "exit": 1}
+    if late := others.late(job, there, remote.fetch):
+        return {**out, "ok": False, "uploaded": 0, "error": "NOTHING UPLOADED: somebody wrote to the server while this upload was being prepared", "changed_just_now": late[:30],
+                "fix": "somebody else is working on it right now: talk to each other, then run it again", "next": at.command("sync --all"), "exit": 1}
     before = "" if at.test_dir else deploys.keep(at.repo, at.name, ch.base_commit, there, f"The server before an upload to {at.name}\n")
     try:
         wrong = transfer.carry_out(remote, job, there)

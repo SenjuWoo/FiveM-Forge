@@ -50,7 +50,7 @@ A task is done when `check` and `test` pass and you have looked at every picture
 
 ## Working on the forge itself
 
-- Read `STATE.md`, `PLAN.md`, `docs/ARCHITECTURE.md` and the lessons in `lesson-inbox/` first. `DECISIONS.md` says why things are as they are.
+- Read `STATE.md`, `PLAN.md`, `PROJECT-MAP.md`, `docs/ARCHITECTURE.md` and the lessons in `lesson-inbox/` first. `DECISIONS.md` says why things are as they are.
 - New command, rule, guide, template or data: a new file is found automatically; `docs/ARCHITECTURE.md` has the contracts.
 - Start a fix with a failing test. `python tests/run_tests.py [module] [-k name]`; trust its exit code, not a shortened log.
 - Judge each lesson on its merits, then close it with the bundle's `lesson.py done <file> --into "<file or commit>"` or `--into "rejected: <reason>"`. What you learn about another tool goes to its owner with `lesson.py drop <owner>`.

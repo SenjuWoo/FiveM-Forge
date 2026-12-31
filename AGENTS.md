@@ -7,7 +7,8 @@ One command, `fivemforge`, that makes, checks, tests and ships anything for Five
 1. `fivemforge plan "<what you want>"` routes the request. Write it in English, one wish for each call, and name the thing and what should happen. `kind` says what the answer is: `do` the steps in order; `choose` the line that fits; `ask` the person the question; `gap`: no tool makes it, say so.
    `plan "<wish>" --start <folder>` keeps the steps there, and `fivemforge next` says what is done and what comes now, also for another model on another day.
 2. Working on something that exists: `fivemforge survey <server or resource>` first.
-3. `fivemforge doctor` when a command says something is missing; `fivemforge setup <component>` installs it, `doctor --fix` repairs the forge itself.
+3. A server that lies at a hoster: `fivemforge host sync --all` before you change anything. Others may work on it. Answers carry `server_first` while this is due.
+4. `fivemforge doctor` when a command says something is missing; `fivemforge setup <component>` installs it, `doctor --fix` repairs the forge itself.
 
 `fivemforge capabilities` lists every command in one line, `fivemforge capabilities <command>` its options.
 

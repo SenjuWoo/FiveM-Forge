@@ -80,7 +80,8 @@ def _upload(where: str, git: bool) -> list[str]:
     if not where:
         return ["No server at a hoster is saved here: `fivemforge host connect user@host --base /resources`."]
     return [f"Server `{'main' if re.search('[@.:]', where) else where}`. Change it here first, never by hand on the server.", "", "```",
-            "git commit                           only what is committed goes up", "fivemforge host sync                 what somebody changed on the server",
+            "fivemforge host sync --all           before you begin: what somebody changed on the server; --apply takes it in",
+            "git commit                           only what is committed goes up", "fivemforge host sync --all           once more before the upload",
             "fivemforge host plan                 can it go up while people play?", "fivemforge host push                 or: host push --live",
             "fivemforge host test ok              when somebody has seen it in the game", "fivemforge host rollback             the way back", "```"]
 

@@ -274,7 +274,8 @@ TOOLS = {
                               {"path": {"type": "string"}}, ["path"])),
 }
 INSTRUCTIONS = (f"{TITLE}: make, check, test and ship anything for FiveM. Start with {ID}_plan(request). {ID}_capabilities(command) shows options, "
-                f"{ID}_run(args) runs a command, {ID}_look(path) shows a picture it wrote. {ID}_doctor explains missing setup. "
+                f"{ID}_run(args) runs a command, "
+                "On a server that others work on too, run host sync --all before you change anything (an answer says so under server_first), {ID}_look(path) shows a picture it wrote. {ID}_doctor explains missing setup. "
                 "Every result has ok; false with findings is an answer, an error comes with fix and next, the exact command to run instead.")
 
 

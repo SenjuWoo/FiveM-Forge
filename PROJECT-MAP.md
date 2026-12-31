@@ -43,6 +43,7 @@ Where things are and what to touch for a change. Every module in one line, with 
 | `src/fivemforge/cli.py` | `src/fivemforge/registry.py` finds the command in `src/fivemforge/commands/`, which calls an engine and returns one JSON answer |
 | `plan` | `src/fivemforge/knowledge/route/` picks an area and a card, `src/fivemforge/knowledge/intents/` holds the steps |
 | `explain` | `src/fivemforge/knowledge/errors/*.json`; with `--good` `src/fivemforge/server/logcompare.py` |
+| every command in a project with a server | `src/fivemforge/cli.py` asks `src/fivemforge/server/looked.py`; `src/fivemforge/server/sync.py` writes the look down |
 | `test`, `boot`, `compare`, `check --run` | `src/fivemforge/staging.py` builds the server, `src/fivemforge/simrun.py` runs `src/fivemforge/sim/main.lua` |
 | `host push`, `rollback`, `push --live` | `src/fivemforge/server/transfer.py` or `src/fivemforge/server/mailbox.py`, both ask `src/fivemforge/server/others.py` about the work of other people |
 

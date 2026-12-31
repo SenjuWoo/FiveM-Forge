@@ -50,7 +50,10 @@ def _start(out: dict, text: str, folder: str) -> dict:
             if "--route" in line["next"]:
                 line["next"] = f"fivemforge plan {shell_word(text)} --route {line['next'].split()[3]} --start {shell_word(folder)}"
         return {**out, "note": f"no job was started: {out.get('note') or 'choose first'}", "next": out["choose"][0]["next"]}
+    from ..server import looked
     from ..work import job
+    if looked.due(Path(folder)) and not any("host sync" in s.get("run", "") for s in out["steps"]):
+        out = {**out, "steps": [{"run": "fivemforge host sync --all", "why": looked.FIRST}, *out["steps"]]}
     return job.start(Path(folder), text or out["title"], out)
 
 

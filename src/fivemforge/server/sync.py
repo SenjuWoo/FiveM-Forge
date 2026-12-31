@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..util import ForgeError, clip
-from . import awareness, changes, deploys, hosted, oldcopy, state_dir, texts, trial
+from . import awareness, changes, deploys, hosted, looked, oldcopy, state_dir, texts, trial
 from .compare import MEANS, Verdicts, classify
 from .serverfiles import Look, Unreadable
 
@@ -75,11 +75,16 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         out.update(awareness=awareness.report(at, look), prerequisites=awareness.prerequisites(at, since))
     if found["conflicts"]:
         out["exit"] = 1
+    whole = all_files and not (dry_run or test_dir or since)    # only such a look says what others did
     if not apply:
         if not (dry_run or found.groups.keys() - {"same", "local_changed", "only_local", "removed_here"}):
             look.remember([])
+        if whole:
+            looked.record(at.repo, at.name, len(found.write) + len(found["conflicts"]))
         return _looked(out, found, at, all_files, include_untracked, since)
     _apply(out, scene, look, found, mine, theirs, before, full)
+    if whole:
+        looked.record(at.repo, at.name, 0)
     return out
 
 

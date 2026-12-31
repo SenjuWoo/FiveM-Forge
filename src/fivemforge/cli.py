@@ -58,6 +58,7 @@ def answer(argv: list[str]) -> object:
     end = argv.index("--") if "--" in argv else len(argv)
     asked = next((i for i, x in enumerate(argv[:end]) if x in HELP), None)
     c, call = parse(argv if asked is None else _page(argv[:asked]))
+    from .server.looked import remind
     from .work.after import after
     result = c.fn(call)
     if c.group == "assets" and isinstance(result, dict):
@@ -65,7 +66,7 @@ def answer(argv: list[str]) -> object:
         said = proven.line(c.name, _action(c, argv), result)
         if said:
             result["proof"] = said
-    return after(c.name, argv, call, result)
+    return remind(c.name, call, after(c.name, argv, call, result))
 
 
 def _action(c, argv: list[str]) -> str | None:

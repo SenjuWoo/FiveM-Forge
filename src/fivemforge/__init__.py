@@ -1,3 +1,3 @@
 """FiveM-Forge: make, check, test and ship anything for FiveM."""
 
-__version__ = "2.3.0"
+__version__ = "2.3.1"

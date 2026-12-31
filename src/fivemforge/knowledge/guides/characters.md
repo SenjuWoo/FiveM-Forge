@@ -73,10 +73,10 @@ local function spawnAt(at)
 
     SetFocusPosAndVel(at.x, at.y, at.z, 0.0, 0.0, 0.0) -- the world loads around the focus, not around the ped
     if interior ~= 0 then PinInteriorInMemory(interior) end
-    local stop = GetGameTimer() + 10000
-    while GetGameTimer() < stop and not (HasCollisionLoadedAroundEntity(ped)
+    local began = GetGameTimer()
+    while GetGameTimer() - began < 10000 and not (HasCollisionLoadedAroundEntity(ped)
             and (interior == 0 or IsInteriorReady(interior))
-            and (not IsNewLoadSceneActive() or IsNewLoadSceneLoaded())) do
+            and (not IsNewLoadSceneActive() or IsNewLoadSceneLoaded() or GetGameTimer() - began > 4000)) do
         Wait(0)
     end
     stopScene()
@@ -93,9 +93,9 @@ end
 ```
 
 - Start the world stream before the camera dive and the fade: `RequestCollisionAtCoord`, `LoadInterior` when the spot is inside, and `NewLoadSceneStartSphere(at, 50.0, 0)`. Track a `sceneActive` flag so the scene is started once and `NewLoadSceneStop()` always runs, after the wait and in `onResourceStop`.
-- Keep `SetFocusPosAndVel` at the landing spot during the wait; wait for collision, the interior and the scene together. Pin the interior while waiting and unpin it after; `ClearFocus()` before fading in.
+- Keep `SetFocusPosAndVel` at the landing spot during the wait; wait for collision and the interior, and for the scene a few seconds at most: when the client's list of models is full it never says that it is loaded (`fivemforge guide debugging#blurry-or-missing-buildings`), and everybody would wait the whole time. Pin the interior while waiting and unpin it after; `ClearFocus()` before fading in.
 - A list of spawn points preloads its previewed spot the same way (`RequestCollisionAtCoord`, `LoadInterior`).
-- Log one F8 timing line only when the spawn takes 2 s or more (dive and fade, world, interior floor) so slow stages can be told apart.
+- Log one F8 timing line only when the spawn takes 2 s or more (dive and fade, world, interior floor) so slow stages can be told apart, and name what was still missing.
 - `spawnmanager` does the same with `exports.spawnmanager:spawnPlayer({ x, y, z, heading, model }, cb)` and then triggers `playerSpawned`. It also spawns by itself, at the start and after every death: a resource with a selection turns that off with `exports.spawnmanager:setAutoSpawn(false)`. `basic-gamemode` turns it on and does not belong on such a server.
 
 The client says **which** place, the server knows where it is and whether this character may go there. While somebody chooses, the server keeps them in a routing bucket of their own, and only the server brings them back to 0.

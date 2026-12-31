@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.1 - 2026-12-31
+
+Joining a server, three things players blamed on their PC.
+
+- **`Archetype registration failed` while somebody joins**: `explain` and the guide `debugging` say now what fills the list then. Two far parts of the map are loaded at once: the room of a character screen, the place somebody goes to, a map script that builds its floors at its start. The guide shows how such a script waits, also one whose code is locked.
+- **Waiting for a load scene**: with a full list it never says that it is loaded. The spawn code in the guide `characters` gives the fine detail four seconds and waits only for the ground and the building.
+- **Pages that use files of another resource** (guide `reload`): a resource that was restarted reaches everybody who joins last. A page has to stop and load once more when the files are there; one that reloads every second seems to open twice.
+
 ## 2.3.0 - 2026-12-30
 
 Several people, one server: until now the forge looked for the work of others when something was uploaded. Now it sends there before the work begins.

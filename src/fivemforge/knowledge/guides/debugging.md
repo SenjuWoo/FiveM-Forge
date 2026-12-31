@@ -113,7 +113,8 @@ Low-detail buildings that never get sharp mean the detailed model or its texture
 
 1. `fivemforge explain <client log>`. `Archetype registration failed`: the list of models is full, and it stays full until FiveM is started again. Extended Distance Scaling (Settings, Advanced Graphics) to 0 helps single players, but **only from the next start**: in the running game nothing changes. The proof is a new log without that line.
 2. The line is not there: compare with the log of a sharp session (`--good`). Then start once without the folders `mods` and `plugins`.
-3. Several players, one place: `fivemforge check <resources>` for textures and maps that are too big, `fivemforge guide streaming`.
+3. **The line comes while somebody joins.** The list is fullest when two far parts of the map are loaded at once: one place in the city needs about 36,000 of the 65,000 places, two far ones about 50,000, and a wider view adds to both (counted from the map files, build 3889). So look what else loads in those seconds, next to the line in the log: the room of a character screen, the preview of a spawn menu, a map resource that sets up its interiors at its start. A map script waits until the player stands in the world. When its code is locked, its open config is loaded first and may put its own `CreateThread` in front, which waits and then calls the real one.
+4. Several players, one place: `fivemforge check <resources>` for textures and maps that are too big, `fivemforge guide streaming`.
 
 ## Bringing it back as a lesson
 

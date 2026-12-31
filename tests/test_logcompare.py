@@ -38,6 +38,7 @@ class LogCompare(Temp):
         self.assertIn("Archetype registration failed", row["text"])
         self.assertEqual((5, 2), (row["line"], row["count"]))
         self.assertIn("next start", row["fix"])
+        self.assertIn("while the player joins", row["fix"])      # two far places at once: the moment in the log tells it
 
     def test_what_is_in_both_is_not_the_cause(self):
         self.assertIn("no streaming module", " ".join(self.ask()["in_both_so_not_the_cause"]))

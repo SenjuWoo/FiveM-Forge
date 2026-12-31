@@ -31,8 +31,8 @@
  },
  {
   "match": "Archetype registration failed",
-  "means": "the client has no room for more models: the game takes about 65,000 archetypes, its own included, and no setting of a server raises that. What comes afterwards stays blurry or is missing until the game is started again",
-  "fix": "single players: Extended Distance Scaling to 0 (Settings, Advanced Graphics; MaxLodScale in %APPDATA%\\CitizenFX\\gta5_settings.xml), then close FiveM completely: it counts only from the next start, in the running game nothing changes. Sharp again when this line is no longer in the new log. Still there: start once without the folders mods and plugins. A script sees the setting with GetConvarInt('profile_advGfxMaxLod', 0) and can warn. Many players: fewer maps, or maps with fewer models in their .ytyp; `archetypelist 1` in F8 on the canary channel shows which resource brings the most",
+  "means": "the client has no room for more models: the game takes about 65,000 archetypes, its own included, and no setting of a server raises that. What comes afterwards stays blurry or is missing until the game is started again, and a load scene there never says that it is loaded",
+  "fix": "single players: Extended Distance Scaling to 0 (Settings, Advanced Graphics; MaxLodScale in %APPDATA%\\CitizenFX\\gta5_settings.xml), then close FiveM completely: it counts only from the next start, in the running game nothing changes. Sharp again when this line is no longer in the new log. Still there: start once without the folders mods and plugins. A script sees the setting with GetConvarInt('profile_advGfxMaxLod', 0) and can warn. It stands in the log while the player joins: two far places are loaded at once (the room of the character screen, the place they go to, a map script that builds its floors at its start). Let such a script begin when the player stands in the world. Many players: fewer maps, or maps with fewer models in their .ytyp; `archetypelist 1` in F8 on the canary channel shows which resource brings the most",
   "where": "client",
   "guide": "debugging#blurry-or-missing-buildings"
  },

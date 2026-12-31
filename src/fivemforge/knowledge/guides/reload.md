@@ -60,3 +60,12 @@ On a live server put asset changes on the next scheduled restart. A map that rel
 ## A restart breaks other resources
 
 `ensure core` stops everything that depends on `core` and does not start it again: `ensure` those too, in order. A resource that others ask for exports should announce its start, and they should ask again: `fivemforge guide events#exports`.
+
+**It also changes the order for everybody who joins later.** A client starts the resources in the order in which the server started them, so one that was restarted comes last. A page that loads files of another resource (`https://cfx-nui-kit/kit.css`) is then there before them and comes up without looks and scripts, until the next full restart of the server. `dependency 'kit'` cures it, but then every `ensure kit` stops those resources too. Without it, let the first such tag stop the page and load it once more when the files are there:
+
+```html
+<link rel="stylesheet" href="https://cfx-nui-kit/kit.css"
+  onerror="window.noKit||(stop(),noKit=setInterval(function(u){fetch(u).then(function(r){r.ok&&location.reload()},function(){})},250,this.href))">
+```
+
+A page that reloads itself every second instead does so half built, posts `ready` each time, and players see it open twice.

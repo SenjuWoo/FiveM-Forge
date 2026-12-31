@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 - 2026-12-30
+
+- **`check` knows the callbacks of a core of your own.** `"questions": {"Core.Ask": "Core.Answer"}` in `.fivemforge.json`: every question nobody on the other side answers is an `EVENT-UNHANDLED` with the nearest name. Until now only ox_lib callbacks were followed.
+- `ui` hands out the files of every resource beside the tested one and in `--lib`, as the game does. A shared page kit needs no line in the manifest for its pictures any more.
+- `ui <loading screen> <scenario file>` works when the file does not say `"page": "loadscreen"`; it ended with an internal error.
+- **`crash` opens the `CfxCrashDump_*.zip` a player sends**: dump, log and the name of the crash in one answer. And it finds what the log said again: the client writes its clock in UTC, which was read as the time of the PC.
+- **`ped view <models> --icons --out <folder>`** draws a cut-out picture of every ped for a menu: from the front, arms down, soft light, clear ground, about 18 KB each. Animals from the side.
+- New rule `PED-BARE`: `SetPlayerModel` after which nobody, or only the two people of GTA Online, gets clothes. Many models stay invisible then.
+- `ui` with live scripts: an answer that arrives during a `lua` or `command` step reaches the page, and callbacks of another running resource are answered by its own scripts (an app inside a phone).
+- `explain` knows `ERR_STR_INFO_2` and `Archetype registration failed`: the city stays blurry for single players.
+- Guides: rewriting an existing server without changing what its players see; tests that go the way of the player instead of asking the server; the mouse after a loading screen.
+
 ## 2.0.0 - 2026-12-30
 
 The forge was gone through completely and built up again where it was needed. One way leads from a wish to finished work, small models can follow every answer, and it makes things it could not make before: doors into the buildings of the game, furnished interiors from one line, tuning parts, radio stations, phone games, whole scripts out of parts. What was made with 0.x keeps working; lines that changed are named under their part.
@@ -14,6 +26,8 @@ Before the release four small models worked with it on real jobs, and it was hel
 - `find` goes on when one of its lists is not on the PC and cannot be fetched, and names it.
 - `entityRemoved` in the simulator comes as on FXServer: the entity can still be read in the handler, only `DoesEntityExist` already says no.
 - `find` shows one answer per kind of thing and how many variants it has, not five times the same bench. Files with a password are readable by their owner only.
+- `asset optimize` takes the smaller picture that is in the file already, bit for bit, and only draws one when there is none; white and grey keep their colour then.
+- The chat of `new phone-app --set content=chat` knows its own messages in whatever order the answer and the message come, and loses none that arrives while a room opens.
 - The first words people type lead on: `code check`, the name of a way of `plan` typed as a command, `--help` behind a kind of `new` or a module of `add`, `guide phone`.
 
 ### Install, commands, agents, safety

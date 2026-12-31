@@ -9,7 +9,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import pictures, simbuild, uilive, uiplay, uishot, uisteps
+from . import pictures, simbuild, simrun, uilive, uiplay, uishot, uisteps
 from .resources import Resource
 from .uishot import Reply
 from .util import ForgeError, read_text, short, write_bytes, write_text
@@ -137,7 +137,7 @@ def play(
     look: str | None = None,
     scene: str | None = None,
 ) -> dict:
-    by_name = {r.name: r for r in [*others, res]}
+    by_name = simrun.Running(res, others, libs)
     plans = {
         s["name"]: uilive.live_plan(res, s["live"] if isinstance(s["live"], dict) else {}, list(libs), framework) for s in scenarios if s.get("live")
     }
@@ -658,11 +658,11 @@ def recorded(s: dict, p) -> dict:
     return {**keep, "callbacks": {k: v[0] if len(v) == 1 or all(x == v[0] for x in v) else v for k, v in callbacks.items()}, "steps": steps}
 
 
-def load_scenarios(res: Resource, wanted: list[str]) -> list[dict]:
+def load_scenarios(res: Resource, wanted: list[str], loading: bool = False) -> list[dict]:
     files = uisteps.scenarios_of(res)
-    if not wanted:
+    if not wanted and not (loading and not res.manifest.first("ui_page")):
         return [uisteps.scenario(f) for f in files]
-    out = []
+    out = [] if wanted else [uisteps.scenario(f) for f in files]
     for w in wanted:
         hit = [f for f in files if w in (f.stem, f.name)] or ([Path(w)] if Path(w).is_file() else [])
         if not hit:
@@ -672,4 +672,4 @@ def load_scenarios(res: Resource, wanted: list[str]) -> list[dict]:
                 next="fivemforge guide ui-scenarios",
             )
         out += [uisteps.scenario(f) for f in hit]
-    return out
+    return [{"page": "loadscreen", **s} for s in out] if loading else out  # a file need not say that it is about the loading screen

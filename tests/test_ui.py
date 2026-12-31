@@ -123,6 +123,22 @@ class Page(Temp):
         self.assertIn("itmes", str(e.exception))
         self.assertIn("items", e.exception.fix)
 
+    def test_an_answer_during_a_lua_step_reaches_the_page(self):
+        body = """<main id="m">waiting</main><script>fetch('https://page/late', { method: 'POST', body: '{}' }).then((r) => r.json()).then((v) => { document.querySelector('#m').textContent = v })</script>"""
+        client = "RegisterNUICallback('late', function(_, cb) Wait(5000) cb('it came') end)"
+        page = self.page(body, [{"lua": "sim:advance(6000)"}, {"see": "text=it came", "within": 1500}], client, live=True)
+        self.assertTrue(self.ui(page, *SMALL)["scenarios"][0]["ok"])
+
+    def test_scripts_of_another_resource_answer_their_own_callbacks(self):
+        body = """<main id="m">waiting</main><script>fetch('https://other/who', { method: 'POST', body: '{}' }).then((r) => r.json()).then((v) => { document.querySelector('#m').textContent = v.name || 'nobody' })</script>"""
+        self.resource("other", {"client.lua": "RegisterNUICallback('who', function(_, cb) cb({ name = 'the other one' }) end)"})
+        for more, want in (({}, "the other one"), ({"callbacks": {"who": {"reply": {"name": "of the scenario"}}}}, "of the scenario")):
+            with self.subTest(want):
+                page = self.page(body, [{"see": f"text={want}", "within": 1500}], live=True, **more)
+                manifest = page / "fxmanifest.lua"
+                manifest.write_text(manifest.read_text(encoding="utf-8") + "\ndependency 'other'\n", encoding="utf-8")
+                self.assertTrue(self.ui(page, *SMALL)["scenarios"][0]["ok"])
+
     @needs("libs")
     def test_menus_of_ox_lib_that_a_script_opens(self):
         """The page belongs to ox_lib: its real menu and dialog, driven by the script of a resource that has no page."""
@@ -213,6 +229,22 @@ class Page(Temp):
             'no script registers the command "nope"; counter has counter',
             self.ui(COUNTER, "--command", "nope", *SMALL, code=1)["scenarios"][0]["failed"]["why"],
         )
+
+    def test_files_of_another_resource_that_runs(self):
+        """In the game every resource that runs hands out its files, whether the manifest of the page names it or not"""
+        self.resource("[kit]/Pagekit", {"kit.css": "main { color: rgb(1, 2, 3) }"}, "files { 'kit.css' }")
+        page = self.page('<link rel="stylesheet" href="https://cfx-nui-pagekit/kit.css"><main>Hello there</main>', [{"see": "text=Hello"}, {"shot": "x"}])
+        self.assertNotIn("missing-file", {f["rule"] for f in self.ui(page, *SMALL, code=None)["findings"]})
+        told = json.dumps(self.ui(self.page('<link rel="stylesheet" href="https://cfx-nui-nokit/kit.css"><main>Hello there</main>', [{"shot": "x"}]), *SMALL, code=None))
+        self.assertIn("resource nokit is not here", told)
+
+    def test_a_loading_screen_with_a_scenario_file(self):
+        """The file does not say that it is about the loading screen: a resource with nothing else can mean nothing else"""
+        res = self.resource("load", {"web/index.html": "<!doctype html><style>body { background: #111; color: #eee; font: 24px sans-serif }</style><main>Welcome</main>",
+                                     "tests/ui/later.json": json.dumps({"steps": [{"wait": 100}, {"shot": "later"}]})},
+                            "loadscreen 'web/index.html'\nfiles { 'web/index.html' }")
+        for more in ((), ("--loadscreen",), (res / "tests/ui/later.json",)):
+            self.assertTrue(self.ui(res, *more, *SMALL, code=None)["scenarios"][0]["ok"])
 
     def test_a_recording_plays_without_the_script(self):
         shutil.copytree(COUNTER, self.dir / "c")

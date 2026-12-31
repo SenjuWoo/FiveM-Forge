@@ -41,6 +41,7 @@ Add the numbers. `anim play` takes `--walk`, `--once`, `--hold` instead.
 - `RemoveAnimDict` is missing: each dictionary stays in memory.
 - The prop stays in the hand after death, a fall or a restart. Watch `IsEntityPlayingAnim` and delete it in `onResourceStop`; the generated code does both.
 - `ClearPedTasksImmediately` throws people out of cars. `StopAnimTask` ends one animation, `ClearPedTasks` all softly.
+- The player turns around on the spot: the clip moves the root (break-ins, pushing, falling) and is looped on the whole body, flag 1. Take 49, arms only, and turn the ped to the thing first with `TaskTurnPedToFaceCoord`.
 - An event that carries dictionary and clip and plays them on any player is a gift for cheaters. Send an id from your own list; the server looks it up.
 
 An animation on the player's own ped is seen by everybody; only the ped's owner may start one. For another player, ask that player's client by event.

@@ -3,6 +3,7 @@ import os
 import struct
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -119,6 +120,36 @@ class Crash(Temp):
         out = run("crash", self.fell(), "--server", srv, code=0)
         self.assertIn("the map bar", str(out["suspects"]))
         self.assertNotIn("the map far", str(out["suspects"]))
+
+    def test_the_zip_of_the_crash_window(self):
+        log = self.said((5, "Error: RAGE error: ERR_STR_INFO_2"))
+        path = self.dir / "CfxCrashDump_2026_05_28.zip"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("1234.dmp", dump())
+            z.write(log, "../../CitizenFX_log_2026-05-28T000000.log")
+            z.writestr("crashometry.json", '{"crash_hash_key": "harry-nitrogen-rugby", "crashometry_gpu_name": "A card"}')
+        out = run("crash", str(path), code=0)
+        self.assertEqual("GTA5_b3889.exe+16AD887", out["at"])
+        self.assertEqual({"name": "harry-nitrogen-rugby", "card": "A card"}, out["crash"])
+        self.assertIn("in the zip", out["log"])
+        self.assertIn("ERR_STR_INFO_2", str(out["problems"]))
+        self.assertNotIn("forge-crash-", str(out), "the folder it was read in is gone")
+        self.assertFalse((self.dir.parent / "CitizenFX_log_2026-05-28T000000.log").exists(), "a name in the zip leads nowhere else")
+        empty = self.dir / "other.zip"
+        with zipfile.ZipFile(empty, "w") as z:
+            z.writestr("a.txt", "x")
+        self.assertIn("no crash dump", run("crash", str(empty), code=2)["error"])
+
+    def test_the_clock_of_the_log(self):
+        """The client writes when it began in UTC, older ones in the time of the PC"""
+        for read in (time.gmtime, time.localtime):
+            p = self.said((5, "SCRIPT ERROR: @race/client.lua:7: boom"))
+            text = p.read_text(encoding="utf-8")
+            here, there = (time.strftime("%a %b %d %H:%M:%S %Y", f(WHEN - 60)) for f in (time.localtime, read))
+            p.write_text(text.replace(here, there), encoding="utf-8")
+            os.utime(p, (WHEN, WHEN))
+            self.assertEqual(p, logs.client_log(p.parent, WHEN))
+            self.assertIn("boom", str(logs.last_lines(p, WHEN)))
 
     def test_a_log_alone(self):
         log = self.said((50, "SCRIPT ERROR: @old/a.lua:1: x"), (3, "MapDataLoadedNode Pool Full, Size == 500"))

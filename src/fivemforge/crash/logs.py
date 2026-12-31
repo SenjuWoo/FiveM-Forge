@@ -1,6 +1,7 @@
 """The two texts that belong to a crash of the game: the .gamelog the game writes beside a dump, and the client log of that time."""
 from __future__ import annotations
 
+import calendar
 import re
 import time
 from pathlib import Path
@@ -49,22 +50,32 @@ def client_log(folder: Path, when: float) -> Path | None:
     """The log that was written when the game crashed: the last one begun before that."""
     best = None
     for p in Path(folder).glob("CitizenFX_log_*.log"):
-        began = _began(p)
+        began = _began(p, p.stat().st_mtime)
         if began and began <= when + 5 and p.stat().st_mtime >= when - 120 and (not best or began > best[0]):
             best = (began, p)
     return best[1] if best else None
 
 
-def _began(path: Path) -> float | None:
-    """When its clock stood at 0."""
+def _began(path: Path, ended: float | None) -> float | None:
+    """When its clock stood at 0. The client writes that hour in UTC, older ones in the time of the PC: the one that fits its end counts."""
     with open(path, encoding="utf-8", errors="replace") as f:
         for _, line in zip(range(20), f):
             if m := BEGIN.match(line):
                 try:
-                    return time.mktime(time.strptime(m[2], "%a %b %d %H:%M:%S %Y")) - int(m[1]) / 1000
+                    said = time.strptime(m[2], "%a %b %d %H:%M:%S %Y")
+                    ways = [read(said) - int(m[1]) / 1000 for read in (calendar.timegm, time.mktime)]
+                    ran = _last_stamp(path)
+                    return min(ways, key=lambda began: abs(began + ran - ended)) if ended else ways[0]
                 except (ValueError, OverflowError):
                     return None
     return None
+
+
+def _last_stamp(path: Path) -> float:
+    with open(path, "rb") as f:
+        f.seek(max(0, path.stat().st_size - 60_000))
+        rows = f.read().decode("utf-8", "replace").splitlines()
+    return next((int(m[1]) / 1000 for x in reversed(rows) if (m := STAMP.match(x))), 0.0)
 
 
 def last_lines(path: Path, when: float | None) -> list[str]:
@@ -72,7 +83,7 @@ def last_lines(path: Path, when: float | None) -> list[str]:
     with open(path, "rb") as f:
         f.seek(max(0, path.stat().st_size - 3_000_000))
         lines = f.read().decode("utf-8", "replace").splitlines()
-    began = _began(path)
+    began = _began(path, when)
     stamps = [int(m[1]) / 1000 if (m := STAMP.match(x)) else None for x in lines]
     known = [s for s in stamps if s is not None]
     if not known:

@@ -21,5 +21,19 @@
   "fix": "set `sv_enforceGameBuild` to the build the files come from, or build it again with `fivemforge population build <resource>`. No sp_manifest.ymt on the server: take the resource you added last out and try again",
   "where": "client",
   "guide": "population#build"
+ },
+ {
+  "match": "ERR_STR_INFO_2",
+  "means": "the streaming of the game gave up on a file it wanted to load. No cause is confirmed: players report it with the extended texture budget at 100 %, in vehicles and on the way into interiors",
+  "fix": "one player only: extended texture budget to half (graphics settings), then the cache of FiveM. Several players at the same place: look at the map and the textures there, `fivemforge crash <the zip> --server <folder>` names the maps, `fivemforge check` the oversized textures",
+  "where": "client",
+  "guide": "debugging#the-game-crashes"
+ },
+ {
+  "match": "Archetype registration failed",
+  "means": "the client has no room for more models: the game takes about 65,000 archetypes, its own included, and no setting of a server raises that. What comes afterwards stays blurry or is missing until the game is started again",
+  "fix": "single players: Extended Distance Scaling to 0 (Settings, Advanced Graphics), then restart FiveM. A script sees it with GetConvarInt('profile_advGfxMaxLod', 0). Players without it too: fewer maps, or maps with fewer models in their .ytyp; `archetypelist 1` in F8 on the canary channel shows which resource brings the most",
+  "where": "client",
+  "guide": "streaming"
  }
 ]

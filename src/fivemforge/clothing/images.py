@@ -278,7 +278,7 @@ def encode(source, folder: Path, name: str, fmt: str = "auto", max_size: int = 2
             fmt = "BC1" if img.opaque else "BC3"
         if source.suffix.lower() == ".ytd":
             source = img.save(Path(td) / "image.png")
-        return rage.dds(source, folder, fmt=fmt, size=size, name=name)
+        return rage.dds(source, folder, fmt=fmt, size=size, name=name, dither=True)
 
 
 def _power(v: int, most: int) -> int:

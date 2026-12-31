@@ -138,7 +138,7 @@ def encode(path, folder, name: str = "", fmt: str = "auto", most: int = 2048, mi
     with tempfile.TemporaryDirectory(prefix="forge-psd-") as td:
         source = img.save(Path(td) / "flat.png") if opengl or path.suffix.lower() == ".psd" else path
         size = (p.width, p.height) if (p.width, p.height) != p.was else None
-        return rage.dds(source, folder, fmt=p.format, size=size, name=p.name, mips=p.mips > 1), p
+        return rage.dds(source, folder, fmt=p.format, size=size, name=p.name, mips=p.mips > 1, dither=not p.name.lower().endswith(NORMAL)), p
 
 
 # ---- Photoshop ---------------------------------------------------------------------------------------------------------

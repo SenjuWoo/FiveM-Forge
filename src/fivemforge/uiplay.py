@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import base64
 import json
-import re
 import time
 from urllib.parse import unquote, urlsplit
 
 from . import uihost, uishot
 from .resources import Resource
-from .uilive import Live, radar_box
+from .simrun import Running
+from .uilive import Live, fill, radar_box
 from .uishot import Reply
 from .uisteps import FOCUSED, VERBS
 from .util import PKG, ForgeError, dumps, short
@@ -82,7 +82,7 @@ class Play:
         self,
         browser: uishot.Browser,
         res: Resource,
-        others: dict[str, Resource],
+        others: Running,
         s: dict,
         size: tuple[int, int],
         *,
@@ -148,9 +148,7 @@ class Play:
         return None
 
     def resource(self, host: str) -> Resource | None:  # a browser lower-cases host names; FiveM compares without case
-        if host == self.res.name.lower():
-            return self.res
-        return next((r for n, r in self.others.items() if n.lower() == host), None)
+        return self.res if host == self.res.name.lower() else self.others.at(host)
 
     def file(self, host: str, path: str, r: dict) -> Reply:
         rel, res = path.lstrip("/"), self.resource(host)
@@ -197,10 +195,14 @@ class Play:
             call["resource"] = host
         self.calls.append(call)
         blocked = self.resource(host) is not self.res and (self.strict if res is None else self._strict(res))
-        reply = self.refuse(call) if blocked else self.ask_script(call) if self.live and (res is self.res or res is None) else self.scripted(call)
+        reply = self.refuse(call) if blocked else self.ask_script(call, res) if self._runs(name, res) else self.scripted(call)
         if not reply.after:
             self.answered.setdefault(name, [r["url"], 0])[1] += 1
         return reply
+
+    def _runs(self, name: str, res: Resource | None) -> bool:
+        """Do scripts answer this? Those of another resource too, unless the scenario has an answer of its own for it."""
+        return bool(self.live) and (res is self.res or res is None or name not in (self.s.get("callbacks") or {}))
 
     def refuse(self, call: dict) -> Reply:
         call["status"] = 403 if self.edition != "legacy" else 404
@@ -234,9 +236,11 @@ class Play:
             self.tab.until(lambda: self.tab.eval(code, self.frame), 0.6, self.tick)
             self.tab.eval("new Promise(r => __clock.real.wait(r, 0))", self.frame)
 
-    def ask_script(self, call: dict) -> Reply:
-        r = self.live.ask({"op": "callback", "id": call["n"], "resource": self.res.name, "name": call["name"], "data": call["data"]})
+    def ask_script(self, call: dict, res: Resource | None = None) -> Reply:
+        r = self.live.ask({"op": "callback", "id": call["n"], "resource": (res or self.res).name, "name": call["name"], "data": call["data"]})
         if r.get("missing"):
+            if res not in (None, self.res):  # it does not run in the simulator, or has no such callback
+                return self.scripted(call)
             call["status"] = 404
             return Reply(404, b"")
         got = self.absorb(r)
@@ -295,22 +299,17 @@ class Play:
         self.live_advance(min(ms, 1000))
 
     def live_advance(self, ms: int) -> None:
-        for n, a in self.absorb(self.live.ask({"op": "advance", "ms": ms})).items():
+        self.hand_out({"op": "advance", "ms": ms})
+
+    def hand_out(self, op: dict) -> None:
+        """Run something in the scripts; the calls of the page that wait get their answers."""
+        for n, a in self.absorb(self.live.ask(op)).items():
             if n in self.waiting:
                 call, held = self.waiting.pop(n)
                 self.tab.release(held, self.script_reply(call, a))
 
     def send(self, message) -> None:
-        self.post(dumps(self.fill(message)))
-
-    def fill(self, v):
-        """ "$radar.x" and friends become this screen's numbers."""
-        if isinstance(v, dict):
-            return {k: self.fill(x) for k, x in v.items()}
-        if isinstance(v, list):
-            return [self.fill(x) for x in v]
-        m = re.fullmatch(r"\$radar\.([xywh])", v) if isinstance(v, str) else None
-        return radar_box(*self.size)[m[1]] if m else v
+        self.post(dumps(fill(message, self.size)))
 
     def post(self, text: str) -> None:
         # A message belongs to the callback before it in the same step, otherwise to the step.
@@ -360,9 +359,9 @@ class Play:
         if verb == "send":
             self.send(v)
         elif verb == "command":
-            self.absorb(self.live.ask({"op": "command", "line": v}))
+            self.hand_out({"op": "command", "line": v})
         elif verb == "lua":
-            self.absorb(self.live.ask({"op": "lua", "code": v}))
+            self.hand_out({"op": "lua", "code": v})
         elif verb == "load":
             self.load(float(v), step.get("over", 1500))
         elif verb == "wait":

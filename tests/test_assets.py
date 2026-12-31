@@ -6,6 +6,7 @@ import shutil
 import sys
 import unittest
 import zlib
+from pathlib import Path
 
 from support import FIXTURES, ROOT, Temp, needs, run
 from test_weapons import glb
@@ -524,6 +525,21 @@ class Texture(Built):
         other.mkdir()
         files.png(other / "WALL.png", 16, 16, lambda x, y: (0, 0, 0))
         self.assertIn("wall", run("texture", "make", self.art, other, "--out", self.dir / "a.ytd", code=2)["error"])
+
+    def test_a_smaller_picture_is_the_one_that_was_there(self):
+        """Drawn anew, a white livery got a tint of green. Its next mip is the same picture, made by whoever painted it."""
+        home = self.dir / "pack"
+        self.write("pack/fxmanifest.lua", MANIFEST)
+        old = self.ytd(home / "stream" / "abc.ytd", ("big", 1024, 1024, None, "DXT1"), ("colour", 1024, 512, None, "DXT1"))
+        run("asset", "optimize", home, "--max", 256, code=0)
+        before, after = ({t["texture"]["name"]: Path(t["file"]).read_bytes() for t in rage.batch([["tex-get", y, self.dir / f"t{n}"]])[0]["textures"]}
+                         for n, y in enumerate((old, self.dir / "pack-optimized/stream/abc.ytd")))
+        for name, w, h, block in (("big", 1024, 1024, 8), ("colour", 1024, 512, 8)):
+            with self.subTest(name):
+                gone, size = 0, w
+                while size > 256:
+                    gone, size = gone + (max(1, size // 4) * max(1, h * size // w // 4)) * block, size // 2
+                self.assertEqual(before[name][128 + gone:], after[name][128:])
 
     def test_optimize_writes_a_copy(self):
         home = self.dir / "pack"

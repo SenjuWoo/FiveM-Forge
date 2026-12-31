@@ -67,15 +67,33 @@ def with_dependencies(targets: list[Resource], search: list[Path], extra: list[s
     return load_order(list({id(r): r for r in [*first, *have.values()]}.values())), missing
 
 
-def beside(res: Resource, name: str) -> Resource | None:
-    """A resource in the same folder or in a [category] next to it: a project that is no server yet has no `resources` folder."""
+def beside(res: Resource, name: str, more: list[Path] = ()) -> Resource | None:
+    """A resource in the same folder or in a [category] next to it: a project that is no server yet has no `resources` folder. `more`: folders
+    to look into as well. Upper and lower case do not matter, as in FiveM."""
     top = res.path.parent
     while top.name.startswith("["):
         top = top.parent
-    for folder in (res.path.parent / name, top / name, *(p / name for p in top.glob("[[]*") if p.is_dir())):
+    for place in dict.fromkeys([res.path.parent, top, *top.glob("[[]*"), *(q for p in map(Path, more) for q in (p, *p.glob("[[]*")))]):
+        folder = place / name
+        if not folder.is_dir():
+            folder = next((p for p in place.iterdir() if p.name.lower() == name.lower()), folder) if place.is_dir() else folder
         if folder.is_dir() and (hit := [r for r in find_resources(folder) if r.path == folder.resolve() and r.manifest_path]):
             return hit[0]
     return None
+
+
+class Running(dict):
+    """name -> resource, for the resources of a page. In the game every resource that runs hands out its files, whether a manifest names it
+    or not: `at` also finds what lies beside the tested one or in a folder of `more`."""
+
+    def __init__(self, res: Resource, others: list[Resource], more: list[str] = ()):
+        super().__init__({r.name: r for r in [*others, res]})
+        self.res, self.more, self.found = res, more, {n.lower(): r for n, r in self.items()}
+
+    def at(self, host: str) -> Resource | None:
+        if host not in self.found:
+            self.found[host] = beside(self.res, host, self.more)
+        return self.found[host]
 
 
 def sql_files(resources: list[Resource], framework: str | None, others: bool = True) -> list[dict]:

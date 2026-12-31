@@ -24,9 +24,11 @@ def submit(directory: str | Path, job: dict, *, wait: float) -> dict:
     if not all((root / d).is_dir() for d in ("in", "out")) or not lock.is_file() or (root / "stop").exists():
         raise ForgeError("no active mailbox session for this queue", "start host mailbox serve with the same --queue",
                          next="fivemforge capabilities host mailbox serve")
-    lease = read_text(lock).strip()
+    till = time.monotonic() + min(wait, 3)
+    while "session=" not in (lease := read_text(lock).strip() if lock.is_file() else "") and time.monotonic() < till:
+        time.sleep(0.02)        # a session that begins makes the file first and writes into it a moment later
     if "session=" not in lease:
-        raise ForgeError("this mailbox session predates typed queue clients or is starting",
+        raise ForgeError("this mailbox session predates typed queue clients",
                          "check the session and restart serve with the current Forge if necessary")
     jid = f"job-{time.time_ns()}-{secrets.token_hex(6)}"
     pending = root / "in" / f"{jid}.json"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import queue
+import re
 import subprocess
 import tempfile
 import threading
@@ -105,3 +106,13 @@ def live_plan(res: Resource, options: dict, libs: list[str], framework: str | No
             frameworks.missing_hint(plan["missing"]) or "pass --lib <folder that holds them>",
         )
     return {**world(plan, set()), "targets": {r.name: True for r in found}}  # with the convars of the server it stands in
+
+
+def fill(v, size: tuple[int, int]):
+    """ "$radar.x" and friends become the numbers of this screen."""
+    if isinstance(v, dict):
+        return {k: fill(x, size) for k, x in v.items()}
+    if isinstance(v, list):
+        return [fill(x, size) for x in v]
+    m = re.fullmatch(r"\$radar\.([xywh])", v) if isinstance(v, str) else None
+    return radar_box(*size)[m[1]] if m else v

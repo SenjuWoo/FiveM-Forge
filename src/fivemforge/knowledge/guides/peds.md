@@ -8,6 +8,7 @@ runs: yes
 ```bash
 fivemforge ped find cop --gender female                                      # who/role, gender, voice, walk, build
 fivemforge ped view s_m_y_cop_01 ig_bankman player_zero --out peds.png       # single-outfit front 3/4 sheet
+fivemforge ped view s_m_y_cop_01 ig_bankman --icons --out web/peds           # one cut-out .webp for each ped, for a menu
 fivemforge ped scan server --out npcs.png --range 0-15                       # NPCs of all scripts: place, scenario, unknown names
 fivemforge ped new downloaded_ped --name my_guard --out resources/my_guard   # renames, writes peds.meta and the manifest
 fivemforge ped info resources/my_guard                                       # parts, textures, props, triangles

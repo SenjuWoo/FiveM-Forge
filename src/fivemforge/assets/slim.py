@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .. import rage
 from ..util import ForgeError, clip, rel, save_json
-from . import TEXTURED, check, editions, file_out, game_files, images, inspect, is_twin, mib
+from . import TEXTURED, check, editions, file_out, game_files, images, inspect, is_twin, mib, mips
 
 VEHICLE = 1024  # what a client shows of a vehicle texture by default, FiveM's str_maxVehicleTextureRes
 
@@ -95,7 +95,8 @@ def optimize(target, out, most: int = 2048, force: bool = False, limit: int = 15
             if not why or (new.bytes >= t["bytes"] and not {"no mips", "unfit sides"} & set(why)):
                 return None
             size = (new.width, new.height) if (new.width, new.height) != (img.width, img.height) else None
-            made = rage.dds(file, folders[p] / "out", fmt=new.format, size=size, name=file.stem)
+            made = size and new.format == t["format"] and mips.cut(file, folders[p] / "out", size, file.stem) \
+                or rage.dds(file, folders[p] / "out", fmt=new.format, size=size, name=file.stem, dither=not named)
             return p, t, new, why, made
 
         with ThreadPoolExecutor(4) as pool:

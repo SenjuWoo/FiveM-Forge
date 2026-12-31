@@ -136,13 +136,33 @@ class Code:
     def guards(self) -> set[str]:
         """Functions that decide about a right though their name does not say so: {"guards": ["pass"]} in the .fivemforge.json of a resource
         or of a folder above it."""
-        out: set[str] = set()
-        for p in {d / ".fivemforge.json" for r in self.checked for d in (r.path, *list(r.path.parents)[:4])}:
+        return {x for own in self._profiles for x in own.get("guards") or () if isinstance(x, str)}
+
+    @cached_property
+    def questions(self) -> dict[str, set[str]]:
+        """The project's own way to ask the other side: {"questions": {"Core.Ask": "Core.Answer"}} in a .fivemforge.json, or a list of functions
+        that answer."""
+        out: dict[str, set[str]] = {}
+        for own in self._profiles:
+            rows = own.get("questions")
+            for ask, answers in rows.items() if isinstance(rows, dict) else ():
+                out.setdefault(ask, set()).update(x for x in ([answers] if isinstance(answers, str) else answers or ()) if isinstance(x, str))
+        return out
+
+    @cached_property
+    def _own_calls(self) -> set[str]:
+        return {*self.questions, *(x for answers in self.questions.values() for x in answers)}
+
+    @cached_property
+    def _profiles(self) -> list[dict]:
+        out = []
+        for p in sorted({d / ".fivemforge.json" for r in self.checked for d in (r.path, *list(r.path.parents)[:4])}):
             try:
-                own = json.loads(read_text(p)) if p.is_file() else {}
-                out |= {x for x in own.get("guards") or () if isinstance(x, str)}
-            except (OSError, ValueError, AttributeError, TypeError):
+                own = json.loads(read_text(p)) if p.is_file() else None
+            except (OSError, ValueError):
                 continue
+            if isinstance(own, dict):
+                out.append(own)
         return out
 
     @cached_property
@@ -259,15 +279,25 @@ class Code:
 
     # -- events
     def names(self, res: Resource, side: str, what: str) -> Names:
-        """what: net (RegisterNetEvent), handler, trigger (same side), send (to the other side), callback, ask (callback used)."""
+        """what: net (RegisterNetEvent), handler, trigger (same side), send (to the other side), callback, ask (callback used), or a function
+        of `questions`."""
         key = (res.path, side)
         if key not in self._names:
             self._names[key] = self._collect(res, side)
         return self._names[key][what]
 
+    def _own(self, sd: Side) -> dict[str, Names]:
+        out = {name: Names() for name in self._own_calls}
+        for s in sd.scripts if out else ():
+            for c in s.calls:
+                name = lp.callee(c)
+                if name in out and c.args and sd.live(c, s):
+                    out[name].add(sd.text(c.args[0], s) or "\0", (s, c))
+        return out
+
     def _collect(self, res: Resource, side: str) -> dict[str, Names]:
-        out = {k: Names() for k in ("net", "handler", "trigger", "send", "callback", "ask")}
         sd = self.side(res, side)
+        out = {**{k: Names() for k in ("net", "handler", "trigger", "send", "callback", "ask")}, **self._own(sd)}
         send = {"TriggerServerEvent", "TriggerLatentServerEvent"} if side == "client" else {"TriggerClientEvent", "TriggerLatentClientEvent", "lib.triggerClientEvent"}
         for s in sd.scripts:
             for c in s.calls:

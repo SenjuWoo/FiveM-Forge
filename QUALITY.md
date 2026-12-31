@@ -2,8 +2,8 @@
 
 How good the current version is, scored from things that were run or looked at. What the forge makes was not loaded in a real game client; its rules were held against a server that runs.
 
-Version: 2.0.0
-Commit: the one tag `v2.0.0` points to
+Version: 2.1.0
+Commit: the one tag `v2.1.0` points to
 Date: 2026-12-30
 Assessor: the whole suite, four small models with real jobs (a fishing job with a menu, a walk-in and an instanced building, a car with a radio station and a phone game, a broken script with a server), and the rules held against a large server that runs
 Verdict: usable-with-gaps
@@ -22,7 +22,7 @@ Bar: what an experienced FiveM developer has at hand: the official docs, the fra
 | Agent contract | 4 | run: `test_agent_contract` (27/27) and `test_capability_schema` (7/7) green on all 54 commands; parser-backed option shapes, nested `capabilities <command> <action>`, CLI `--offset`/`--limit` and structured MCP paging verified |
 | Graphics and optimization | 3 | run: every preset passes `graphics check` and its specs, names and ranges come from the files of the game; `optimize` graded scripts, pages and packs of a real server; `asset lod` read back with materials and collision. How a grade looks was computed, never seen in the game |
 | Server uploads and clones | 3 | run: `server mailbox` live push (changed and new files) verified on a rented host; `server push` against the OpenSSH SFTP server on one PC, with edits by others, deleted files and bracketed folders; `server connect`/`connections` and `server sync` (classification, clean merge, conflict markers, backup, server copies, saved-connection CLI) rehearsed against the local `sftp-server`; the panel activity feed, cursor, fallback, panel-only full scans, coverage of ignored packs, signed-URL file source and awareness state probe exercised with mocked panel answers, never against a rented panel; SFTP inventory parser unit-tested with a fake session, not against a remote host; `devcopy` and `deploy-plan` on a copy of a real server. Stopped-server `server push` and `sync` never run against a rented host |
-| Tests | 4 | run: `python tests/run_tests.py --offline`: 2,232 tests, 0 skipped, 0 failed; `forge_mcp.py --check` green; `tests/bench.py` finds 177 of 177 planted bugs and says nothing about 195 correct versions |
+| Tests | 4 | run: `python tests/run_tests.py --offline`: 2,247 tests, 0 skipped, 0 failed; `forge_mcp.py --check` green; `tests/bench.py` finds 178 of 178 planted bugs and says nothing about 196 correct versions |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

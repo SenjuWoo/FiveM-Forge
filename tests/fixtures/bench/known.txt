@@ -777,3 +777,13 @@ RegisterCommand('early-pcall', function()
 +>>    local ok, count = pcall(function() return exports.counter:Count('visitors') end)
     print(ok and count or 'nobody counts')
 end)
+=== ped-without-clothes | lua | a new ped of the player gets no clothes and stays invisible
+--- client.lua
+RegisterCommand('ped-without-clothes', function()
+    local model = `s_m_y_cop_01`
+    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    SetPlayerModel(PlayerId(), model)
++>>    SetPedDefaultComponentVariation(PlayerPedId())
+    SetModelAsNoLongerNeeded(model)
+end)

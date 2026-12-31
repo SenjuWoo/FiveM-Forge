@@ -1,6 +1,6 @@
 # State
 
-Version: **2.3.0**. Updated 2026-12-30. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
+Version: **2.3.0**. Updated 2026-12-31. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
 
 What it is for: give a person who does not program, and the AI that helps them, every tool and fact to make or change anything for FiveM, easy to use, without filling the context. Say what a check is: the simulator, the headless browser
 and reading files back are not the game.
@@ -18,7 +18,7 @@ and reading files back are not the game.
 
 ## Release
 
-2.2.0, 2026-12-30: commit `2dd4d15`, CI, CodeQL and the release run green (one Linux job was repeated, see `PLAN.md` C), `fivem-forge-v2.2.0.zip` SHA-256 `74bf3e733cfa0a4f75ba10707f222d1270c7abc5ca2460868dcf11889e458511`, downloaded and compared. `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
+2.3.0, 2026-12-31: commit `d020ae3`, CI, CodeQL and the release run green (macOS was not waited for), no open alerts, `fivem-forge-v2.3.0.zip` SHA-256 `6221c8bcef4ba2f39e6724fd1699be04c2207d95fb549676bd180039269b71ae`, downloaded and compared. The stranger install by hand (`docs/RELEASE.md` step 5) was not repeated. `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
 
 ## Known and left alone
 

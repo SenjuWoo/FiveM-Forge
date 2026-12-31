@@ -110,6 +110,18 @@ class Compare(Temp):
         r = run("compare", self.dir / "new/resources", "--old", self.dir / "old/resources", code=1)
         self.assertEqual({"resource": ["bank"], "command": ["/fees"]}, {k: [x["name"] for x in v] for k, v in r["gone"].items()})
 
+    def test_half_a_look_is_not_called_fine(self):
+        files = {**OLD, "server.lua": "lib.callback.register('shop:open', function() end)\n" + OLD["server.lua"].replace("lib = nil\n", "")}
+        old, new = (self.resource(f"{x}/shop", files, "dependency 'no_such_library'") for x in ("old", "new"))
+        r = run("compare", new, "--old", old, code=1)
+        self.assertIn("compared only in part, because shop broke off", r["says"][:60])
+        self.assertEqual(["no_such_library"], r["dependencies_not_found"])
+        self.assertIn("--lib", r["next"])
+
+    def test_a_missing_library_that_nothing_needs_at_the_start(self):
+        old, new = (self.resource(f"{x}/shop", OLD, "dependency 'no_such_library'") for x in ("old", "new"))
+        self.assertTrue(run("compare", new, "--old", old, code=0)["ok"])
+
     def test_an_earlier_commit(self):
         repo = self.dir / "work"
         shop = self.resource("work/[local]/shop", OLD)

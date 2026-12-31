@@ -754,11 +754,11 @@ class Knowledge(unittest.TestCase):
         "vehicle-livery": ["change the livery of my police car"],
         "texture-make": ["put my png into a ytd", "extract textures out of ytd as png"],
         "asset-optimize": [
-            "my city wont load buildings are missing",
             "texture loss",
             "asset uses 45 MiB of physical memory",
             "my ytd files are oversized",
         ],
+        "blurry-world": ["my city wont load buildings are missing"],
         "asset-fix": ["model has holes in it", "black texture on my car"],
         "asset-edit": ["what is inside this ydr", "extract a dlc.rpf", "edit lod distance in a ytyp"],
         "vehicle-new": ["turn a gta5-mods car into a fivem resource"],  # vehicle new takes the folder, the zip and the dlc.rpf

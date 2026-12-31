@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import simrun, sqltables, staging
+from . import frameworks, simrun, sqltables, staging
 from .server import quote, startup
 from .util import ForgeError, read_text, short
 
@@ -43,6 +43,7 @@ class Have:
     errors: set[str] = field(default_factory=set)
     unheard: set[str] = field(default_factory=set)
     missing: set[str] = field(default_factory=set)
+    cut: set[str] = field(default_factory=set)          # broke off at the start because something is missing: what comes after that nobody saw
     resources: list = field(default_factory=list)
     around: list = field(default_factory=list)          # what was started with them
     joined: int = 0
@@ -66,6 +67,7 @@ def start(path: Path, a, seconds: float, home: Path | None = None, also: list = 
                 out.values[res, f"{at} ({side})"] = value
     out.errors = {re.sub(r":\d+:", ":", str(e.get("message", "")))[:300] for e in raw.get("errors") or []}
     out.unheard = {str(x) for x in raw.get("unhandled") or []}
+    out.cut = mine & {str(e.get("where")).split("@")[0] for e in raw.get("errors") or [] if out.missing or e.get("kind") == "load"}
     for res in found:
         out.rows["resource", res.name].add(res.name)
         _written(res, out)
@@ -124,6 +126,7 @@ def _same_name(h: Have, name: str, now: Have) -> None:
     h.rows = {(k, new(n) if (k, n) not in now.rows and (k, new(n)) in now.rows else n): {wanted} for k, n in h.rows}    # else the name the code says
     h.values = {(wanted, new(at) if (wanted, at) not in now.values and (wanted, new(at)) in now.values else at): v for (_, at), v in h.values.items()}
     h.values = {at: v if now.values.get(at) == v else new(v) for at, v in h.values.items()}
+    h.cut = {new(x) for x in h.cut}
     h.errors, h.unheard = {new(x) for x in h.errors}, {new(x) for x in h.unheard}
 
 
@@ -208,8 +211,10 @@ def _answer(a, words: str, now: Have, was: Have, gone: dict, changed: list, acce
     errors, unheard = sorted(now.errors - was.errors), sorted(now.unheard - was.unheard)
     if now.joined < was.joined:
         errors.insert(0, "a player can no longer join")
+    blind = sorted(was.cut)
     parts = [f"{len(v)} {k}{'s' if len(v) > 1 else ''}" for k, v in gone.items()]
-    out: dict = {"ok": not (n or errors or unheard), "says": (f"gone since {words}: {', '.join(parts)}" if n else f"nothing is lost against {words}")
+    out: dict = {"ok": not (n or errors or unheard or blind), "says": (f"compared only in part, because {', '.join(blind)} broke off at the start: something is missing here. " if blind else "")
+                 + (f"gone since {words}: {', '.join(parts)}" if n else f"{'Of the rest ' if blind else ''}nothing is lost against {words}")
                  + (f"; {len(changed)} settings have another value" if changed else "")}
     if broken:
         out["first"] = {"means": "gone, and the new files still use it: this is broken now", "rows": broken[:most]}
@@ -230,5 +235,8 @@ def _answer(a, words: str, now: Have, was: Have, gone: dict, changed: list, acce
     out["not_seen"] = ["settings in a local table of a script", "names a script puts together only later", "how it looks and feels: fivemforge ui <resource> --baseline <old pictures>"]
     if n:
         out["when_meant"] = 'in .fivemforge.json: {"compare": {"meant": {"command /oldshop": "why"}}}; * stands for anything'
+    if blind:
+        out["next"] = frameworks.missing_hint(lost) or ("pass --lib <folder that holds what is missing>" if lost else f"fivemforge boot {quote(str(new))}")
+        return out
     out["next"] = f"fivemforge check {quote(str(new))} --run" if out["ok"] else "put back what is gone, or write down that it is meant; then the same command again"
     return out

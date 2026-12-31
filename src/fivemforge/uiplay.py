@@ -14,14 +14,13 @@ from __future__ import annotations
 
 import base64
 import json
-import re
 import time
 from urllib.parse import unquote, urlsplit
 
 from . import uihost, uishot
 from .resources import Resource
 from .simrun import Running
-from .uilive import Live, radar_box
+from .uilive import Live, fill, radar_box
 from .uishot import Reply
 from .uisteps import FOCUSED, VERBS
 from .util import PKG, ForgeError, dumps, short
@@ -238,10 +237,9 @@ class Play:
             self.tab.eval("new Promise(r => __clock.real.wait(r, 0))", self.frame)
 
     def ask_script(self, call: dict, res: Resource | None = None) -> Reply:
-        other = res is not None and res is not self.res
-        r = self.live.ask({"op": "callback", "id": call["n"], "resource": res.name if other else self.res.name, "name": call["name"], "data": call["data"]})
+        r = self.live.ask({"op": "callback", "id": call["n"], "resource": (res or self.res).name, "name": call["name"], "data": call["data"]})
         if r.get("missing"):
-            if other:  # it does not run in the simulator, or has no such callback
+            if res not in (None, self.res):  # it does not run in the simulator, or has no such callback
                 return self.scripted(call)
             call["status"] = 404
             return Reply(404, b"")
@@ -311,16 +309,7 @@ class Play:
                 self.tab.release(held, self.script_reply(call, a))
 
     def send(self, message) -> None:
-        self.post(dumps(self.fill(message)))
-
-    def fill(self, v):
-        """ "$radar.x" and friends become this screen's numbers."""
-        if isinstance(v, dict):
-            return {k: self.fill(x) for k, x in v.items()}
-        if isinstance(v, list):
-            return [self.fill(x) for x in v]
-        m = re.fullmatch(r"\$radar\.([xywh])", v) if isinstance(v, str) else None
-        return radar_box(*self.size)[m[1]] if m else v
+        self.post(dumps(fill(message, self.size)))
 
     def post(self, text: str) -> None:
         # A message belongs to the callback before it in the same step, otherwise to the step.

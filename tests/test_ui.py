@@ -123,6 +123,22 @@ class Page(Temp):
         self.assertIn("itmes", str(e.exception))
         self.assertIn("items", e.exception.fix)
 
+    def test_an_answer_during_a_lua_step_reaches_the_page(self):
+        body = """<main id="m">waiting</main><script>fetch('https://page/late', { method: 'POST', body: '{}' }).then((r) => r.json()).then((v) => { document.querySelector('#m').textContent = v })</script>"""
+        client = "RegisterNUICallback('late', function(_, cb) Wait(5000) cb('it came') end)"
+        page = self.page(body, [{"lua": "sim:advance(6000)"}, {"see": "text=it came", "within": 1500}], client, live=True)
+        self.assertTrue(self.ui(page, *SMALL)["scenarios"][0]["ok"])
+
+    def test_scripts_of_another_resource_answer_their_own_callbacks(self):
+        body = """<main id="m">waiting</main><script>fetch('https://other/who', { method: 'POST', body: '{}' }).then((r) => r.json()).then((v) => { document.querySelector('#m').textContent = v.name || 'nobody' })</script>"""
+        self.resource("other", {"client.lua": "RegisterNUICallback('who', function(_, cb) cb({ name = 'the other one' }) end)"})
+        for more, want in (({}, "the other one"), ({"callbacks": {"who": {"reply": {"name": "of the scenario"}}}}, "of the scenario")):
+            with self.subTest(want):
+                page = self.page(body, [{"see": f"text={want}", "within": 1500}], live=True, **more)
+                manifest = page / "fxmanifest.lua"
+                manifest.write_text(manifest.read_text(encoding="utf-8") + "\ndependency 'other'\n", encoding="utf-8")
+                self.assertTrue(self.ui(page, *SMALL)["scenarios"][0]["ok"])
+
     @needs("libs")
     def test_menus_of_ox_lib_that_a_script_opens(self):
         """The page belongs to ox_lib: its real menu and dialog, driven by the script of a resource that has no page."""

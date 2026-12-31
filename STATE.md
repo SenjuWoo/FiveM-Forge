@@ -1,6 +1,6 @@
 # State
 
-Version: **2.0.0**. Updated 2026-12-30. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
+Version: **2.1.0**. Updated 2026-12-30. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
 
 What it is for: give a person who does not program, and the AI that helps them, every tool and fact to make or change anything for FiveM, easy to use, without filling the context. Say what a check is: the simulator, the headless browser
 and reading files back are not the game.
@@ -18,7 +18,7 @@ and reading files back are not the game.
 
 ## Release
 
-2.0.0: see the release on GitHub for commit, digest and files. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
+2.1.0: see the release on GitHub for commit, digest and files. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
 
 ## Known and left alone
 

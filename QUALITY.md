@@ -2,8 +2,8 @@
 
 How good the current version is, scored from things that were run or looked at. What the forge makes was not loaded in a real game client; its rules were held against a server that runs.
 
-Version: 2.0.0
-Commit: the one tag `v2.0.0` points to
+Version: 2.1.0
+Commit: the one tag `v2.1.0` points to
 Date: 2026-12-30
 Assessor: the whole suite, four small models with real jobs (a fishing job with a menu, a walk-in and an instanced building, a car with a radio station and a phone game, a broken script with a server), and the rules held against a large server that runs
 Verdict: usable-with-gaps

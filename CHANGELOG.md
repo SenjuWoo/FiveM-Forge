@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 - unreleased
+## 2.1.0 - 2026-12-30
 
 - **`check` knows the callbacks of a core of your own.** `"questions": {"Core.Ask": "Core.Answer"}` in `.fivemforge.json`: every question nobody on the other side answers is an `EVENT-UNHANDLED` with the nearest name. Until now only ox_lib callbacks were followed.
 - `ui` hands out the files of every resource beside the tested one and in `--lib`, as the game does. A shared page kit needs no line in the manifest for its pictures any more.
@@ -8,7 +8,8 @@
 - **`crash` opens the `CfxCrashDump_*.zip` a player sends**: dump, log and the name of the crash in one answer. And it finds what the log said again: the client writes its clock in UTC, which was read as the time of the PC.
 - **`ped view <models> --icons --out <folder>`** draws a cut-out picture of every ped for a menu: from the front, arms down, soft light, clear ground, about 18 KB each. Animals from the side.
 - New rule `PED-BARE`: `SetPlayerModel` after which nobody, or only the two people of GTA Online, gets clothes. Many models stay invisible then.
-- `explain` knows `ERR_STR_INFO_2`.
+- `ui` with live scripts: an answer that arrives during a `lua` or `command` step reaches the page, and callbacks of another running resource are answered by its own scripts (an app inside a phone).
+- `explain` knows `ERR_STR_INFO_2` and `Archetype registration failed`: the city stays blurry for single players.
 - Guides: rewriting an existing server without changing what its players see; tests that go the way of the player instead of asking the server; the mouse after a loading screen.
 
 ## 2.0.0 - 2026-12-30

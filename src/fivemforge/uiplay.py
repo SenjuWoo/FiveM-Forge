@@ -196,10 +196,14 @@ class Play:
             call["resource"] = host
         self.calls.append(call)
         blocked = self.resource(host) is not self.res and (self.strict if res is None else self._strict(res))
-        reply = self.refuse(call) if blocked else self.ask_script(call) if self.live and (res is self.res or res is None) else self.scripted(call)
+        reply = self.refuse(call) if blocked else self.ask_script(call, res) if self._runs(name, res) else self.scripted(call)
         if not reply.after:
             self.answered.setdefault(name, [r["url"], 0])[1] += 1
         return reply
+
+    def _runs(self, name: str, res: Resource | None) -> bool:
+        """Do scripts answer this? Those of another resource too, unless the scenario has an answer of its own for it."""
+        return bool(self.live) and (res is self.res or res is None or name not in (self.s.get("callbacks") or {}))
 
     def refuse(self, call: dict) -> Reply:
         call["status"] = 403 if self.edition != "legacy" else 404
@@ -233,9 +237,12 @@ class Play:
             self.tab.until(lambda: self.tab.eval(code, self.frame), 0.6, self.tick)
             self.tab.eval("new Promise(r => __clock.real.wait(r, 0))", self.frame)
 
-    def ask_script(self, call: dict) -> Reply:
-        r = self.live.ask({"op": "callback", "id": call["n"], "resource": self.res.name, "name": call["name"], "data": call["data"]})
+    def ask_script(self, call: dict, res: Resource | None = None) -> Reply:
+        other = res is not None and res is not self.res
+        r = self.live.ask({"op": "callback", "id": call["n"], "resource": res.name if other else self.res.name, "name": call["name"], "data": call["data"]})
         if r.get("missing"):
+            if other:  # it does not run in the simulator, or has no such callback
+                return self.scripted(call)
             call["status"] = 404
             return Reply(404, b"")
         got = self.absorb(r)
@@ -294,7 +301,11 @@ class Play:
         self.live_advance(min(ms, 1000))
 
     def live_advance(self, ms: int) -> None:
-        for n, a in self.absorb(self.live.ask({"op": "advance", "ms": ms})).items():
+        self.hand_out({"op": "advance", "ms": ms})
+
+    def hand_out(self, op: dict) -> None:
+        """Run something in the scripts; the calls of the page that wait get their answers."""
+        for n, a in self.absorb(self.live.ask(op)).items():
             if n in self.waiting:
                 call, held = self.waiting.pop(n)
                 self.tab.release(held, self.script_reply(call, a))
@@ -359,9 +370,9 @@ class Play:
         if verb == "send":
             self.send(v)
         elif verb == "command":
-            self.absorb(self.live.ask({"op": "command", "line": v}))
+            self.hand_out({"op": "command", "line": v})
         elif verb == "lua":
-            self.absorb(self.live.ask({"op": "lua", "code": v}))
+            self.hand_out({"op": "lua", "code": v})
         elif verb == "load":
             self.load(float(v), step.get("over", 1500))
         elif verb == "wait":

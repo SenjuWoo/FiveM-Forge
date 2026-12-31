@@ -80,11 +80,11 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         if not (dry_run or found.groups.keys() - {"same", "local_changed", "only_local", "removed_here"}):
             look.remember([])
         if whole:
-            looked.record(at.repo, at.name, len(found.write) + len(found["conflicts"]))
+            looked.record(at.repo, at.name, len({*found.write, *found["conflicts"]}), look.skipped, look.included)
         return _looked(out, found, at, all_files, include_untracked, since)
     _apply(out, scene, look, found, mine, theirs, before, full)
     if whole:
-        looked.record(at.repo, at.name, 0)
+        looked.record(at.repo, at.name, len(found["conflicts"]), look.skipped, look.included)
     return out
 
 

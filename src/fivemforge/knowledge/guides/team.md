@@ -18,7 +18,7 @@ fivemforge host push
 
 ## Before you begin
 
-`host sync --all` is written down when it really read the server (not with `--test`, `--dry-run` or `--since`). While a project has a server and the last such look is older than 4 hours, never happened, or found changes that are not taken in, every command in that project answers with `server_first`, `plan`, `next` and `survey` name the look as `next`, and a new job begins with it. It reads only that record: nothing is sent and nothing is held back. An editor or an AI that changes files without running `fivemforge` sees no notice, so write the rule into the `AGENTS.md` of your project, too.
+`host sync --all` is written down when it really read the server (not with `--test`, `--dry-run` or `--since`). While a project has a server and the last such look is older than 4 hours, never happened, found changes that are not taken in, or saw scripts that lie only there, every command in that project answers with `server_first`, `plan`, `next` and `survey` name the look as `next`, and a new job begins with it. It reads only that record: nothing is sent and nothing is held back. An editor or an AI that changes files without running `fivemforge` sees no notice, so write the rule into the `AGENTS.md` of your project, too.
 
 ## What an upload checks by itself
 

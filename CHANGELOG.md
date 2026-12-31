@@ -4,8 +4,9 @@
 
 Several people, one server: until now the forge looked for the work of others when something was uploaded. Now it sends there before the work begins.
 
-- **`server_first`**: in a project with a saved server, or an address in `.fivemforge.json`, every command says it while nobody has run `host sync --all` there, the last such look is older than 4 hours, or it found changes that are not taken in. `plan`, `next`, `survey` and `project` name the look as `next`, and a job started with `plan --start` begins with it. Nothing is sent by itself and nothing is held back.
+- **`server_first`**: in a project with a saved server, or an address in `.fivemforge.json`, every command says it while nobody has run `host sync --all` there, the last such look is older than 4 hours, it found changes that are not taken in, or script files that lie only on the server. `plan`, `next`, `survey` and `project` name the look as `next`, and a job started with `plan --start` begins with it. Nothing is sent by itself and nothing is held back.
 - `FORGE.md`, `AGENTS.md`, the skill, the MCP server and the guide `team` say to look first; the route for an upload connects and looks before it checks.
+- The MCP tool `plan` takes `cwd`, the folder of the project. `host sync` never ticks a step of a job past steps that are still open.
 
 ## 2.2.0 - 2026-12-30
 

@@ -177,7 +177,12 @@ def wrong(error: str, **more) -> tuple[list, bool]:
 
 def tool_plan(call: Call, a: dict):
     req = str(a.get("request") or "").strip()
-    return answer(call.cli(["plan", "--", req], 120)) if req else wrong('request is required, e.g. plan(request="a job with a boss menu for qbox")')
+    if not req:
+        return wrong('request is required, e.g. plan(request="a job with a boss menu for qbox")')
+    cwd = str(a.get("cwd") or "")
+    if cwd and not os.path.isdir(cwd):
+        return wrong(f"cwd is not a folder: {cwd}")
+    return answer(call.cli(["plan", "--", req], 120, cwd or None))
 
 
 def tool_capabilities(call: Call, a: dict):
@@ -261,7 +266,8 @@ TOOLS = {
     "plan": (tool_plan, _spec("Plan a task", "Call first for any FiveM task. Routes a plain-language request to the exact commands, the guide to read "
                               "and the traps, or to a few ways to choose from.",
                               {"request": {"type": "string", "description": "One wish in English: the thing (car, shop, interior, menu, error text), what "
-                                           "should happen, the framework"}}, ["request"])),
+                                           "should happen, the framework"},
+                               "cwd": {"type": "string", "description": "Folder of the project the wish is about"}}, ["request"])),
     "capabilities": (tool_capabilities, _spec("List commands", "Discover commands or get options for e.g. 'live place' or 'server mailbox push'. Page full lists with offset/limit.",
                                               {"command": {"type": "string"}, "full": {"type": "boolean"},
                                                "offset": {"type": "integer"}, "limit": {"type": "integer"}})),
@@ -274,8 +280,8 @@ TOOLS = {
                               {"path": {"type": "string"}}, ["path"])),
 }
 INSTRUCTIONS = (f"{TITLE}: make, check, test and ship anything for FiveM. Start with {ID}_plan(request). {ID}_capabilities(command) shows options, "
-                f"{ID}_run(args) runs a command, "
-                "On a server that others work on too, run host sync --all before you change anything (an answer says so under server_first), {ID}_look(path) shows a picture it wrote. {ID}_doctor explains missing setup. "
+                f"{ID}_run(args) runs a command, {ID}_look(path) shows a picture it wrote. {ID}_doctor explains missing setup. "
+                "On a server that others work on too, run host sync --all before you change anything; an answer says so under server_first. "
                 "Every result has ok; false with findings is an answer, an error comes with fix and next, the exact command to run instead.")
 
 

@@ -11,6 +11,7 @@ from support import run
 
 from fivemforge.server import connections, looked
 from fivemforge.util import ForgeError
+from fivemforge.work import job
 
 
 @contextmanager
@@ -116,6 +117,87 @@ class Looked(host.Hosted):
             out = run("next")
             self.assertIn("server_first", out)
             self.assertTrue(out["next"].startswith("fivemforge host sync --all"))
+
+
+    def jobs(self) -> list[dict]:
+        return json.loads((self.repo / ".fivemforge-jobs.json").read_text(encoding="utf-8"))["jobs"][0]["steps"]
+
+    def test_the_look_is_the_first_step_and_skips_nothing(self):
+        for wish in ("change a file on a hosted server", "push changes live without restarting the server"):
+            (self.repo / ".fivemforge-jobs.json").unlink(missing_ok=True)
+            with inside(self.repo):
+                run("plan", wish, "--start", ".")
+                self.assertTrue(self.jobs()[0]["run"].startswith("fivemforge host sync"), (wish, self.jobs()[0]))
+            jobs = {"current": 1, "jobs": [{"id": 1, "steps": self.jobs()[1:], "values": {}}]}
+            job.tick(jobs, ["host", "sync", "--all"])
+            self.assertEqual([s for s in jobs["jobs"][0]["steps"] if s.get("state") == "left out"], [], wish)
+
+    def test_the_first_step_takes_in_what_was_found(self):
+        self.put("server.lua", "return 7\n", self.far)
+        self.look()
+        with inside(self.repo):
+            run("plan", "push changes live without restarting the server", "--start", ".")
+        self.assertIn("--apply", self.jobs()[0]["run"])
+
+    def test_scripts_that_others_added_are_not_the_same(self):
+        self.put("new.lua", "return 1\n", self.far)
+        self.look()
+        got = looked.due(self.repo)
+        self.assertIn("not in git", got["why"])
+        self.assertIn("--include-untracked", got["run"])
+        self.look(include_untracked=True)
+        self.assertIn("--include-untracked", looked.due(self.repo)["run"])
+        self.look(include_untracked=True, apply=True)
+        self.assertEqual(looked.due(self.repo), {})
+        self.look()
+        self.assertEqual(looked.due(self.repo), {}, "what was taken in is known, also before it is committed")
+
+    def test_one_file_in_conflict_is_one_file_and_stays_until_decided(self):
+        self.edit(server_lua="return 2\n")
+        self.put("server.lua", "return 7\n", self.far)
+        self.look()
+        self.assertIn("1 file", looked.due(self.repo)["why"])
+        self.look(apply=True)
+        self.assertIn("1 file", looked.due(self.repo)["why"])
+
+    def test_named_profiles_and_several_saved_servers_count(self):
+        (self.repo / ".fivemforge" / "connections.json").unlink()
+        shared = {"sftp": {n: {"host": f"{n}.example", "base": "/resources"} for n in ("live", "dev")}}
+        (self.repo / ".fivemforge.json").write_text(json.dumps(shared), encoding="utf-8")
+        self.assertRegex(looked.due(self.repo)["run"], r"host sync (live|dev) --all")
+        connections.write(self.repo, {"active": "", "connections": {n: {"host": f"{n}.example", "base": "resources"} for n in ("one", "two")}})
+        self.assertRegex(looked.due(self.repo)["run"], r"host sync (one|two) --all")
+
+    def test_only_the_named_project_is_asked_about(self):
+        other = self.dir / "other"
+        other.mkdir()
+        with inside(self.repo):
+            out = run("survey", str(other))
+        self.assertNotIn("server_first", out)
+
+    def test_a_folder_given_to_project_counts(self):
+        out = run("project", "init", str(self.repo))
+        self.assertIn("server_first", out)
+
+    def test_an_inner_settings_file_does_not_hide_the_server(self):
+        inner = self.repo / "resources" / "[local]" / "shop"
+        (inner / ".fivemforge.json").write_text('{"server_owned": []}', encoding="utf-8")
+        self.assertTrue(looked.due(inner))
+
+    def test_the_printed_path_survives_a_shell(self):
+        for name, mark in (("rp(main)", '"'), ("rp$srv", "'"), ("bob's", '"')):
+            odd = self.dir / name
+            (odd / ".fivemforge").mkdir(parents=True)
+            connections.write(odd, {"active": "a", "connections": {"a": {"host": "a.example", "base": "resources"}}})
+            word = looked.due(odd)["run"].split(" --server ")[1]
+            self.assertTrue(word.startswith(mark) and word.endswith(mark), word)
+
+    def test_damaged_records_break_no_command(self):
+        (self.repo / ".fivemforge").mkdir(exist_ok=True)
+        for damaged in ("[]", '{"live": 5}', '{"live": {"when": "x"}}'):
+            (self.repo / ".fivemforge" / "looked.json").write_text(damaged, encoding="utf-8")
+            with inside(self.repo):
+                self.assertEqual(run("guide", "manifest")["_exit"], 0, damaged)
 
 
 if __name__ == "__main__":

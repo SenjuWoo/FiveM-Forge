@@ -52,8 +52,13 @@ def _start(out: dict, text: str, folder: str) -> dict:
         return {**out, "note": f"no job was started: {out.get('note') or 'choose first'}", "next": out["choose"][0]["next"]}
     from ..server import looked
     from ..work import job
-    if looked.due(Path(folder)) and not any("host sync" in s.get("run", "") for s in out["steps"]):
-        out = {**out, "steps": [{"run": "fivemforge host sync --all", "why": looked.FIRST}, *out["steps"]]}
+    if got := looked.due(Path(folder)):
+        steps = list(out["steps"])
+        while steps and steps[0].get("run", "").startswith("fivemforge host connect"):     # a server is known here
+            del steps[0]
+        if not (steps and steps[0].get("run", "").startswith("fivemforge host sync")):
+            steps.insert(0, {"run": got["run"].split(" --server ")[0], "why": looked.FIRST})
+        out = {**out, "steps": steps}
     return job.start(Path(folder), text or out["title"], out)
 
 

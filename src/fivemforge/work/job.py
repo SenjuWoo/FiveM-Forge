@@ -145,6 +145,8 @@ def tick(jobs: dict, argv: list[str], path: str = "") -> bool:
             got = matches(filled(j, s["run"]), argv) if s.get("run") and not s.get("state") else None
             if got is None:
                 continue
+            if argv[:2] == ["host", "sync"] and any(b.get("run") and not b.get("state") for b in j["steps"][:j["steps"].index(s)]):
+                continue    # a look is made at any time: it never leaves the steps before it out
             close(j, s, "done")
             s["ran"] = " ".join(["fivemforge", *map(shell_word, argv)])
             for slot, value in got.items():

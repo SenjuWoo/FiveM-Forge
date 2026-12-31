@@ -6,7 +6,7 @@ import unittest
 from support import Temp, run
 
 from fivemforge.project import paper
-from fivemforge.server import connections, deploys
+from fivemforge.server import connections, looked, deploys
 from fivemforge.util import dumps
 
 HEAD = "fx_version 'cerulean'\ngame 'gta5'\n"
@@ -124,6 +124,8 @@ class Project(Temp):
         git("commit", "-qam", "b")
         told = self.do()
         self.assertEqual({"files": 1, "resources": ["shop"]}, told["waits_for_upload"])
-        self.assertIn("host plan", told["next"])
+        self.assertIn("host sync --all", told["next"], "nobody has looked at the server yet")
+        looked.record(self.root, name, 0)
+        self.assertIn("host plan", self.do()["next"])
         deploys.write(self.root, deploys.Record(1, name, "live", "HEAD", files=["resources/[local]/shop/server.lua"], resources=["shop"], time="2026-05-01 20:00"))
         self.assertEqual("untested", self.do()["last_upload"]["state"])

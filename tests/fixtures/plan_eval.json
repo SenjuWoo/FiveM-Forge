@@ -639,6 +639,13 @@
     ["update esx to latest", ["update-data"]],
     ["add an emote", ["anim-own", "emote-menu"]],
     ["change the logo in the hud", ["ui-restyle"]],
-    ["interior is invisible", ["mlo-fix"]]
+    ["interior is invisible", ["mlo-fix"]],
+    ["the city is blurry and textures do not load", ["blurry-world"]],
+    ["my game shows low detail buildings that never get sharp", ["blurry-world"]],
+    ["everything was fine yesterday and today it is broken", ["worked-before"]],
+    ["compare two client logs, one good and one bad", ["worked-before"]],
+    ["rewrite my old script but keep everything it does", ["keep-behaviour"]],
+    ["did my clean up of this resource break something", ["keep-behaviour"]],
+    ["make a zip of the whole server for my friends", ["share-copy"]]
   ]
 }

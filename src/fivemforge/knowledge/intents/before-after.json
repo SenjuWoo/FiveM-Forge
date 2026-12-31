@@ -1,0 +1,197 @@
+[
+ {
+  "id": "blurry-world",
+  "title": "The city stays blurry, or buildings are missing",
+  "match": [
+   "the city is blurry",
+   "city stays blurry",
+   "the whole map is blurry",
+   "buildings never get sharp",
+   "only low detail buildings",
+   "world not loading in",
+   "buildings are missing in the city",
+   "my game is blurry in fivem",
+   "a player says everything is blurry",
+   "ground is blurry",
+   "die stadt ist unscharf",
+   "la ciudad se ve borrosa"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge explain <client log>",
+    "why": "the newest CitizenFX_log_*.log in %LOCALAPPDATA%\\FiveM\\FiveM.app\\logs of that player. `Archetype registration failed`: the list of models of the game is full"
+   },
+   {
+    "do": "that player sets Extended Distance Scaling to 0 (Settings, Advanced Graphics) and closes FiveM completely: it counts only from the next start"
+   },
+   {
+    "run": "fivemforge explain <client log> --good <log of a sharp session>",
+    "why": "when that line is not there: what is new since it was sharp, such as a graphics mod"
+   },
+   {
+    "do": "start once with the folders mods and plugins of FiveM renamed"
+   },
+   {
+    "run": "fivemforge check <server>",
+    "why": "when several players see it at one place: textures and maps that are too big"
+   }
+  ],
+  "guides": [
+   "debugging#blurry-or-missing-buildings",
+   "streaming"
+  ],
+  "ask": [
+   "one player or everybody? everywhere or at one place? since when, and what was changed then?"
+  ],
+  "watch": [
+   "change one thing at a time, with a complete restart after each",
+   "do not shrink textures before the log was read: a full list of models looks the same"
+  ],
+  "done": [
+   "the new log has no `Archetype registration failed`, and the player sees sharp buildings"
+  ]
+ },
+ {
+  "id": "worked-before",
+  "title": "It worked before, now it does not: find what changed",
+  "match": [
+   "it worked yesterday and today it does not",
+   "everything was fine yesterday and today it is broken",
+   "find out what changed",
+   "since the last update it is broken",
+   "since the update nothing works",
+   "compare two logs",
+   "compare a good and a bad log",
+   "what is different to yesterday",
+   "it broke and i do not know why",
+   "seit gestern geht es nicht mehr",
+   "ayer funcionaba y hoy no"
+  ],
+  "steps": [
+   {
+    "do": "write one sentence: what worked, when was that, what changed since. Files, server.cfg, an update, a setting in the game, a mod of that player, live settings in the database"
+   },
+   {
+    "run": "fivemforge explain <log of now> --good <log from when it worked>",
+    "why": "what stands only in the bad log, and which warnings are in both and not the cause; server logs and client logs"
+   },
+   {
+    "run": "fivemforge compare <resource> --old <commit or folder from when it worked>",
+    "why": "commands, keys, events, callbacks and settings that are gone, and what still uses them"
+   },
+   {
+    "run": "fivemforge host sync --all",
+    "why": "a rented server: files somebody changed there by hand"
+   },
+   {
+    "do": "take back the newest change alone and try. Many changes: take back half of them, and go on with the half that has it"
+   }
+  ],
+  "guides": [
+   "debugging#it-worked-before"
+  ],
+  "ask": [
+   "everybody or one player? one player: look at that PC first"
+  ],
+  "watch": [
+   "two things changed at once prove nothing",
+   "a setting of the game or a file of the client counts only after a complete restart"
+  ],
+  "done": [
+   "with the change back in the fault returns, without it the fault is gone"
+  ]
+ },
+ {
+  "id": "keep-behaviour",
+  "title": "Rewrite or clean up a script and lose nothing",
+  "match": [
+   "rewrite my script but keep everything it does",
+   "did my clean up break something",
+   "did my rewrite lose anything",
+   "check that my refactor did not remove an event or export",
+   "refactor without breaking anything",
+   "compare the old and the new version of my script",
+   "what is missing in the new version",
+   "what did the new version lose",
+   "is everything of the old version still there",
+   "rewrite a whole server without breaking it",
+   "altes und neues script vergleichen"
+  ],
+  "steps": [
+   {
+    "do": "keep the old state first: a commit, or a copy of the folder"
+   },
+   {
+    "run": "fivemforge ui <resource> --out <folder for the old pictures>",
+    "why": "when it has a page: pictures of the old look to compare with"
+   },
+   {
+    "do": "change one part at a time, one commit for each"
+   },
+   {
+    "run": "fivemforge compare <resource> --old <commit or old folder>",
+    "why": "after each part. `first` is what is gone and still used: broken now"
+   },
+   {
+    "run": "fivemforge check <resource> --run",
+    "why": "uses every key, command, event and menu once"
+   },
+   {
+    "run": "fivemforge ui <resource> --out <new folder> --baseline <folder for the old pictures>",
+    "why": "what looks different now"
+   }
+  ],
+  "guides": [
+   "existing-server",
+   "testing"
+  ],
+  "watch": [
+   "what players see and feel stays as it was, unless the owner asked for exactly that: look, keys, texts, prices, how hard a minigame is",
+   "a test that asks the server directly does not see a button that never sends: go through key, menu and page"
+  ],
+  "done": [
+   "`compare` says that nothing is lost, or each loss stands with its reason in .fivemforge.json, and a person has played it"
+  ]
+ },
+ {
+  "id": "share-copy",
+  "title": "Give friends a copy of the whole server to work on",
+  "match": [
+   "make a zip of the whole server for my friends",
+   "send my server folder to a friend",
+   "share the resources folder with my team",
+   "give my co owner a copy of the server",
+   "zip my server for another developer",
+   "zip vom ganzen server für meine freunde"
+  ],
+  "steps": [
+   {
+    "run": "fivemforge host sync --all",
+    "why": "a rented server: take in first what others changed there"
+   },
+   {
+    "run": "fivemforge package <resources folder> --list",
+    "why": "what would ship, and where a secret stands in a file"
+   },
+   {
+    "do": "pack the resources folder with 7-Zip, compression Fastest: models and textures are packed already, stronger only takes longer. Leave out .git (its history keeps old keys), server.cfg, secrets.cfg, admins.json, node_modules and the database"
+   },
+   {
+    "do": "list what is in the finished archive and look for those names, then test it (7z t)"
+   },
+   {
+    "do": "put a short text beside it: replace the whole old folder, never copy files from the old one into the new one, which tools are needed, what to try first"
+   }
+  ],
+  "guides": [
+   "team"
+  ],
+  "watch": [
+   "an old copy brings repaired bugs back: everybody works from the newest one",
+   "a name with the date: two copies with one name get mixed up"
+  ],
+  "done": [
+   "the archive was unpacked into an empty folder and `fivemforge check` runs there"
+  ]
+ }
+]

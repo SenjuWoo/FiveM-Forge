@@ -21,8 +21,9 @@ A word you do not know, or an idea of which you want to know how it is made, how
 | Start from something that already passes | `new <template> <name>`, `graphics`, `vehicle`, `map` (`refs`, `atlas`, `merge`), `clothing` (`id`, `catalog`), `ped` (`find`, `view`, `scan`), `weapon`, `audio` |
 | Find what is wrong | `check <path>`, `optimize <path>`, `audit <path>` for foreign code, `surface <path>` for what clients can reach |
 | Run it without the game | `boot <path>` with players, `test <path>` for `tests/*_spec.lua`, `ui <path>` for screenshots |
+| Lose nothing in a rewrite, a clean-up or an update | `compare <path> --old <commit or old folder>`: commands, keys, events, tables and settings that are gone |
 | Look at it | the pictures `ui`, `asset view` and `map info` write |
-| Understand an error | `explain "<text from the console or F8>"` |
+| Understand an error | `explain "<text from the console or F8>"`; it worked before: `explain <bad log> --good <good log>` |
 | Try it on a server | `server`, `live` |
 | Ship it | `package <path>` |
 

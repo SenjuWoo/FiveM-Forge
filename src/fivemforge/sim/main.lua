@@ -151,6 +151,7 @@ else
   sim:advance(plan.run or 5000)
   if plan.measure then out.measured = part('measure.lua', World, api, sim, players, plan) end
   if plan.drive then out.drive = part('drive.lua', World, api, sim, players, plan) end
+  if plan.have then out.have = part('have.lua', sim, plan) end
   if hasCharacter then
     out.characters = 0
     for _, p in ipairs(players) do

@@ -70,6 +70,12 @@ def _wants_none(r) -> bool:
     return isinstance(said, dict) and said.get("framework") == "none"
 
 
+def _neighbours(root: Path) -> list[Path]:
+    """Where the other resources lie: the folder `resources` above, else the one that holds the outermost [category] it stands in."""
+    above = [root, *root.parents]
+    return [d for d in above if d.name == "resources"][:1] or [d.parent for d in above[1:] if d.name.startswith("[") and d.name.endswith("]")][-1:]
+
+
 def _alone(found: list, search: list[Path]) -> bool:
     """Neither the resources nor what they depend on has to do with a framework, or they say so themselves: "framework": "none" in .fivemforge.json,
     for a script that asks which one runs and whose specs want none."""
@@ -160,7 +166,7 @@ def plan(target: str, libs: list[str], framework: str | None = None, spare: bool
     if not framework and wanted and not frameworks.probe(wanted)["ready"]:
         lacking, wanted = frameworks.core(wanted)[:1], None
     server = home or startup.server_of(root)
-    search = [Path(x) for x in libs] + ([server / "resources"] if server else [d for d in (root, *root.parents) if d.name == "resources"][:1])
+    search = [Path(x) for x in libs] + ([server / "resources"] if server else _neighbours(root))
     search += frameworks.library_dirs(wanted)
     search += [r.path for r in also]
     first = frameworks.core(wanted) if wanted and (framework or server != root) else []

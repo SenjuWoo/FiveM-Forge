@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .. import frameworks, observed, simbuild, simrun, staging
 from ..boot_answer import shorten
+from ..oldstate import old_tree
 from ..registry import arg, command, component
 from ..resources import MANIFESTS, find_resources, is_category
 from ..script_scope import merge_scopes, script_scope
@@ -92,17 +93,6 @@ def _test(a) -> dict:
     return _together(p.resolve(), list(groups), done, a)
 
 
-def _old_tree(git, repo: Path, ref: str, wanted: list[str], into: Path) -> None:
-    """The state of `ref` as files, without the models and textures in stream/: no script reads them, and they are most of a server."""
-    import tarfile
-
-    pack = into.parent / "old.tar"
-    git("archive", "--format=tar", "-o", str(pack), ref, "--", *(f":(top,literal){w}" if w != "." else ":(top)" for w in wanted), ":(top,exclude,glob)**/stream/**")
-    with tarfile.open(pack) as tf:
-        files = [m for m in tf if m.isreg() or m.isdir()]  # a link in the archive could point anywhere
-        tf.extractall(into, members=files, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
-
-
 def _test_against(a, p: Path, specs: list[Path]) -> dict:
     """The same specs on the code of an earlier commit and on the present one."""
     import shutil
@@ -166,7 +156,7 @@ def _test_against(a, p: Path, specs: list[Path]) -> dict:
         inside = {h for h in homes.values() if h and repo in (h, *h.parents)}
         wanted = sorted({x.relative_to(repo).as_posix() for x in (*inside, *(t for t in groups if t not in fresh))}
                         | {n for n in mine if any(f"{n}/{m}" in held for m in MANIFESTS)})
-        _old_tree(git, repo, commit, ["."] if "." in wanted else wanted, old_repo)
+        old_tree(git, repo, commit, ["."] if "." in wanted else wanted, old_repo)
         for sp in specs:  # the specs of today, with the helpers beside them
             dst = old_repo / sp.relative_to(repo)
             dst.parent.mkdir(parents=True, exist_ok=True)

@@ -2,7 +2,7 @@
 title: Finding a fault
 summary: Where messages appear, reading an error, silent failures, tests without the game, crashes
 group: code
-keywords: debug, debugging, error, script error, F8, console, log, stack trace, nothing happens, not working, broken, crash, crash name, dump, hitch, print, txAdmin console, CitizenFX.log
+keywords: debug, debugging, error, script error, F8, console, log, stack trace, nothing happens, not working, broken, crash, crash name, dump, hitch, print, txAdmin console, CitizenFX.log, worked yesterday, since the update, compare logs, blurry, low detail, missing buildings
 ---
 Get the exact text first. `fivemforge explain "<line>"` knows the messages of the platform and takes a whole log file too. Fix the first error after the start: the later ones are often its results.
 
@@ -96,6 +96,24 @@ Most need developer mode: on Legacy the start option `+set moo 31337`, on Enhanc
 - `Pool Full` or a crash after hours: something is created and never deleted.
 - Crashes of one player only: their drivers, overlays, graphics mods. Let them start with an empty plugins folder.
 - The dialog `FiveM has stopped responding` is the Window Watchdog, not a crash: the main thread did not read its window messages for 45 s or more. The suffix names the usual cause: `(script deadloop)` a client script that never waits, `(DirectX query)` the GPU stuck on the last frame (bad assets or graphics mods), `(NVIDIA drivers)` a driver from 472 to 497; no suffix is usually CPU or memory load on the PC. Read the dump's SCRIPT THREAD INFO and the client log for a SCRIPT ERROR or Pool Full before blaming a resource.
+
+## It worked before
+
+Something changed. Find that one thing before you repair anything:
+
+1. **Who?** One player: that PC (mods, settings, cache). Everybody: files, `server.cfg`, live settings in the database, an update.
+2. **Two logs side by side.** `fivemforge explain bad.log --good good.log` lists what stands only in the bad one, what is missing now, which numbers differ, and which warnings stand in both and are not the cause. Works for server and client logs; a second `--good` takes chance out.
+3. **Two versions side by side.** `fivemforge compare <resource> --old <commit or folder>` starts both and lists commands, keys, exports, events, callbacks, tables and settings that are gone. `first` is what the new files still use.
+4. **Take back one change**, start again completely, try. Many changes: take back half of them, go on with the half that has the fault.
+5. **Put it back once.** The fault returns: that was it. Two things changed at once prove nothing, even when the fault is gone.
+
+## Blurry or missing buildings
+
+Low-detail buildings that never get sharp mean the detailed model or its texture did not get in. In this order:
+
+1. `fivemforge explain <client log>`. `Archetype registration failed`: the list of models is full, and it stays full until FiveM is started again. Extended Distance Scaling (Settings, Advanced Graphics) to 0 helps single players, but **only from the next start**: in the running game nothing changes. The proof is a new log without that line.
+2. The line is not there: compare with the log of a sharp session (`--good`). Then start once without the folders `mods` and `plugins`.
+3. Several players, one place: `fivemforge check <resources>` for textures and maps that are too big, `fivemforge guide streaming`.
 
 ## Bringing it back as a lesson
 

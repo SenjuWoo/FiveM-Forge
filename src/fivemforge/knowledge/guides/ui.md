@@ -61,6 +61,8 @@ window.addEventListener("keydown", (event) => event.key === "Escape" && post("cl
 - A message sent before the page listens is lost. Let the page post `ready` when its listener is there, and send the first data in the answer.
 - A message with NaN or infinity in it is dropped as a whole. Check the divisor: `max > 0 and value / max or 0`.
 - What crosses is JSON: a `vector3` becomes `{x, y, z}`, functions do not cross.
+- A state like `saving = true` has to end on every way, also when the answer is an error or never comes: `try { ... } finally { saving = false }` and a limit of time. Else the page is locked until the player joins again.
+- A page that asks twice within the rate limit of the server gets a "no" as its last answer and shows that one. Ask once, or keep the good answer.
 - An unknown callback is a 404. On Enhanced, only the page of a resource may call its callbacks (403 for others) unless its manifest says `nui_callback_strict_mode 'false'`.
 - Every callback can be called by the player with any value, from the developer tools. It is a wish. The server checks place, price, amount and rights: `fivemforge guide security`.
 - Names, chat and item labels from others go into the page with `textContent`, never `innerHTML`.
@@ -85,6 +87,7 @@ A player who is stuck with a cursor: a page that crashed before it could close, 
 
 - Build with `target: 'chrome103'`. Tailwind 4 writes `translate:`, `scale:`, `rotate:` and `oklch()`, and no build turns the first three into `transform`: `translate-*`, `scale-*` and `rotate-*` do nothing there. Centre with `inset-0 m-auto` or `grid place-items-center`, write `transform-[scale(1.05)]`, and look at the page with `--edition enhanced`.
 - What a page may ask, on Legacy: any `https://` address and the callbacks of its own resource. This PC (`localhost`, `127.0.0.1`) and the home network (`192.168.x.x`, `10.x.x.x`) are refused: the browser wants a permission and FiveM denies it without asking. Hand the data to Lua with a callback and send it with `TriggerLatentServerEvent`, also for a program of your own on the server's PC. Chromium 103 (Enhanced) still lets such requests through. Both seen in the browsers alone, not in the game.
+- `hidden` as a property works on HTML elements only. On an `<svg>` use `el.toggleAttribute("hidden", on)` and `svg[hidden] { display: none }`.
 - `alert`, `confirm`, `prompt`, new windows and downloads are blocked on both.
 - mp3, ogg, opus, wav, flac, m4a, webm and mp4 with H.264, VP9 or AV1 play on both; HEVC does not. Video is decoded by the processor and costs frames.
 - `localStorage` is on the player's disk and shared by all servers whose resource has the same name. Good for a volume. For settings use `SetResourceKvp`, for anything of value the server.

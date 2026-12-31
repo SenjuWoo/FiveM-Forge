@@ -71,7 +71,8 @@ In numbers: **7,400+** natives with signature, side and traps; **100+** guides; 
 - **`surface`** lists every way a client gets into a script and writes the test that tries the holes. **`audit`** searches downloaded resources for backdoors.
 - **`test`** and **`boot`** run scripts in FiveM's own Lua, without the game: simulated players, a database, the genuine framework sources, hostile input, players who leave in the middle of a purchase.
 - **`real`** starts server scripts, also JavaScript and C#, in the genuine FXServer without a licence key.
-- **`crash`** and **`explain`** say in words why the game or the server fell over.
+- **`compare`** starts the old and the new version of a script and lists what the new one lost: commands, keys, events, tables, settings, and what still uses them.
+- **`crash`** and **`explain`** say in words why the game or the server fell over. With a log from when it worked, `explain` shows only what is new.
 
 ## What is proven
 
@@ -134,7 +135,7 @@ codex plugin add fivem-forge@senjuwoo
 | `search` everything at once | `ui` play and photograph pages | `asset`, `texture` any game file | `live` drive a running server |
 | `vanilla` your installed game | `port` to another framework | `ped`, `tattoo`, `particle` | `economy` prices and pay |
 | `sync` newer data | `audit` foreign code | `population`, `minimap` | `crash`, `profile`, `optimize` |
-| `capabilities` every option | `real` in the genuine server | `probe` prove it in the game | `package` ship it |
+| `capabilities` every option | `real` in the genuine server, `compare` with an old version | `probe` prove it in the game | `package` ship it |
 
 Is there a server already? Begin with `fivemforge survey <server folder>`. It finds the core of a framework it has never seen, its player object, tables, settings, start order and clashes.
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0 - 2026-12-30
+
+Two questions cost more time than any other: "what did the new version lose?" and "it worked yesterday, what changed?". Both have one command now.
+
+- **`compare <resource> --old <commit or folder>`** starts the old and the new version in the simulator with a player and lists what the new one no longer has: commands, keys, exports, events, callbacks of scripts and pages, tables, columns, blips, settings, names under which something is saved on the player's PC. `first` is what is gone and still called: broken now. New errors and changed settings stand beside it. Random plates, ids and measurements do not count, because the old version runs twice. A loss that is meant gets its reason in `.fivemforge.json`. Seconds for a script, about a minute for one that needs a whole framework.
+- **`explain <bad log> --good <good log>`** puts two logs of the server or of a player's FiveM side by side: known problems only in the bad one, lines and packs that are missing now, numbers that differ, and the warnings that stand in both and are not the cause.
+- `explain` said that the graphics card had stopped when a log only named the graphics mod of a player (`Loaded graphics mod: ...`). It is normal now, and what is normal stands last.
+- `Archetype registration failed` (the city stays blurry) names the setting, where it is stored, that it counts only after a complete restart of FiveM, and what proves the repair.
+- `plan` knows four more wishes: the city is blurry; it worked before; rewrite or clean up and lose nothing; give friends a copy of the whole server.
+- Guides: "It worked before" and "Blurry or missing buildings" in `debugging`; a renamed command takes the key from everybody who chose one; a page that stays locked after an error; `hidden` on an `<svg>`.
+- A resource in a `[category]` that is not below a folder named `resources` finds its neighbours without `--lib`.
+
 ## 2.1.0 - 2026-12-30
 
 - **`check` knows the callbacks of a core of your own.** `"questions": {"Core.Ask": "Core.Answer"}` in `.fivemforge.json`: every question nobody on the other side answers is an `EVENT-UNHANDLED` with the nearest name. Until now only ox_lib callbacks were followed.

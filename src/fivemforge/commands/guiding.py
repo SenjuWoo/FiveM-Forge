@@ -146,8 +146,9 @@ def _shown(word: str, inside: list[str]) -> dict:
 
 
 @command("explain", "What an error or warning means and how to fix it; takes text or a log file", "look up",
-         args=[arg("text", nargs="+", help="the message, or a path to a log"), arg("--full", action="store_true", help="every error of a long log")],
-         examples=['fivemforge explain "Reliable network event overflow"', "fivemforge explain server.log"])
+         args=[arg("text", nargs="+", help="the message, or a path to a log"), arg("--full", action="store_true", help="every error of a long log"),
+               arg("--good", action="append", default=[], metavar="LOG", help="a log from when it worked; repeat it. Shows what stands only in the bad one, and which warnings are in both and not the cause")],
+         examples=['fivemforge explain "Reliable network event overflow"', "fivemforge explain server.log", "fivemforge explain bad.log --good yesterday.log"])
 def explain(a) -> dict:
     text = " ".join(a.text)
     if not re.search(r"\w", text):
@@ -157,8 +158,15 @@ def explain(a) -> dict:
     is_file = len(text) < 500 and "\n" not in text and Path(text).is_file()
     if not is_file and " " not in text and re.search(r"(?i)\.(log|txt)$", text):
         raise ForgeError(f"no such file: {text}", "give the path of a log, or the message itself in quotes")
+    if getattr(a, "good", None):
+        if not is_file:
+            raise ForgeError(f"no such file: {short(text, 120)}", "--good compares two logs: fivemforge explain bad.log --good good.log")
+        from ..server import logcompare
+        return logcompare.compare(Path(text), [Path(x) for x in a.good], a.full)
     lines = (read_text(Path(text)) if is_file else text).splitlines()
     found = errors.known(lines, is_file)
+    if is_file:     # what is normal comes last
+        found.sort(key=lambda r: str(r["means"]).startswith("normal"))
     if found:
         return {"matches": len(found), **clip(found, 10**6 if a.full else 15, "--full, or pass a shorter log")}
     if is_file:

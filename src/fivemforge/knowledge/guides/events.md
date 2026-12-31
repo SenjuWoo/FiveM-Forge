@@ -113,6 +113,7 @@ RegisterKeyMapping('+kioskmenu', 'Show the kiosk menu', 'keyboard', 'F6')
 
 - `+name` runs on press, `-name` on release: register both. Without the plus it runs once per press.
 - The key is only a proposal. A player who has a binding keeps it, even when you change the code. Key names: `fivemforge data key-mapper`.
+- The binding belongs to the name of the command. Rename the command and everybody loses the key they chose. `fivemforge compare <resource> --old <commit>` finds it.
 
 ## Limits
 

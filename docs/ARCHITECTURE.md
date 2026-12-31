@@ -29,6 +29,8 @@ Everything is a command that prints one JSON document. The MCP server is five to
 | `src/fivemforge/sim/`, `simrun.py`, `simbuild.py`, `native/` | the offline engine: Lua side, plan builder, C++ host |
 | `src/fivemforge/flow*.py`, `reach.py`, `taint*.py`, `surface.py` | who can call what, also through a project's own register functions; where client values go and what is proven about them (interfaces in the headers of `flow.py` and `taint.py`; a file beside them holds one part: a script, a side; values, calls, shapes); `check` and `surface` share it |
 | `src/fivemforge/staging.py`, `script_scope.py` | what a run needs around a resource (framework, libraries, server, settings); which scripts it executed |
+| `src/fivemforge/versions.py`, `oldstate.py` | `compare`: the old and the new version started side by side (`sim/have.lua` says what a running one has), the old one twice, so that chance does not count; an earlier commit as files |
+| `src/fivemforge/server/logcompare.py` | `explain --good`: a log of a bad session beside good ones |
 | `src/fivemforge/drive.py`, `observed.py` | `check --run`, `boot --drive`: every way in with good and hostile values (`sim/drive.lua`, `drive_pages.lua`), and what was seen as findings |
 | `src/fivemforge/verdict.py`, `repair.py`, `lint/rank.py` | how `check` answers: the order, `--next`, `--apply`, `--undo` |
 | `src/fivemforge/audit.py`, `auditlua.py`, `auditjs.py` | what `audit` searches for in foreign code: text of a website or a player that is run, files of others that are written, hidden names |

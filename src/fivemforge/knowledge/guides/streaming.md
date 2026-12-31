@@ -71,6 +71,7 @@ When a file does not update for anybody: stop the server, delete its `cache/` fo
 | `Fixed fwMapData contentFlags` | `fivemforge map check` names the map |
 | `Physics validation failed for asset` | broken collision: build the `.ybn` again |
 | `Streamer crashed on requesting ...` | that file is damaged, or escrowed at an unlucky size: `guide escrow` |
+| `Archetype registration failed` | the list of models is full: `fivemforge guide debugging#blurry-or-missing-buildings` |
 | `TxdStore Pool Full` | too many dictionaries: `increase_pool_size "TxdStore" 10000` in `server.cfg`, or fewer files |
 
 F8 `assetscount` prints how full the list is.

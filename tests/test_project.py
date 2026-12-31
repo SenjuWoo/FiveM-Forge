@@ -2,6 +2,7 @@
 import shutil
 import subprocess
 import unittest
+from types import SimpleNamespace
 
 from support import Temp, run
 
@@ -125,7 +126,8 @@ class Project(Temp):
         told = self.do()
         self.assertEqual({"files": 1, "resources": ["shop"]}, told["waits_for_upload"])
         self.assertIn("host sync --all", told["next"], "nobody has looked at the server yet")
-        looked.record(self.root, name, 0)
+        look = SimpleNamespace(names=[], under_root=[], there={}, mode="full", known=True, list_error="")
+        looked.record(self.root, name, look, whole=True, waiting=[], undecided=[])
         self.assertIn("host plan", self.do()["next"])
         deploys.write(self.root, deploys.Record(1, name, "live", "HEAD", files=["resources/[local]/shop/server.lua"], resources=["shop"], time="2026-05-01 20:00"))
         self.assertEqual("untested", self.do()["last_upload"]["state"])

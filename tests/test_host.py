@@ -53,7 +53,7 @@ class Folder:
         return []
 
     def listing(self, folder):
-        return [f.relative_to(self.root).as_posix() for f in self.at(folder).rglob("*") if f.is_file()]
+        return {f.relative_to(self.root).as_posix(): str(f.stat().st_size) for f in self.at(folder).rglob("*") if f.is_file()}
 
 
 class Hosted(Temp):

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..util import ForgeError, clip
@@ -66,25 +66,60 @@ def sync(repo_dir, target: str = "", *, base: str = "", info: str = "", port: in
         raise ForgeError(f"{unknown[0]} is no file of this comparison", "name it as the lists of `host sync` do; for a file that is not in git add --include-untracked")
     mine.update({n: _here(at.repo, n) for n in look.names if n not in mine})
     before = changes.blobs(at.repo, scene.start, [n for n in look.names if n in scene.held[scene.start]])
-    asked = {n: b for n, b in theirs.items() if b is not None and mine[n] is not None and not texts.same(b, mine[n]) and not texts.same(b, before.get(n))}
-    old = oldcopy.origins(at.repo, asked, before, scene.head, scene.start) if asked else {}
-    found = classify(look.names, mine, theirs, before, old, accepted, kept)
+    earlier = _earlier({} if since or test_dir else deploys.brought(at.repo, at.name), mine, theirs)
+    known = {**before, **earlier.base}
+    asked = {n: b for n, b in theirs.items() if b is not None and mine[n] is not None and not texts.same(b, mine[n]) and not texts.same(b, known.get(n))}
+    old = oldcopy.origins(at.repo, asked, known, scene.head, scene.start) if asked else {}
+    found = classify(look.names, mine, theirs, known, old, accepted, kept, earlier.marked)
     out.update(ok=not found["conflicts"], counts={k: len(v) for k, v in found.groups.items()}, **at.said)
     _describe(out, found, look, old, odd, full)
     if full:
         out.update(awareness=awareness.report(at, look), prerequisites=awareness.prerequisites(at, since))
     if found["conflicts"]:
         out["exit"] = 1
-    whole = all_files and not (dry_run or test_dir or since)    # only such a look says what others did
-    if not apply:
+    if apply:
+        _apply(out, scene, look, found, mine, theirs, before, full)
+    else:
         if not (dry_run or found.groups.keys() - {"same", "local_changed", "only_local", "removed_here"}):
             look.remember([])
-        if whole:
-            looked.record(at.repo, at.name, len({*found.write, *found["conflicts"]}), look.skipped, look.included)
-        return _looked(out, found, at, all_files, include_untracked, since)
-    _apply(out, scene, look, found, mine, theirs, before, full)
-    if whole:
-        looked.record(at.repo, at.name, len(found["conflicts"]), look.skipped, look.included)
+        _looked(out, found, at, all_files, include_untracked, since, earlier)
+    if not (dry_run or test_dir):
+        _write_down(out, at, look, found, earlier, apply, all_files and not since, bool(settings.get("include_untracked")))
+    return out
+
+
+def _write_down(out: dict, at: hosted.Place, look: Look, found: Verdicts, earlier: Earlier, applied: bool, whole: bool, wants_all: bool) -> None:
+    """For the notice of every command: only a look at everything says what others did, and an --apply what became of it."""
+    if not (whole or applied):
+        return
+    undecided = [n for n in found["conflicts"] if applied or n in earlier.marked | earlier.undecided]
+    others = set() if wants_all else set(look.included)     # compared because somebody asked once: no work that waits
+    waiting = [] if applied else sorted({*found.write, *found["conflicts"]} - {*undecided, *others})
+    new = looked.record(at.repo, at.name, look, whole=whole, waiting=waiting, undecided=undecided)
+    if new and whole:
+        out["new_on_server"] = new
+
+
+@dataclass
+class Earlier:
+    """What an --apply brought that is not uploaded yet, and what became of it here."""
+    base: dict[str, bytes | None] = field(default_factory=dict)     # worked on since: compared with what the --apply read, not with the last upload
+    marked: set[str] = field(default_factory=set)                   # its marks are still in the file
+    undecided: set[str] = field(default_factory=set)                # here as before the --apply, there as it was read: --keep or --accept
+
+
+def _earlier(brought: dict, mine: dict, theirs: dict) -> Earlier:
+    """Without this a second --apply would put its marks around what somebody has just resolved by hand."""
+    out = Earlier()
+    for n, (how, there, here) in brought.items():
+        if n not in mine or n not in theirs:
+            continue
+        if texts.has_markers(mine[n] or b""):
+            out.marked.add(n)
+        elif not texts.same(mine[n], here):
+            out.base[n] = there
+        elif how == "merge" and texts.same(theirs[n], there):
+            out.undecided.add(n)
     return out
 
 
@@ -152,7 +187,7 @@ def _look(scene: Scene, settings: dict, named: list[str], **how) -> tuple[Look, 
     every, mine = [n for n in every if n not in odd], [n for n in mine if n not in odd]
     if how["all_files"]:
         every = list(dict.fromkeys([*every, *mine]))
-    return Look(scene.at, ch, changed=mine, everything=every, tracked=sorted(tracked), **how), odd
+    return Look(scene.at, ch, changed=mine, everything=every, tracked=sorted(tracked), owned=owns, **how), odd
 
 
 # ---- the answer ------------------------------------------------------------------------------------------------------------------
@@ -183,11 +218,14 @@ def _describe(out: dict, found: Verdicts, look: Look, old: dict, odd: list[str],
         out["note"] = f"the panel activity feed reports no changed tracked resource files{since}" if look.mode == "incremental" else "no resource files in this comparison"
 
 
-def _looked(out: dict, found: Verdicts, at: hosted.Place, all_files: bool, include_untracked: bool, since: str) -> dict:
+def _looked(out: dict, found: Verdicts, at: hosted.Place, all_files: bool, include_untracked: bool, since: str, earlier: Earlier) -> None:
     """Nothing was written; the next command looks at the same files."""
     out["dry_run"] = True
     again = [x for x in ("--all" if all_files else "", "--include-untracked" if include_untracked else "", f"--since {since}" if since else "") if x]
-    if found.write or found["conflicts"]:
+    if earlier.marked or earlier.undecided & set(found["conflicts"]):
+        out["note"] = "only looked: nothing was written. The last --apply left files that nobody has decided yet"
+        out["next"] = looked.decide(at.command("sync --all --apply"))
+    elif found.write or found["conflicts"]:
         out["note"] = "only looked: nothing was written"
         out["next"] = at.command(" ".join(["sync --apply", *again]))
     elif found.groups.keys() - {"same"}:
@@ -195,7 +233,6 @@ def _looked(out: dict, found: Verdicts, at: hosted.Place, all_files: bool, inclu
     else:
         out.setdefault("note", "the server and the project are the same")
         out["next"] = at.command("history" if all_files else "sync --all")
-    return out
 
 
 # ---- --apply --------------------------------------------------------------------------------------------------------------------------
@@ -219,7 +256,7 @@ def _apply(out: dict, scene: Scene, look: Look, found: Verdicts, mine: dict, the
     out.update({k: str(p) for k, p in (("backup", saved), ("server_copies", beside)) if p.exists()})
     look.remember(_note_server(out, scene, theirs, before, found))
     if found["conflicts"]:
-        out["next"] = "open the files under conflicts and decide between the marks (or name them with --accept or --keep), then: git add <these files> && git commit"
+        out["next"] = looked.decide(scene.at.command("sync --all --apply"))
     elif done:
         more = " ..." if len(done) > 6 else ""
         out["next"] = f'look at them with git diff, then: git add -- {" ".join(_quoted(n) for n in done[:6])}{more} && git commit -m "Changes from the server"'

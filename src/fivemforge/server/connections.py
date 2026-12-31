@@ -303,6 +303,7 @@ def resolve(repo_dir, word: str = "", *, base: str = "", info: str = "", port: i
         "port": p_num,
         "base": b,
         "info": url,
+        "user_known": bool(entry.get("user") or ssh.get("user")),   # else it is the account of this PC, a guess
     }
     if panel_raw:
         out["panel"] = panel_raw

@@ -52,8 +52,8 @@ class Unreadable(ForgeError):
 
 class Look:
     def __init__(self, at: Place, ch: changes.Changes, *, changed: list[str], everything: list[str], tracked: list[str], all_files: bool,
-                 include_untracked: bool = False, no_activity: bool = False, full_hours: float | None = None):
-        self.at, self.ch, self.all_files = at, ch, all_files
+                 owned=(), include_untracked: bool = False, no_activity: bool = False, full_hours: float | None = None):
+        self.at, self.ch, self.all_files, self.owned = at, ch, all_files, owned
         self.changed, self.everything = changed, everything
         self.include_untracked, self.no_activity = include_untracked, no_activity
         self.under_root = [n for n in tracked if n.startswith(ch.root)]
@@ -71,6 +71,7 @@ class Look:
         self.listed, self.known, self.list_error = "none" if all_files else "changes", False, ""
         self.on_server: int | None = None
         self.only_there: list[str] = []         # on the server, not in git
+        self.there: dict[str, str] = {}         # the same with what changes when somebody writes the file: size and day, or the time in the log
         self.included: list[str] = []
 
     # ---- which files ---------------------------------------------------------------------------------------------------
@@ -125,7 +126,7 @@ class Look:
         found = {name: raw for raw in paths if panel._norm_path(raw) not in hit and (name := to_name(raw, self.at.base, self.ch.root))
                  and name.startswith(self.ch.root) and name not in known}
         self.listed, self.known = "activity", True
-        self._extra(found, only_files=True)
+        self._extra(found, {p: f"log {e.get('timestamp', '')}" for e in map(panel._entry, entries) if e for p in panel.extract_paths([e])}, only_files=True)
         full_at = self.state.get("full_at") or ""
         newest = panel.newest_cursor(entries) if entries else got.get("newest")
         if newest and newest.get("timestamp") and panel._parse_ts(newest["timestamp"]) >= panel._parse_ts(self.state["timestamp"]):
@@ -138,28 +139,30 @@ class Look:
         """Every file below the resources folder. Over SFTP that needs the session, so `read` does it there."""
         if self.at.test_dir:
             top = Path(self.at.test_dir).resolve()
-            self._take_list("test_dir", sorted("/" + p.relative_to(top).as_posix() for p in (top / self.at.base).rglob("*") if p.is_file()))
+            self._take_list("test_dir", dict.fromkeys(sorted("/" + p.relative_to(top).as_posix() for p in (top / self.at.base).rglob("*") if p.is_file()), ""))
         elif self.feed is not None:
             try:
                 rows = panel.inventory(self.feed, self.at.base).get("files") or []
             except panel.PanelError as e:
                 self.listed, self.list_error = "panel-error", str(e)
                 return
-            self._take_list("panel", [str(r.get("path") or "") if isinstance(r, dict) else str(r) for r in rows])
+            self._take_list("panel", {str(r.get("path") or ""): f"{r.get('size', '')} {r.get('modified_at', '')}" for r in rows})
 
-    def _take_list(self, source: str, paths: list[str]) -> None:
+    def _take_list(self, source: str, paths: dict[str, str]) -> None:
         self.listed, self.known = source, True
         found = {name: raw for raw in reversed(paths) if (name := to_name(raw, self.at.base, self.ch.root)) and name.startswith(self.ch.root)}
         self.on_server = len(found)
         self.paths = {**{n: found[n] for n in self.names if n in found}, **self.paths}
         known = set(self.under_root)
-        self._extra({n: raw for n, raw in found.items() if n not in known})
+        self._extra({n: raw for n, raw in found.items() if n not in known}, paths)
 
-    def _extra(self, found: dict[str, str], only_files: bool = False) -> None:
-        """Files the project does not know. An event may name a folder, a listing never does."""
-        self.only_there = sorted(found)
+    def _extra(self, found: dict[str, str], marks: dict[str, str], only_files: bool = False) -> None:
+        """Files the project does not know, without those that belong to the server. An event may name a folder, a listing never does."""
+        self.only_there = sorted(n for n in found if not changes.owned(n, self.owned))
+        files = [n for n in self.only_there if not only_files or "." in n.rsplit("/", 1)[-1]]
+        self.there = {n: marks[found[n]] for n in files if found[n] in marks}
         if self.include_untracked:
-            self.included = [n for n in self.only_there if not re.search(r'["\\\x00-\x1f]', n) and (not only_files or "." in n.rsplit("/", 1)[-1])]
+            self.included = [n for n in files if not re.search(r'["\\\x00-\x1f]', n)]
             self.names += [n for n in self.included if n not in self.names]
             self.paths = {**{n: found[n] for n in self.included}, **self.paths}
 
@@ -223,8 +226,8 @@ class Look:
 
     @property
     def skipped(self) -> list[str]:
-        there = set(self.included)
-        return [n for n in self.only_there if n not in there]
+        compared = set(self.names)
+        return [n for n in self.only_there if n not in compared]
 
     def packs(self) -> dict[str, int]:
         out: dict[str, int] = {}

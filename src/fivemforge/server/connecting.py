@@ -179,5 +179,4 @@ def _first_steps(repo: Path, name: str, out: dict) -> dict:
                               "then compare it with the server: fivemforge host sync --all --apply", "that sets the tag `live`, and from then on `host push` knows what changed"]
     elif not ready["baseline_ref"]:
         steps["migration"] = ["compare the project with the server once: fivemforge host sync --all --apply; that sets the tag `live`"]
-    after = "push --dry-run" if ready["baseline_ref"] and out["host"] else "sync --all"
-    return {"prerequisites": ready, **steps, "next": f"fivemforge host {after}{here}"}
+    return {"prerequisites": ready, **steps, "next": f"fivemforge host sync --all{here}"}

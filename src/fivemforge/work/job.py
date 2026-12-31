@@ -140,13 +140,16 @@ def matches(line: str, argv: list[str]) -> dict[str, str] | None:
 
 def tick(jobs: dict, argv: list[str], path: str = "") -> bool:
     """Marks the step this call was; of the current job first. True when one was."""
-    for j in sorted((j for j in jobs["jobs"] if not j.get("finished")), key=lambda j: j["id"] != jobs["current"]):
+    look = argv[:2] == ["host", "sync"]
+    begun = sorted((j for j in jobs["jobs"] if not j.get("finished")), key=lambda j: j["id"] != jobs["current"])
+    connected = look and any([_close_connecting(j) for j in begun])
+    for j in begun:
         for s in j["steps"]:
+            if look and not _may_be_look(j, s, argv):
+                continue
             got = matches(filled(j, s["run"]), argv) if s.get("run") and not s.get("state") else None
             if got is None:
                 continue
-            if argv[:2] == ["host", "sync"] and any(b.get("run") and not b.get("state") for b in j["steps"][:j["steps"].index(s)]):
-                continue    # a look is made at any time: it never leaves the steps before it out
             close(j, s, "done")
             s["ran"] = " ".join(["fivemforge", *map(shell_word, argv)])
             for slot, value in got.items():
@@ -160,7 +163,22 @@ def tick(jobs: dict, argv: list[str], path: str = "") -> bool:
                 if before.get("run") and not before.get("state"):
                     close(j, before, "left out")      # the work went on without it
             return True
-    return False
+    return connected
+
+
+def _close_connecting(j: dict) -> bool:
+    """A look reached the server, so nobody has to save its address any more."""
+    needless = [s for s in j["steps"] if not s.get("state") and s.get("run", "").startswith("fivemforge host connect")]
+    for s in needless:
+        close(j, s, "left out")
+    return bool(needless)
+
+
+def _may_be_look(j: dict, s: dict, argv: list[str]) -> bool:
+    """Whether a `host sync` can have been this step. One is made at any time, so it never leaves the work before it out; one without --apply took nothing in."""
+    before = j["steps"][:j["steps"].index(s)]
+    return (not any(b.get("run") and not b.get("state") and not b["run"].startswith("fivemforge host sync") for b in before)
+            and ("--apply" in argv or "--apply" not in s.get("run", "")))
 
 
 def close(j: dict, s: dict, state: str) -> None:

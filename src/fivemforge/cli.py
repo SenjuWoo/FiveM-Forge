@@ -66,7 +66,7 @@ def answer(argv: list[str]) -> object:
         said = proven.line(c.name, _action(c, argv), result)
         if said:
             result["proof"] = said
-    return remind(c.name, call, after(c.name, argv, call, result))
+    return remind(c, call, after(c.name, argv, call, result))
 
 
 def _action(c, argv: list[str]) -> str | None:

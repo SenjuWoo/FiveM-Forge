@@ -52,14 +52,7 @@ def _start(out: dict, text: str, folder: str) -> dict:
         return {**out, "note": f"no job was started: {out.get('note') or 'choose first'}", "next": out["choose"][0]["next"]}
     from ..server import looked
     from ..work import job
-    if got := looked.due(Path(folder)):
-        steps = list(out["steps"])
-        while steps and steps[0].get("run", "").startswith("fivemforge host connect"):     # a server is known here
-            del steps[0]
-        if not (steps and steps[0].get("run", "").startswith("fivemforge host sync")):
-            steps.insert(0, {"run": got["run"].split(" --server ")[0], "why": looked.FIRST})
-        out = {**out, "steps": steps}
-    return job.start(Path(folder), text or out["title"], out)
+    return job.start(Path(folder), text or out["title"], {**out, "steps": looked.begin(Path(folder), out["steps"])})
 
 
 HOW = ("the first red line counts, not the last one. `@shop/server.lua:12` is the resource, the file and the line: paste all of it. "

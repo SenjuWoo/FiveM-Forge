@@ -4,9 +4,12 @@
 
 Several people, one server: until now the forge looked for the work of others when something was uploaded. Now it sends there before the work begins.
 
-- **`server_first`**: in a project with a saved server, or an address in `.fivemforge.json`, every command says it while nobody has run `host sync --all` there, the last such look is older than 4 hours, it found changes that are not taken in, or script files that lie only on the server. `plan`, `next`, `survey` and `project` name the look as `next`, and a job started with `plan --start` begins with it. Nothing is sent by itself and nothing is held back.
+- **`server_first`**: in a project with a server, every command says what is due there before work begins: nobody has run `host sync --all` yet, the last such look is older than 4 hours, or it found changes that are not taken in. `plan`, `next`, `survey` and `project` name that command as `next`, and a job started with `plan --start` begins with it. Files with a conflict that nobody has decided are named without a command. Nothing is sent by itself and nothing is held back.
+- **`new_on_server`**: files of any kind that lie only on the server are named by the look and for 4 hours by the commands that begin work. No command tells you to copy them. What stands under `server_owned` is neither named nor copied.
+- `host sync --apply` never puts marks around a file you have resolved but not committed. A later change on the server is merged with your decision.
+- Several servers without a default one: each needs a look of its own. After a fresh clone with only the shared address, `host connect` comes first. `host connect` sends to `host sync --all`, no longer straight to the upload.
 - `FORGE.md`, `AGENTS.md`, the skill, the MCP server and the guide `team` say to look first; the route for an upload connects and looks before it checks.
-- The MCP tool `plan` takes `cwd`, the folder of the project. `host sync` never ticks a step of a job past steps that are still open.
+- The MCP tool `plan` takes `cwd`, the folder of the project. `host sync` never ticks a step of a job past work that is still open, and it closes the step that only saves the address.
 
 ## 2.2.0 - 2026-12-30
 

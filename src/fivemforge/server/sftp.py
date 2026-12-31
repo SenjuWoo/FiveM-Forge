@@ -173,29 +173,31 @@ class Session:
                 pass
 
 
-LS_LINE = re.compile(r"^([d\-l])\S{9}[+@.]?\s+\S+\s+\S+\s+\S+\s+\d+\s+[A-Za-z]{3}\s+\d{1,2}\s+(?:\d{1,2}:\d{2}|\d{4})\s+(.*)$")
+LS_LINE = re.compile(r"^([d\-l])\S{9}[+@.]?\s+\S+\s+\S+\s+\S+\s+(\d+\s+[A-Za-z]{3}\s+\d{1,2})\s+(?:\d{1,2}:\d{2}|\d{4})\s+(.*)$")
 
 
-def _ls(run, path: str) -> tuple[list[str], list[str], list[str], bool]:
+def _ls(run, path: str) -> tuple[list[str], dict[str, str], list[str], bool]:
     lines, said = run.capture([f"ls -ln {pattern(path)}"], 60)
     dirs: list[str] = []
-    files: list[str] = []
+    files: dict[str, str] = {}
     start = path.rstrip("/") + "/"
     for line in lines:
         m = LS_LINE.match(line.strip())
-        name = m.group(2).strip() if m else ""
+        name = m.group(3).strip() if m else ""
         if not m or not name or name in (".", ".."):
             continue
         full = name if path != "/" and name.startswith(start) else start + name
-        if m.group(1) in "d-":
-            (dirs if m.group(1) == "d" else files).append(full)
+        if m.group(1) == "d":
+            dirs.append(full)
+        elif m.group(1) == "-":
+            files[full] = " ".join(m.group(2).split())
     return dirs, files, said, bool(lines)
 
 
-def listing(run, base: str) -> list[str]:
-    """Every file below a remote folder, folder by folder."""
+def listing(run, base: str) -> dict[str, str]:
+    """Every file below a remote folder, folder by folder, each with its size and day: another one means that somebody wrote it."""
     root = "/" + base.strip("/") if base.startswith("/") or not base else base.strip("/")
-    queue, seen, out, first = [root], set(), [], True
+    queue, seen, out, first = [root], set(), {}, True
     while queue and len(out) < MOST_LISTED:
         folder = queue.pop(0)
         if folder in seen:
@@ -207,7 +209,7 @@ def listing(run, base: str) -> list[str]:
         if first and not answered:
             raise ForgeError(f"SFTP listing of {folder} returned no output", "the SFTP program did not report its listing; a panel key lists files, too")
         first = False
-        out += files[:MOST_LISTED - len(out)]
+        out |= dict(list(files.items())[:MOST_LISTED - len(out)])
         queue += [d for d in dirs if d not in seen]
     return out
 
@@ -276,5 +278,5 @@ class Remote:
     def move(self, pairs: list[tuple[str, str]]) -> list[str]:
         return self.run.do([f'rename "{a}" "{b}"' for a, b in pairs], 180) if pairs else []
 
-    def listing(self, folder: str) -> list[str]:
+    def listing(self, folder: str) -> dict[str, str]:
         return listing(self.run, folder)

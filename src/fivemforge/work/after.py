@@ -51,7 +51,7 @@ def _keep(file: Path, name: str, argv: list[str], made: Path | None, folder: Pat
         jobs = job.load(file)
     except ForgeError:
         return      # `next` says that the file is damaged; the command itself did its work
-    good = bool(result.get("ok", True))
+    good = bool(result.get("ok", True)) or name == "host" and result.get("mode") == "sync" and "counts" in result    # a look that found conflicts was one
     changed = good and job.tick(jobs, argv, made.as_posix() if made else "")
     if folder:
         jobs["checks"].setdefault(job.key(file, folder), {})[name] = {"ok": good, "when": job.now(), "says": _says(result), "mark": job.mark(folder)}

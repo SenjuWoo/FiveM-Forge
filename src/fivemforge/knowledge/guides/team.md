@@ -18,7 +18,20 @@ fivemforge host push
 
 ## Before you begin
 
-`host sync --all` is written down when it really read the server (not with `--test`, `--dry-run` or `--since`). While a project has a server and the last such look is older than 4 hours, never happened, found changes that are not taken in, or saw scripts that lie only there, every command in that project answers with `server_first`, `plan`, `next` and `survey` name the look as `next`, and a new job begins with it. It reads only that record: nothing is sent and nothing is held back. An editor or an AI that changes files without running `fivemforge` sees no notice, so write the rule into the `AGENTS.md` of your project, too.
+Every command in a project with a server reads what the last `host sync --all` found (not with `--test`, `--dry-run` or `--since`):
+
+| It says | When | What to do |
+|---|---|---|
+| `server_first` with `run` | nobody looked yet, the look is older than 4 hours, or changes are not taken in | run it; `plan`, `next` and `survey` name it as `next`, and a new job begins with it |
+| `server_first` with `do` | an `--apply` left a conflict nobody has decided | resolve and commit, or `--keep <file>` or `--accept <file>` |
+| `new_on_server` | files lie only there; said for 4 hours | find out what they are; git does not know them, so they are not compared |
+
+Only that record is read: nothing is sent and nothing is held back. Its limits:
+
+- An editor or an AI that changes files without running `fivemforge` sees no notice. Write the rule into the `AGENTS.md` of your project, too.
+- What changed in the last 4 hours after a look is seen by the next look or by `host push`.
+- A file only on the server counts as changed when its size or date does; over SFTP the date is a day.
+- A server that gives no list of its files twice in a row counts as looked at; new files there are not seen.
 
 ## What an upload checks by itself
 

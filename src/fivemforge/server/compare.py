@@ -1,6 +1,7 @@
 """Three versions of every file, here, on the server and at the last upload, sorted into what to do about them. Touches nothing."""
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 
 from . import oldcopy, texts
@@ -33,8 +34,8 @@ class Verdicts:
 
 
 def classify(names: list[str], mine: dict, theirs: dict, before: dict, old: dict[str, oldcopy.Origin], accept: set[str] = frozenset(),
-             keep: set[str] = frozenset()) -> Verdicts:
-    """None: the file is not there."""
+             keep: set[str] = frozenset(), marked: Collection[str] = ()) -> Verdicts:
+    """None: the file is not there. `marked`: it holds the marks of an earlier --apply, which nothing is written over."""
     out = Verdicts(old={n: o for n, o in old.items() if not o.exact})
     for n in names:
         a, b, was = mine.get(n), theirs.get(n), before.get(n)
@@ -45,6 +46,9 @@ def classify(names: list[str], mine: dict, theirs: dict, before: dict, old: dict
         elif texts.same(a, b):
             if a is not None:
                 out.put("same", n)
+        elif n in marked:
+            out.put("conflicts", n)
+            out.kinds[n] = "the marks of the last --apply are still in it"
         elif b is None:
             out.put("missing_on_server" if was is not None else "only_local", n)
         elif a is None:

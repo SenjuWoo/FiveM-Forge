@@ -209,17 +209,31 @@ def settle(repo: Path, connection: str, *, act: bool = True) -> str:
     left += [n for n, how in p["files"].items() if how == "delete" and n in now]
     marked = [n for n in b if n not in left and texts.has_markers(b[n])]
     if left or marked:
-        names = " ".join(f'":(literal){n}"' for n in left[:6])
+        names = " ".join(f'":(literal){n}"' for n in [*left, *marked][:6])
         raise ForgeError(
             f"the last sync is not finished: {len(left)} files are not committed, {len(marked)} still hold conflict marks",
             "repair the marked files, then commit all of them; an upload now would take the changes from the server away again. To keep your own "
             "version of a file as it was: fivemforge host sync --apply --keep <file>",
-            next=f"git add -- {names}" + (" and the others" if len(left) > 6 else "") if left else "fivemforge host sync --apply",
+            next=f"git add -- {names}" + (" and the others" if len(left) + len(marked) > 6 else ""),
             not_committed=left[:10], with_marks=marked[:10])
     if act:
         changes.git(repo, "tag", "-f", bookmark(repo, connection), p["server"])
         (state_dir(repo) / PENDING).unlink(missing_ok=True)
     return p["server"]
+
+
+def brought(repo: Path, connection: str) -> dict[str, tuple[str, bytes | None, bytes | None]]:
+    """What the last `host sync --apply` left to commit: {name: (merge, take, keep or delete, the file it read on the server, the file here before)}."""
+    p = load_state(repo, PENDING.removesuffix(".json"))
+    if not p or p.get("connection") != connection or not all(commit_of(repo, p.get(k) or "") for k in ("server", "head")):
+        return {}
+
+    def at(rev: str) -> dict[str, bytes]:
+        held = set(changes._names(changes.git(repo, "ls-tree", "-r", "-z", "--name-only", rev)))
+        return changes.blobs(repo, rev, [n for n in p["files"] if n in held])
+
+    there, here = at(p["server"]), at(p["head"])
+    return {n: (how, there.get(n), here.get(n)) for n, how in p["files"].items()}
 
 
 def forget_pending(repo: Path) -> None:

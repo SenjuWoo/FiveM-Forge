@@ -61,11 +61,23 @@ class Kept(Temp):
             self.assertTrue(self.look()[1])
 
     def test_only_the_newest_stay(self):
+        def write(path, text, real=kept.write_text):  # a clock with coarse steps gives all of them one time
+            real(path, text)
+            os.utime(path, (1, 1))
+
+        with mock.patch.object(kept, "KEEP", 2), mock.patch.object(kept, "write_text", side_effect=write):
+            for i in range(4):
+                kept.store(str(i), {"n": i})
+                self.assertEqual({"n": i}, kept.recall(str(i)), "what was just written stays")
+        self.assertEqual(2, len(list((self.dir / "home/cache/lint").glob("*.json"))))
+
+    def test_the_oldest_goes_first(self):
         with mock.patch.object(kept, "KEEP", 2):
             for i in range(4):
                 kept.store(str(i), {"n": i})
-        self.assertEqual(2, len(list((self.dir / "home/cache/lint").glob("*.json"))))
-        self.assertIsNone(kept.recall("0"))
+                newest = max((self.dir / "home/cache/lint").glob("*.json"), key=lambda p: p.stat().st_mtime_ns)
+                os.utime(newest, (i + 1, i + 1))
+        self.assertEqual([None, None, {"n": 2}, {"n": 3}], [kept.recall(str(i)) for i in range(4)])
 
 
 class OneRun(Temp):

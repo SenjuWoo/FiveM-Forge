@@ -85,8 +85,10 @@ def store(k: str, data: dict) -> None:
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         if json.loads(text) != data:  # something that JSON changes, like a tuple: better asked again
             return
-        write_text(_place(k), text)
-        for old in sorted(_place(k).parent.glob("*.json"), key=lambda p: -p.stat().st_mtime)[KEEP:]:
+        now = _place(k)
+        write_text(now, text)
+        # The clock of a file has steps: what was just written comes first also when others have the same time
+        for old in sorted(now.parent.glob("*.json"), key=lambda p: (p != now, -p.stat().st_mtime_ns))[KEEP:]:
             old.unlink(missing_ok=True)
     except (OSError, TypeError, ValueError):
         return

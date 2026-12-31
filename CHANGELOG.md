@@ -10,6 +10,7 @@
 - New rule `PED-BARE`: `SetPlayerModel` after which nobody, or only the two people of GTA Online, gets clothes. Many models stay invisible then.
 - `ui` with live scripts: an answer that arrives during a `lua` or `command` step reaches the page, and callbacks of another running resource are answered by its own scripts (an app inside a phone).
 - `explain` knows `ERR_STR_INFO_2` and `Archetype registration failed`: the city stays blurry for single players.
+- The kept results of `check` never lose the newest one when several are written in the same moment.
 - Guides: rewriting an existing server without changing what its players see; tests that go the way of the player instead of asking the server; the mouse after a loading screen.
 
 ## 2.0.0 - 2026-12-30

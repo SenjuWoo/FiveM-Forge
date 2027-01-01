@@ -89,7 +89,11 @@ def kill_tree(pid: int, since: int | None) -> bool:
         run_proc(["taskkill", "/PID", pid, "/T", "/F"], timeout=30)
     else:
         try:
-            os.killpg(os.getpgid(pid), signal.SIGKILL)
+            mine, group = map(os.getpgid, (0, pid))
+            if group == mine:       # not in a group of its own: the whole group would be this program and whoever called it
+                os.kill(pid, 9)
+            else:
+                os.killpg(group, signal.SIGKILL)
         except OSError:
             return False
     return True

@@ -417,6 +417,7 @@ class Processes(Temp):
         mine = process.born(os.getpid())
         self.assertTrue(mine)
         self.assertEqual(mine, process.born(os.getpid()))
+        # in the group of this test: ending it must not end everything around it, as it once did on Linux
         child = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
         try:
             since = process.born(child.pid)

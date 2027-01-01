@@ -1,6 +1,5 @@
 # Project map
-
-Last verified: 2026-12-30 @ 2dd4d15e9fad
+Last verified: 2027-01-01 @ 9f1b24b54405
 
 Where things are and what to touch for a change. Every module in one line, with the contracts for new parts: `docs/ARCHITECTURE.md`.
 

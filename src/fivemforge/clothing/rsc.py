@@ -130,7 +130,7 @@ class Drawable:
 
 
 class Resource:
-    def __init__(self, path, whole: bool = True):
+    def __init__(self, path, whole: bool = True, need: int = 0):
         self.path = Path(path)
         if not self.path.is_file():
             raise ForgeError(f"no file {self.path}", "check the path")
@@ -149,7 +149,7 @@ class Resource:
         try:
             with open(self.path, "rb", buffering=0) as f:  # whole=False stops before the pixels: names and sizes come first
                 f.seek(16)
-                need, stream, self.data = 1 << 62 if whole else head["virtual"], zlib.decompressobj(-15), bytearray()
+                need, stream, self.data = need or (1 << 62 if whole else head["virtual"]), zlib.decompressobj(-15), bytearray()
                 while len(self.data) < need and (part := f.read(1 << 20 if whole else 1 << 14)):
                     self.data += stream.decompress(part, min(need - len(self.data), 1 << 62))
             self.data = bytes(self.data)

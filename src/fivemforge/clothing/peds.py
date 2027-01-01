@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import rage
+from ..assets import order, quoted
 from ..util import ForgeError, joaat, plain_comments, save_json, write_text
 from . import names, pack, rsc, ymt
 from .check import declared
@@ -376,6 +377,8 @@ def _deep(p: Ped, top: str, report) -> None:
                 f"fivemforge asset convert {f.name} --to {'enhanced' if h['edition'] == 'legacy' else 'legacy'}",
             )
             return
+        if wrong := order.unsorted(f):
+            report("PED-FILE", top + f.name, order.says(f, wrong), f"fivemforge asset repack {quoted(f)} --force")
     try:
         missing = variation(p)[2]
     except (ForgeError, ValueError, KeyError, IndexError) as e:

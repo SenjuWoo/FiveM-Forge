@@ -1,7 +1,7 @@
 {
   "name": "fivem-forge",
   "displayName": "FiveM-Forge",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "Make, check, test and ship anything for FiveM: scripts, frameworks, pages, maps, vehicles, clothing, weapons, sounds, whole servers.",
   "author": {"name": "SenjuWoo", "url": "https://github.com/SenjuWoo"},
   "homepage": "https://github.com/SenjuWoo/FiveM-Forge#readme",

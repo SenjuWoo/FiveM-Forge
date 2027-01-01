@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from .. import rage, reload
-from ..assets import KNOWN, bring, check, editions, file_out, game_files, images, inspect, mib, names_file, quoted, show, slim, view
+from ..assets import KNOWN, bring, check, editions, file_out, game_files, images, inspect, mib, names_file, order, quoted, show, slim, view
 from ..assets import change as reform
 from ..assets.export import export as out_of
 from ..registry import arg, command
@@ -29,7 +29,7 @@ ACTIONS = {
     "lod": "add the medium and low level a .ydr model lacks (and cap the high one with --max-tris) via Blender",
     "xml": "game files as CodeWalker XML with their textures",
     "bin": "CodeWalker XML back to game files, read back and compared",
-    "repack": "a ytyp, ymap, ymt, ybn or ycd that lost its RSC7 header, written as a file the game loads",
+    "repack": "a ytyp, ymap, ymt, ybn or ycd that lost its RSC7 header, or a ydd or ytd whose list is not sorted, written as a file the game reads",
     "rpf": "rpf list <archive> | rpf extract <archive> --out <folder>",
 }
 
@@ -159,9 +159,9 @@ def headless(path: Path) -> dict:
 
 def repack(a) -> dict:
     root, files = collect(a.path)
-    lost = [f for f in files if rage.header(f)["kind"] == rage.BARE]
+    lost = [f for f in files if rage.header(f)["kind"] == rage.BARE or order.unsorted(f)]
     if not lost:
-        raise ForgeError(f"{files[0].name if len(files) == 1 else root.name}: no file without its header", "nothing to do",
+        raise ForgeError(f"{files[0].name if len(files) == 1 else root.name}: no file without its header or with an unsorted list", "nothing to do",
                          next=f"fivemforge asset check {quoted(a.path[0])}")
     out = Path(a.out).resolve() if a.out else None
     if not out and not a.force:
@@ -174,12 +174,12 @@ def repack(a) -> dict:
     for f in lost:
         dst = out / (f.name if flat else rel(f, root)) if out else f
         try:
-            rage.put_header(f, dst)
+            (order.put_right if order.unsorted(f) else rage.put_header)(f, dst)
             good.append(str(dst))
         except ForgeError as e:
             bad.append({"file": rel(f, root), "error": str(e), "fix": e.fix})
     return {"ok": not bad, "written": clip(good, a.limit), **({"left": clip(bad, a.limit)} if bad else {}),
-            "checked": "read back: every field is what the file without a header held", **reload.note_of(*good),
+            "checked": "read back: every field is what the file held before", **reload.note_of(*good),
             "next": f"fivemforge asset check {quoted(good[0] if good else files[0])}"}
 
 

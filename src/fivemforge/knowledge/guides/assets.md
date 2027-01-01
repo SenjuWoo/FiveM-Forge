@@ -39,6 +39,7 @@ Everything here works without the game: `asset info` measures, `asset check` jud
 - Keep the XML name as it is (`crate.ydr.xml`): the middle part says what it becomes. Its textures lie in a folder `crate` next to it.
 - Shapes: the next section. Do not edit vertices in XML.
 - Files written without their `RSC7` header: `fivemforge asset repack <files> --out <folder>` writes each as `<folder>/<name>`; a folder input keeps its subfolders. Two inputs with the same name keep their folders so neither overwrites the other. `--force` without `--out` rewrites them in place.
+- A `.ydd` or `.ytd` whose list is not sorted by hash, so that the game misses models or textures in it: `check`, `asset check` and `ped check` name it, `asset repack` sorts it and changes nothing else.
 - Work on a copy, always from the first source. Collision loses a little precision at every round.
 
 ## Edit a model in a 3D program

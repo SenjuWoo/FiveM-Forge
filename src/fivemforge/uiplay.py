@@ -12,12 +12,11 @@ page's callbacks go back to it: {"command": "shop"} instead of "send". `uisteps.
 
 from __future__ import annotations
 
-import base64
 import json
 import time
 from urllib.parse import unquote, urlsplit
 
-from . import uihost, uishot
+from . import uicontrast, uihost, uishot
 from .resources import Resource
 from .simrun import Running
 from .uilive import Live, fill, radar_box
@@ -519,41 +518,9 @@ class Play:
                 f["at"][0], f["at"][1] = round(f["at"][0] + self.corner[0]), round(f["at"][1] + self.corner[1])
             self.findings.append({**f, "shot": name})
         if self.checks_contrast:
-            self.contrast(name)
+            uicontrast.measure(self, name)
         if self.first:
             self.cost.setdefault("open", self.measure())
-
-    def contrast(self, shot: str) -> None:
-        for scene in dict.fromkeys((self.scene, "street-day.webp", "street-night.webp")):
-            self.tab.eval(f"nui.game('{scene}')")
-            self.tab.sleep(0.1, self.tick)
-            # a text that is just fading in is not what players read
-            self.tab.eval(
-                "document.getAnimations().forEach(a => { if (a.playState === 'running' && a.playbackRate && a.effect?.getComputedTiming().endTime < 1500)"
-                " a.finish() })",
-                self.frame,
-            )
-            runs = [{**r, "x": r["x"] + self.corner[0], "y": r["y"] + self.corner[1]} for r in self.ask("runs")]
-            shown = base64.b64encode(self.tab.shot()).decode()
-            self.ask("bare", True)
-            bare = base64.b64encode(self.tab.shot()).decode()
-            self.ask("bare", False)
-            for r, c in zip(runs, self.tab.eval(f"contrast({json.dumps(runs)}, '{shown}', '{bare}')", timeout=60)):
-                need = 3.0 if r["size"] >= 24 * self.size[1] / 1080 or r["bold"] and r["size"] >= 18.6 * self.size[1] / 1080 else 4.5
-                if c["ratio"] < need and not r["disabled"] and c["ink"] >= 8:
-                    self.findings.append(
-                        {
-                            "rule": "contrast",
-                            "el": r["el"],
-                            "text": r["text"],
-                            "ratio": c["ratio"],
-                            "shot": shot,
-                            "at": [round(r[k]) for k in "xywh"],
-                            "message": f"contrast {c['ratio']}:1, needs {need}:1"
-                            + (" over a dark scene" if "night" in scene else " over a bright scene" if "day" in scene else " over this scene"),
-                        }
-                    )
-        self.tab.eval(f"nui.game('{self.scene}')")
 
     def idle(self) -> dict:
         """A closed page costs nothing. On a busy PC its start still runs on, so a page that seems to work is measured a second time."""

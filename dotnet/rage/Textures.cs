@@ -42,8 +42,12 @@ static partial class Program
                 Add(ydr.Drawable?.Name, ydr.Drawable ?? throw new Exception("no model could be read"));
                 break;
             case "ydd":
-                var ydd = new YddFile(); ydd.Load(data); a.File = ydd; a.Save = ydd.Save;
+                var ydd = new YddFile(); ydd.Load(data); a.File = ydd;
                 if (ydd.DrawableDict == null) throw new Exception("no models could be read");
+                a.Save = () => {
+                    if (ydd.DrawableDict.Hashes is { } keys && ydd.DrawableDict.Drawables?.data_items is { } items && keys.Length == items.Length)
+                        Array.Sort(keys, items);                                                // see SortModels
+                    return ydd.Save(); };
                 foreach (var d in ydd.Drawables ?? Array.Empty<Drawable>()) Add(d.Name, d);
                 break;
             case "yft":

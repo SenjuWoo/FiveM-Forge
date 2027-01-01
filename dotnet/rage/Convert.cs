@@ -274,6 +274,14 @@ static partial class Program
     }
 
     // ---- xml -> binary ------------------------------------------------------------------------
+    // The game finds a model in a dictionary by halving its list of hashes. CodeWalker sorts textures, and writes models as they come.
+    static void SortModels(XmlDocument doc)
+    {
+        foreach (XmlElement list in doc.SelectNodes("//DrawableDictionary"))
+            foreach (var item in list.ChildNodes.OfType<XmlElement>().Where(e => e.Name == "Item")
+                .OrderBy(e => (uint)XmlMeta.GetHash(e["Name"]?.InnerText ?? "")).ToList()) list.AppendChild(item);
+    }
+
     static byte[] Import(string src, string texdir, string xmlText, out MetaFormat fmt, out string trimmed, List<string> repair = null)
     {
         var name = Path.GetFileName(src).ToLowerInvariant();
@@ -284,6 +292,7 @@ static partial class Program
         trimmed = Path.GetFileName(src)[..^trim];
         var doc = new XmlDocument();
         doc.LoadXml((xmlText ?? File.ReadAllText(src)).TrimStart('\uFEFF'));
+        SortModels(doc);
         if (fmt == MetaFormat.RSC)
         {
             var wrong = new List<string>();
@@ -463,6 +472,7 @@ static partial class Program
     static Dictionary<string, string> Leaves(string xml)
     {
         var doc = new XmlDocument(); doc.LoadXml(xml.TrimStart('\uFEFF'));
+        SortModels(doc);
         var r = new Dictionary<string, string>();
         void Walk(XmlNode n, string path)
         {

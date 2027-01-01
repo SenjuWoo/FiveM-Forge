@@ -2,10 +2,10 @@
 
 How good the current version is, scored from things that were run or looked at. What the forge makes was not loaded in a real game client; its rules were held against a server that runs.
 
-Version: 2.3.1
-Commit: the one tag `v2.3.1` points to
-Date: 2026-12-31
-Assessor: the whole suite; 2.3.1 changes texts and one code example only, learned from the logs of six joins on a real server; for 2.3.0 the look before work (tests with a folder as the server, not on a rented host and not watched with a model that works on a team server); for 2.2.0 four small models with real jobs (a fishing job with a menu, a walk-in and an instanced building, a car with a radio station and a phone game, a broken script with a server), and the rules held against a large server that runs
+Version: 2.4.0
+Commit: the one tag `v2.4.0` points to
+Date: 2027-01-01
+Assessor: the whole suite; for 2.4.0 the order of models in 923 files of the game and 24 of its peds written again and read back, not a repaired ped seen in the game; 2.3.1 changes texts and one code example only, learned from the logs of six joins on a real server; for 2.3.0 the look before work (tests with a folder as the server, not on a rented host and not watched with a model that works on a team server); for 2.2.0 four small models with real jobs (a fishing job with a menu, a walk-in and an instanced building, a car with a radio station and a phone game, a broken script with a server), and the rules held against a large server that runs
 Verdict: usable-with-gaps
 Bar: what an experienced FiveM developer has at hand: the official docs, the framework sources, CodeWalker and Sollumz, a test server with two clients
 

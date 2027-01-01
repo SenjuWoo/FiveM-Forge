@@ -12,7 +12,7 @@ from unittest import mock
 from support import FIXTURES, ROOT, Temp, needs, one_browser, run
 
 sys.path.insert(0, str(ROOT / "src"))
-from fivemforge import uireport, uishot, uisteps  # noqa: E402
+from fivemforge import uicontrast, uiplay, uireport, uishot, uisteps  # noqa: E402
 from fivemforge.resources import Resource  # noqa: E402
 from fivemforge.util import ForgeError  # noqa: E402
 
@@ -23,6 +23,26 @@ SMALL = ("--size", "1280x720")
 
 def rules(r):
     return {f["rule"] for f in r["findings"]}
+
+
+class WeakTwice(unittest.TestCase):
+    """A picture that still loads between the two shots looks like a letter nobody can read."""
+
+    def found(self, *ratios):
+        p = uiplay.Play.__new__(uiplay.Play)
+        p.scene, p.frame, p.corner, p.size, p.tick, p.findings = "street-night.webp", "f", (0, 0), (1920, 1080), None, []
+        run_ = {"el": "p", "text": "Hi", "x": 0, "y": 0, "w": 9, "h": 9, "size": 14, "bold": False, "disabled": False}
+        answers = iter(ratios)
+        p.ask = lambda what, *a: [run_] if what == "runs" else None
+        p.tab = mock.Mock(shot=lambda: b"")
+        p.tab.eval = lambda code, *a, **k: [{"ratio": next(answers, 9.0), "ink": 50}] if code.startswith("contrast(") else None
+        uicontrast.measure(p, "a.png")
+        return [f["ratio"] for f in p.findings]
+
+    def test_only_what_is_weak_twice_is_said(self):
+        self.assertEqual(self.found(1.14, 9.0), [])
+        self.assertEqual(self.found(2.0, 2.1), [2.1])
+        self.assertEqual(self.found(9.0), [])
 
 
 class Input(Temp):

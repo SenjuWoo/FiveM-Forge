@@ -16,7 +16,7 @@ from .. import budgets, rage, vanilla
 from ..maps import models
 from ..maps.drawable import SHADERS
 from ..util import rel
-from . import TEXTURED, is_twin, mib, quoted
+from . import TEXTURED, is_twin, mib, order, quoted
 from .show import size
 
 NO_SHADER = {name: family for name, (family, _) in SHADERS.items() if name != family}  # presets, each belongs to a shader
@@ -93,6 +93,7 @@ class Checker:
             else:
                 if a.get("stored_as") and path.suffix.lower() in TEXTURED | {".ybn", ".ycd"}:
                     self.say("error", path, "XML text under the name of a binary file: the game cannot load it", f"fivemforge asset bin {path.name}")
+                self.listed(path)
                 self.memory(path, a)
                 if a.get("textures"):
                     self.textures(path, a)
@@ -136,6 +137,10 @@ class Checker:
         return self.found
 
     # ---- one file ----------------------------------------------------------------------------------------------------
+
+    def listed(self, path: Path) -> None:
+        if wrong := order.unsorted(path):
+            self.say("error", path, order.says(path, wrong), f"fivemforge asset repack {quoted(path)} --force")
 
     def broken(self, path: Path, error: str) -> None:
         if "encrypted retail audio" in error:

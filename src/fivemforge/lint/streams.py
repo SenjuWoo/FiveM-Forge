@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .. import budgets, packing, rage
-from ..assets import TEXTURED, check, quoted
+from ..assets import TEXTURED, check, order, quoted
 from ..clothing import rsc
 from ..util import ForgeError, home, load_json, save_json
 from . import Ctx, rule, server_checker
@@ -113,7 +113,7 @@ KNOWN_FORMATS = {"DXT1": "BC1", "DXT3": "BC2", "DXT5": "BC3", "ATI1": "BC4", "AT
 
 
 def facts(path: Path) -> list:
-    """[kind, version, virtual bytes, physical bytes, textures of a ytd] from the first bytes of a file."""
+    """[kind, version, virtual bytes, physical bytes, textures of a ytd, order.unsorted] from the first bytes of a file."""
     try:
         head = rage.header(path)
         textures = (
@@ -121,9 +121,9 @@ def facts(path: Path) -> list:
             if head.get("version") in VERSIONS[".ytd"] and path.suffix.lower() == ".ytd"
             else []
         )
-        return [head["kind"], head.get("version", 0), head.get("virtual", 0), head.get("physical", 0), textures]
+        return [head["kind"], head.get("version", 0), head.get("virtual", 0), head.get("physical", 0), textures, order.unsorted(path)]
     except (OSError, ForgeError) as e:
-        return [f"damaged: {e}", 0, 0, 0, []]
+        return [f"damaged: {e}", 0, 0, 0, [], None]
 
 
 def read(paths: list[Path]) -> dict[Path, list]:
@@ -133,8 +133,8 @@ def read(paths: list[Path]) -> dict[Path, list]:
         old = load_json(store) if store.is_file() else {}
     except (OSError, ValueError, ForgeError):  # another command or an antivirus has it open, or it broke off: the files are read again
         old = {}
-    if old.get("format") != 2:
-        old = {"format": 2, "files": {}}
+    if old.get("format") != 3:
+        old = {"format": 3, "files": {}}
     rows, out, new = old["files"], {}, []
     for p in paths:
         try:
@@ -154,7 +154,7 @@ def read(paths: list[Path]) -> dict[Path, list]:
         if len(rows) > 3 * len(out) + 60000:  # a large server has 30,000 files; reading them again takes minutes on a slow disk
             rows = {str(p): r for p, r in out.items()}
         try:
-            save_json(store, {"format": 2, "files": rows})
+            save_json(store, {"format": 3, "files": rows})
         except OSError:
             pass  # a read-only home only costs time
     return out
@@ -176,6 +176,7 @@ def streams(report):
     for (name, edition), rows in files.items():
         ctx = mine[name]
         single(ctx, rows, known)
+        listed(ctx, rows, known)
         editions_of(ctx, edition, rows, known)
     for name, ctx in mine.items():
         rows = files[name, editions[0]]
@@ -271,6 +272,13 @@ def single(ctx, rows, known):
             ctx.report(
                 "STREAM-DUPLICATE", same[1], 0, f"the same name as {same[0]}: folders do not count, only one of them is sent", "rename or remove one"
             )
+
+
+def listed(ctx, rows, known):
+    """Models and textures that are in a file and that the game does not find there."""
+    for rel in rows:
+        if (row := known.get(ctx.res.path / rel)) and row[7]:
+            ctx.report("STREAM-FILE", rel, 0, order.says(rel, row[7]), f"fivemforge asset repack {quoted(ctx.res.path / rel)} --force")
 
 
 def editions_of(ctx, edition, rows, known):

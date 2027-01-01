@@ -24,6 +24,9 @@ class PedRoutes(Temp):
             ("bake a ped from look.json", "compose"),
             ("add a downloaded ped", "new"),
             ("who is this ped", "find"),
+            ("my ped has no head in the game", "check"),
+            ("parts of my custom ped are invisible", "check"),
+            ("addon ped is missing its legs", "check"),
             ("find a ped by voice", "find"),
         ):
             with self.subTest(request):

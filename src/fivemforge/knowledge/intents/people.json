@@ -174,6 +174,20 @@
     "done": ["ped check clean and `asset view` of the .ydd shows it with textures"]
   },
   {
+    "id": "ped-trouble",
+    "title": "Find out why a ped is broken or parts of it are missing",
+    "match": ["ped has no head", "my ped has no head in the game", "parts of my custom ped are invisible", "addon ped is missing its legs", "ped is missing body parts", "ped without arms", "half of my ped is missing", "headless ped", "ped looks fine in openiv but parts are missing in the game", "ped shows no hair", "ped body part does not load", "dem ped fehlt der kopf", "al ped le faltan partes"],
+    "steps": [
+      {"run": "fivemforge ped check <resource>", "why": "files that are missing, a .ymt that names parts the models lack, a list of models the game cannot search"},
+      {"run": "fivemforge asset repack <file.ydd> --force", "why": "only when the check says that the list is not sorted: sorts it, the models stay as they are"},
+      {"run": "fivemforge ped view <resource>", "why": "what the files hold. A part that stands in this picture and not in the game is not found there, or the script picks another variation"},
+      {"run": "fivemforge guide peds#something-is-wrong", "why": "symptoms and causes, from invisible to floating hats"}
+    ],
+    "guides": ["peds#something-is-wrong"],
+    "watch": ["a player has to join again to get a changed model"],
+    "done": ["ped check has no finding, and a person saw the whole ped in the game"]
+  },
+  {
     "id": "clothing-number",
     "title": "Find out which clothing item a number is",
     "match": ["clothing id", "clothing number", "drawable id", "which shirt is number 450", "which jacket is this number", "number of a jacket in the menu", "what is jbib 450", "what is drawable 312", "clothing id 450", "find the id of a shirt",

@@ -90,6 +90,7 @@ Clothing menus show components of any ped; their add-on clothing is for the two 
 |---|---|
 | `IsModelInCdimage` is false | the name in `peds.meta` differs from the files, `PED_METADATA_FILE` is missing in the manifest, or the player joined before the resource started |
 | invisible | `SetPedDefaultComponentVariation` missing; a streamed ped with the server plan above; `.ymt` that names parts the files do not have: `fivemforge ped check` |
+| a part is missing in the game and there in every viewer | the list of models in the `.ydd` is not in the order of their hashes; the game searches it by halves and misses some. `fivemforge ped check` names the file, `fivemforge asset repack <file> --force` sorts it. CodeWalker and FiveM-Forge before 2.4.0 wrote such files from XML |
 | odd walk or no movement | the entry has the movement clip set of another gender or skeleton: `ped new --gender`, or the `peds.meta` the model came with |
 | hats float or are missing | `PropsName` in `peds.meta` is not the name of the prop files |
 | Enhanced crashes with the sixth add-on ped | `increase_pool_size "MaxExtraPedModelInfos" 100` in `server.cfg` |

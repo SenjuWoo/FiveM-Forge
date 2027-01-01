@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 - 2027-01-01
+
+A ped without a head, although every viewer shows one.
+
+- **Lists of models that are not sorted.** The game looks a model up in a `.ydd` by halving the list of its hashes. In a list that is not in order it misses some: that part of the ped is not there. `check`, `asset check` and `ped check` name such a `.ydd` or `.ytd` and how many entries are never found; `asset repack <file> --force` sorts the list and leaves every vertex as it is.
+- **The forge wrote such files itself**: `asset bin`, `asset convert` and everything that puts several models into one `.ydd` (`ped compose --bake`) kept the order of the XML, as CodeWalker does. They are sorted now. Check peds you made with an older version. The converter is built again once: `fivemforge setup rage`.
+- `ui` measures the contrast of a text a second time before it says that nobody can read it. A picture that was still loading could look like a fault on a slow PC.
+- `plan` knows the wish "a part of my ped is missing" (`ped-trouble`).
+
 ## 2.3.1 - 2026-12-31
 
 Joining a server, three things players blamed on their PC.

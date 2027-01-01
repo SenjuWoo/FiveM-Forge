@@ -8,6 +8,7 @@ Both read the finished files. The scene in Blender, or the picture of the model 
 
 from __future__ import annotations
 
+import cmath
 import math
 import re
 import shutil
@@ -48,6 +49,7 @@ ONCE = {
 }
 OFTEN = 5
 GLOWING = {"headlight_l": 1, "headlight_r": 2, "taillight_l": 3, "taillight_r": 4}  # bone -> number of its lamp
+SMEARED = 0.6  # all 57 tyres of the measured cars have 0.9 and more
 FAR = 0.12  # metres from the bone to what shines: 97 of 100 cars of the game stay below 0.09
 
 
@@ -69,7 +71,8 @@ def _area(a, b, c) -> float:
 
 def counted(xml: Path) -> dict:
     """{"panes": {bone: share of its area that lies on glass}, "always_on": [bones], "shade": {shader: mean},
-    "turns": {shader: how often a picture of ONCE comes back on a metre}, "glow": {bone of a lamp: metres to its lens}} of a model as XML."""
+    "turns": {shader: how often a picture of ONCE comes back on a metre}, "glow": {bone of a lamp: metres to its lens},
+    "tyre_dirt": how closely the dirt follows the tyres} of a model as XML."""
     root = ET.parse(xml).getroot()
     drawable = root if (own := root.find("Drawable")) is None else own
     bones = [(b.findtext("Name") or "").lower() for b in drawable.findall("Skeleton/Bones/Item")]
@@ -77,7 +80,7 @@ def counted(xml: Path) -> dict:
         ((s.findtext("Name") or "").lower(), (s.findtext("Parameters/Item[@name='DiffuseSampler']/Name") or "").lower())
         for s in drawable.findall("ShaderGroup/Shaders/Item")
     ]
-    panes, shade, turns, always, lit = (*(defaultdict(lambda: [0.0, 0.0]) for _ in range(3)), set(), defaultdict(list))
+    panes, shade, turns, always, lit, tyres = (*(defaultdict(lambda: [0.0, 0.0]) for _ in range(3)), set(), defaultdict(list), [])
     for geometry in root.iterfind(".//DrawableModelsHigh/Item/Geometries/Item"):
         shader, sheet = shaders[shader_of(geometry)]
         uv = ONCE[shader][0] if shader in ONCE else "TexCoord0"
@@ -92,6 +95,8 @@ def counted(xml: Path) -> dict:
             index = list(map(int, (geometry.findtext("IndexBuffer/Data") or "").split()))
             for three in zip(*(index[k::3] for k in range(3))):
                 lit[round(corners[three[0]][2][3])].append([sum(corners[k][0][i] for k in three) / 3 for i in range(3)])
+        if shader == "vehicle_tire" and "tyrewall" in sheet and (dirt := tyre_dirt(geometry)) is not None:
+            tyres.append(dirt)
         glass = shader == "vehicle_vehglass" and sheet == SHEET
         if not glass and (shader not in ONCE or not corners or not corners[0][1]):
             continue
@@ -114,6 +119,7 @@ def counted(xml: Path) -> dict:
         "shade": {k: round(total / n) for k, (total, n) in sorted(shade.items()) if n},
         "turns": {k: round((on / size) ** 0.5, 2) for k, (on, size) in sorted(turns.items()) if size > 0.01},
         "glow": glowing(drawable, lit),
+        **({"tyre_dirt": round(min(tyres), 2)} if tyres else {}),
     }
 
 
@@ -127,6 +133,31 @@ def _places(drawable: ET.Element) -> dict[str, list[float]]:
         in_order.append([x + y for x, y in zip(own, in_order[up])] if 0 <= up < len(in_order) else own)
         out[(b.findtext("Name") or "").lower()] = in_order[-1]
     return out
+
+
+def _around(corners: list[tuple]) -> tuple[float, float]:
+    """How closely the (first, second) UV map of a side wall runs around the middle of the picture as the tyre runs around its axle, 0 to 1."""
+    out = []
+    for k in (1, 2):
+        spin = [cmath.phase(complex(c[k][0] - 0.5, c[k][1] - 0.5)) for c in corners]
+        out.append(max(abs(sum(cmath.exp(1j * (c[0] + way * s)) for c, s in zip(corners, spin))) / len(corners) for way in (1, -1)))
+    return out[0], out[1]
+
+
+def tyre_dirt(geometry: ET.Element) -> float | None:
+    """How closely the dirt follows the side wall of a tyre, 0 to 1. None: no tyre on the shared picture."""
+    found = [(v["Position"], v["Normal"], v["TexCoord0"], v["TexCoord1"]) for v, _ in rows(geometry, []) if "TexCoord1" in v and "Normal" in v]
+    if not found:
+        return None
+    y, z = ((min(c[0][k] for c in found) + max(c[0][k] for c in found)) / 2 for k in (1, 2))
+    far = 0.6 * max(math.hypot(c[0][1] - y, c[0][2] - z) for c in found)
+    wall = [
+        (math.atan2(p[2] - z, p[1] - y), a, b)
+        for p, n, a, b in found
+        if abs(n[0]) > 0.5 and 0.33 < math.hypot(a[0] - 0.5, a[1] - 0.5) < 0.5 and math.hypot(p[1] - y, p[2] - z) > far
+    ]
+    first, second = _around(wall) if len(wall) > 30 else (0, 0)
+    return second if first > 0.9 else None
 
 
 def glowing(drawable: ET.Element, lit: dict[int, list]) -> dict[str, float]:
@@ -169,6 +200,13 @@ def judged(found: dict) -> list[dict]:
                 "problem": f"the glow of a lamp stands beside it: {', '.join(beside)} from the bone to what shines there",
                 "fix": "the game draws it at the bone: put the bone in the middle of the lens. A car made from a model: vehicle new once more, "
                 "with --parts naming the lens itself as headlight_l",
+            }
+        )
+    if found.get("tyre_dirt", 1) < SMEARED:
+        out.append(
+            {
+                "problem": "the dirt lies smeared on the tyres as soon as the car is a little dirty: their second UV map does not run around the wheel",
+                "fix": "vehicle_tire reads the dirt through the second map: make it the same as the first. A car made from a model: vehicle new once more",
             }
         )
     for shader, often in found.get("turns", {}).items():

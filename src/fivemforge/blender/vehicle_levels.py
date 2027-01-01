@@ -8,7 +8,7 @@ import numpy as np
 from mathutils import Vector
 from vehicle_base import args, joined, link, tree
 from vehicle_read import Soup
-from vehicle_tone import behind_covers, lamp, pane, tyre, values
+from vehicle_tone import behind_covers, lamp, pane, soiled, tyre, values
 from vehicle_what import looks
 
 
@@ -100,7 +100,7 @@ class Mesher:
                 uv0[k], uv1[k] = pane(s.P[ids[k]], part)
                 uv2[k] = (1, 1)  # 1, 0 in the file, as on every pane of the game
             else:
-                uv0[k] = uv2[k] = self.first_map(way, ids[k])
+                uv0[k], uv1[k], uv2[k] = soiled(c, way, s.P[ids[k]], self.first_map(way, ids[k]), uv1[k])
         if flip.any():
             P[flip] -= N[flip] * 0.004
             P[flip], N[flip], uv0[flip], uv1[flip] = P[flip][:, ::-1], -N[flip][:, ::-1], uv0[flip][:, ::-1], uv1[flip][:, ::-1]

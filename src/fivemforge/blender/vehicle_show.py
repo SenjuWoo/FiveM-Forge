@@ -54,10 +54,10 @@ class Surface:
 
     def dirty(self, colour, sampler):
         """Some mud as on a car that was driven: on a map that repeats it, stripes all over the paint. Which map it lies on is up to the shader."""
-        mud = picture(sampler) if "mesh" in self.shader or "paint" in self.shader else None
+        mud = picture(sampler) if any(x in self.shader for x in ("mesh", "paint", "tire")) else None
         if not mud:
             return colour
-        own = {"vehicle_mesh": 1, "vehicle_paint1": 1, "vehicle_paint8": 2, "vehicle_paint9": 2}.get(self.shader, 0)
+        own = {"vehicle_mesh": 1, "vehicle_tire": 1, "vehicle_paint1": 1, "vehicle_paint8": 2, "vehicle_paint9": 2}.get(self.shader, 0)
         at = self.node("ShaderNodeUVMap", uv_map=f"UVMap {own}").outputs[0]
         green = self.node("ShaderNodeSeparateColor", self.node("ShaderNodeTexImage", at, image=mud).outputs["Color"]).outputs[1]
         mix = self.node("ShaderNodeMix", data_type="RGBA")

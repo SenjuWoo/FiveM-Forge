@@ -17,8 +17,10 @@ Before players see it: which test a change needs, a small server on your PC for 
 - Guide `voice`: with pma-voice `setr voice_useSendingRangeOnly true` belongs into the configuration. Without it a shout is heard no farther than the listener's own range. The guide and the explanation of the log line said the opposite.
 - Guide `peds`: another face or colour for a finished ped. Guide `vehicle-model`: glass, lamps and shade in numbers, and why another paint shader needs other maps.
 - A missing export is not caught by `pcall(exports.shop.GetPrice)`: the guide and `explain` show the form that works.
+- Tyres of such a car turned pale and smeared as soon as it was a little dirty: the dirt was laid out like that of the body. It follows the tyre now, as on all 57 tyres measured, rims get an even layer, and the side wall fills its whole ring. `vehicle view` draws the dirt on wheels and names a car that has the fault.
 - The same model gives the same car: the order of the materials was left to chance, and lamps with one pane over the other could look different after every `vehicle new`.
 - `host mailbox`: a session that ended right behind its last answer left the caller with "no confirmed result", although the job was done.
+- Linux and macOS: ending a program that shares its group with the forge no longer ends the forge and whoever called it.
 - **macOS**: starting and stopping servers and the watcher of `dev` never worked there, because the start time of a program was read from a folder macOS does not have.
 
 ## 2.4.0 - 2027-01-01

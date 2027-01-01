@@ -69,16 +69,16 @@ fivemforge vehicle view sultan --out sultan_look.png
 | Panes | `vehicle_generic_glasswindows2` holds the shapes of panes with black between them, so a pane spread over the whole picture gets hard dark bars. Put it inside one shape, v counted from above: windscreen u 0.28 to 0.67, v 0.07 to 0.33; side panes u 0.28 to 0.47, v 0.86 to 0.97; half a rear window with its wires u 0.12 to 0.50, v 0.46 to 0.74, mirrored at the middle |
 | Colour of panes | red 250, green 12 (rear window 255), blue 255, alpha 255 (windscreen 0). Third UV map 1, 0. The same for `vehicle_vehglass_inner` |
 | Cover of a lamp | `vehicle_vehglass` on the bone of the lamp, colour 255, 255, 255, 0. As `vehicle_lightsemissive` it hides the lamp |
-| Lamps | alpha is the number of the lamp: `fivemforge data vehicle-lamps`. 0 burns day and night. A strip of tail light on the boot gets 3 on the left and 4 on the right |
-| Glow of a lamp | drawn at its **bone**, which stands 0.03 m from the lens, at most 0.09. In `--parts` name the lens itself `headlight_l`, not the whole unit |
-| Chrome, exhaust tips | colour about 8 8 8, shine 200 190 236: bright metal looks like white plastic. Rough or coloured metal keeps its colour |
+| Lamps | alpha is the number of the lamp: `fivemforge data vehicle-lamps`. 0 burns day and night. A strip on the boot: 3 left, 4 right |
+| Glow of a lamp | drawn at its **bone**, which stands 0.03 m from the lens, at most 0.09. `--parts` takes the lens itself as `headlight_l` |
+| Chrome, exhaust tips | colour about 8 8 8, shine 200 190 236; rough or coloured metal keeps its colour |
 | Shade, red | paint 237 to 252 on average, lighter towards the roof; plastic 231, seats and dashboard 238, door frames 242. Corners of one flat face hardly differ, or it shows dark triangles |
 | Dents and burning, green and blue | paint 227 and 91, plastic 176 and 186, interior 12 and 255 |
-| Tyres | `vehicle_generic_tyrewallblack`: the side wall is a ring around the middle of the picture, outer radius 0.47; the tread is the strip u 0.27 to 0.40, v 0.35 to 0.65 |
+| Tyres | `vehicle_generic_tyrewallblack`: the side wall is the ring 0.34 to 0.47 from its middle, the tread the strip u 0.27 to 0.40, v 0.35 to 0.65, 28 times round, never mirrored. Second map = first: the dirt is read through it. Shape of the tread, half width B: full radius, 0.977 at 0.88 B, 0.94 at B |
 | Paint | `vehicle_paint1`, `vehicle_paint3` and `vehicle_paint4` are all in use; the newer cars have the last one, with an empty second picture called `blank` |
 | Maps of the paint | the dirt (`vehicle_genericmud_car`) lies once over the whole car, 0.25 turns on a metre. `vehicle_paint1` reads it from the second map and has its fine tiling in the first. `vehicle_paint3` and `vehicle_paint4` read it from the **first**: a tiling left there draws the mud as stripes over the whole car. Change the shader only together with the maps |
 | Door frames | `vehicle_shuts` draws latches and seams from `vehicle_generic_doorshut`, about 0.7 turns on a metre; its plain place is u 0.61 to 0.68, v 0.33 to 0.46. What is seen with the doors closed is paint |
-| Lining of the roof | cloth, almost no shine: leather with a highlight looks wet |
+| Lining of the roof | cloth, almost no shine |
 | Dark greys | a flat colour is rounded to 5, 6 and 5 bits when it is packed, and a grey can turn reddish. Look at it packed |
 
 ## Budget

@@ -39,6 +39,8 @@ class Judge(unittest.TestCase):
         self.assertEqual("", words(shade={"vehicle_badges": 20, "something_else": 3}))
         self.assertIn("beside it: headlight_l 0.31 m", words(glow={"headlight_l": 0.31, "headlight_r": 0.08}))
         self.assertEqual("", words(glow={"headlight_l": 0.085}))
+        self.assertIn("smeared on the tyres", words(tyre_dirt=0.3))
+        self.assertEqual("", words(tyre_dirt=0.9))
 
     def test_every_command_in_a_fix_works(self):
         faults = looks.judged({"panes": {"a": 0.5, "b": 0.5}, "always_on": ["boot"], "shade": {}})
@@ -82,6 +84,7 @@ class Built(OneCar):
         found = looks.counted(xml)
         self.assertGreaterEqual(len(found["panes"]), 6, found)
         self.assertGreater(min(found["panes"].values()), 0.9, found["panes"])
+        self.assertGreater(found["tyre_dirt"], 0.9, found)
         usual = data.table("look")["shaders"]
         for shader in {"vehicle_interior2", "vehicle_mesh"} & found["shade"].keys():
             self.assertLess(abs(found["shade"][shader] - usual[shader][1]), 45, found["shade"])

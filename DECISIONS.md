@@ -14,6 +14,7 @@ Newest first. One entry per choice that a later agent might want to undo.
 - **Numbers from many cars, not from two.** `vehicle_look.json` holds medians of 75 cars (build 3889); `python -m fivemforge.vehicles.measure_look` makes it again for a later build. Values taken from two cars were wrong for the sill and too strict for the limits.
 - **Paint stays `vehicle_paint1`.** 29 of 75 cars have it, 32 `vehicle_paint4`, 14 `vehicle_paint3`. The later ones read the dirt from the first UV map, where `vehicle_paint1` has its tiling: whoever changes only the shader gets stripes of mud over the whole car.
 - **Limits of `vehicle view` are those the cars of the game keep.** The first ones flagged 36 of 75. Now a single one crosses them (`faction2`, with a real tiling in the dirt).
+- **Dirt on tyres is judged by whether it runs around the wheel, not by whether both UV maps are equal.** A lesson found them equal on seven cars; of 57 tyres on 47 cars 12 differ, and the dirt follows the circle on all of them. What a shader reads can be looked up: `common.rpf`, `shaders/win32_40_final/<shader>.fxc` holds DXBC programs, and `D3DDisassemble` of `d3dcompiler_47.dll` turns them into text with the names of samplers and constants.
 - **The glow of a lamp may stand 0.12 m from its lens before `vehicle view` names it.** The cars of the game reach 0.09; a limit of 0.02 would flag most of them. Pictures of chrome mix in a mirror, or a black hole would stand where the game shows the sky.
 
 ## 2026-12-26, sounds and animations

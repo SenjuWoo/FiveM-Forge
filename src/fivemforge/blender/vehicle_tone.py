@@ -165,6 +165,20 @@ def tyre(p, n):
     return np.where(runs[:, None, None], strip, wall)
 
 
+def soiled(cls, way, p, first, dirt):
+    """The three UV maps of a surface. The dirt of a wheel has a picture of its own, laid out as that of the tyre and read through the second map:
+    with the map of the body, smears lie over the side wall of a car that is only a little dirty. Rims get its even patch."""
+    if way == "tyre":
+        dirt = first
+    elif cls in ("rim", "tire"):
+        a, b = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
+        r = np.linalg.norm((p - (a + b) / 2)[..., 1:], axis=-1)
+        u0, v0, u1, v1 = LOOK["tyre"]["even_dirt"]
+        across = (p[..., 0] - a[0]) / max(b[0] - a[0], 1e-4)
+        dirt = np.stack([u0 + (u1 - u0) * across, 1 - (v0 + (v1 - v0) * r / max(r.max(), 1e-4))], -1)
+    return first, dirt, first
+
+
 # ---- which surface is what, once it is known what can be seen ------------------------------------------------------------------------------
 
 

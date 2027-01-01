@@ -27,4 +27,4 @@ jobs:
         with:
           python-version: '3.14'
       - run: python -m fivemforge setup sim libs esx qbcore qbox --progress
-      - run: python tests/run_tests.py --offline
+      - run: python tests/run_tests.py --offline --timeout 900

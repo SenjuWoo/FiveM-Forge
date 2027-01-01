@@ -31,15 +31,19 @@ GIT_CONFIG = {"core.fsync": "none", "gc.auto": "0", "maintenance.auto": "false",
 GIT = {"GIT_CONFIG_COUNT": str(len(GIT_CONFIG))} | {f"GIT_CONFIG_{part}_{i}": x for i, kv in enumerate(GIT_CONFIG.items()) for part, x in zip(("KEY", "VALUE"), kv)}
 
 
+# A module that hangs says where: shortly before its time is up every thread prints its stack.
+START = "import faulthandler, sys, unittest; faulthandler.dump_traceback_later(float(sys.argv.pop(1)), exit=True); unittest.main(module=None)"
+
+
 def one(module: str, pattern: str | None, timeout: float) -> tuple[str, int, str, float]:
-    argv = [sys.executable, "-m", "unittest", "-v", "--durations", "15", *(["-k", pattern] if pattern else []), module]
+    argv = [sys.executable, "-c", START, str(max(1.0, timeout - 15)), "-v", "--durations", "15", *(["-k", pattern] if pattern else []), module]
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(HERE.parent / "src"), str(HERE)]), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", **GIT)
     t = time.time()
     try:
         r = subprocess.run(argv, cwd=HERE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
         code, out = r.returncode, r.stdout + r.stderr
     except subprocess.TimeoutExpired as e:
-        code, out = 1, f"timed out after {timeout:.0f} s\n{(e.stdout or b'').decode('utf-8', 'replace')[-2000:]}"
+        code, out = 1, f"timed out after {timeout:.0f} s: something it started holds its output open\n" + "".join((x or b"").decode("utf-8", "replace")[-5000:] for x in (e.stdout, e.stderr))
     return module, code, out, time.time() - t
 
 

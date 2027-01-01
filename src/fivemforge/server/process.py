@@ -378,7 +378,7 @@ def start(server: Path, wait: float = 120, build: int | None = None, public: boo
         out = {**_summary(server, s), "phase": "ended", "ok": False, "next": f"fivemforge server logs {quote(server)}"}
         out.setdefault("reason", f"the server program ended by itself right after the start, exit code {s.get('code')}")
     elif s.get("phase") == "starting" or not s.get("phase"):
-        out.update(ok=False, note=f"still starting after {wait:.0f} s; it keeps running", next="fivemforge server status")
+        out.update(ok=False, phase="starting", note=f"still starting after {wait:.0f} s; it keeps running", next="fivemforge server status")
     return out
 
 

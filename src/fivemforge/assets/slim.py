@@ -96,7 +96,8 @@ def optimize(target, out, most: int = 2048, force: bool = False, limit: int = 15
                 return None
             size = (new.width, new.height) if (new.width, new.height) != (img.width, img.height) else None
             made = size and new.format == t["format"] and mips.cut(file, folders[p] / "out", size, file.stem) \
-                or rage.dds(file, folders[p] / "out", fmt=new.format, size=size, name=file.stem, dither=not named)
+                or rage.dds(file, folders[p] / "out", fmt=new.format, size=size, name=file.stem, dither=not named,
+                           data=bool(images.SHINE.search(t["name"].lower())))
             return p, t, new, why, made
 
         with ThreadPoolExecutor(4) as pool:

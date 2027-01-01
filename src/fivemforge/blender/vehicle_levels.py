@@ -413,7 +413,7 @@ def spend(body, skin, wanted):
     a, b = int((body & skin).sum()), int(inside.sum())
     for lod in ("very_high", "high"):
         share = min(1, wanted[lod] / max(1, a + b))
-        least = min(share, 0.25)
+        least = min(0.5 * share, 0.25)
         outer = min(1, (wanted[lod] - least * b) / max(1, a))
         out[lod] = {True: outer, False: min(1, max(least, (wanted[lod] - outer * a) / max(1, b)))}
     return out
@@ -427,8 +427,8 @@ class Levels:
         self.s, self.mesher, self.wanted, self.piece, self.reach, self.seen, self.hull = s, mesher, wanted, piece, reach, seen, hull
         self.total, self.visible = int(body.sum()), max(1, int(seen[body].sum()))
         # a loose piece belongs to one side as a whole: cut apart at a seam it would show a gap
-        hits, all_of = (np.bincount(piece, weights=w, minlength=piece.max() + 1) for w in (seen.astype(float), None))
-        self.skin = ((hits > 0.1 * all_of)[piece] | np.isin(s.cls, ("paint", "paint2"))) & (s.cls != "interior")
+        hits, lined, paint = (np.bincount(piece, weights=w) / np.bincount(piece) for w in (seen, s.cls == "interior", np.isin(s.cls, ("paint", "paint2"))))
+        self.skin = ((hits > 0.1) & (lined < 0.5) | (paint > 0.2))[piece]
         self.share = spend(body, self.skin, wanted)
 
     def small(self, ids, most):

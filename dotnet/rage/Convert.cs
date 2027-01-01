@@ -77,8 +77,8 @@ static partial class Program
     static string PlainNames(string xml)
     {
         xml = Regex.Replace(xml, "[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]|&#x(?:[0-8BCEF]|1[0-9A-F]|FFF[EF]);", "_");
-        return Regex.Replace(xml, "(?<=^[ \\t]*<Name>)[^\\n]*[&<>][^\\n]*(?=</Name>\\r?$)", m =>
-            Regex.Replace(m.Value, "&(?!(amp|lt|gt|quot|apos|#x?[0-9A-Fa-f]+);)", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"), RegexOptions.Multiline);
+        return Regex.Replace(xml, "(?<=^[ \\t]*<Name>)[^\\n]*[&<>][^\\n]*(?=</Name>\\r?\\n[ \\t]*<Tag value=)", m =>            // only bones have a Tag there
+            m.Value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"), RegexOptions.Multiline);
     }
 
     // ---- gen8 <-> gen9 ------------------------------------------------------------------------

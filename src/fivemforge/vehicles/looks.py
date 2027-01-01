@@ -8,6 +8,7 @@ Both read the finished files. The scene in Blender, or the picture of the model 
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
 import tempfile
@@ -46,6 +47,8 @@ ONCE = {
     "vehicle_shuts": ("TexCoord0", 0.69, "door frame"),
 }
 OFTEN = 5
+GLOWING = {"headlight_l": 1, "headlight_r": 2, "taillight_l": 3, "taillight_r": 4}  # bone -> number of its lamp
+FAR = 0.12  # metres from the bone to what shines: 97 of 100 cars of the game stay below 0.09
 
 
 def _inside(u: float, v: float) -> bool:
@@ -66,7 +69,7 @@ def _area(a, b, c) -> float:
 
 def counted(xml: Path) -> dict:
     """{"panes": {bone: share of its area that lies on glass}, "always_on": [bones], "shade": {shader: mean},
-    "turns": {shader: how often a picture of ONCE comes back on a metre}} of a model as XML."""
+    "turns": {shader: how often a picture of ONCE comes back on a metre}, "glow": {bone of a lamp: metres to its lens}} of a model as XML."""
     root = ET.parse(xml).getroot()
     drawable = root if (own := root.find("Drawable")) is None else own
     bones = [(b.findtext("Name") or "").lower() for b in drawable.findall("Skeleton/Bones/Item")]
@@ -74,7 +77,7 @@ def counted(xml: Path) -> dict:
         ((s.findtext("Name") or "").lower(), (s.findtext("Parameters/Item[@name='DiffuseSampler']/Name") or "").lower())
         for s in drawable.findall("ShaderGroup/Shaders/Item")
     ]
-    panes, shade, turns, always = (*(defaultdict(lambda: [0.0, 0.0]) for _ in range(3)), set())
+    panes, shade, turns, always, lit = (*(defaultdict(lambda: [0.0, 0.0]) for _ in range(3)), set(), defaultdict(list))
     for geometry in root.iterfind(".//DrawableModelsHigh/Item/Geometries/Item"):
         shader, sheet = shaders[shader_of(geometry)]
         uv = ONCE[shader][0] if shader in ONCE else "TexCoord0"
@@ -85,6 +88,10 @@ def counted(xml: Path) -> dict:
                 shade[shader][1] += 1
                 if shader == "vehicle_lightsemissive" and not colour[3] and PANELS.match(bone):
                     always.add(bone)
+        if shader == "vehicle_lightsemissive" and corners and corners[0][2]:
+            index = list(map(int, (geometry.findtext("IndexBuffer/Data") or "").split()))
+            for three in zip(*(index[k::3] for k in range(3))):
+                lit[round(corners[three[0]][2][3])].append([sum(corners[k][0][i] for k in three) / 3 for i in range(3)])
         glass = shader == "vehicle_vehglass" and sheet == SHEET
         if not glass and (shader not in ONCE or not corners or not corners[0][1]):
             continue
@@ -106,7 +113,26 @@ def counted(xml: Path) -> dict:
         "always_on": sorted(always),
         "shade": {k: round(total / n) for k, (total, n) in sorted(shade.items()) if n},
         "turns": {k: round((on / size) ** 0.5, 2) for k, (on, size) in sorted(turns.items()) if size > 0.01},
+        "glow": glowing(drawable, lit),
     }
+
+
+def _places(drawable: ET.Element) -> dict[str, list[float]]:
+    """{bone: where it stands on the car}"""
+    out, in_order = {}, []
+    for b in drawable.findall("Skeleton/Bones/Item"):
+        at, above = b.find("Translation"), b.find("ParentIndex")
+        own = [float(at.get(k, "0")) if at is not None else 0.0 for k in "xyz"]
+        up = int(above.get("value", "-1")) if above is not None else -1
+        in_order.append([x + y for x, y in zip(own, in_order[up])] if 0 <= up < len(in_order) else own)
+        out[(b.findtext("Name") or "").lower()] = in_order[-1]
+    return out
+
+
+def glowing(drawable: ET.Element, lit: dict[int, list]) -> dict[str, float]:
+    """{bone of a lamp: metres to the nearest triangle that shines with its number}. lit: the middles of the shining triangles by number."""
+    at = _places(drawable)
+    return {k: round(min(math.dist(at[k], x) for x in lit[n]), 3) for k, n in GLOWING.items() if k in at and lit.get(n)}
 
 
 def judged(found: dict) -> list[dict]:
@@ -134,6 +160,15 @@ def judged(found: dict) -> list[dict]:
             {
                 "problem": f"darker than the cars of the game: {', '.join(dull)} (red of the vertex colour, 0 to 255)",
                 "fix": "the game multiplies it into every picture: lift it to about that value, and keep less than 130 out of it",
+            }
+        )
+    beside = [f"{k} {v:.2f} m" for k, v in found.get("glow", {}).items() if v > FAR]
+    if beside:
+        out.append(
+            {
+                "problem": f"the glow of a lamp stands beside it: {', '.join(beside)} from the bone to what shines there",
+                "fix": "the game draws it at the bone: put the bone in the middle of the lens. A car made from a model: vehicle new once more, "
+                "with --parts naming the lens itself as headlight_l",
             }
         )
     for shader, often in found.get("turns", {}).items():
@@ -187,7 +222,7 @@ def show(yft: Path, target: Path, paint: str = "b01217", paint2: str = "15181c",
             rage.get_textures(plain[files.ytd], room / "own")
         own = {f.stem.lower(): f for where in (room / files.name, room / f"{files.name}_hi", room / "own") for f in sorted(where.rglob("*.dds"))}
         near = room / f"{(files.hi or files.main).name}.xml"
-        asked = {n.lower() for n in re.findall(r'name="(?:Diffuse|PlateBg|Dirt)Sampler"[^>]*>\s*<Name>([^<]+)</Name>', near.read_text("utf-8-sig"))}
+        asked = {n.lower() for n in re.findall(r'name="(?:Diffuse|PlateBg|Dirt|Spec)Sampler"[^>]*>\s*<Name>([^<]+)</Name>', near.read_text("utf-8-sig"))}
         shared = _shared(room / "game", asked - own.keys())
         said = blend.run(
             "vehicle_show.py",

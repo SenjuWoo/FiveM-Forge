@@ -18,9 +18,24 @@ PLATE = {
 TYRE = {"DiffuseSampler": "vehicle_generic_tyrewallblack", "BumpSampler": "vehicle_generic_tyrewall_normal", "SpecSampler": "vehicle_generic_tyrewall_spec"}
 
 
-def shine(rough, metal):
-    """(strength, sharpness, fresnel) of a surface, in the range of the game's own small specular maps: plastic .22 .49 .15, carbon .35 .80 .13."""
-    return 0.08 + 0.45 * (1 - rough) + 0.4 * metal, np.maximum(0.15, 1 - 0.95 * rough), 0.12 + 0.3 * metal
+def shine(rough, metal, painted=False):
+    """(strength, sharpness, fresnel) of a surface, in the range of the game's own small specular maps: plastic .22 .49 .15, carbon .35 .80 .13,
+    chrome .78 .73 .92. `painted`: a rim, whose colour the player picks."""
+    mirror = metal * (0 * rough if painted else smooth(rough))
+    return 0.08 + 0.45 * (1 - rough) + 0.4 * metal - 0.1 * mirror, np.maximum(0.15, 1 - 0.95 * rough), 0.12 + 0.3 * metal + 0.5 * mirror
+
+
+def smooth(rough):
+    """How much of a mirror a metal is: 1 up to a roughness of .35, 0 from .75."""
+    return np.clip((0.75 - rough) / 0.4, 0, 1)
+
+
+def under_metal(colour, rough, metal):
+    """The colour of metal as the game has it: a mirror has nearly none of its own (chrome 8 8 8 of 255), or it looks like white plastic in the sun.
+    What is rough keeps its colour, and so do gold and copper: the mirror of the game is always white."""
+    most = np.maximum(colour.max(-1, keepdims=True), 1e-4)
+    grey = 1 - (most - colour.min(-1, keepdims=True)) / most
+    return colour * (1 - 0.995 * metal * grey * smooth(rough))
 
 
 class Materials:
@@ -30,8 +45,10 @@ class Materials:
         self.s, self.name, self.file, self.made, self.cells, self.files, self.images = s, name, str(file or args.get("file")), {}, {}, {}, {}
         self.cell((0.012, 0.015, 0.018), 0.3)  # 0: dark glass of the far levels
 
-    def cell(self, colour, rough=0.6, metal=0.0):
-        key = (*(round(float(c), 3) for c in colour), round(rough * 4) / 4, round(metal * 2) / 2)
+    def cell(self, colour, rough=0.6, metal=0.0, painted=False):
+        if not painted:
+            colour = under_metal(np.array(colour[:3], float), rough, metal)
+        key = (*(round(float(c), 3) for c in colour), round(rough * 4) / 4, round(metal * 2) / 2, painted)
         if key not in self.cells:
             if len(self.cells) == 64:
                 key = min(self.cells, key=lambda k: sum((a - b) ** 2 for a, b in zip(k, key)))
@@ -59,9 +76,23 @@ class Materials:
             }
         return name
 
-    def own(self, img, use=""):
-        """Name of the texture made from an image of the model. use: n = bumps, s = shine out of roughness (green) and metalness (blue)."""
-        if (img.name, use) not in self.images:
+    def read(self, img, size):
+        """The pixels of an image at this size."""
+        c = img.copy()
+        if tuple(c.size) != size:
+            c.scale(*size)
+        a = np.empty(size[0] * size[1] * 4, np.float32)
+        c.pixels.foreach_get(a)
+        bpy.data.images.remove(c)
+        return a.reshape(size[1], size[0], 4)
+
+    def own(self, img, use="", metal=None):
+        """Name of the texture made from an image of the model. use: n = bumps, s = shine out of roughness (green) and metalness (blue).
+        metal: the image with both, for a picture of colours."""
+        both = self.file.lower().endswith((".glb", ".gltf"))  # only glTF keeps metalness in the same picture
+        metal = metal if metal and metal.size[0] and both else None
+        key = (img.name, use, metal and metal.name)
+        if key not in self.images:
             stem = re.sub(r"[^a-z0-9]+", "_", re.sub(r"\.\w{2,4}$", "", img.name.lower())).strip("_")[:24] or "texture"
             name = f"{self.name}_{stem}" + (f"_{use}" if use and not stem.endswith("_" + use) else "")
             while name in self.files:
@@ -71,23 +102,19 @@ class Materials:
                 notes.append(f"image {img.name} is missing next to the model: its surface is grey")
                 return None
             size = tuple(max(4, min(args["texture"], 2 ** round(math.log2(max(x, 4))))) for x in (w, h))
-            c = img.copy()
-            if tuple(c.size) != size:
-                c.scale(*size)
-            a = np.empty(size[0] * size[1] * 4, np.float32)
-            c.pixels.foreach_get(a)
-            bpy.data.images.remove(c)
-            a = a.reshape(size[1], size[0], 4)
+            a = self.read(img, size)
+            if metal:
+                m = self.read(metal, size)
+                a[..., :3] = under_metal(a[..., :3] ** 2.2, m[..., 1:2], m[..., 2:3]) ** (1 / 2.2)
             if use == "n":
                 a[..., 3] = 1
                 if not args.get("directx"):
                     a[..., 1] = 1 - a[..., 1]  # model files have green up, the game has it down
             elif use == "s":
-                both = self.file.lower().endswith((".glb", ".gltf"))  # only glTF keeps metalness in the same picture
                 a[..., :3] = np.stack(shine(a[..., 1], a[..., 2] if both else 0 * a[..., 2]), -1)
                 a[..., 3] = 1
-            self.images[img.name, use] = self.add(name, a, use == "n")
-        return self.images[img.name, use]
+            self.images[key] = self.add(name, a, use == "n")
+        return self.images[key]
 
     def get(self, cls, slot, far=False):
         """(material, how its first UV map is made: 'own', a palette cell number, 'metres', 'shut', 'pane', 'tyre', 'dials' or 'plate')."""
@@ -120,8 +147,9 @@ class Materials:
             return self.shader(cls, slot, "VEHICLE_PAINT1", layer, textures), "own" if tex else "metres"
         if cls == "tire" and not far and not look.base and max(look.colour) < 0.2:  # black rubber without a picture: that of the game
             return self.shader(cls, slot, "VEHICLE_TIRE", "DEFAULT", TYRE), "tyre"
-        tex = self.own(look.base) if look.base else None
-        way = "own" if tex else self.cell(look.colour, look.rough, look.metal)
+        rim = cls == "rim"
+        tex = self.own(look.base, "", None if rim or cls == "light" or not look.metal else look.shine) if look.base else None
+        way = "own" if tex else self.cell(look.colour, look.rough, look.metal, rim)
         if cls == "light":
             return self.shader(cls, slot, "VEHICLE_LIGHTSEMISSIVE", None, {"DiffuseSampler": tex or self.palette()}), way
         bump = self.own(look.normal, "n") if look.normal and tex else None
@@ -200,10 +228,10 @@ class Materials:
         """The two shared textures: colours, and the shine that belongs to them."""
         colours, spec = np.zeros((2, 128, 128, 4), np.float32)
         colours[..., 3] = spec[..., 3] = 1
-        for (*c, rough, metal), i in self.cells.items():
+        for (*c, rough, metal, painted), i in self.cells.items():
             at = np.s_[(i // 8) * 16 : (i // 8) * 16 + 16, (i % 8) * 16 : (i % 8) * 16 + 16, :3]
             colours[at] = [x * 12.92 if x < 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055 for x in c]
-            spec[at] = shine(rough, metal)
+            spec[at] = shine(rough, metal, painted)
         self.add(self.palette(), colours)
         self.add(self.palette("_s"), spec)
         return self.files

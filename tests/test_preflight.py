@@ -357,6 +357,61 @@ class Local(Project):
         d = run("preflight", "read", "--server", self.root, code=0)
         self.assertEqual(("ran on a server", 0), (d["resources"][0]["state"], d["players"]), d)
 
+    def words(self, *lines) -> None:
+        with open(self.test / ".fivemforge/server.log", "a", encoding="utf-8") as log:
+            log.write("".join(f"PREFLIGHT|{x}\n" for x in lines))
+
+    def asked(self, *more) -> str:
+        """A server that runs, with one question; its id."""
+        self.start("--ask", "Is it right?", *more)
+        if 'sv_licenseKey ""' in (self.test / "secrets.cfg").read_text():
+            self.key()
+            self.start("--ask", "Is it right?", *more)
+        return next(iter(notes.read(self.root)["asked"]))
+
+    def test_what_a_person_writes_is_no_error(self):
+        self.save("shop/server.lua", "print('z')\n")
+        said = ("the car crashed into my new wall, move it", "the menu timed out too fast", "SCRIPT ERROR: nothing happens. error: it stays shut")
+        lines = [f"shop|said|1.0,2.0,3.0 {x}" for x in said] + [f"shop|{self.asked()}|yes", "-|done|yes"]
+        self.words(*lines)
+        self.log(*(f"PREFLIGHT|{x}" for x in lines))
+        d = run("preflight", "read", "--wait", 30, "--server", self.root, code=0)
+        self.assertEqual(list(said), [s["text"] for s in d["said"]])
+        self.assertNotIn("signs", d)
+        self.assertEqual("seen by a person", d["resources"][0]["state"])
+
+    def test_no_remark_gets_lost_between_two_tries(self):
+        self.save("shop/server.lua", "print('z')\n")
+        self.words(f"shop|{self.asked()}|yes", "-|done|yes")
+        run("preflight", "read", "--server", self.root, code=0)
+        self.words("-|said|1.0,2.0,3.0 and make the sign red")
+        self.save("shop/server.lua", "print('two')\n")
+        d = run("preflight", "read", "--server", self.root, code=1)
+        self.assertEqual("and make the sign red", d["said"][0]["text"], "also when the files have changed since")
+        self.words("-|said|1.0,2.0,3.0 and bigger")
+        again = self.start("--ask", "Is it right?")
+        self.assertEqual(["and bigger"], [s["text"] for s in again["said"]])
+        self.assertEqual(["and bigger"], [s["text"] for s in run("preflight", "read", "--server", self.root, code=0)["said"]])
+        self.assertNotIn("said", run("preflight", "read", "--server", self.root, code=0))
+
+    def test_a_change_taken_back_is_taken_back_there_too(self):
+        self.save("shop/server.lua", "print('v2')\n")
+        self.asked()
+        self.git("checkout", "--", ".")
+        d = self.start("--ask", "Is it right?")
+        self.assertIn("back as it was", d["note"])
+        self.assertNotIn("v2", next(self.test.glob("resources/**/shop/server.lua")).read_text())
+        self.assertEqual("nothing to test", self.start()["note"])
+
+    def test_the_command_for_the_next_try_says_the_same(self):
+        self.save("shop/server.lua", "print('z')\n")
+        order = 'giveitem {id} card {"level":2}'
+        self.asked("--run", order)
+        from fivemforge.preflight import steps
+        self.assertIn(f"--run '{order}'", notes.read(self.root)["started_as"])
+        self.assertEqual('"it\'s \\"so\\""', steps._text('it\'s "so"'))
+        self.assertIn("level", (self.test / "resources/forge-preflight/list.lua").read_text())
+
     def test_a_changed_dependency_is_loaded_too(self):
         self.save("lib/fxmanifest.lua", MANIFEST + "server_script 'server.lua'\n")
         self.save("lib/server.lua", "print(1)\n")
@@ -370,9 +425,32 @@ class Local(Project):
         self.start("shop")
         self.assertEqual(pid, process.state(self.test)["child"], "the player stays in the game while only the tested one changes")
         self.save("lib/server.lua", "-- fake: SCRIPT ERROR: @lib/server.lua:$LINE: attempt to call a nil value (global 'x')\n")
-        self.start("shop")
+        d = self.start("shop", code=1)
+        self.assertIn("lib", str(d["errors"]), "what breaks in there breaks the shop")
+        self.assertFalse(run("preflight", "read", "--server", self.root, code=1)["ok"])
         self.assertNotEqual(pid, process.state(self.test)["child"])
         self.assertIn("SCRIPT ERROR: @lib/server.lua", "\n".join(process.read_log(self.test)))
+
+    def test_an_old_error_of_a_library_is_no_fault_of_the_change(self):
+        self.save("lib/fxmanifest.lua", MANIFEST + "server_script 'server.lua'\n")
+        self.save("lib/server.lua", "-- fake: SCRIPT ERROR: @lib/server.lua:$LINE: attempt to call a nil value (global 'x')\n")
+        self.save("shop/fxmanifest.lua", MANIFEST + "server_script 'server.lua'\ndependency 'lib'\n")
+        self.commit()
+        self.git("tag", "-f", "live")
+        self.save("shop/server.lua", "print('new')\n")
+        self.start("--ask", "Is it right?")
+        self.key()
+        d = self.start("--ask", "Is it right?")
+        self.assertIn("lib", str(d["errors_elsewhere"]))
+        asked = next(iter(notes.read(self.root)["asked"]))
+        later = threading.Timer(3, self.words, (f"shop|{asked}|yes", "-|done|yes"))
+        later.start()
+        began = time.time()
+        d = run("preflight", "read", "--wait", 60, "--server", self.root, code=0)
+        later.join()
+        self.assertGreater(time.time() - began, 1.5, "it waits for the person all the same")
+        self.assertEqual("seen by a person", d["resources"][0]["state"])
+        self.assertIn("lib", str(d["errors_elsewhere"]))
 
     def test_questions_alone_are_a_reason_to_start(self):
         self.save("shop/tests/preflight.json", '{"ask": ["Is it fun?"]}')
@@ -391,7 +469,7 @@ class Local(Project):
 
         def person():
             with open(self.test / ".fivemforge/server.log", "a", encoding="utf-8") as log:
-                log.write(f"PREFLIGHT|shop|said|1.0,2.0,72.0 too low\nPREFLIGHT|-|said|5.0,6.0,72.0 and paint it red\nPREFLIGHT|shop|{asked}|no\n")
+                log.write(f"PREFLIGHT|shop|said|1.0,2.0,72.0 too low\nPREFLIGHT|-|said|5.0,6.0,72.0 and paint it red\nPREFLIGHT|shop|{asked}|no\nPREFLIGHT|-|done|yes\n")
 
         later = threading.Timer(2, person)
         later.start()
@@ -461,13 +539,37 @@ class InTheGame(Temp):
                 sim:advance(1000)
                 p:press(249)
                 sim:advance(1000)
+                expect(sim:log('PREFLIGHT|-|done|yes')):count(0)
+                p:press(246)
+                sim:advance(1000)
+                p:press(249)
+                sim:advance(1000)
                 p:command('preflight make it red')
                 sim:advance(1000)
                 expect(sim:log('PREFLIGHT|-|players|1')):count(1)
-                for _, line in ipairs({ 'PREFLIGHT|-|run|abcd ', 'PREFLIGHT|shop|11|yes', 'PREFLIGHT|shop|22|no', '|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|said|1.0,2.0,73.0 make it red' }) do
+                for _, line in ipairs({ 'PREFLIGHT|-|run|abcd ', 'PREFLIGHT|shop|11|yes', 'PREFLIGHT|shop|22|no', 'PREFLIGHT|shop|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|done|yes', 'PREFLIGHT|-|said|1.0,2.0,73.0 make it red' }) do
                     expect(sim:log(line), line):count(2) -- in the game and on the server
                 end
                 expect(#(p:coords() - vector3(1.0, 2.0, 73.0))):below(2.0)
+            end)
+
+            it('leaves the keys to a probe', function()
+                local sim = Sim.new({ convars = { sv_maxClients = '8' }, setup = function(sim)
+                    sim:mock('HasCollisionLoadedAroundEntity', 1)
+                    sim:mock('NetworkIsSessionStarted', 1)
+                end })
+                local p = sim:join({ name = 'Ann', coords = vector3(5.0, 6.0, 7.0) })
+                sim:advance(8000)
+                p:trigger('forge-preflight:hold', 'probe-car')
+                sim:advance(500)
+                p:press(246)
+                sim:advance(1000)
+                expect(sim:log('|yes')):count(0)
+                p:trigger('forge-preflight:hold')
+                sim:advance(1000)
+                p:press(246)
+                sim:advance(1000)
+                expect(sim:log('PREFLIGHT|shop|11|yes')):count(2)
             end)
 
             it('does nothing on a server for many', function()

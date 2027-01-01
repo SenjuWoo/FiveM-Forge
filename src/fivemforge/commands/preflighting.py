@@ -28,7 +28,7 @@ STEPS = {
         arg("--at", metavar="X,Y,Z", help="start: where the player stands"),
         arg("--into", metavar="DIR", help="start: folder of the test server (default: the one of last time, else <project>-test beside the project)"),
         arg("--port", type=int, metavar="N", help="start: game port (default: the first free one from 30120)"),
-        arg("--wait", type=float, metavar="S", help="start: seconds until the server is ready (120); read: wait so long for the answers of the person (0)"),
+        arg("--wait", type=float, metavar="S", help="start: seconds until the server is ready (120); read: wait at most so long until the person is done in the game (0)"),
         arg("--log", metavar="FILE", help="read: this log of the game instead of the newest on this PC"),
         arg("--out", metavar="DIR", help="run: folder for the pictures of pages (preflight_pictures)"),
         arg("--force", action="store_true", help="run: write over pictures in --out"),
@@ -60,5 +60,5 @@ def preflight(a) -> dict:
     if step == "run":
         return steps.run(job, a.out, a.force)
     if step == "start":
-        return steps.start(job, a.into, a.port, 120 if a.wait is None else a.wait, a.ask, a.run, a.at)
+        return steps.start(job, a.into, a.port, max(1, 120 if a.wait is None else a.wait), a.ask, a.run, a.at)
     return steps.look(job, a.full)

@@ -88,6 +88,7 @@ end
 local function run(questions_only)
     if busy then return end
     busy, steps, failed = true, 0, 0
+    TriggerEvent('forge-preflight:hold', GetCurrentResourceName()) -- its questions use the same keys
     report('started')
     if not questions_only then
         measure()
@@ -96,6 +97,7 @@ local function run(questions_only)
     look()
     report('finished')
     ForgeProbe.leave()
+    TriggerEvent('forge-preflight:hold')
     tell(('Finished: %d steps, %d failed.~n~On the PC: fivemforge probe read'):format(steps, failed))
     busy = false
     SetTimeout(15000, function()

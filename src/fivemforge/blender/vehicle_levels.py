@@ -9,6 +9,7 @@ from mathutils import Vector
 from vehicle_base import args, joined, link, tree
 from vehicle_read import Soup
 from vehicle_tone import behind_covers, lamp, pane, tyre, values
+from vehicle_what import looks
 
 
 class Mesher:
@@ -89,7 +90,7 @@ class Mesher:
         P, N, V, shade = s.P[ids] - origin, s.N[ids].astype(np.float64), s.V[ids], self.shade[ids]
         uv0, uv1, uv2 = np.empty((len(ids), 3, 2)), self.dirt(s.P[ids], s.N[ids]), np.empty((len(ids), 3, 2))
         mat, mats = np.empty(len(ids), np.int64), []
-        for c, m in {(a, int(b)) for a, b in zip(cls, slot)}:
+        for c, m in sorted({(a, int(b)) for a, b in zip(cls, slot)}, key=lambda x: (x[0], looks(self.mats.s)[x[1]].clear, x[1])):  # drawn in this order
             k = (cls == c) & (slot == m)
             material, way = self.mats.get(c, m, far)
             if material not in mats:

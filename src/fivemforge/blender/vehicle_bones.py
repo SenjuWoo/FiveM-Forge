@@ -5,7 +5,7 @@ import re
 
 import numpy as np
 from mathutils import Matrix
-from vehicle_base import KIND, SK, WINDOWS, decided, words
+from vehicle_base import KIND, LIGHTS, SK, WINDOWS, connected, decided, words
 from vehicle_solid import is_panel
 
 NEEDED_SHARE = 55  # a bone that fewer percent of the game's vehicles have is only made when the model has the part
@@ -44,6 +44,32 @@ def pivot(s, p):
     if (q < -0.06).any() or (q > 1.06).any() or np.abs(q - 0.5).max() < 0.2 or np.linalg.norm(at) < 1e-6:
         return None
     return at
+
+
+def lens(s, p):
+    """The middle of what shines on this part, or None. The game draws the glow of a lamp at its bone: on 71 of 75 of its cars that is the middle
+    of the lit faces. A thin strip beside round lamps hardly counts, or the glow would stand between the two."""
+    for cls in ("light", "cover"):
+        ids = np.flatnonzero((s.part == p) & (s.cls == cls))
+        if len(ids):
+            break
+    else:
+        return None
+    q, piece = s.P[ids], connected(s.V[ids])
+    area = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) / 2 + 1e-12
+    low, high = np.full((piece.max() + 1, 3), np.inf), np.full((piece.max() + 1, 3), -np.inf)
+    np.minimum.at(low, piece, q.min(1))
+    np.maximum.at(high, piece, q.max(1))
+    width = np.bincount(piece, weights=area) / np.maximum((high - low).max(1), 1e-4)
+    weight = area * width[piece] ** 2
+    return (q.mean(1) * weight[:, None]).sum(0) / weight.sum()
+
+
+def place_of(s, p, middle):
+    """Where a part that neither opens nor rolls has its bone."""
+    shines = lens(s, p) if p in LIGHTS else None
+    given = pivot(s, p) if shines is None and p not in WINDOWS else None
+    return shines if shines is not None else middle if given is None else given
 
 
 def usual_place(s, wheel):
@@ -102,7 +128,7 @@ def hinge(s, p, pos, limits):
 def skeleton(s, wheel, have):
     """{bone: (parent, position, limits or None, rotation)}, parents first."""
     usual, bones = usual_place(s, wheel), SK["bones"]
-    present = {p for p in set(s.part) if p != "bodyshell"}
+    present = sorted({p for p in s.part if p != "bodyshell"})
     pos = {n: usual(n) for n, row in bones.items() if row[0] >= NEEDED_SHARE and not ONLY_WHEN_THERE.match(n)}
     wanted = {"car": ("headlight_l", "headlight_r", "taillight_l", "taillight_r", "chassis_lowlod"), "bike": ("headlight_l", "taillight_l")}
     wanted["trailer"] = ("taillight_l", "taillight_r", "chassis_lowlod")
@@ -121,8 +147,7 @@ def skeleton(s, wheel, have):
         elif p in wheel:
             pos[p] = wheel[p]["centre"]
         else:
-            given = pivot(s, p)
-            pos[p] = (a + b) / 2 if given is None or p in WINDOWS else given
+            pos[p] = place_of(s, p, (a + b) / 2)
             if p in ("windscreen", "windscreen_r", "bumper_f", "bumper_r"):
                 pos[p] = np.array([0, *pos[p][1:]])
         if (carrier := WINDOWS.get(p, "boot" if p == "windscreen_r" else None)) in present and within(s, p, carrier):

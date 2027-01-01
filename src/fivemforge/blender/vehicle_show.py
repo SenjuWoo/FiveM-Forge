@@ -2,8 +2,8 @@
 black and the clear places of the glass, the paint of the player, and lamps that burn when their number says so.
 
 args: folder and name as in vehicle_scene.py, picture, pictures {texture: file}, paint and paint2 [red, green, blue], size [width, height]
-Nine pictures: front, rear, side; head lamp, tail lamp, window; front and rear with the lamps on, and from above. Not in it: normal maps
-and the light of the game.
+Nine pictures: front, rear, side; head lamp, tail lamp, window; front and rear with the lamps on, and from above. In the two by night a dot stands where the game draws the glow of a lamp: at its bone.
+Not in it: normal maps and the light of the game.
 """
 
 import re
@@ -49,6 +49,8 @@ class Surface:
         see_through = re.search("glass|badge|decal|lights|dash", self.shader) is not None
         m.surface_render_method = "BLENDED" if see_through else "DITHERED"
         self.finish(self.dirty(colour, names.get("DirtSampler")), see_through)
+        if "mesh" in self.shader or "badge" in self.shader or "tire" in self.shader:
+            self.mirror(picture(names.get("SpecSampler")))
 
     def dirty(self, colour, sampler):
         """Some mud as on a car that was driven: on a map that repeats it, stripes all over the paint. Which map it lies on is up to the shader."""
@@ -66,6 +68,22 @@ class Surface:
             else:
                 socket.default_value = v
         return next(x for x in mix.outputs if x.type == "RGBA")
+
+    def mirror(self, image):
+        """Chrome is black with a strong mirror in the game: without it the picture would show a black hole there."""
+        if not image:
+            return
+        body = next(n for n in self.tree.nodes if n.type == "BSDF_PRINCIPLED")
+        place = self.node("ShaderNodeUVMap", uv_map="UVMap 0").outputs[0]
+        image.colorspace_settings.name = "Non-Color"
+        strength, sharp, fresnel = self.node("ShaderNodeSeparateColor", self.node("ShaderNodeTexImage", place, image=image).outputs["Color"]).outputs
+        glance = self.node("ShaderNodeMath", strength, fresnel, operation="MULTIPLY").outputs[0]
+        mirror = self.node("ShaderNodeBsdfPrincipled")
+        mirror.inputs["Base Color"].default_value, mirror.inputs["Metallic"].default_value = (0.9, 0.9, 0.9, 1), 1
+        self.tree.links.new(self.node("ShaderNodeMath", 1.0, sharp, operation="SUBTRACT").outputs[0], mirror.inputs["Roughness"])
+        link = next(x for x in self.tree.links if x.from_node == body)
+        to = link.to_socket
+        self.tree.links.new(self.node("ShaderNodeMixShader", glance, body.outputs[0], mirror.outputs[0]).outputs[0], to)
 
     def node(self, kind, *values, **settings):
         n = self.tree.nodes.new(kind)
@@ -159,6 +177,16 @@ def studio():
     return world, sun
 
 
+def dot(at, colour):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.02, location=at)
+    o, m = bpy.context.object, bpy.data.materials.new("glow")
+    m.use_nodes = True
+    body = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+    body.inputs["Emission Color"].default_value, body.inputs["Emission Strength"].default_value = colour, 4
+    o.data.materials.append(m)
+    return o
+
+
 class Eye:
     def __init__(self, low, high):
         self.middle, self.size = (low + high) / 2, (high - low).length
@@ -172,17 +200,20 @@ class Eye:
         SCENE.render.resolution_x, SCENE.render.resolution_y = WIDTH, HEIGHT
         self.shots = []
 
-    def shot(self, way, at=None, width=None):
-        """`width` metres of the thing at `at` fill the picture."""
+    def shot(self, way, at=None, width=None, glow=()):
+        """`width` metres of the thing at `at` fill the picture. glow: (place, colour) of lamps; the game draws it over what stands in front."""
         d = Vector(way).normalized()
         at, width = at or self.middle, width or self.size * 0.92
         self.cam.data.lens = 60
         self.cam.data.clip_start, self.cam.data.clip_end = 0.02, 500
         self.cam.location = at + d * width * 60 / 36
         self.cam.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+        dots = [dot(p + (self.cam.location - p).normalized() * 0.6, colour) for p, colour in glow]
         path = Path(args["picture"]).with_suffix(f".{len(self.shots)}.png")
         SCENE.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
+        for o in dots:
+            bpy.data.objects.remove(o)
         img = bpy.data.images.load(str(path))
         a = np.empty(WIDTH * HEIGHT * 4, np.float32)
         img.pixels.foreach_get(a)
@@ -226,8 +257,8 @@ def main():
     wear(objects, night)
     sun.data.energy = 0.05
     next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[1].default_value = 0.12
-    eye.shot((-0.7, 1.3, 0.3))
-    eye.shot((0.7, -1.3, 0.35))
+    eye.shot((-0.7, 1.3, 0.3), glow=[(bones[n], (1, 0.85, 0.5, 1)) for n in ("headlight_l", "headlight_r") if n in bones])
+    eye.shot((0.7, -1.3, 0.35), glow=[(bones[n], (1, 0.02, 0.02, 1)) for n in ("taillight_l", "taillight_r") if n in bones])
     wear(objects, day)
     sun.data.energy = 2.5
     next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[1].default_value = 1

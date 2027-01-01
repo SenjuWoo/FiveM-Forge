@@ -17,14 +17,8 @@ from pathlib import Path
 from ..resources import Resource, is_resource
 from ..server import artifacts, cfg, devcopy, logs, looked, process, quote, startup
 from ..util import ForgeError, clip, load_json, read_text, short
-from . import notes, room, what
+from . import hearing, notes, room, what
 
-ANSWER = re.compile(r"PREFLIGHT\|([^|\r\n]*)\|([^|\r\n]*)\|([^|\r\n]*)")
-SIGNS = (
-    ("a pool of the game ran full", re.compile(r"Pool Full|pool is full", re.I)),
-    ("the connection timed out", re.compile(r"\btimed out\b", re.I)),
-    ("the game crashed", re.compile(r"\bcrashed\b|unhandled exception|dump was written", re.I)),
-)
 MEASURED = "probe"
 
 
@@ -234,25 +228,29 @@ def _calls(res: Resource, parts: set[str], pictures: str | None, force: bool) ->
 
 def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str], commands: list[str], at: str | None) -> dict:
     wanted = devcopy.by_need(j.wanted("server", "game", "players") or j.wanted("offline") or (j.resources() if j.named else []))
+    before, said = notes.read(j.project), hearing.unread(j.project)
     if not wanted:
-        return {"ok": True, "note": "nothing to test"}
+        back = [n for n, mark in (before.get("loaded_as") or {}).items() if n in before.get("testing", {}) and n in j.known and notes.mark(j.known[n]) != mark]
+        if not back:
+            return {"ok": True, "note": "nothing to test", **({"said": said} if said else {})}
+        return {**start(job(str(j.project), back), into, port, wait, ask, commands, at), "note": f"{', '.join(back)} is back as it was; the test server has it that way now"}
     server, names = room.folder(j.project, into), room.closure(wanted, j.known)
-    before, running = notes.read(j.project), server.is_dir() and process.state(server)["running"]
+    running = server.is_dir() and process.state(server)["running"]
     if running and room.needs_new_start([r.name for r in wanted], names, j.known, before):
         process.stop(server)                # everything from the beginning, in its order
         running = False
-    same = j.named + "".join(f" {flag} \"{x.replace(chr(34), chr(39))}\"" for flag, rows in (("--ask", ask), ("--run", commands), ("--at", [at] if at else [])) for x in rows)
+    same = j.named + "".join(f" {flag} {_text(x)}" for flag, rows in (("--ask", ask), ("--run", commands), ("--at", [at] if at else [])) for x in rows)
     redo = again(j.project, "start", same)
     port = room.port_of(server) if running else port or room.free_port()
     questions = _questions(j, wanted, ask)
-    log = room.log_so_far(server)
+    log, counts = room.log_so_far(server), _changed_with(j, wanted, names, before)
     made = room.make(j.project, server, names, [r.name for r in wanted], port, {"ask": questions, **_scene(wanted, commands, at)})
     if other := room.same(wanted, server):
         raise ForgeError(f"the copy of {', '.join(other)} is not what the project holds", "an encrypted resource or a file another program holds open; "
                          "close that program and start again", next=redo)
-    notes.remember(j.project, loaded_as={n: notes.mark(j.known[n]) for n in names}, began=time.time(), log=log, started_as=same, testing={r.name: notes.mark(r) for r in wanted}, asked={q["id"]: q["text"] for q in questions})
+    notes.remember(j.project, loaded_as={n: notes.mark(j.known[n]) for n in names}, began=time.time(), log=log, started_as=same, counts=counts, unread=said, given=[], testing={r.name: notes.mark(r) for r in wanted}, asked={q["id"]: q["text"] for q in questions})
     still_on = running and any(n.part == "asset" for r in wanted for n in j.needs[r.name])
-    out = {"ok": True, "server": str(server), "testing": [r.name for r in wanted], "with": [n for n in names if n not in {r.name for r in wanted}],
+    out = {"ok": True, **({"said": said} if said else {}), "server": str(server), "testing": [r.name for r in wanted], "with": [n for n in names if n not in {r.name for r in wanted}],
            **({"warnings": made["warnings"]} if made.get("warnings") else {})}
     if cfg.licence(cfg.parse(server))["state"] != "set":
         return {**out, "phase": "waits for the licence key", "do": [f"a person creates a free key at {process.KEY_PAGE}",
@@ -260,19 +258,28 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
                 "next": redo}
     out.update(room.need_database(server, names))
     seen = room.up(server, [r.name for r in wanted], wait)
-    errors = room.about(seen["problems"], [r.name for r in wanted])
+    errors, old = hearing.parted(room.about(seen["problems"], names), counts)
     if not seen["ready"]:
         if seen["phase"] != "starting":
             room.stop(j.project)
         return {**out, "ok": False, "phase": seen["phase"], "reason": seen["reason"] or "it did not get ready", **({"fix": seen["fix"]} if seen["fix"] else {}),
                 "errors": [_error(e) for e in errors][:8], "next": f"fivemforge server logs {quote(server)}"}
     for r in wanted:
-        mine = [e for e in errors if logs.whose(e) in ("", r.name)]
+        mine = _mine(errors, r, j.known)
         if r.name in seen["started"]:
             notes.write(j.project, r, j.known, "ran on a server", proofs={"server": "failed" if mine else "ok"})
     idle = [r.name for r in wanted if r.name not in seen["started"]]
-    return {**out, "ok": not errors and not idle, "phase": "ready", **({"errors": [_error(e) for e in errors][:8]} if errors else {}),
+    return {**out, "ok": not errors and not idle, "phase": "ready", **_old(old), **({"errors": [_error(e) for e in errors][:8]} if errors else {}),
             **({"did_not_start": idle} if idle else {}), **_for_the_person(j, wanted, server, questions, still_on)}
+
+
+def _old(errors: list[dict]) -> dict:
+    return {"errors_elsewhere": [_error(e) for e in errors][:4]} if errors else {}      # in what is loaded and not changed: no fault of this change
+
+
+def _text(x: str) -> str:
+    """A text as one argument, for the shells and for a line over MCP: in single quotes when it holds double ones."""
+    return f'"{x}"' if '"' not in x else f"'{x}'" if "'" not in x else '"' + x.replace('"', '\\"') + '"'
 
 
 def _error(e: dict) -> dict:
@@ -290,7 +297,7 @@ def _for_the_person(j: Job, wanted: list[Resource], server: Path, questions: lis
     do += [f"then, here: fivemforge probe run {quote(_copy(server, r.name))} --server {quote(server)}  (loads every asset and asks with Y and N)" for r in assets[:5]]
     if questions:
         do.append(f"the game shows {len(questions)} question{'s' * (len(questions) > 1)}: Y is yes, N is no, and after a no there is room to type what is wrong")
-    do.append("anything else they want changed: /preflight and the words, there where it is; /preflight alone asks again")
+    do.append("at the end it asks for anything else to change; later: /preflight and the words, there where it is; /preflight alone asks again")
     at = f" --server {quote(server)}"
     return {"do": do, "questions": [q["text"] for q in questions],
             "while_they_play": [f"fivemforge live shot{at} --out shot.jpg", f"fivemforge live errors{at}", f"fivemforge live where{at}"],
@@ -320,13 +327,13 @@ def _questions(j: Job, wanted: list[Resource], ask: list[str]) -> list[dict]:
     """One short question for one thing. Without any of somebody, what the files themselves raise."""
     rows = []
     for r in wanted:
-        mine = [q.removeprefix(f"{r.name}:").strip() for q in ask if q.startswith(f"{r.name}:") or r is wanted[0] and q.partition(":")[0] not in j.known]
+        mine = [q.removeprefix(f"{r.name}:").strip() for q in ask if q.strip() and q.startswith(f"{r.name}:") or q.strip() and r is wanted[0] and q.partition(":")[0] not in j.known]
         mine += _own(r).get("ask", [])
         if not mine:
             mine = [f"It {n.why}. Does that look and feel right?" for n in j.needs[r.name] if n.part == "feel"]
             mine += [f"It has to do with {n.why.removeprefix('uses ')}. Do both players see the same?" for n in j.needs[r.name] if n.part == "players"]
-        if not mine and j.levels[r.name] in ("game", "players") and all(n.part != "asset" for n in j.needs[r.name]):
-            mine = ["Does it do what it should?"]
+        if not mine and j.levels[r.name] in ("game", "players"):
+            mine = ["Does it look right, from all sides?" if any(n.part == "asset" for n in j.needs[r.name]) else "Does it do what it should?"]
         rows += [{"resource": r.name, "id": f"{zlib.crc32(f'{r.name} {q}'.encode()):08x}", "text": short(q.replace("|", "/"), 160)} for q in dict.fromkeys(mine)]
     return rows
 
@@ -344,85 +351,67 @@ def _scene(wanted: list[Resource], commands: list[str], at: str | None) -> dict:
 # ---- read -----------------------------------------------------------------------------------------------------------------------------
 
 
-def _wait(project: Path, seconds: float) -> None:
-    """Until the person has answered everything, a script fails, or the server ends."""
-    kept, until = notes.read(project), time.time() + seconds
-    server, asked = Path(kept.get("server") or "."), kept.get("asked") or {}
-    while asked and time.time() < until and process.state(server)["running"]:
-        lines = room.log_of(server, kept)
-        if set(asked) <= set(_heard(lines, asked)["answers"]) or room.about(logs.problems(lines, 40), list(kept.get("testing") or ())):
-            return
-        time.sleep(1)
-
-
 def read(project: Path, log: str | None = None, wait: float = 0) -> dict:
-    _wait(project, wait)
+    hearing.wait(project, wait)
     kept = notes.read(project)
     if not kept.get("testing"):
         raise ForgeError("no test was started for this project", "fivemforge preflight says what needs one", next=again(project))
     server, known, redo = Path(kept["server"]), what.resources_of(project), again(project, "start", kept.get("started_as") or "")
+    heard = hearing.listen(kept, log)
+    said = [*(kept.get("unread") or []), *heard.said]
+    notes.remember(project, unread=[], given=heard.said)
+    out = {"ok": False, **({"said": said} if said else {})}
     wanted = [known[n] for n in kept["testing"] if n in known]
     stale = [r.name for r in wanted if notes.mark(r) != kept["testing"][r.name]]
     if stale:
-        return {"ok": False, "note": f"{', '.join(stale)} changed since the test began, so its result says nothing about the files as they are now", "next": redo}
+        return {**out, "note": f"{', '.join(stale)} changed since the test began, so its result says nothing about the files as they are now", "next": redo}
     names = [r.name for r in wanted]
-    ours = room.log_of(server, kept)
-    ran = room.started(names, ours)
+    ran = room.started(names, heard.server)
     if not ran:
-        return {"ok": False, "note": f"the test server has not started {', '.join(names)} since this test began, so nothing is proven", "next": redo}
-    game = Path(log) if log else room.client_log(kept.get("began", 0))
-    if log and not Path(log).is_file():
-        raise ForgeError(f"no file {log}", "the log of the game: %LOCALAPPDATA%/FiveM/FiveM.app/logs/CitizenFX_log_*.log")
-    theirs = _this_run(read_text(game).splitlines(), kept.get("run", "")) if game else None
-    heard = _heard([*(theirs or []), *ours], kept.get("asked") or {})      # the server has the answers, too: of a game on another PC, or with its log held back
-    errors = [*room.about(logs.problems(ours, 40), names), *room.about(logs.problems(theirs or [], 40), names)]
-    signs = [{"sign": what_, "line": short(logs.strip(x), 200)} for what_, rx in SIGNS for x in (theirs or []) if rx.search(x)][:6]
-    players = max([int(m[3]) for x in ours if (m := ANSWER.search(x)) and m[2] == "players" and m[3].isdigit()], default=0)
-    rows = [_result(project, known, r, heard, errors, signs, server, kept, players) if r.name in ran else
+        return {**out, "note": f"the test server has not started {', '.join(names)} since this test began, so nothing is proven", "next": redo}
+    errors, old = hearing.parted(heard.errors(list(kept.get("loaded_as") or names)), kept.get("counts") or names)
+    signs = heard.signs()
+    rows = [_result(project, known, r, heard, errors, signs, kept) if r.name in ran else
             {"resource": r.name, "ok": False, "state": notes.current(project, r, known)["state"], "did_not_start": True,
-             **({"errors": [_error(e) for e in mine][:6]} if (mine := [e for e in errors if logs.whose(e) in ("", r.name)]) else {})} for r in wanted]
-    out = {"ok": all(r["ok"] for r in rows), **({"said": heard["said"]} if heard["said"] else {}), "resources": rows, **({"signs": signs} if signs else {}), "players": players,
-           "client_log": str(game) if theirs is not None else "no game of this PC joined this test yet"}
-    left = [kept["asked"][i] for i in kept.get("asked") or {} if i not in heard["answers"]]
+             **({"errors": [_error(e) for e in mine][:6]} if (mine := _mine(errors, r, known)) else {})} for r in wanted]
+    out.update({"ok": all(r["ok"] for r in rows), "resources": rows, **({"signs": signs} if signs else {}), **_old(old), "players": heard.players,
+                "client_log": str(heard.file) if heard.file else "no game of this PC joined this test yet"})
+    if not process.state(server)["running"]:
+        out["server"] = "the test server does not run any more"
+    left = [q for i, q in (kept.get("asked") or {}).items() if i not in heard.answers]
     if left:
         out["not_answered"] = left
-    bad = next((r for r in rows if not r["ok"]), None)
-    return {**out, "a_local_test_cannot_show": list(room.LOCAL_ONLY), "next": redo if bad or left else again(project)}
+    bad = not all(r["ok"] for r in rows)
+    return {**out, "a_local_test_cannot_show": list(room.LOCAL_ONLY), "next": redo if bad or left or said else again(project)}
 
 
-def _this_run(lines: list[str], token: str) -> list[str] | None:
-    """The part of a client log since this test was joined, None when it never was. A game that stays open has the earlier ones in front of it."""
-    at = [i for i, x in enumerate(lines) if (m := ANSWER.search(x)) and m[2] == "run" and m[3].split(" ")[0] == token]
-    return lines[at[0]:] if at and token else None
+def _mine(errors: list[dict], res: Resource, known: dict) -> list[dict]:
+    """The errors that concern a resource: its own, those of what it needs, and those nobody can place."""
+    return [e for e in errors if logs.whose(e) in ("", *room.closure([res], known))]
 
 
-def _heard(lines: list[str], asked: dict) -> dict:
-    answers, build, said = {}, "", []
-    for x in lines:
-        if not (m := ANSWER.search(x)):
-            continue
-        if m[2] == "run":
-            build = m[3].partition(" ")[2].strip()
-        elif m[2] == "said":
-            at, _, words = m[3].partition(" ")
-            row = {**({"resource": m[1]} if m[1] != "-" else {}), "text": words.strip(), "at": at}
-            said += [row] * (row not in said)
-        elif m[2] in asked and m[3].strip() in ("yes", "no"):
-            answers[m[2]] = {"resource": m[1], "asked": asked[m[2]], "answer": m[3].strip()}      # the last answer counts
-    return {"answers": answers, "build": build, "said": said}
+def _changed_with(j: Job, wanted: list[Resource], names: list[str], before: dict) -> list[str]:
+    """The resources whose errors say something about this change: the wanted ones, and what they need when that is changed, too. An error that
+    a library always had is named and proves nothing."""
+    other = set(j.change.files)
+    if j.named and what.git_folder(j.project):
+        other |= set(what.changed(j.project, j.change.since if j.change.since != "the last commit" else "").files)
+    marks = before.get("loaded_as") or {}
+    other |= {n for n in names if n in marks and marks[n] != notes.mark(j.known[n])} | set(before.get("counts") or ())
+    return [n for n in names if n in other or n in {r.name for r in wanted}]
 
 
-def _result(project: Path, known: dict, res: Resource, heard: dict, errors: list, signs: list, server: Path, kept: dict, players: int) -> dict:
-    mine = [e for e in errors if logs.whose(e) in ("", res.name)]
-    answers = [a for a in heard["answers"].values() if a["resource"] == res.name]
-    open_ = [i for i, a in _asked_of(kept, res, known).items() if i not in heard["answers"]]
+def _result(project: Path, known: dict, res: Resource, heard: hearing.Heard, errors: list, signs: list, kept: dict) -> dict:
+    mine, server = _mine(errors, res, known), Path(kept["server"])
+    answers = [a for a in heard.answers.values() if a["resource"] == res.name]
+    open_ = [i for i, a in _asked_of(kept, res, known).items() if i not in heard.answers]
     probe = _probed(server, res.name, kept.get("began", 0))
     no = [a["asked"] for a in answers if a["answer"] == "no"] + probe.get("failed", [])
     failed = bool(mine or no or signs)
     seen = bool(answers or probe.get("person")) and not open_
     proofs = {"server": "failed" if mine else "ok", "game log": "failed" if signs else "ok", **({"person": "failed" if no else "ok"} if answers or probe.get("person") else {}), **({MEASURED: "failed" if probe["failed"] else "ok"} if probe else {})}
     row = notes.write(project, res, known, "seen by a person" if seen and not failed else "ran on a server", proofs=proofs,
-                      answers=answers, said=[s for s in heard["said"] if s.get("resource", res.name) == res.name], two_players=players > 1, game_build=heard["build"], server_build=process.state(server).get("build"))
+                      answers=answers, said=[s for s in heard.said if s.get("resource", res.name) == res.name], two_players=heard.players > 1, game_build=heard.build, server_build=process.state(server).get("build"))
     return {"resource": res.name, "ok": not failed, "state": row["state"], **({"no": no} if no else {}), **({"yes": len([a for a in answers if a["answer"] == "yes"])} if answers else {}),
             **({"errors": [_error(e) for e in mine][:6]} if mine else {})}
 

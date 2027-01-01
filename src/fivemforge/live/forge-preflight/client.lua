@@ -5,12 +5,13 @@ local YES <const>, NO <const> = 246, 249 -- the keys Y and N
 
 local text ---@type string?
 local busy = false
+local held ---@type string? the probe that uses the keys now
 
 ---@param resource string
 ---@param id string the id of a question, or said
 ---@param word string
 local function tell(resource, id, word)
-    word = word:gsub('[|%c]', ' ')
+    word = word:gsub('%^%d', ''):gsub('[|%c]', ' ')
     print(('PREFLIGHT|%s|%s|%s'):format(resource, id, word))
     TriggerServerEvent('forge-preflight:said', resource, id, word)
 end
@@ -50,6 +51,7 @@ end
 local function answer()
     while true do
         Wait(0)
+        while held do Wait(300) end
         if IsControlJustPressed(0, YES) then return true end
         if IsControlJustPressed(0, NO) then return false end
     end
@@ -66,7 +68,16 @@ local function ask()
         tell(q.resource, q.id, yes and 'yes' or 'no')
         Wait(300)
     end
-    text = #list > 0 and 'Thank you. Anything else to change?  /preflight and your words' or nil
+    while #list > 0 do
+        text = 'Is there anything else to change?~n~~g~Y~s~ yes, I write it   ~r~N~s~ no, that is all'
+        if not answer() then break end
+        remark('-', typed('What shall change? Enter sends it'))
+        Wait(300)
+    end
+    if #list > 0 then
+        tell('-', 'done', 'yes')
+        text = 'Thank you. Later:  /preflight  and your words'
+    end
     busy = false
     SetTimeout(15000, function()
         if not busy then text = nil end
@@ -75,19 +86,27 @@ end
 
 CreateThread(function()
     while true do
-        if text then
+        if text and not held then
             SetTextFont(4)
             SetTextScale(0.0, 0.45)
             SetTextCentre(true)
             SetTextOutline()
             BeginTextCommandDisplayText('CELL_EMAIL_BCON') -- a text of several pieces with 99 characters each
             for i = 1, #text, 99 do AddTextComponentSubstringPlayerName(text:sub(i, i + 98)) end
-            EndTextCommandDisplayText(0.5, 0.06)
+            EndTextCommandDisplayText(0.5, 0.16) -- below the text of the probe
             Wait(0)
         else
             Wait(500)
         end
     end
+end)
+
+AddEventHandler('forge-preflight:hold', function(probe)
+    held = probe
+end)
+
+AddEventHandler('onClientResourceStop', function(name)
+    if name == held then held = nil end
 end)
 
 RegisterNetEvent('forge-preflight:go', function()

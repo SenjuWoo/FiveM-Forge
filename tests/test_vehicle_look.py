@@ -37,6 +37,8 @@ class Judge(unittest.TestCase):
         self.assertIn("stripes on vehicle_paint4: its dirt picture comes back 12.9 times", words(turns={"vehicle_paint4": 12.9}))
         self.assertEqual("", words(turns={"vehicle_paint1": 0.45, "vehicle_shuts": 0.9}))
         self.assertEqual("", words(shade={"vehicle_badges": 20, "something_else": 3}))
+        self.assertIn("beside it: headlight_l 0.31 m", words(glow={"headlight_l": 0.31, "headlight_r": 0.08}))
+        self.assertEqual("", words(glow={"headlight_l": 0.085}))
 
     def test_every_command_in_a_fix_works(self):
         faults = looks.judged({"panes": {"a": 0.5, "b": 0.5}, "always_on": ["boot"], "shade": {}})
@@ -120,6 +122,67 @@ class Lamps(Temp):
         self.assertEqual({"vehicle_lightsemissive"}, bulb)
         self.assertNotIn("vehicle_lightsemissive", frame)
         self.assertEqual({"vehicle_vehglass"}, cover)
+
+    def test_the_glow_sits_in_the_lens_and_chrome_is_a_mirror(self):
+        """The bone stood in the middle of everything on the part, and smooth metal was as bright as white plastic."""
+        boxes = [((-0.9, -2.2, 0.3), (0.9, 2.2, 0.9), 0), ((-0.7, -1, 1.35), (0.7, 0.6, 1.4), 0), ((-0.7, 0.6, 0.9), (0.7, 0.65, 1.35), 1)]
+        boxes += [((x - 0.1, y - 0.33, 0), (x + 0.1, y + 0.33, 0.66), 2) for x in (-0.85, 0.85) for y in (-1.4, 1.4)]
+        for x in (-0.8, 0.4):
+            boxes += [
+                ((x, 2.20, 0.4), (x + 0.4, 2.22, 0.88), 2),  # the frame
+                ((x + 0.1, 2.23, 0.45), (x + 0.2, 2.25, 0.55), 3),  # the lens
+                ((x, 2.23, 0.86), (x + 0.4, 2.25, 0.87), 3),  # a thin strip above it
+            ]
+        boxes += [((0.3, -2.4, 0.3), (0.5, -2.21, 0.4), 4), ((-0.5, -2.4, 0.3), (-0.3, -2.21, 0.4), 5)]
+        materials = [
+            solid("body", [0.7, 0.02, 0.02, 1]),
+            solid("window", [0.1, 0.1, 0.1, 0.3], alphaMode="BLEND"),
+            solid("black", [0.01, 0.01, 0.01, 1]),
+            solid("lens", [0.9, 0.9, 0.9, 1], emissiveFactor=[1, 1, 1]),
+            {"name": "chrome", "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.8, 0.8, 1], "metallicFactor": 1, "roughnessFactor": 0.1}},
+            {"name": "cast iron", "pbrMetallicRoughness": {"baseColorFactor": [0.5, 0.5, 0.5, 1], "metallicFactor": 1, "roughnessFactor": 1}},
+        ]
+        kinds = dict.fromkeys((5, 6, 7, 8), "wheel") | dict.fromkeys((9, 10, 11), "headlight_l") | dict.fromkeys((12, 13, 14), "headlight_r")
+        mesh = glb(self.dir / "box.glb", boxes, materials, False)
+        run("vehicle", "model", mesh, "--parts", ",".join(f"Object_{i}={k}" for i, k in kinds.items()), "--out", self.dir / "out", "--name", "box", code=0)
+        near = next(self.dir.glob("out/**/box_hi.yft"))
+        rage.to_xml(near, xml := self.dir / "near.yft.xml", tex=self.dir / "near")
+        run("vehicle", "model", mesh, "--parts", ",".join(f"Object_{i}={k}" for i, k in kinds.items()), "--out", self.dir / "again", "--name", "box", code=0)
+        rage.to_xml(next(self.dir.glob("again/**/box_hi.yft")), again := self.dir / "again.yft.xml")
+        self.assertEqual(self.order(xml), self.order(again), "the same model gives the same car: surfaces over each other are drawn in this order")
+        drawable = ET.parse(xml).getroot().find("Drawable")
+        for bone, x in (("headlight_l", -0.65), ("headlight_r", 0.55)):
+            at = looks._places(drawable)[bone]
+            self.assertLess(abs(at[0] - x), 0.02, (bone, at))
+        self.assertLess(max(looks.counted(xml)["glow"].values()), 0.06)
+
+        shared = next(self.dir.glob("out/**/box.ytd"))
+        rage.get_textures(shared, self.dir / "pictures")
+        colour, spec = (self.at(xml, self.dir, which, 0.3, 0.5) for which in ("DiffuseSampler", "SpecSampler"))
+        self.assertLess(max(colour), 30)
+        self.assertGreater(spec[2], 200)
+        colour, spec = (self.at(xml, self.dir, which, -0.5, -0.3) for which in ("DiffuseSampler", "SpecSampler"))
+        self.assertGreater(min(colour), 150, "rough metal keeps its colour")
+        self.assertLess(spec[2], 130)
+
+    def order(self, xml: Path) -> list[tuple]:
+        root = ET.parse(xml).getroot()
+        return [(g.find("ShaderIndex").get("value"), len(g.findtext("IndexBuffer/Data"))) for g in root.iterfind(".//DrawableModelsHigh/Item/Geometries/Item")]
+
+    def at(self, xml: Path, room: Path, which: str, left: float, right: float) -> tuple:
+        """The pixel a picture shows on the box behind the car between two places across it."""
+        from PIL import Image
+
+        drawable = (root := ET.parse(xml).getroot()).find("Drawable")
+        pictures = [s.findtext(f"Parameters/Item[@name='{which}']/Name") for s in drawable.findall("ShaderGroup/Shaders/Item")]
+        for g in root.iterfind(".//DrawableModelsHigh/Item/Geometries/Item"):
+            for v, _ in looks.rows(g, []):
+                x, y, _ = v["Position"]
+                if y < -2.25 and left - 0.01 < x < right + 0.01:
+                    picture = Image.open(next(room.rglob(f"{pictures[int(g.find('ShaderIndex').get('value'))]}.dds"))).convert("RGB")
+                    u, down = (c % 1 for c in v["TexCoord0"])
+                    return picture.getpixel((int(u * picture.width), int(down * picture.height)))
+        self.fail("no such box")
 
     def shaders(self, xml: Path, low: float, high: float) -> set[str]:
         """The shaders of what lies between two places along the car, seen from its middle."""

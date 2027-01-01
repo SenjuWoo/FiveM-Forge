@@ -3,6 +3,7 @@ all cars share. The numbers come from knowledge/data/vehicle_look.json (vehicles
 its windows have black bars."""
 
 import numpy as np
+from mathutils.kdtree import KDTree
 from vehicle_base import LIGHTS, args, connected
 
 LOOK = args.get("look") or {}
@@ -44,10 +45,43 @@ def around(s, sky):
     return sky
 
 
+def even(s, sky, most=40000):
+    """The light on large faces without the jumps from corner to corner: light measured at a few corners lies on a plain panel as dark triangles. Each
+    corner gets the mean of its surroundings that lie in the same plane, so that a grille or a gap keeps its depth."""
+    edge = np.linalg.norm(s.P - np.roll(s.P, 1, 1), axis=2).max(1)
+    big = np.flatnonzero((edge > 0.04) & ~np.char.startswith(s.part.astype(str), "wheel_"))
+    if not len(big):
+        return sky
+    _, first, inv = np.unique(s.V.ravel(), return_index=True, return_inverse=True)
+    p, n, light = s.P.reshape(-1, 3)[first], s.N.reshape(-1, 3)[first], sky.ravel()[first]
+    area = np.linalg.norm(np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0]), axis=1)
+    corner = inv.reshape(-1, 3)
+    share, reach = np.bincount(inv.ravel(), weights=np.repeat(area, 3)) + 1e-9, np.zeros(len(p))
+    np.maximum.at(reach, corner[big].ravel(), np.repeat(edge[big], 3))
+    tree = KDTree(len(p))
+    for i, x in enumerate(p):
+        tree.insert(x, i)
+    tree.balance()
+    out = light.copy()
+    for i in np.argsort(-reach)[: min(most, int((reach > 0).sum()))]:
+        r = min(max(reach[i], 0.1), 0.35)
+        near = np.array([(k, d) for _, k, d in tree.find_n(p[i], 64) if d < r])
+        k = near[:, 0].astype(int)
+        weight = (1 - near[:, 1] / r) * np.maximum(n[k] @ n[i], 0) ** 8 * np.exp(-((((p[k] - p[i]) @ n[i]) / (0.012 + 0.1 * near[:, 1])) ** 2)) * share[k]
+        out[i] = (light[k] * weight).sum() / weight.sum() if weight.sum() > 0 else light[i]
+    bend = np.minimum.reduce([(s.N[:, a] * s.N[:, b]).sum(1) for a, b in ((0, 1), (1, 2), (0, 2))])
+    flat = corner[(edge > 0.04) & (bend > 0.95)]
+    times = np.bincount(flat.ravel(), minlength=len(p))
+    for _ in range(8):  # what is still uneven on a flat face runs out over its neighbours
+        mean = np.bincount(flat.ravel(), weights=np.repeat(out[flat].mean(1), 3), minlength=len(p))
+        out = np.where(times > 0, 0.3 * out + 0.7 * mean / np.maximum(times, 1), out)
+    return out[inv].reshape(-1, 3)
+
+
 def tones(s, sky, seen, body=True):
     """Shade of every corner. Paint that is seen from outside only gets lighter towards the roof: light measured at the few corners of a large
     panel lies on it as a smudge. `body` = the heights of this model are those of a whole car."""
-    sky = around(s, sky)
+    sky = around(s, even(s, sky))
     out = np.ones_like(sky)
     for cls, shader in SHADERS.items():
         m = s.cls == cls

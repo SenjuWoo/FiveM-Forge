@@ -60,9 +60,9 @@ class LiveUpdate(Temp):
         info = way.plan(self.repo, since="HEAD~1")
         dry = mailbox.push_live(self.repo, since="HEAD~1", base="resources", dry_run=True)
         self.assertTrue(dry["needs_refresh"] and dry["needs_empty_server"])
-        self.assertIn("nobody is online", info["steps"][0])
-        self.assertIn("--since HEAD~1", info["steps"][1])
-        self.assertIn("host test", info["next"])
+        self.assertIn("nobody is online", info["steps"][1])
+        self.assertIn("--since HEAD~1", info["steps"][2])
+        self.assertIn("preflight", info["next"], "a sound nobody has heard in the game yet")
 
     def test_transitive_dependents_follow_providers_and_respect_full_restart(self):
         self.edit()

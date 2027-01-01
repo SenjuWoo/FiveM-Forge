@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent / "fixtures" / "clothing"))
 import shapes
 
 from fivemforge import rage
-from fivemforge.clothing import check, images, pack, peds, strands, ydd, ymt
+from fivemforge.clothing import check, images, pack, peds, rig, strands, ydd, ymt
 
 
 class Shine(Temp):
@@ -88,6 +88,26 @@ class Written(Temp):
             f = self.made(f"{slot}_000_u", kind)
             self.assertEqual(want, "CLOTH-HAIR" in {x["rule"] for x in check.model(f, pack.Item(slot, f, [], ymt.Row()))}, (slot, kind))
             self.assertEqual(want, strands.in_ped(f), (slot, kind))
+
+
+@needs("rage", "texconv")
+class Heads(Written):
+    def test_a_head_without_skeleton_is_named(self):
+        bones = '<Skeleton><Unknown1C value="0" /><Unknown50 value="0" /><Unknown54 value="0" /><Unknown58 value="0" /><Bones><Item><Name>SKEL_ROOT' \
+                '</Name><Tag value="0" /><Index value="0" /><ParentIndex value="-1" /><SiblingIndex value="-1" /><Flags>RotX</Flags><Translation x="0" ' \
+                'y="0" z="0" /><Rotation x="0" y="0" z="0" w="1" /><Scale x="1" y="1" z="1" /><TransformUnk x="0" y="4" z="-3" w="0" /></Item></Bones></Skeleton>'
+        g, want = shapes.geometry("jbib"), {"head_000_r": ["error"], "head_001_u": ["error", "warning"], "jbib_000_u": ["warning"]}
+        for name, levels in want.items():
+            f = self.made(name)
+            self.assertEqual([x for x, _ in rig.faults(f)], levels, name)
+        self.assertEqual(rig.faults(f, "jbib_000_u"), [], "a streamed part is no whole ped")
+        ydd.write("head_002_r", {k: [g] for k in ("high", "medium", "low")}, {}, self.dir / "good.ydd", skeleton=bones)
+        self.assertEqual(rig.faults(self.dir / "good.ydd"), [])
+        told = []
+        self.write("no.ymt", "no variation")
+        peds._deep(peds.Ped("guard", pieces={"head_000_r.ydd": self.dir / "head_000_r.ydd"}, files={".ymt": self.dir / "no.ymt"}), "stream/",
+                   lambda rule, file, said, fix="", level=None: told.append((rule, level)))
+        self.assertIn(("PED-HEAD", "error"), told)
 
 
 if __name__ == "__main__":

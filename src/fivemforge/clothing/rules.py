@@ -168,6 +168,12 @@ RULES = {
         "Props of a ped do not match its entry",
         "PropsName is the name of the prop files, usually name_p, or null when there are none.",
     ),
+    "PED-HEAD": (
+        "error",
+        "The head of a ped is not built like a head",
+        "In the game every ped has a head called head_000_r, and the skeleton of the .yft stands in it once more. Without it clients near the ped "
+        "get an exception.",
+    ),
     "PED-VARIATION": (
         "warning",
         "The .ymt of a ped promises items that do not exist",

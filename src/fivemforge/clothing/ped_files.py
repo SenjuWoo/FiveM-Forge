@@ -14,7 +14,7 @@ from pathlib import Path
 from .. import blend, pictures, place, rage, vanilla
 from ..resources import Resource
 from ..util import ForgeError, joaat, save_json, write_text
-from . import appearance, body, images, look, model, names, pack, peds, rsc, skeleton, ydd, ymt
+from . import appearance, body, images, look, model, names, pack, peds, rig, rsc, skeleton, ydd, ymt
 
 GUIDE = "fivemforge guide ped-create"
 PARTS = ("head", "uppr", "lowr", "feet")
@@ -125,7 +125,7 @@ def _geometries(d: rsc.Drawable) -> dict:
     return lods
 
 
-def _write_ydd(out: Path, drawables: list[tuple[str, dict]]) -> None:
+def _write_ydd(out: Path, drawables: list[tuple[str, dict]], bones: str = "") -> None:
     """One DrawableDictionary holding every (name, lods) item, each with 4x4 neutral normal and specular maps."""
     out = Path(out)
     with tempfile.TemporaryDirectory(prefix="forge-ped-ydd-") as td:
@@ -134,7 +134,7 @@ def _write_ydd(out: Path, drawables: list[tuple[str, dict]]) -> None:
         for name, lods in drawables:
             tex = ydd.texture_names(name)
             embedded = "".join(images.texture_xml(tex[kind], ydd.flat(kind, name, folder), kind) for kind in ydd.FLAT)
-            text = ydd.xml(name, lods, tex, embedded)
+            text = ydd.xml(name, lods, tex, embedded, bones if name.startswith("head_") else "")
             items.append(text[text.find("<Item>") : text.rfind("</Item>") + 7])
         src = td / f"{out.stem}.ydd.xml"
         src.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<DrawableDictionary>' + "".join(items) + "</DrawableDictionary>\n", encoding="utf-8")
@@ -205,14 +205,15 @@ def from_mesh(
         stream = out / "stream"
         stream.mkdir(parents=True, exist_ok=True)
         (stream / f"{name}.yft").write_bytes(yft.read_bytes())
-        (stream / f"{name}.ydd").write_bytes(source.read_bytes())
-        _write_ytd(stream / f"{name}.ytd", [(png, texture)], fmt)
-        d = rsc.drawables(stream / f"{name}.ydd")[0]
+        face = rig.with_head(source, stream / f"{name}.ydd", rig.of(yft), Path(td))
+        _write_ytd(stream / f"{name}.ytd", [(png, texture), (face, names.texture("head", 0, 0, True))], fmt)
+        parts = {d.hash: d for d in rsc.drawables(stream / f"{name}.ydd")}
         v = ymt.Variation("")
-        v.components[names.slot_id("uppr")] = [_row("uppr", False, 1, d)]
+        v.components[names.slot_id("head")] = [_row("head", True, 1, parts[joaat(names.model("head", 0, True))])]
+        v.components[names.slot_id("uppr")] = [_row("uppr", False, 1, parts[joaat(drawable)])]
         ymt.write(ymt.variation_xml(v), stream / f"{name}.ymt")
         checked = _resource(out, name, gender, False, edition)
-        shown = preview([appearance.Part("uppr", stream / f"{name}.ydd", png)], out / "preview.png", names.PEDS[sex], with_body=False)
+        shown = preview([appearance.Part("uppr", source, png)], out / "preview.png", names.PEDS[sex], with_body=False)
     return {
         "ok": True,
         "resource": str(out),
@@ -254,12 +255,12 @@ def bake(parts: list[appearance.Part], model_name: str, name: str, out: Path, ed
             props_map.append((part.slot, names.model(part.slot, 0), _geometries(d), job, d))
             prop_slots[part.slot] = 1
         else:
-            raced = _raced(part)
+            raced = part.slot == "head" or _raced(part)
             job = (part.texture, names.texture(part.slot, 0, 0, raced)) if part.texture else None
             comps.append((part.slot, names.model(part.slot, 0, raced), _geometries(d), job, d, raced))
             slots[part.slot] = 1
     if comps:
-        _write_ydd(stream / f"{name}.ydd", [(dn, lods) for slot, dn, lods, job, d, raced in comps])
+        _write_ydd(stream / f"{name}.ydd", [(dn, lods) for slot, dn, lods, job, d, raced in comps], rig.of(yft))
         jobs = [(job[0], job[1]) for slot, dn, lods, job, d, raced in comps if job]
         if jobs:
             _write_ytd(stream / f"{name}.ytd", jobs)

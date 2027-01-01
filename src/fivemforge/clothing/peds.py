@@ -17,7 +17,7 @@ from pathlib import Path
 from .. import rage
 from ..assets import order, quoted
 from ..util import ForgeError, joaat, plain_comments, save_json, write_text
-from . import names, pack, rsc, strands, ymt
+from . import names, pack, rig, rsc, strands, ymt
 from .check import declared
 from .rules import RULES
 
@@ -385,7 +385,11 @@ def _deep(p: Ped, top: str, report) -> None:
             report("PED-FILE", top + f.name, str(e), e.fix)
             damaged = True
             continue
-        if f.suffix.lower() == ".ydd" and strands.in_ped(f, next((k for k, v in p.pieces.items() if v == f), "")):
+        piece = next((k for k, v in p.pieces.items() if v == f), "").removesuffix(".ydd")
+        if f.suffix.lower() == ".ydd" and not piece.startswith("p/") and p.files.get("_p.ydd") != f:
+            for level, said in rig.faults(f, piece):
+                report("PED-HEAD", top + f.name, f"{p.name}: {said}", rig.FIX, level)
+        if f.suffix.lower() == ".ydd" and strands.in_ped(f, piece):
             report("CLOTH-HAIR", top + f.name, f"{p.name}: {strands.SAYS}", strands.FIX)
     if damaged:
         return

@@ -229,7 +229,7 @@ def _parameters(shader: str, textures: dict, tuning: dict) -> str:
     return "".join(out)
 
 
-def xml(name: str, lods: dict, textures: dict, embedded: str) -> str:
+def xml(name: str, lods: dict, textures: dict, embedded: str, skeleton: str = "") -> str:
     """lods: "high" | "medium" | "low" -> [Geometry]; textures: diffuse, normal, specular -> texture name."""
     shaders, models, masks = [], [], {}
     for lod, geos in lods.items():
@@ -272,7 +272,7 @@ def xml(name: str, lods: dict, textures: dict, embedded: str) -> str:
         f'<BoundingSphereRadius value="{_n(radius)}" />{_box("BoundingBoxMin", lo)}{_box("BoundingBoxMax", hi)}'
         + "".join(f'<LodDist{x} value="9998" />' for x in ("High", "Med", "Low", "Vlow"))
         + flags
-        + f"<ShaderGroup><TextureDictionary>{embedded}</TextureDictionary><Shaders>{items}</Shaders></ShaderGroup>{''.join(models)}<Lights "
+        + f"<ShaderGroup><TextureDictionary>{embedded}</TextureDictionary><Shaders>{items}</Shaders></ShaderGroup>{skeleton}{''.join(models)}<Lights "
         f"/></Item></DrawableDictionary>\n"
     )
 
@@ -296,7 +296,7 @@ def flat(kind: str, name: str, folder: Path) -> Path:
         return images.encode(png, folder, texture_names(name)[kind], "BC3" if kind == "specular" else "BC1", 4)
 
 
-def write(name: str, lods: dict, maps: dict, out: Path, max_size: int = 1024) -> dict:
+def write(name: str, lods: dict, maps: dict, out: Path, max_size: int = 1024, skeleton: str = "") -> dict:
     """maps: normal and specular images (optional). Missing maps become 4x4 neutral ones, as on Rockstar's flat items."""
     out, tex = Path(out), texture_names(name)
     with tempfile.TemporaryDirectory(prefix="forge-ydd-") as td:
@@ -308,7 +308,7 @@ def write(name: str, lods: dict, maps: dict, out: Path, max_size: int = 1024) ->
             dds = images.encode(own, folder, tex[kind], "BC3" if shine else "BC1", max_size, shine) if own else flat(kind, name, folder)
             embedded += images.texture_xml(tex[kind], dds, kind)
         src = Path(td) / f"{name}.ydd.xml"
-        src.write_text(xml(name, lods, tex, embedded), encoding="utf-8")
+        src.write_text(xml(name, lods, tex, embedded, skeleton), encoding="utf-8")
         got = rage.to_bin(src, out)
     if got.get("not_imported"):
         raise ForgeError(

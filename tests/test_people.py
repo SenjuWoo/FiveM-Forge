@@ -142,7 +142,7 @@ class Places(unittest.TestCase):
 
 @needs("rage", "texconv")
 class Peds(Temp):
-    """A ped of one top, packed or as single files. The .yft is only a header: the forge copies it and never opens it."""
+    """A ped of one top and no head, packed or as single files. The .yft is only a header: the forge copies it and never opens it."""
 
     def ped(self, name: str, streamed=False, rows=1) -> Path:
         home = self.dir / "in" / name
@@ -163,7 +163,7 @@ class Peds(Temp):
     def test_a_replacement_becomes_a_ped_of_its_own(self):
         out = self.dir / "guard"
         got = run("ped", "new", self.ped("ig_someone"), "--name", "my_guard", "--gender", "female", "--out", out, code=0)
-        self.assertEqual((got["peds"][0]["model"], got["peds"][0]["kind"], rules(got)), ("my_guard", "packed", set()))
+        self.assertEqual((got["peds"][0]["model"], got["peds"][0]["kind"], rules(got)), ("my_guard", "packed", {"PED-HEAD"}))
         self.assertEqual({f.name for f in (out / "stream").iterdir()}, {f"my_guard{e}" for e in (".ydd", ".yft", ".ymt", ".ytd")})
         e = peds.entries(out / "peds.meta")[1]["my_guard"]
         self.assertEqual(
@@ -198,7 +198,7 @@ class Peds(Temp):
     def test_damage_is_found(self):
         out = self.dir / "res/guard"
         run("ped", "new", self.ped("guard", rows=2), "--gender", "male", "--out", out, code=0)
-        self.assertEqual(rules(run("ped", "check", out, code=0)), {"PED-VARIATION"})
+        self.assertEqual(rules(run("ped", "check", out, code=0)), {"PED-VARIATION", "PED-HEAD"})
         shutil.copytree(out, self.dir / "res/guard2")
         meta = self.dir / "res/guard2/peds.meta"
         text = meta.read_text(encoding="utf-8")

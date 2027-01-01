@@ -2,14 +2,15 @@
 import json
 import struct
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
 from support import Temp, needs, run
 from test_weapons import glb
 
-from fivemforge import pictures, vanilla
-from fivemforge.clothing import peds, rsc, ymt
+from fivemforge import pictures, rage, vanilla
+from fivemforge.clothing import peds, rig, rsc, ymt
 from fivemforge.util import joaat
 
 
@@ -94,6 +95,16 @@ class Packed(Temp):
         w, h, _ = pictures.read_png(where.read_bytes())
         self.assertGreaterEqual(min(w, h), 900)
 
+    def head(self, ped):
+        """The skeleton of the .yft stands in the head as well, and nowhere else."""
+        parts = {d.hash: d for d in rsc.drawables(ped.files[".ydd"])}
+        self.assertEqual([h for h, d in parts.items() if d.skeleton], [joaat("head_000_r")])
+        xml = self.dir / "read" / "a.ydd.xml"
+        rage.to_xml(ped.files[".ydd"], xml)
+        inside = next(s for s in ET.parse(xml).getroot().iterfind("Item/Skeleton"))
+        self.assertEqual("".join(ET.tostring(inside, encoding="unicode").split()), "".join(rig.of(ped.files[".yft"]).split()))
+        return parts
+
     def test_t_pose_pack_round_trips(self):
         out = self.dir / "actor"
         got = run("ped", "from", actor(self.dir / "actor.glb"), "--name", "demo_actor", "--gender", "male",
@@ -104,11 +115,16 @@ class Packed(Temp):
         self.assertEqual(got["kind"], "packed")
         self.sheet(Path(got["preview"]))
         ped = self.check_resource(out, "demo_actor")
-        self.assertEqual(set(ymt.read_variation(ped.files[".ymt"]).components), {3})
-        self.assertEqual(len(rsc.textures(ped.files[".ytd"])), 1)
+        rows = ymt.read_variation(ped.files[".ymt"]).components
+        self.assertEqual(set(rows), {0, 3})
+        self.assertEqual((rows[0][0].textures[0][0], rows[0][0].mask & 16), (1, 16))
+        self.assertEqual({t.name for t in rsc.textures(ped.files[".ytd"])}, {"uppr_diff_000_a_uni", "head_diff_000_a_whi"})
         self.assertIn(rsc.textures(ped.files[".ytd"])[0].format, ("DXT5", "BC3"))
-        d, = rsc.drawables(ped.files[".ydd"])
-        self.assertEqual(d.hash, joaat("uppr_000_u"))
+        parts = self.head(ped)
+        self.assertEqual(set(parts), {joaat("uppr_000_u"), joaat("head_000_r")})
+        d = parts[joaat("uppr_000_u")]
+        self.assertEqual({t.name for t in d.textures}, {"uppr_normal_000", "uppr_spec_000"})
+        self.assertGreater(min(t.width for t in d.textures), 0)
         self.assertEqual(set(d.lods), {"high", "medium", "low"})
         for meshes in d.lods.values():
             for g in meshes:
@@ -126,6 +142,7 @@ class Packed(Temp):
         self.assertTrue((out / "appearance.json").is_file())
         ped = self.check_resource(out / "demo_look", "demo_look")
         self.assertTrue(ped.props)
+        self.head(ped)
         slots, props, _ = peds.variation(ped)
         self.assertEqual(props, {"p_head": 1})
         self.assertTrue(all(slots[s] == 1 for s in ("head", "uppr", "feet", "lowr", "hair", "jbib")))

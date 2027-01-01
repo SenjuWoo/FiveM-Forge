@@ -265,7 +265,7 @@ def make(
                 "coats use --weights-from"
             )
         folder.mkdir(parents=True, exist_ok=True)
-        ydd.write(name, lods, maps, target, size)
+        ydd.write(name, lods, maps, target, size, _bones(slot, names.PED_WORD[ped], notes))
         for old in folder.glob(f"{name}_?.*"):
             if old.suffix.lower() in names.IMAGES:
                 old.unlink()
@@ -291,6 +291,16 @@ def make(
         "weights": how,
         "notes": notes + (log or []),
     }
+
+
+def _bones(slot: str, sex: str, notes: list) -> str:
+    if slot != "head":
+        return ""
+    from . import rig
+
+    bones = rig.freemode(sex)
+    notes += [] if bones else ["the head has no skeleton in it, as the game's own have: fivemforge vanilla index, then make it again"]
+    return bones
 
 
 def _corners(parts: list) -> list:

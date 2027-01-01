@@ -263,7 +263,7 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
         if seen["phase"] != "starting":
             room.stop(j.project)
         return {**out, "ok": False, "phase": seen["phase"], "reason": seen["reason"] or "it did not get ready", **({"fix": seen["fix"]} if seen["fix"] else {}),
-                "errors": [_error(e) for e in errors][:8], "next": f"fivemforge server logs {quote(server)}"}
+                "errors": [_error(e) for e in errors][:8], **_old(old), "next": f"fivemforge server logs {quote(server)}"}
     for r in wanted:
         mine = _mine(errors, r, j.known)
         if r.name in seen["started"]:
@@ -294,7 +294,7 @@ def _for_the_person(j: Job, wanted: list[Resource], server: Path, questions: lis
     do = [room.join_line(server) + ("; a game that is still connected leaves and joins again, or it keeps the old files" if still_on else "")]
     if "players" in levels:
         do.append("two players are needed. On this PC alone: a second game with FiveM.exe -cl2 (Legacy); both have the same identifiers")
-    do += [f"then, here: fivemforge probe run {quote(_copy(server, r.name))} --server {quote(server)}  (loads every asset and asks with Y and N)" for r in assets[:5]]
+    do += [f"then, here: fivemforge probe run {quote(_copy(server, r.name))} --server {quote(server)}  (loads every asset in that game and measures it)" for r in assets[:5]]
     if questions:
         do.append(f"the game shows {len(questions)} question{'s' * (len(questions) > 1)}: Y is yes, N is no, and after a no there is room to type what is wrong")
     do.append("at the end it asks for anything else to change; later: /preflight and the words, there where it is; /preflight alone asks again")
@@ -393,11 +393,13 @@ def _mine(errors: list[dict], res: Resource, known: dict) -> list[dict]:
 def _changed_with(j: Job, wanted: list[Resource], names: list[str], before: dict) -> list[str]:
     """The resources whose errors say something about this change: the wanted ones, and what they need when that is changed, too. An error that
     a library always had is named and proves nothing."""
-    other = set(j.change.files)
-    if j.named and what.git_folder(j.project):
+    other, git = set(j.change.files), what.git_folder(j.project)
+    if j.named and git:
         other |= set(what.changed(j.project, j.change.since if j.change.since != "the last commit" else "").files)
     marks = before.get("loaded_as") or {}
-    other |= {n for n in names if n in marks and marks[n] != notes.mark(j.known[n])} | set(before.get("counts") or ())
+    other |= {n for n in names if n in marks and marks[n] != notes.mark(j.known[n])} 
+    if not git and set(before.get("testing") or ()) & {r.name for r in wanted}:     # nobody else knows what was changed for this test before
+        other |= set(before.get("counts") or ())
     return [n for n in names if n in other or n in {r.name for r in wanted}]
 
 

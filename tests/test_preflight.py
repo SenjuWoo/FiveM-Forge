@@ -14,7 +14,7 @@ from support import FIXTURES, Temp, needs, run
 from test_server import free_port
 
 from fivemforge import planning
-from fivemforge.preflight import notes, room, what
+from fivemforge.preflight import hearing, notes, room, what
 from fivemforge.resources import Resource
 from fivemforge.server import artifacts, database, devcopy, process
 
@@ -452,6 +452,23 @@ class Local(Project):
         self.assertEqual("seen by a person", d["resources"][0]["state"])
         self.assertIn("lib", str(d["errors_elsewhere"]))
 
+        # changed once together with the shop: that counts for that test and not for ever
+        self.save("lib/other.lua", "print('x')\n")
+        self.start(code=1)
+        self.commit()
+        self.git("tag", "-f", "live")
+        run("preflight", "stop", "--server", self.root, code=0)
+        self.save("shop/server.lua", "print('newer')\n")
+        self.assertIn("lib", str(self.start()["errors_elsewhere"]))
+
+    def test_two_players_are_done_when_both_say_so(self):
+        out = hearing.Heard()
+        for word, rest in (("players", "2"), ("done", "1"), ("done", "1")):
+            hearing._take(out, "-", word, rest, {})
+        self.assertFalse(out.done, "one of them said it twice")
+        hearing._take(out, "-", "done", "2", {})
+        self.assertTrue(out.done)
+
     def test_questions_alone_are_a_reason_to_start(self):
         self.save("shop/tests/preflight.json", '{"ask": ["Is it fun?"]}')
         self.start("shop")
@@ -547,9 +564,11 @@ class InTheGame(Temp):
                 p:command('preflight make it red')
                 sim:advance(1000)
                 expect(sim:log('PREFLIGHT|-|players|1')):count(1)
-                for _, line in ipairs({ 'PREFLIGHT|-|run|abcd ', 'PREFLIGHT|shop|11|yes', 'PREFLIGHT|shop|22|no', 'PREFLIGHT|shop|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|done|yes', 'PREFLIGHT|-|said|1.0,2.0,73.0 make it red' }) do
+                for _, line in ipairs({ 'PREFLIGHT|-|run|abcd ', 'PREFLIGHT|shop|11|yes', 'PREFLIGHT|shop|22|no', 'PREFLIGHT|shop|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|said|1.0,2.0,73.0 make it red' }) do
                     expect(sim:log(line), line):count(2) -- in the game and on the server
                 end
+                expect(sim:log('PREFLIGHT|-|done|yes')):count(1)
+                expect(sim:log('PREFLIGHT|-|done|' .. p.source)):count(1) -- the server knows who
                 expect(#(p:coords() - vector3(1.0, 2.0, 73.0))):below(2.0)
             end)
 

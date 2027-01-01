@@ -105,6 +105,8 @@ AddEventHandler('forge-preflight:hold', function(probe)
     held = probe
 end)
 
+TriggerEvent('forge-preflight:here') -- a probe that runs already says so
+
 AddEventHandler('onClientResourceStop', function(name)
     if name == held then held = nil end
 end)

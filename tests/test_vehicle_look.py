@@ -133,13 +133,14 @@ class Lamps(Temp):
                 ((x + 0.1, 2.23, 0.45), (x + 0.2, 2.25, 0.55), 3),  # the lens
                 ((x, 2.23, 0.86), (x + 0.4, 2.25, 0.87), 3),  # a thin strip above it
             ]
-        boxes += [((0.3, -2.4, 0.3), (0.5, -2.21, 0.4), 4), ((-0.5, -2.4, 0.3), (-0.3, -2.21, 0.4), 5)]
+        boxes += [((0.3, -2.4, 0.3), (0.5, -2.21, 0.4), 4), ((-0.5, -2.4, 0.3), (-0.3, -2.21, 0.4), 6), ((-0.1, -2.4, 0.3), (0.1, -2.21, 0.4), 5)]
         materials = [
             solid("body", [0.7, 0.02, 0.02, 1]),
             solid("window", [0.1, 0.1, 0.1, 0.3], alphaMode="BLEND"),
             solid("black", [0.01, 0.01, 0.01, 1]),
-            solid("lens", [0.9, 0.9, 0.9, 1], emissiveFactor=[1, 1, 1]),
+            {"name": "lens", "emissiveFactor": [1, 1, 1], "pbrMetallicRoughness": {"baseColorFactor": [0.9, 0.9, 0.9, 1], "metallicFactor": 1, "roughnessFactor": 0.1}},
             {"name": "chrome", "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.8, 0.8, 1], "metallicFactor": 1, "roughnessFactor": 0.1}},
+            {"name": "brass", "pbrMetallicRoughness": {"baseColorFactor": [0.91, 0.78, 0.42, 1], "metallicFactor": 1, "roughnessFactor": 0.1}},
             {"name": "cast iron", "pbrMetallicRoughness": {"baseColorFactor": [0.5, 0.5, 0.5, 1], "metallicFactor": 1, "roughnessFactor": 1}},
         ]
         kinds = dict.fromkeys((5, 6, 7, 8), "wheel") | dict.fromkeys((9, 10, 11), "headlight_l") | dict.fromkeys((12, 13, 14), "headlight_r")
@@ -164,13 +165,15 @@ class Lamps(Temp):
         colour, spec = (self.at(xml, self.dir, which, -0.5, -0.3) for which in ("DiffuseSampler", "SpecSampler"))
         self.assertGreater(min(colour), 150, "rough metal keeps its colour")
         self.assertLess(spec[2], 130)
+        self.assertGreater(self.at(xml, self.dir, "DiffuseSampler", -0.1, 0.1)[0], 235, "and so does brass")
+        self.assertGreater(min(self.at(xml, self.dir, "DiffuseSampler", -0.7, -0.6, 2.24)), 200, "a lamp of smooth metal still shines")
 
     def order(self, xml: Path) -> list[tuple]:
         root = ET.parse(xml).getroot()
         return [(g.find("ShaderIndex").get("value"), len(g.findtext("IndexBuffer/Data"))) for g in root.iterfind(".//DrawableModelsHigh/Item/Geometries/Item")]
 
-    def at(self, xml: Path, room: Path, which: str, left: float, right: float) -> tuple:
-        """The pixel a picture shows on the box behind the car between two places across it."""
+    def at(self, xml: Path, room: Path, which: str, left: float, right: float, along: float = -2.4) -> tuple:
+        """The pixel a picture shows on the box at this place along the car, between two places across it."""
         from PIL import Image
 
         drawable = (root := ET.parse(xml).getroot()).find("Drawable")
@@ -178,7 +181,7 @@ class Lamps(Temp):
         for g in root.iterfind(".//DrawableModelsHigh/Item/Geometries/Item"):
             for v, _ in looks.rows(g, []):
                 x, y, _ = v["Position"]
-                if y < -2.25 and left - 0.01 < x < right + 0.01:
+                if abs(y - along) < 0.02 and left - 0.01 < x < right + 0.01:
                     picture = Image.open(next(room.rglob(f"{pictures[int(g.find('ShaderIndex').get('value'))]}.dds"))).convert("RGB")
                     u, down = (c % 1 for c in v["TexCoord0"])
                     return picture.getpixel((int(u * picture.width), int(down * picture.height)))

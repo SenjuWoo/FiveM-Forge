@@ -20,7 +20,7 @@ TYRE = {"DiffuseSampler": "vehicle_generic_tyrewallblack", "BumpSampler": "vehic
 
 def shine(rough, metal, painted=False):
     """(strength, sharpness, fresnel) of a surface, in the range of the game's own small specular maps: plastic .22 .49 .15, carbon .35 .80 .13,
-    chrome .78 .73 .92. `painted`: a rim, whose colour the player picks."""
+    chrome .78 .73 .92. `painted`: a rim, whose colour the player picks, or a lamp: no mirror."""
     mirror = metal * (0 * rough if painted else smooth(rough))
     return 0.08 + 0.45 * (1 - rough) + 0.4 * metal - 0.1 * mirror, np.maximum(0.15, 1 - 0.95 * rough), 0.12 + 0.3 * metal + 0.5 * mirror
 
@@ -32,9 +32,8 @@ def smooth(rough):
 
 def under_metal(colour, rough, metal):
     """The colour of metal as the game has it: a mirror has nearly none of its own (chrome 8 8 8 of 255), or it looks like white plastic in the sun.
-    What is rough keeps its colour, and so do gold and copper: the mirror of the game is always white."""
-    most = np.maximum(colour.max(-1, keepdims=True), 1e-4)
-    grey = 1 - (most - colour.min(-1, keepdims=True)) / most
+    What is rough keeps its colour, and so do gold, brass and copper: the mirror of the game is always white."""
+    grey = np.clip((colour.min(-1, keepdims=True) / np.maximum(colour.max(-1, keepdims=True), 1e-4) - 0.6) / 0.3, 0, 1)
     return colour * (1 - 0.995 * metal * grey * smooth(rough))
 
 
@@ -86,12 +85,12 @@ class Materials:
         bpy.data.images.remove(c)
         return a.reshape(size[1], size[0], 4)
 
-    def own(self, img, use="", metal=None):
+    def own(self, img, use="", metal=None, painted=False):
         """Name of the texture made from an image of the model. use: n = bumps, s = shine out of roughness (green) and metalness (blue).
         metal: the image with both, for a picture of colours."""
         both = self.file.lower().endswith((".glb", ".gltf"))  # only glTF keeps metalness in the same picture
         metal = metal if metal and metal.size[0] and both else None
-        key = (img.name, use, metal and metal.name)
+        key = (img.name, use, metal and metal.name, painted)
         if key not in self.images:
             stem = re.sub(r"[^a-z0-9]+", "_", re.sub(r"\.\w{2,4}$", "", img.name.lower())).strip("_")[:24] or "texture"
             name = f"{self.name}_{stem}" + (f"_{use}" if use and not stem.endswith("_" + use) else "")
@@ -111,7 +110,7 @@ class Materials:
                 if not args.get("directx"):
                     a[..., 1] = 1 - a[..., 1]  # model files have green up, the game has it down
             elif use == "s":
-                a[..., :3] = np.stack(shine(a[..., 1], a[..., 2] if both else 0 * a[..., 2]), -1)
+                a[..., :3] = np.stack(shine(a[..., 1], a[..., 2] if both else 0 * a[..., 2], painted), -1)
                 a[..., 3] = 1
             self.images[key] = self.add(name, a, use == "n")
         return self.images[key]
@@ -147,13 +146,13 @@ class Materials:
             return self.shader(cls, slot, "VEHICLE_PAINT1", layer, textures), "own" if tex else "metres"
         if cls == "tire" and not far and not look.base and max(look.colour) < 0.2:  # black rubber without a picture: that of the game
             return self.shader(cls, slot, "VEHICLE_TIRE", "DEFAULT", TYRE), "tyre"
-        rim = cls == "rim"
-        tex = self.own(look.base, "", None if rim or cls == "light" or not look.metal else look.shine) if look.base else None
-        way = "own" if tex else self.cell(look.colour, look.rough, look.metal, rim)
+        painted = cls in ("rim", "light")  # a dark mirror would be a black rim in every colour, and a lamp that never shines
+        tex = self.own(look.base, "", None if painted or not look.metal else look.shine) if look.base else None
+        way = "own" if tex else self.cell(look.colour, look.rough, look.metal, painted)
         if cls == "light":
             return self.shader(cls, slot, "VEHICLE_LIGHTSEMISSIVE", None, {"DiffuseSampler": tex or self.palette()}), way
         bump = self.own(look.normal, "n") if look.normal and tex else None
-        textures = {"DiffuseSampler": tex or self.palette(), "SpecSampler": self.spec(look) if tex else self.palette("_s")}
+        textures = {"DiffuseSampler": tex or self.palette(), "SpecSampler": self.spec(look, painted) if tex else self.palette("_s")}
         shader, layer = "VEHICLE_MESH", "DEFAULT"
         if cls in ("interior", "dials"):
             shader = "VEHICLE_INTERIOR" if bump else "VEHICLE_INTERIOR2"  # the second has no place for bumps
@@ -175,14 +174,14 @@ class Materials:
         decided["gauges"] = f"style {style['style']}: {style['words']}"
         return self.shader("dials", slot, "VEHICLE_DASH_EMISSIVE", "DEFAULT", {"DiffuseSampler": style["texture"], "SpecSampler": "black"})
 
-    def spec(self, look):
+    def spec(self, look, painted=False):
         """Shine of a surface with a picture of its own: from its roughness image, else one value for all of it."""
-        if look.shine and (name := self.own(look.shine, "s")):
+        if look.shine and (name := self.own(look.shine, "s", None, painted)):
             return name
         rough, metal = round(look.rough * 4) / 4, round(look.metal * 2) / 2
         a = np.ones((4, 4, 4), np.float32)
-        a[..., :3] = shine(rough, metal)
-        return self.add(f"{self.name}_s{int(rough * 4)}{int(metal * 2)}", a)
+        a[..., :3] = shine(rough, metal, painted)
+        return self.add(f"{self.name}_s{int(rough * 4)}{int(metal * 2)}{'p' * painted}", a)
 
     def greyish(self, img):
         a = np.empty(img.size[0] * img.size[1] * 4, np.float32)

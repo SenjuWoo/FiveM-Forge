@@ -32,14 +32,14 @@ class Heard:
     said: list[dict] = field(default_factory=list)              # {"resource"?, "text", "at"}
     build: str = ""
     players: int = 0
-    finished: int = 0                                           # persons who have nothing to add
+    finished: set[str] = field(default_factory=set)             # persons who have nothing to add
     server: list[str] = field(default_factory=list)             # the lines of the server without those of the helper
     game: list[str] = field(default_factory=list)
     file: Path | None = None                                    # log of a game on this PC that joined this test
 
     @property
     def done(self) -> bool:
-        return self.finished >= max(1, self.players)
+        return len(self.finished) >= max(1, self.players)
 
     def signs(self) -> list[dict]:
         return [{"sign": what, "line": short(logs.strip(x), 200)} for what, rx in SIGNS for x in self.game if rx.search(x)][:6]
@@ -57,8 +57,9 @@ def listen(kept: dict, log: str | None = None) -> Heard:
     file = Path(log) if log else room.client_log(kept.get("began", 0))
     theirs = _this_run(read_text(file).splitlines(), kept.get("run", "")) if file else []
     ours = room.log_of(Path(kept["server"]), kept)
-    at_the_server = {m[0].rstrip() for x in ours if (m := LINE.search(x))}
-    for x in (*(x for x in theirs if (m := LINE.search(x)) and m[0].rstrip() not in at_the_server), *ours):  # the server has them, too: of a game on another PC
+    at_the_server = {m[0].rstrip() for x in ours if (m := LINE.search(x))}      # also those of a game on another PC
+    numbered = any("|done|" in x for x in at_the_server)                        # it writes who is done, the game only that somebody is
+    for x in (*(x for x in theirs if (m := LINE.search(x)) and m[0].rstrip() not in at_the_server and not (numbered and m[2] == "done")), *ours):
         if m := LINE.search(x):
             _take(out, m[1], m[2], m[3].strip(), kept.get("asked") or {})
     out.server, out.game = ([x for x in lines if not LINE.search(x)] for lines in (ours, theirs))
@@ -72,7 +73,7 @@ def _take(out: Heard, resource: str, word: str, rest: str, asked: dict) -> None:
     elif word == "players" and rest.isdigit():
         out.players = max(out.players, int(rest))
     elif word == "done":
-        out.finished += 1
+        out.finished.add(rest)
     elif word == "said":
         at, _, words = rest.partition(" ")
         row = {**({"resource": resource} if resource != "-" else {}), "text": words.strip(), "at": at}

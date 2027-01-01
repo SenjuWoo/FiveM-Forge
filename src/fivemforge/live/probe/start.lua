@@ -89,21 +89,32 @@ local function run(questions_only)
     if busy then return end
     busy, steps, failed = true, 0, 0
     TriggerEvent('forge-preflight:hold', GetCurrentResourceName()) -- its questions use the same keys
-    report('started')
-    if not questions_only then
-        measure()
-        photograph()
-    end
-    look()
-    report('finished')
-    ForgeProbe.leave()
+    local fine, why = pcall(function()
+        report('started')
+        if not questions_only then
+            measure()
+            photograph()
+        end
+        look()
+        report('finished')
+        ForgeProbe.leave()
+    end)
     TriggerEvent('forge-preflight:hold')
+    if not fine then
+        busy = false
+        tell(nil)
+        error(why, 0)
+    end
     tell(('Finished: %d steps, %d failed.~n~On the PC: fivemforge probe read'):format(steps, failed))
     busy = false
     SetTimeout(15000, function()
         if not busy then text = nil end
     end)
 end
+
+AddEventHandler('forge-preflight:here', function()
+    if busy then TriggerEvent('forge-preflight:hold', GetCurrentResourceName()) end
+end)
 
 CreateThread(function()
     while true do

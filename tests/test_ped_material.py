@@ -28,6 +28,7 @@ class Shine(Temp):
             self.assertLess(abs(got[1] - green), 15, got)
             self.assertEqual(got[2:], [0, 0], "no grain on what nobody knows the cloth of")
 
+    @needs("texconv")
     def test_a_grey_picture_asks_for_no_grain(self):
         for given, want in (((90, 90, 90, 255), (90, 90, 0, 0)), ((22, 30, 58, 255), (22, 30, 58, 255))):
             png = images.blank(4, 4, given).save(self.dir / "given.png")

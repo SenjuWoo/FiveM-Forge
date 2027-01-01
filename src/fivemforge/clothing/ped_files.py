@@ -125,12 +125,6 @@ def _geometries(d: rsc.Drawable) -> dict:
     return lods
 
 
-def _flat(folder: Path, kind: str, colour: tuple, name: str) -> Path:
-    with tempfile.TemporaryDirectory(prefix="forge-ped-flat-") as td:
-        png = images.blank(4, 4, colour).save(Path(td) / f"flat_{kind}.png")
-        return images.encode(png, folder, name, "BC1", 1024)
-
-
 def _write_ydd(out: Path, drawables: list[tuple[str, dict]]) -> None:
     """One DrawableDictionary holding every (name, lods) item, each with 4x4 neutral normal and specular maps."""
     out = Path(out)
@@ -139,10 +133,7 @@ def _write_ydd(out: Path, drawables: list[tuple[str, dict]]) -> None:
         items = []
         for name, lods in drawables:
             tex = ydd.texture_names(name)
-            embedded = "".join(
-                images.texture_xml(tex[kind], _flat(folder, kind, colour, tex[kind]), kind)
-                for kind, colour in (("normal", (128, 128, 255, 255)), ("specular", (40, 90, 0, 0)))
-            )
+            embedded = "".join(images.texture_xml(tex[kind], ydd.flat(kind, name, folder), kind) for kind in ydd.FLAT)
             text = ydd.xml(name, lods, tex, embedded)
             items.append(text[text.find("<Item>") : text.rfind("</Item>") + 7])
         src = td / f"{out.stem}.ydd.xml"

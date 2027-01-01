@@ -17,7 +17,7 @@ from pathlib import Path
 from .. import rage
 from ..assets import order, quoted
 from ..util import ForgeError, joaat, plain_comments, save_json, write_text
-from . import names, pack, rsc, ymt
+from . import names, pack, rsc, strands, ymt
 from .check import declared
 from .rules import RULES
 
@@ -377,8 +377,14 @@ def _deep(p: Ped, top: str, report) -> None:
                 f"fivemforge asset convert {f.name} --to {'enhanced' if h['edition'] == 'legacy' else 'legacy'}",
             )
             return
-        if wrong := order.unsorted(f):
-            report("PED-FILE", top + f.name, order.says(f, wrong), f"fivemforge asset repack {quoted(f)} --force")
+        try:
+            if wrong := order.unsorted(f):
+                report("PED-FILE", top + f.name, order.says(f, wrong), f"fivemforge asset repack {quoted(f)} --force")
+        except ForgeError as e:
+            report("PED-FILE", top + f.name, str(e), e.fix)
+            return
+        if f.suffix.lower() == ".ydd" and strands.in_ped(f, next((k for k, v in p.pieces.items() if v == f), "")):
+            report("CLOTH-HAIR", top + f.name, f"{p.name}: {strands.SAYS}", strands.FIX)
     try:
         missing = variation(p)[2]
     except (ForgeError, ValueError, KeyError, IndexError) as e:

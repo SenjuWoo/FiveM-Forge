@@ -485,8 +485,8 @@ class Files(Server):
         """Reading the heads of 30,000 files takes minutes on a slow disk; checking one resource in between must not throw that away."""
         store = self.dir / "home" / "cache" / "streams.json"
         store.parent.mkdir(parents=True)
-        rows = {f"large/{i}.ydd": [1, 1, "RSC7", 165, 0, 0, []] for i in range(30_000)}
-        store.write_text(json.dumps({"format": 2, "files": rows}), encoding="utf-8")
+        rows = {f"large/{i}.ydd": [1, 1, "RSC7", 165, 0, 0, [], None] for i in range(30_000)}
+        store.write_text(json.dumps({"format": streams.ROWS, "files": rows}), encoding="utf-8")
         new = self.dir / "bench.ydr"
         new.write_bytes(b"RSC7" + bytes(12))
         with mock.patch.dict(os.environ, FIVEM_FORGE_HOME=str(self.dir / "home")):

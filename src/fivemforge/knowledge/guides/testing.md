@@ -23,6 +23,8 @@ To prove a bug-fix spec actually caught the old bug, compare both versions side 
 
 ## The script under test
 
+The simulated server has its own clock: `sim:eval(resource, 'return os.time()')`, not `os.time()`.
+
 All examples below test this one, a desk that prints business cards:
 
 ```lua

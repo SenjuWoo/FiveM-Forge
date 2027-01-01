@@ -159,22 +159,22 @@ def headless(path: Path) -> dict:
 
 def repack(a) -> dict:
     root, files = collect(a.path)
-    lost = [f for f in files if rage.header(f)["kind"] == rage.BARE or order.unsorted(f)]
+    lost, broken = order.repairs(files)
     if not lost:
         raise ForgeError(f"{files[0].name if len(files) == 1 else root.name}: no file without its header or with an unsorted list", "nothing to do",
                          next=f"fivemforge asset check {quoted(a.path[0])}")
     out = Path(a.out).resolve() if a.out else None
     if not out and not a.force:
-        raise ForgeError(f"{lost[0].name} would be replaced", "--force replaces it, --out <folder> writes a copy",
+        raise ForgeError(f"{next(iter(lost)).name} would be replaced", "--force replaces it, --out <folder> writes a copy",
                          next=f"fivemforge asset repack {quoted(a.path[0])} --force")
     explicit = [Path(p) for p in a.path]
     flat = bool(out and len(explicit) > 1 and all(p.is_file() for p in explicit)
                 and len({f.name for f in lost}) == len(lost))
-    good, bad = [], []
-    for f in lost:
+    good, bad = [], [{"file": rel(f, root), "error": str(e), "fix": e.fix} for f, e in broken]
+    for f, mend in lost.items():
         dst = out / (f.name if flat else rel(f, root)) if out else f
         try:
-            (order.put_right if order.unsorted(f) else rage.put_header)(f, dst)
+            mend(f, dst)
             good.append(str(dst))
         except ForgeError as e:
             bad.append({"file": rel(f, root), "error": str(e), "fix": e.fix})

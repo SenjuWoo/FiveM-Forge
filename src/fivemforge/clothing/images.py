@@ -203,11 +203,20 @@ def _mix(old: bytes, new: bytes, where: bytes) -> bytes:
 
 
 def gloss(rough: Image) -> Image:
-    """A specular map from a roughness map: red says how strong the shine is, green how sharp; blue and alpha stay 0 (no skin detail)."""
+    """A specular map from a roughness map: red says how strong the shine is, green how sharp; blue and alpha stay 0 (no grain).
+    Laid through what the game's own maps have: cloth 22/30, skin and leather about 110 to 160/45, metal and lacquer 226/200."""
     out, value = blank(rough.width, rough.height), rough.channel(1)
-    out.data[0::4] = value.translate(_clamp((255 - v) * 0.45 for v in range(256)))
-    out.data[1::4] = value.translate(_clamp((255 - v) * 0.8 for v in range(256)))
+    out.data[0::4] = value.translate(_clamp((255 - v) * 1.1 for v in range(256)))
+    out.data[1::4] = value.translate(_clamp(28 + 330 * (1 - v / 255) ** 3 for v in range(256)))
     return out
+
+
+def shine(picture, folder: Path) -> Path:
+    """A specular map somebody gives. In a grey picture blue and alpha say nothing about a grain, so it gets none."""
+    img = load(picture)
+    if img.channel(0) == img.channel(1) == img.channel(2):
+        img.data[2::4] = img.data[3::4] = bytes(img.width * img.height)
+    return img.save(folder / "shine.png")
 
 
 def is_hair_mask(img: Image) -> bool:

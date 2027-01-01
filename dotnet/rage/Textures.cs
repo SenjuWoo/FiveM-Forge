@@ -18,6 +18,9 @@ static partial class Program
         public Func<byte[]> Save;
     }
 
+    // The list the game searches by halving, see SortModels. Right away and not when saving: the shape before and after is compared in order.
+    static void Sort<T>(uint[] keys, T[] items) { if (keys != null && items != null && keys.Length == items.Length) Array.Sort(keys, items); }
+
     static Asset Load(byte[] raw, string name)
     {
         if (raw.Length < 17 || U32(raw, 0) != RSC7) throw new Exception("not a game resource: " + KindOf(raw));
@@ -35,6 +38,7 @@ static partial class Program
         {
             case "ytd":
                 var ytd = new YtdFile(); ytd.Load(data); a.File = ytd; a.Save = ytd.Save;
+                Sort(ytd.TextureDict?.TextureNameHashes?.data_items, ytd.TextureDict?.Textures?.data_items);
                 a.Textures.AddRange(ytd.TextureDict?.Textures?.data_items ?? throw new Exception("no textures could be read"));
                 break;
             case "ydr":
@@ -42,13 +46,10 @@ static partial class Program
                 Add(ydr.Drawable?.Name, ydr.Drawable ?? throw new Exception("no model could be read"));
                 break;
             case "ydd":
-                var ydd = new YddFile(); ydd.Load(data); a.File = ydd;
+                var ydd = new YddFile(); ydd.Load(data); a.File = ydd; a.Save = ydd.Save;
                 if (ydd.DrawableDict == null) throw new Exception("no models could be read");
-                a.Save = () => {
-                    if (ydd.DrawableDict.Hashes is { } keys && ydd.DrawableDict.Drawables?.data_items is { } items && keys.Length == items.Length)
-                        Array.Sort(keys, items);                                                // see SortModels
-                    return ydd.Save(); };
-                foreach (var d in ydd.Drawables ?? Array.Empty<Drawable>()) Add(d.Name, d);
+                Sort(ydd.DrawableDict.Hashes, ydd.DrawableDict.Drawables?.data_items);
+                foreach (var d in ydd.DrawableDict.Drawables?.data_items ?? Array.Empty<Drawable>()) Add(d?.Name, d);
                 break;
             case "yft":
                 var yft = new YftFile(); yft.Load(data); a.File = yft; a.Save = yft.Save;

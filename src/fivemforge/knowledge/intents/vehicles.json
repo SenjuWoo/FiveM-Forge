@@ -57,7 +57,7 @@
   {
     "id": "vehicle-fix",
     "title": "Find out why a car does not work",
-    "match": ["car lands upside down", "hood stays open", "trunk does not close", "doors of the car stay open", "my addon car has no collision", "car has wrong wheels", "my modded car crashes the game", "car does not spawn", "invalid vehicle model", "model does not exist when spawning my car", "car is invisible", "addon car not working",
+    "match": ["my boat is missing parts", "parts of my car are invisible", "car lands upside down", "hood stays open", "trunk does not close", "doors of the car stay open", "my addon car has no collision", "car has wrong wheels", "my modded car crashes the game", "car does not spawn", "invalid vehicle model", "model does not exist when spawning my car", "car is invisible", "addon car not working",
               "car falls through the ground", "cant get into my car", "cannot enter the vehicle", "car does not drive", "car name shows null", "carnotfound", "my car has no textures", "car is grey", "wheels are floating", "wheels sink into the ground",
               "car disappears in the distance", "my car disappears far away", "lights of my car do not work", "car damage looks wrong", "glass of my car does not break", "car looks broken up close", "vehicle has no sound and no handling", "failed loading vehicles.meta", "failed loading carcols.meta in data file mounter", "check my car pack for errors",
               "car pack broken", "vehicle check", "car stays white", "cant change the color of my car", "game crashes when i restart the car resource", "without handling", "my addon car spawns without textures", "addon car spawns with no textures on it",
@@ -154,7 +154,7 @@
   {
     "id": "vehicle-parts-missing",
     "title": "Tuning parts or extras of a car do not show",
-    "match": ["car tuning parts dont show", "mod shop shows no upgrades", "carcols.meta", "extras of a vehicle", "vehicle extras", "SetVehicleExtra", "toggle roof rack",
+    "match": ["my car has parts missing", "my addon car is missing parts", "car tuning parts dont show", "mod shop shows no upgrades", "carcols.meta", "extras of a vehicle", "vehicle extras", "SetVehicleExtra", "toggle roof rack",
               "no engine upgrades on my car", "visiblemods", "liveries as mod parts", "los santos customs does not work with my car", "extra 10 does not work",
               "turbo upgrade", "custom rims"],
     "steps": [

@@ -38,6 +38,9 @@ _COMMON = [
     ("detailSettings", (0, 0, 24)),
     ("StubbleControl", (2, 0.6)),
 ]
+# What the near level of most of the game's own clothes has (59 of 76 freemode items measured): the map says how much shines, not this
+# number, and the blue and alpha of the map put the grain of cloth or skin on it.
+_NEAR = {"specularIntensityMult": (1,), "specularFalloffMult": (250,), "specularFresnel": (0.96,), "detailSettings": (0.1, 0.75, 40)}
 _WAVE = [("umGlobalParams", (0.0025, 0.0025, 7, 7))]
 _SIMPLE = [
     ("DiffuseSampler", "diffuse"),
@@ -59,7 +62,7 @@ _FULL = [
     *_COMMON,
 ]
 PARAMETERS = {
-    "ped": _FULL,
+    "ped": [(k, _NEAR.get(k, v)) for k, v in _FULL],
     "ped_default": _SIMPLE,
     "ped_decal": _SIMPLE,
     "ped_alpha": [p for p in _FULL if p[0] != "VolumeSampler"],
@@ -90,6 +93,9 @@ TUNED = {"specularIntensityMult", "specularFalloffMult", "specularFresnel", "bum
 SHADE, WIND, GLOW = (255, 128, 0, 255), (0, 0, 0, 0), (255, 186, 255, 255)  # Colour0, Colour1, Colour0 of emissive parts
 SMALL = {"ped_default"}  # layout without second UV and tangents
 NO_UV2 = {"ped_hair_spiked", "ped_hair_cutout_alpha"}
+# A map for what has none, as 4x4 pixels: the specular one is that of a plain shirt of the game. Alpha 0 = no grain.
+FLAT = {"normal": (128, 128, 255, 255), "specular": (22, 30, 58, 0)}
+GRAIN = {"jbib", "lowr", "accs"}  # slots that are cloth all over, where the grain of a shirt is right
 LOD_TAGS = {"high": "High", "medium": "Medium", "low": "Low", "verylow": "VeryLow"}
 BONES = 128
 
@@ -280,19 +286,26 @@ def texture_names(name: str) -> dict:
     return {"diffuse": f"{slot}_diff_{rest}_a{suffix}", "normal": f"{slot}_normal_{rest}", "specular": f"{slot}_spec_{rest}"}
 
 
+def flat(kind: str, name: str, folder: Path) -> Path:
+    """The neutral map of an item. BC3, because BC1 makes every pixel with alpha 0 black: then nothing shines at all."""
+    colour = FLAT[kind]
+    if kind == "specular" and name.split("_")[0] in GRAIN:
+        colour = (*colour[:3], 255)
+    with tempfile.TemporaryDirectory(prefix="forge-flat-") as td:
+        png = images.blank(4, 4, colour).save(Path(td) / f"flat_{kind}.png")
+        return images.encode(png, folder, texture_names(name)[kind], "BC3" if kind == "specular" else "BC1", 4)
+
+
 def write(name: str, lods: dict, maps: dict, out: Path, max_size: int = 1024) -> dict:
     """maps: normal and specular images (optional). Missing maps become 4x4 neutral ones, as on Rockstar's flat items."""
     out, tex = Path(out), texture_names(name)
     with tempfile.TemporaryDirectory(prefix="forge-ydd-") as td:
         folder = Path(td) / name
         embedded = ""
-        for kind, colour in (("normal", (128, 128, 255, 255)), ("specular", (40, 90, 0, 0))):
-            source = maps.get(kind) or images.blank(4, 4, colour).save(Path(td) / f"flat_{kind}.png")
-            embedded += images.texture_xml(
-                tex[kind],
-                images.encode(source, folder, tex[kind], "BC1" if not maps.get(kind) else "BC3" if kind == "specular" else "BC1", max_size),
-                kind,
-            )
+        for kind in FLAT:
+            own = maps.get(kind)
+            dds = images.encode(own, folder, tex[kind], "BC3" if kind == "specular" else "BC1", max_size) if own else flat(kind, name, folder)
+            embedded += images.texture_xml(tex[kind], dds, kind)
         src = Path(td) / f"{name}.ydd.xml"
         src.write_text(xml(name, lods, tex, embedded), encoding="utf-8")
         got = rage.to_bin(src, out)

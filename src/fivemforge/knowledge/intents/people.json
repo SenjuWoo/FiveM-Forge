@@ -65,7 +65,7 @@
   {
     "id": "clothing-trouble",
     "title": "Clothes are invisible, wrong, broken or crash the game",
-    "match": ["hat floats above the head", "glasses float", "hair clips through the hat", "clothes are invisible", "addon clothes not showing", "clothing not loading", "clothes dont show up", "eup invisible", "my clothing pack is broken", "clothes stretched", "shirt glitches", "arms go through jacket", "missing arms", "body parts missing with jacket", "hole in my character", "clothing textures missing",
+    "match": ["clothing parts are missing on my ped", "hat floats above the head", "glasses float", "hair clips through the hat", "clothes are invisible", "addon clothes not showing", "clothing not loading", "clothes dont show up", "eup invisible", "my clothing pack is broken", "clothes stretched", "shirt glitches", "arms go through jacket", "missing arms", "body parts missing with jacket", "hole in my character", "clothing textures missing",
               "black clothes texture", "clothing crashes the game", "crash when joining because of clothes", "other players see invisible clothes", "clothes work on my test server but not on the live server", "too many clothes", "drawable limit", "128 limit clothing", "check my clothing pack", "is this clothing pack good", "hat clips through hair", "heels sink into the ground", "feet flat in heels", "mask covers the whole face", "hat cuts through the hair"],
     "steps": [
       {"run": "fivemforge clothing check <resources folder>", "why": "names, gaps, .ymt against files, weights, textures, collections that collide between resources"},

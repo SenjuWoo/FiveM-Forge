@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .. import blend
 from ..util import ForgeError, load_json, save_json
-from . import check, images, names, rsc, skeleton, ydd
+from . import check, images, names, rsc, skeleton, strands, ydd
 from .fit import SHOULDER, SLEEVES, _ramp, body_map, lower_arms, place, t_pose, turns
 from .pack import Item, _item
 
@@ -126,7 +126,7 @@ def paint(materials: list, folder: Path, size: int, directx: bool = False) -> tu
         kinds.append(kind_of(maps["diffuse"]))
         places.append((i % n / n, i // n / n, 1 / n))
         for what, img in maps.items():
-            blank = {"diffuse": (0, 0, 0, 255), "normal": (128, 128, 255, 255), "specular": (40, 90, 0, 0)}[what]
+            blank = {"diffuse": (0, 0, 0, 255), "normal": (128, 128, 255, 255), "specular": (*ydd.FLAT["specular"][:2], 0, 0)}[what]
             side = sides[what]
             sheets.setdefault(what, images.blank(side * n, side * n, blank)).paste(img, i % n * side, i // n * side)
     files = [sheets[w].save(folder / f"{w}.png") if w in sheets else None for w in ("diffuse", "normal", "specular")]
@@ -210,7 +210,8 @@ def make(
                 notes.append(f"the mesh has {len(places)} materials and all of them use the given texture")
         if material != "auto" or slot == "hair":
             kinds = [material if material != "auto" else "hair"] * len(kinds)
-        maps = {"normal": normal or (None if own else auto_normal), "specular": specular or (None if own else auto_specular)}
+        maps = {"normal": normal or (None if own else auto_normal), "specular": images.shine(specular, work) if specular else None if own else auto_specular}
+        notes += strands.note(slot, kinds)
         rotations = turns(turn)
         for p in (p for ps in data["lods"].values() for p in ps):
             for q in rotations:

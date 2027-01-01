@@ -77,7 +77,7 @@ UNPROVEN = "how it looks and moves in the game: nothing here loads a game client
         arg("--template", metavar="PNG", help="texture: write the UV map to paint on"),
         arg("--normal", metavar="IMAGE", help="model: normal map, green down (DirectX)"),
         arg("--directx", action="store_true", help="model: the normal maps in the mesh file are DirectX style already (green points down)"),
-        arg("--specular", metavar="IMAGE", help="model: specular map; red strength, green sharpness"),
+        arg("--specular", metavar="IMAGE", help="model: specular map; red strength, green sharpness, blue the grain (58 cloth, 230 skin), alpha how much of it"),
         arg("--material", default="auto", metavar="KIND", help="model: auto, cloth, cutout, alpha, decal, emissive, hair"),
         arg("--weights-from", metavar="YDD", help="model: copy weights and size from a similar finished item"),
         arg("--no-fit", action="store_true", help="model: keep size and place of the mesh"),

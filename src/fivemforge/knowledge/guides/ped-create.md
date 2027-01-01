@@ -60,6 +60,10 @@ comfy-3d generate --variant pixal3d-multi --views front.png,left.png,back.png,ri
 
 Check the generated sheet for extra figures, swapped sides and inconsistent details. Correct it and split into one to four square pictures in the order shown for `--views`. With only the front, use `--views front.png`. For an intact four-view strip replace the entire views argument with `--image sheet.png`.
 
+**Hair and brows.** Strands with alpha are for the component `hair`, and for `berd` when it is a long beard. In the head the game draws them as solid blocks: paint brows, stubble and a short beard into the texture of the face. From a model with strands, bake them in Blender: the face as the target, the strands as the source, colour mixed by their alpha. Lashes belong into `teef` or the head with `ped_hair_cutout_alpha`, never with `ped_hair_spiked`. `ped check` names a head with strands.
+
+**Cloth that does not look like plastic.** A roughness map in the GLB becomes the shine; without one the item shines like a plain shirt. A normal map with folds and seams does more than any number. The shine map of the game (`--specular` of `clothing model`) holds red = how strong, green = how sharp, blue = which grain, alpha = how much of it. Typical red, green and blue of the game: shirt and trousers 22/30/58, suit 111/46/121, leather shoe 115/69/184, skin 110 to 165/40/230.
+
 Inspect the returned mesh in a modeller. Reduce dense geometry, separate fused fingers and repair the face and UV seams. Keep enough loops at bending joints. Export the textured result as `body.glb`. Choose the matching skeleton and set `--pose a` or `--pose t` if automatic detection is wrong.
 
 ```bash

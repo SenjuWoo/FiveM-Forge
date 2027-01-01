@@ -18,7 +18,7 @@ from pathlib import Path
 from .. import budgets, rage
 from ..resources import Resource
 from ..util import ForgeError, joaat, rel
-from . import names, rsc, skeleton, ymt
+from . import names, rsc, skeleton, strands, ymt
 from .numbers import official
 from .pack import LIMIT, Collection, Found, Item
 from .rules import RULES
@@ -467,11 +467,10 @@ def model(f: Path, item: Item | None) -> list[dict]:
             out.append(_finding("CLOTH-HEAVY", f.name, said, fix, over[0]))
             break
     if any(s.name not in PED_SHADERS for s in d.shaders):
-        out.append(
-            _finding("CLOTH-SHADER", f.name, "a material uses a world shader", "use ped, ped_alpha, ped_decal, ped_emissive or a ped_hair shader")
-        )
+        out.append(_finding("CLOTH-SHADER", f.name, "a material uses a world shader", "use ped, ped_alpha, ped_decal, ped_emissive or a ped_hair shader"))
     if item is None:
         return out
+    out += [_finding("CLOTH-HAIR", f.name, strands.SAYS, strands.FIX)] * (item.slot == "head" and strands.within(d))
     meshes = [(g, g.vertices()) for g in high if g.layout]
     points = [p for _, m in meshes for p in m.columns["Position"]]
     if not prop and not all(g.skinned for g in high):

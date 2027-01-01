@@ -52,6 +52,22 @@ def unsorted(path) -> tuple[int, int] | None:
     return sum(not _finds(hashes, h) for h in hashes), n
 
 
+def repairs(files: list) -> tuple[dict, list]:
+    """What asset repack can put right: file -> the function that does it, and (file, error) for what cannot be read."""
+    todo, bad = {}, []
+    for f in files:
+        try:
+            if rage.header(f)["kind"] == rage.BARE:
+                todo[f] = rage.put_header
+            elif unsorted(f):
+                todo[f] = put_right
+        except ForgeError as e:
+            bad.append((f, e))
+    if bad and not todo:
+        raise bad[0][1]
+    return todo, bad
+
+
 def says(path, found: tuple[int, int]) -> str:
     missed, n = found
     what = KINDS[Path(path).suffix.lower()]
@@ -62,6 +78,8 @@ def says(path, found: tuple[int, int]) -> str:
 def put_right(src, out) -> None:
     src, out = Path(src), Path(out)
     r = rsc.Resource(src)
+    if not r.ended:
+        raise ForgeError(f"{src.name} is damaged: its end is missing", "export or download the file again")
     at, items, n = _lists(r)
     if not n:
         raise ForgeError(f"{src.name} has no list to sort", "nothing to do")

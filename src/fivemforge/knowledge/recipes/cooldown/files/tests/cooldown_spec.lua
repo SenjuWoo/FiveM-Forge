@@ -11,7 +11,7 @@ describe('cooldowns', function()
         sim:restart('{{name}}')
         sim:advance(500)
         expect(left(sim, 'bank')):near(600, 3)
-        sim:kvp('{{name}}')['cooldown:bank'] = os.time() - 5
+        sim:kvp('{{name}}')['cooldown:bank'] = sim:eval('{{name}}', 'return os.time()') - 5 -- the clock of the server, not of this PC
         expect(left(sim, 'bank')):is(0)
         sim:restart('{{name}}')
         sim:advance(500)

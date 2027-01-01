@@ -109,6 +109,7 @@ TO_EDIT = re.compile(
 )
 WARN = (budgets.SERVER[0], budgets.SERVER[2])  # MiB
 LIST = 65535
+ROWS = 3  # what a row of the cache holds; count up when facts() says more
 KNOWN_FORMATS = {"DXT1": "BC1", "DXT3": "BC2", "DXT5": "BC3", "ATI1": "BC4", "ATI2": "BC5", "A8R8G8B8": "RGBA", "A8B8G8R8": "RGBA"}
 
 
@@ -133,8 +134,8 @@ def read(paths: list[Path]) -> dict[Path, list]:
         old = load_json(store) if store.is_file() else {}
     except (OSError, ValueError, ForgeError):  # another command or an antivirus has it open, or it broke off: the files are read again
         old = {}
-    if old.get("format") != 3:
-        old = {"format": 3, "files": {}}
+    if old.get("format") != ROWS:
+        old = {"format": ROWS, "files": {}}
     rows, out, new = old["files"], {}, []
     for p in paths:
         try:
@@ -154,7 +155,7 @@ def read(paths: list[Path]) -> dict[Path, list]:
         if len(rows) > 3 * len(out) + 60000:  # a large server has 30,000 files; reading them again takes minutes on a slow disk
             rows = {str(p): r for p, r in out.items()}
         try:
-            save_json(store, {"format": 3, "files": rows})
+            save_json(store, {"format": ROWS, "files": rows})
         except OSError:
             pass  # a read-only home only costs time
     return out

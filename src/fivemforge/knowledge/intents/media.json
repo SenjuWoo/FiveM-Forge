@@ -42,7 +42,7 @@
  "watch": ["a skin for one weapon only is a second weapon with another texture, or a tint"],
  "done": ["`weapon check` clean and the part sits right in the pictures"]},
 
-{"id": "weapon-fix", "title": "A weapon does not work or crashes the game", "match": [
+{"id": "weapon-fix", "title": "A weapon does not work or crashes the game", "match": ["parts of my gun are missing", 
   "addon weapon not working", "custom weapon crashes the game", "gun is invisible", "weapon has no name", "weapon label NULL", "weapon disappears from my hand", "weapon does no damage",
   "weapon pack crash", "too many weapons crash", "weapon has no texture", "gun held wrong", "merge weapon packs", "weapon component pool full", "invalid weapon in inventory",
   "custom gun does not shoot", "weapon has no sound", "weapon broken after game build update"],

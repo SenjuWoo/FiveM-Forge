@@ -152,7 +152,7 @@ class Resource:
                 need, stream, self.data = need or (1 << 62 if whole else head["virtual"]), zlib.decompressobj(-15), bytearray()
                 while len(self.data) < need and (part := f.read(1 << 20 if whole else 1 << 14)):
                     self.data += stream.decompress(part, min(need - len(self.data), 1 << 62))
-            self.data = bytes(self.data)
+            self.data, self.ended = bytes(self.data), stream.eof  # a file that was cut off gives what it has and no error
         except zlib.error as e:
             raise ForgeError(f"{self.path.name} is damaged: {e}", "export or download the file again") from None
         self.virtual = head["virtual"]

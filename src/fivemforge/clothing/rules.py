@@ -70,6 +70,12 @@ RULES = {
         "Without High the item is invisible up close, without Medium and Low it disappears or stays expensive at a distance.",
     ),
     "CLOTH-SHADER": ("error", "A shader that is not for peds", "World shaders are invisible or unlit on a ped."),
+    "CLOTH-HAIR": (
+        "warning",
+        "Strands of hair in the head",
+        "The game draws ped_hair_spiked as solid blocks there: none of its own heads has it. Brows and stubble are painted into the face, hair "
+        "is the component hair, a long beard is berd, lashes are teef with ped_hair_cutout_alpha.",
+    ),
     "CLOTH-RIG": (
         "error",
         "The model is not bound to the ped skeleton",

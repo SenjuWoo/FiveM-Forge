@@ -397,7 +397,7 @@ def _changed_with(j: Job, wanted: list[Resource], names: list[str], before: dict
     if j.named and git:
         other |= set(what.changed(j.project, j.change.since if j.change.since != "the last commit" else "").files)
     marks = before.get("loaded_as") or {}
-    other |= {n for n in names if n in marks and marks[n] != notes.mark(j.known[n])} 
+    other |= {n for n in names if n in marks and marks[n] != notes.mark(j.known[n])}
     if not git and set(before.get("testing") or ()) & {r.name for r in wanted}:     # nobody else knows what was changed for this test before
         other |= set(before.get("counts") or ())
     return [n for n in names if n in other or n in {r.name for r in wanted}]

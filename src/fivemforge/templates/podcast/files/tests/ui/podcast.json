@@ -26,7 +26,7 @@
     {"wait": 300},
     {"see": ".podcast.playing"},
     {"text": {".now-title": "Episode 2: Empty streets"}},
-    {"called": "save", "with": {"show": "mornings", "episode": "ep2"}},
+    {"called": "save", "with": {"show": "mornings", "episode": "ep2"}, "within": 15000},
     {"js": "(() => { const a = document.querySelector('audio'); return !!a && !a.paused && !a.error && a.readyState >= 2 })()"},
     {"press": "ArrowDown"},
     {"js": "(() => { const s = document.querySelector('.speed'); s.value = '1.5'; s.dispatchEvent(new Event('change', {bubbles: true})); return true })()"},

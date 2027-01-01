@@ -101,6 +101,7 @@ class Heads(Written):
             f = self.made(name)
             self.assertEqual([x for x, _ in rig.faults(f)], levels, name)
         self.assertEqual(rig.faults(f, "jbib_000_u"), [], "a streamed part is no whole ped")
+        self.assertEqual([x for x, _ in rig.faults(self.dir / "head_001_u.ydd", animal=True)], ["error"], "a chimp has a head_000_u")
         ydd.write("head_002_r", {k: [g] for k in ("high", "medium", "low")}, {}, self.dir / "good.ydd", skeleton=bones)
         self.assertEqual(rig.faults(self.dir / "good.ydd"), [])
         told = []

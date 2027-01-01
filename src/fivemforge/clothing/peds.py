@@ -387,7 +387,7 @@ def _deep(p: Ped, top: str, report) -> None:
             continue
         piece = next((k for k, v in p.pieces.items() if v == f), "").removesuffix(".ydd")
         if f.suffix.lower() == ".ydd" and not piece.startswith("p/") and p.files.get("_p.ydd") != f:
-            for level, said in rig.faults(f, piece):
+            for level, said in rig.faults(f, piece, p.name.startswith("a_c_")):
                 report("PED-HEAD", top + f.name, f"{p.name}: {said}", rig.FIX, level)
         if f.suffix.lower() == ".ydd" and strands.in_ped(f, piece):
             report("CLOTH-HAIR", top + f.name, f"{p.name}: {strands.SAYS}", strands.FIX)

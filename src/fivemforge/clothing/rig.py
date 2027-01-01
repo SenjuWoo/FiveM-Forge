@@ -12,7 +12,7 @@ from . import images, names, rsc, skeleton, ydd
 
 HEADS = {joaat(f"head_{n:03d}_{r}"): r for n in range(128) for r in "ru"}
 BARE = "the head has no skeleton: every head of the game has the one of its .yft, and clients near such a ped get an exception"
-PLAYER = "the head is called _u: the game's heads are head_000_r with the texture head_diff_000_a_whi, texId 1 and propMask 25 in the .ymt"
+PLAYER = "the head is called _u: people of the game have head_000_r with the texture head_diff_000_a_whi, texId 1 and the bit 16 in propMask"
 NONE = "it has no head: each ped of the game has the component head, with the skeleton in it"
 FIX = "make it again with fivemforge ped from or ped compose --bake; by hand: fivemforge guide peds#something-is-wrong"
 
@@ -59,8 +59,8 @@ def with_head(body: Path, out: Path, bones: str, folder: Path) -> Path:
     return images.blank(4, 4, (128, 110, 100, 255)).save(folder / "head.png")
 
 
-def faults(path, piece: str = "") -> list[tuple[str, str]]:
-    """(level, what is wrong) for the heads in a .ydd with all parts of a ped, or in one streamed part with its name."""
+def faults(path, piece: str = "", animal: bool = False) -> list[tuple[str, str]]:
+    """(level, what is wrong) for the heads in a .ydd with all parts of a ped, or in one streamed part with its name. Chimps and whales have a head_000_u."""
     try:
         found = rsc.drawables(path)
     except (ForgeError, ValueError, IndexError):
@@ -68,4 +68,4 @@ def faults(path, piece: str = "") -> list[tuple[str, str]]:
     heads = [(d, piece.rsplit("_", 1)[-1] if piece else HEADS[d.hash]) for d in found if piece.startswith("head_") or not piece and d.hash in HEADS]
     if not heads:
         return [] if piece else [("warning", NONE)]
-    return [("error", BARE)] * any(not d.skeleton for d, _ in heads) + [("warning", PLAYER)] * any(r == "u" for _, r in heads)
+    return [("error", BARE)] * any(not d.skeleton for d, _ in heads) + [("warning", PLAYER)] * (not animal and all(r == "u" for _, r in heads))

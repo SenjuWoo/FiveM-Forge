@@ -299,7 +299,7 @@ def _bones(slot: str, sex: str, notes: list) -> str:
     from . import rig
 
     bones = rig.freemode(sex)
-    notes += [] if bones else ["the head has no skeleton in it, as the game's own have: fivemforge vanilla index, then make it again"]
+    notes += [] if bones else ["this head has no skeleton in it, the game's own have one: fivemforge vanilla index, then make it again"]
     return bones
 
 

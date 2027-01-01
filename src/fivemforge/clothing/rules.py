@@ -171,7 +171,7 @@ RULES = {
     "PED-HEAD": (
         "error",
         "The head of a ped is not built like a head",
-        "In the game every ped has a head called head_000_r, and the skeleton of the .yft stands in it once more. Without it clients near the ped "
+        "In the game every ped has a head, and the skeleton of the .yft stands in it once more; that of a person is called head_000_r. Without it clients near the ped "
         "get an exception.",
     ),
     "PED-VARIATION": (

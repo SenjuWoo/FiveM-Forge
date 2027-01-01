@@ -41,6 +41,7 @@ def submit(directory: str | Path, job: dict, *, wait: float) -> dict:
     finally:
         tmp.unlink(missing_ok=True)
     while True:
+        over = time.monotonic() >= deadline or not lock.exists()    # before the look at the answer: a session writes its last one and ends
         if result.is_file():
             try:
                 answer = json.loads(read_text(result))
@@ -49,7 +50,7 @@ def submit(directory: str | Path, job: dict, *, wait: float) -> dict:
             if not isinstance(answer, dict) or answer.get("job_id") != jid:
                 raise ForgeError("mailbox job and response differ", f"inspect {result} before retrying")
             return answer
-        if time.monotonic() >= deadline or not lock.exists():
+        if over:
             # Once picked up, a transfer may still be running. Never issue a replacement job here.
             raise ForgeError(f"job {jid} has no confirmed result", f"inspect {result} and the serving terminal before retrying",
                              next="fivemforge guide hosted-server#while-people-play", job_id=jid, result_file=str(result))

@@ -2,6 +2,7 @@
 import json
 import threading
 import time
+from pathlib import Path
 from unittest.mock import patch
 
 import test_mailbox as fixture
@@ -192,6 +193,23 @@ class LiveUpdate(Temp):
         self.assertFalse(session.is_alive())
         self.assertFalse((q / "busy.lock").exists())
         self.assertEqual(len(list((q / "out").glob("*.json"))), 3)
+
+    def test_the_last_answer_counts_when_the_session_ends_right_behind_it(self):
+        for d in ("in", "out"):
+            (self.dir / "q" / d).mkdir(parents=True)
+        lock = self.write("q/busy.lock", "pid=1 started=1 session=abc\n")
+        plain, asked = Path.is_file, []
+
+        def is_file(path):
+            if path.parent.name != "out" or asked:
+                return plain(path)
+            asked.append(path)  # not there yet; a moment later it is, and the session has gone
+            path.write_text(json.dumps({"ok": True, "job_id": path.stem}), encoding="utf-8")
+            lock.unlink()
+            return False
+
+        with patch.object(Path, "is_file", is_file):
+            self.assertTrue(mailqueue.submit(self.dir / "q", {"op": "status"}, wait=5)["ok"])
 
     def test_a_session_that_is_just_beginning_is_waited_for(self):
         for d in ("in", "out"):

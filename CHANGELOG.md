@@ -18,6 +18,7 @@ Before players see it: which test a change needs, a small server on your PC for 
 - Guide `peds`: another face or colour for a finished ped. Guide `vehicle-model`: glass, lamps and shade in numbers, and why another paint shader needs other maps.
 - A missing export is not caught by `pcall(exports.shop.GetPrice)`: the guide and `explain` show the form that works.
 - The same model gives the same car: the order of the materials was left to chance, and lamps with one pane over the other could look different after every `vehicle new`.
+- `host mailbox`: a session that ended right behind its last answer left the caller with "no confirmed result", although the job was done.
 - **macOS**: starting and stopping servers and the watcher of `dev` never worked there, because the start time of a program was read from a folder macOS does not have.
 
 ## 2.4.0 - 2027-01-01

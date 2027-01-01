@@ -451,7 +451,10 @@ class Processes(Temp):
         self.server("hang")
         d = run("server", "start", self.dir, "--wait", "2", code=1)
         self.assertIn("still starting", d["note"])
-        child = process.state(self.dir)["child"]
+        for _ in range(200):    # the keeper may still be on its way
+            if child := process.state(self.dir).get("child"):
+                break
+            time.sleep(0.1)
         run("server", "stop", self.dir, code=0)
         self.assertIsNone(process.born(child))
 

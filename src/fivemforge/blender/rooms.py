@@ -13,7 +13,7 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
-from forge_bl import args, done
+from forge_bl import args, done, gltf
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -34,7 +34,7 @@ def load():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     if ext in (".glb", ".gltf"):
-        bpy.ops.import_scene.gltf(filepath=str(FILE))
+        gltf(FILE)
     elif ext == ".obj":
         bpy.ops.wm.obj_import(filepath=str(FILE))
     elif hasattr(bpy.ops.wm, "fbx_import"):

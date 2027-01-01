@@ -12,7 +12,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from forge_bl import args, done
+from forge_bl import args, done, gltf
 
 OUT = Path(args["out"])
 
@@ -22,7 +22,7 @@ def load(path):
         bpy.data.objects.remove(o)
     ext = path.suffix.lower()
     if ext in (".glb", ".gltf"):
-        bpy.ops.import_scene.gltf(filepath=str(path))
+        gltf(path)
     elif ext == ".fbx":
         bpy.ops.import_scene.fbx(filepath=str(path))
     elif ext == ".obj":

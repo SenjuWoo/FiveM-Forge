@@ -406,6 +406,19 @@ def points_of(meshes):
     return np.concatenate(out) if out else np.empty((0, 3, 3))
 
 
+def spend(body, skin, wanted):
+    """{True: share of the triangles on the skin of the car, False: share of what lies inside or below} at the near levels. Paint mirrors its
+    surroundings: a door that loses 15 % has dents in every reflection, a seat that loses three quarters looks the same."""
+    out, inside = {}, body & ~skin
+    a, b = int((body & skin).sum()), int(inside.sum())
+    for lod in ("very_high", "high"):
+        share = min(1, wanted[lod] / max(1, a + b))
+        least = min(share, 0.25)
+        outer = min(1, (wanted[lod] - least * b) / max(1, a))
+        out[lod] = {True: outer, False: min(1, max(least, (wanted[lod] - outer * a) / max(1, b)))}
+    return out
+
+
 class Levels:
     """The five meshes of every part. Small loose parts are never reduced to spikes: far away they become a closed simple shape of the same
     outline, thin bits are left out."""
@@ -413,6 +426,10 @@ class Levels:
     def __init__(self, s, mesher, wanted, body, piece, reach, seen, hull):
         self.s, self.mesher, self.wanted, self.piece, self.reach, self.seen, self.hull = s, mesher, wanted, piece, reach, seen, hull
         self.total, self.visible = int(body.sum()), max(1, int(seen[body].sum()))
+        # a loose piece belongs to one side as a whole: cut apart at a seam it would show a gap
+        hits, all_of = (np.bincount(piece, weights=w, minlength=piece.max() + 1) for w in (seen.astype(float), None))
+        self.skin = ((hits > 0.1 * all_of)[piece] | np.isin(s.cls, ("paint", "paint2"))) & (s.cls != "interior")
+        self.share = spend(body, self.skin, wanted)
 
     def small(self, ids, most):
         """{piece: triangles} of the small loose parts with fewer than `most` triangles."""
@@ -449,6 +466,10 @@ class Levels:
         ids, build = np.flatnonzero(self.s.part == p), self.mesher.build
         out = {}
         for lod in ("very_high", "high", "medium"):
+            if lod in self.share:
+                sides = [(self.share[lod][k], ids[self.skin[ids] == k]) for k in (True, False)]
+                out[lod] = joined([build(f"{p}_{lod}", i, p, 0, min(1, max(4, len(i) * part) / len(i))) for part, i in sides if len(i)])
+                continue
             share = min(1, max(4, len(ids) * self.wanted[lod] / self.total) / len(ids))
             use = self.thick_enough(ids, 0.012) if lod == "medium" else ids
             simple_ones = self.small(use, 24 / share) if lod == "medium" and share < 1 else {}

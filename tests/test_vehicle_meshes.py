@@ -9,7 +9,7 @@ from support import Temp, needs, run
 from test_vehicle_shape import FACES, obj
 
 
-def glb(file: Path, boxes: list[tuple], materials: list[dict], colours: bool) -> Path:
+def glb(file: Path, boxes: list[tuple], materials: list[dict], colours: bool, images: dict | None = None, bone: bool = False) -> Path:
     """A binary glTF with one box per object: (low, high, material); with a vertex colour on every corner when asked."""
     blob, views, accessors, meshes, nodes = b"", [], [], [], []
 
@@ -39,6 +39,14 @@ def glb(file: Path, boxes: list[tuple], materials: list[dict], colours: bool) ->
             }
         )
         nodes.append({"mesh": i, "name": f"Object_{i + 2}"})
+    if bone:
+        nodes[0]["skin"] = 0
+        nodes.append({"name": "root"})
+    shown = []
+    for name, raw in (images or {}).items():
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw)})
+        blob += raw + b"\0" * (-len(raw) % 4)
+        shown.append({"name": name, "mimeType": "image/png", "bufferView": len(views) - 1})
     text = json.dumps(
         {
             "asset": {"version": "2.0"},
@@ -47,6 +55,8 @@ def glb(file: Path, boxes: list[tuple], materials: list[dict], colours: bool) ->
             "nodes": nodes,
             "meshes": meshes,
             "materials": materials,
+            **({"images": shown, "textures": [{"source": i} for i in range(len(shown))]} if shown else {}),
+            **({"skins": [{"joints": [len(nodes) - 1]}]} if bone else {}),
             "accessors": accessors,
             "bufferViews": views,
             "buffers": [{"byteLength": len(blob)}],

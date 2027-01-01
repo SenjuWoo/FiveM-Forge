@@ -60,7 +60,7 @@ The picture shows the car, the car with open doors, the bones, the collision (gr
 | low | half of medium | up to 60 m |
 | very low | under 1,000 | beyond |
 
-There is no official limit. The usual mistake of converted cars is the same mesh on every level: full cost for a car 200 m away. `--triangles 80000` limits the close-up model, `--texture 512` the textures.
+There is no official limit. The usual mistake of converted cars is the same mesh on every level: full cost for a car 200 m away. `--triangles 80000` limits the close-up model, `--texture 512` the textures. Seats, linings and the underbody give way first, paint last: a door that loses 15 % of its triangles has dents in every reflection. When the limit is too low for the paint alone, raise it. Look at the doors from the side in even light.
 
 On the far levels small parts become plain boxes and wheels become drums. A body that looks torn there usually holds seats and paint in one object: separate them (in Blender: Separate, By Material).
 

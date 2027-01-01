@@ -9,6 +9,7 @@ Sides become powers of two, never larger than the picture by more than an eighth
 
 from __future__ import annotations
 
+import re
 import struct
 import tempfile
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from ..util import ForgeError
 
 EXTENSIONS = {".png", ".dds", ".tga", ".jpg", ".jpeg", ".bmp", ".psd"}
 NORMAL = ("_n", "_nrm", "_nm", "_norm", "_normal", "_bump", "_ddn")
+SHINE = re.compile(r"(?:^|_)spec(?:ular)?(?:_|\d|$)")  # its alpha is a number of its own (the grain on a ped), not transparency
 BYTES = {"BC1": 0.5, "BC4": 0.5, "BC3": 1, "BC5": 1, "BC7": 1, "RGBA": 4}
 
 
@@ -138,7 +140,8 @@ def encode(path, folder, name: str = "", fmt: str = "auto", most: int = 2048, mi
     with tempfile.TemporaryDirectory(prefix="forge-psd-") as td:
         source = img.save(Path(td) / "flat.png") if opengl or path.suffix.lower() == ".psd" else path
         size = (p.width, p.height) if (p.width, p.height) != p.was else None
-        return rage.dds(source, folder, fmt=p.format, size=size, name=p.name, mips=p.mips > 1, dither=not p.name.lower().endswith(NORMAL)), p
+        return rage.dds(source, folder, fmt=p.format, size=size, name=p.name, mips=p.mips > 1,
+                        dither=not p.name.lower().endswith(NORMAL), data=bool(SHINE.search(p.name.lower()))), p
 
 
 # ---- Photoshop ---------------------------------------------------------------------------------------------------------

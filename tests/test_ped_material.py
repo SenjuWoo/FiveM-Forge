@@ -7,7 +7,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from support import Temp, needs
+from support import Temp, needs, run
 
 sys.path.insert(0, str(Path(__file__).parent / "fixtures" / "clothing"))
 import shapes
@@ -75,6 +75,13 @@ class Written(Temp):
             red = struct.unpack_from("<H", data, at + 8)[0] >> 11
             self.assertLess(abs(red * 255 / 31 - 140), 12, f"{side} pixels")
             at, side = at + side * side, side // 2
+
+    def test_a_repainted_shine_map_keeps_them_too(self):
+        png = images.gloss(images.blank(128, 128, (0, 128, 0, 255))).save(self.dir / "jbib_spec_000.png")
+        run("texture", "make", png, "--out", self.dir / "dds", code=0)
+        data = next((self.dir / "dds").glob("*.dds")).read_bytes()
+        self.assertEqual(data[84:88], b"DXT5")
+        self.assertGreater(struct.unpack_from("<H", data, 128 + 128 * 128 + 8)[0] >> 11, 15, "the second level")
 
     def test_strands_in_the_head_are_named_and_hair_is_not(self):
         for slot, kind, want in (("head", "hair", True), ("hair", "hair", False), ("head", "cloth", False)):

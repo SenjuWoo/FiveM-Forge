@@ -52,7 +52,8 @@ static partial class Program
         try {
         // MetaXml puts DDS files in <outputfolder>/<short name>; mirrored on import below.
         var xml = MetaXml.GetXml(e, data, out var fn, texdir ?? "");
-        if (string.IsNullOrEmpty(xml)) throw new Exception("CodeWalker produced no XML for " + name
+        xml = PlainNames(xml ?? "");
+        if (xml.Length == 0) throw new Exception("CodeWalker produced no XML for " + name
             + " (type not supported, or the content failed to parse)");
         if (xml.Split('\n').Count(l => l.Trim().Length > 0) < 2)
             throw new Exception("empty XML: the loader swallowed an exception and left the root object null");
@@ -69,6 +70,15 @@ static partial class Program
             uint.TryParse(m.Groups[1].Value, out var h) ? $"<Item name=\"hash_{h:X8}\"" : m.Value);
         return (xml, fn);
         } finally { RpfManager.IsGen9 = keep; }
+    }
+
+    // Names are free text, and some makers lock their models with names like %^@<#&. CodeWalker writes the name of a bone as it is, and
+    // control characters have no place in XML, not even as &#x1;.
+    static string PlainNames(string xml)
+    {
+        xml = Regex.Replace(xml, "[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]|&#x(?:[0-8BCEF]|1[0-9A-F]|FFF[EF]);", "_");
+        return Regex.Replace(xml, "(?<=^[ \\t]*<Name>)[^\\n]*[&<>][^\\n]*(?=</Name>\\r?$)", m =>
+            Regex.Replace(m.Value, "&(?!(amp|lt|gt|quot|apos|#x?[0-9A-Fa-f]+);)", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"), RegexOptions.Multiline);
     }
 
     // ---- gen8 <-> gen9 ------------------------------------------------------------------------

@@ -39,7 +39,8 @@ class Materials:
         return self.cells[key]
 
     def named(self, name):
-        img = bpy.data.images.get(name)
+        # not by its name: a model that comes out of the game brings pictures with the same names along
+        img = next((i for i in bpy.data.images if i.filepath == f"//{name}.dds"), None)
         if img is None:
             img = bpy.data.images.new(name, 4, 4)
             img.source, img.filepath = "FILE", f"//{name}.dds"  # Sollumz takes the texture name from the file name, not from the image name

@@ -79,6 +79,16 @@ box((-0.3, y - 0.2, z - 0.08), (0.3, y + 0.2, z + 0.05), bone="bonnet")
 
 A cut leaves an open edge: what was behind it can be seen, and nothing closes it by itself. The collision keeps its shape: where the roof was, bullets still stop.
 
+## A real car without its maker
+
+A brought car becomes one of your own world in Blender, before `vehicle new`:
+
+1. **Badges off.** Separate each material into loose pieces (Merge by Distance 0.1 mm, then Separate, By Loose Parts). Emblem, letters, grille slats and plate frames are pieces of their own then.
+2. **Own parts over what is left.** Lay them on the body with Shrinkwrap, or with rays from a script: arches from the side around each wheel, splitter and skirts from the lowest hit. Smooth the edge, raw hits are ragged. Cut an arch where the panel under it changes, so that each door carries its own piece.
+3. **Inside.** Steering wheel, dials and start screens carry the brand as a picture: replace it.
+4. **Mirror caps** often have the material of the door frames and stay grey: give them the paint.
+5. **Names.** Search all files for the name of the maker at the end: textures, metas and `vehicle_names`.
+
 ## What stays as it was
 
 The farthest level (beyond about 60 m) keeps the old outline when a part goes away. The bones of parts that are gone stay, because scripts may look for them. Damage works as before. What only the game shows: how it drives, whether the tyres touch the wings in a bend.

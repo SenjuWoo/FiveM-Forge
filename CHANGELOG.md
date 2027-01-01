@@ -9,6 +9,11 @@ A ped without a head, although every viewer shows one.
 - **Strands of hair in the head** (new finding `CLOTH-HAIR`, in `ped check` and `clothing check`): brows and beards with `ped_hair_spiked` are solid blocks there. None of the game's own heads has that shader.
 - **Clothes and peds from a mesh looked dead.** The neutral shine map was stored as plain black, so an item without a map of its own did not shine at all, and one with a map shone at an eighth, and not at all from a few metres away: the smaller levels of the map were black. Near models have the numbers of the game's own clothes now, a plain item the shine and the grain of a shirt, and a roughness map is laid through the values of the game's maps. A `--specular` map you made for an older version shines stronger now.
 - **A test that fails since 1 January 2027**: the recipe `cooldown`, also in the templates `heist` and `quests`, compared the clock of the simulated server with the clock of the PC. The recipe is right, only its test is not. In a resource you made before: in `tests/cooldown_spec.lua` write `sim:eval('<resource>', 'return os.time()') - 5` for `os.time() - 5`.
+- **A brought car with odd names**: a bone called `%^@<#&` ended `vehicle new` with an internal error. Such a file opens now, and the name stays as it is.
+- **A ball in the car**: from a `.glb` with bones, Blender adds a grey ball to show them, and `vehicle new`, `clothing model`, `ped from`, `weapon` and the room makers took it for a part of the model.
+- A car that came out of the game once stopped with "files read back differently": its pictures have the names of those all cars share.
+- **`vehicle new --triangles`** takes from seats, linings and the underbody first and leaves the paint as it is as long as it can. Everything was thinned alike before, and doors got dents.
+- `server start` on a busy PC said that the server had ended although it was still on its way.
 - `ui` measures the contrast of a text a second time before it says that nobody can read it. A picture that was still loading could look like a fault on a slow PC.
 - `plan` knows the wish "a part of my ped is missing" (`ped-trouble`).
 

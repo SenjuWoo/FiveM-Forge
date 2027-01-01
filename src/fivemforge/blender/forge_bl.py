@@ -20,6 +20,16 @@ def done(result):
     print(MARK + json.dumps({"result": result}), flush=True)
 
 
+def gltf(path):
+    """Opens a .glb or .gltf without the ball the importer adds to show bones: it is a mesh like any other, and stood in cars and clothes."""
+    import bpy
+
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    for o in list(bpy.data.objects):
+        if any("glTF_not_exported" in c.name for c in o.users_collection):
+            bpy.data.objects.remove(o)
+
+
 def main():
     script, job = sys.argv[sys.argv.index("--") + 1:][:2]
     with open(job, encoding="utf-8") as f:

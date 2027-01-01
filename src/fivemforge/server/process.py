@@ -367,12 +367,13 @@ def start(server: Path, wait: float = 120, build: int | None = None, public: boo
         if k.poll() is not None and not s.get("phase"):
             raise ForgeError("the keeper process stopped", (folder / "keeper.err").read_text(encoding="utf-8", errors="replace")[-1500:], code=3)
         time.sleep(0.15)
+    early = k.poll() is None and not s.get("phase")  # on a busy PC the keeper itself may need longer than the wait
     k.returncode = 0  # it goes on without us; keeps Popen from warning about a running child
     if s.get("phase") == "failed":
         stop(server, 0)
         return {**_summary(server, s), "ok": False}
     out = status(server)
-    if out.get("phase") == "stopped":  # it was up for a moment, or never
+    if out.get("phase") == "stopped" and not early:  # it was up for a moment, or never
         s = state(server)
         out = {**_summary(server, s), "phase": "ended", "ok": False, "next": f"fivemforge server logs {quote(server)}"}
         out.setdefault("reason", f"the server program ended by itself right after the start, exit code {s.get('code')}")

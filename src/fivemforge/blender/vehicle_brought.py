@@ -12,10 +12,11 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 from vehicle_base import args, decided, words
-from vehicle_levels import Mesher, drum, light
+from vehicle_levels import Mesher, drum, light, outside
 from vehicle_look import Materials
 from vehicle_read import Soup, load
 from vehicle_solid import hull
+from vehicle_tone import tones
 from vehicle_what import classes
 
 UNITS = ((1, "metres"), (0.01, "centimetres"), (0.001, "millimetres"), (0.0254, "inches"), (100, "hundreds of metres"))
@@ -95,7 +96,7 @@ class Brought:
         mesher = Mesher(s, self.mats)
         if box := self.car.box():
             mesher.lo, mesher.hi = box
-        mesher.shade = light(s)
+        mesher.shade = tones(s, light(s), outside(s, ids), body=False)
         out = self.levels(lambda k, share: mesher.build(f"{self.name}_{k}", ids, self.bone, origin, share), len(ids))
         if not very_high:
             out["high"] = out.pop("very_high") if len(out["very_high"].polygons) <= 20000 else out["high"]

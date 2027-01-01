@@ -4,7 +4,7 @@ import re
 
 import numpy as np
 from vehicle_base import BONES, DOORS, EXACT, KIND, LIGHTS, OPTIONAL, SOLID, WINDOWS, connected, notes
-from vehicle_what import items
+from vehicle_what import items, looks
 
 # parts that are drawn on their own bone; everything else is part of the body and its bone only marks a place
 DRAWN = {
@@ -36,7 +36,7 @@ def assign(s, kind, cls, wheel):
         if k in BONES or k in DRAWN or k in LIGHTS or any(r.fullmatch(k) for r in (OPTIONAL, EXACT, SOLID)):
             s.part[kd == k] = k
         if k in LIGHTS or re.fullmatch(r"siren\d+", k):
-            s.cls[kd == k] = "light"
+            burning(s, np.flatnonzero(kd == k))
     s.part[[p not in DRAWN and p not in LIGHTS and p not in wheel and not any(r.fullmatch(p) for r in (OPTIONAL, EXACT, SOLID)) for p in s.part]] = (
         "bodyshell"
     )
@@ -108,6 +108,30 @@ def front_end(s, kind):
         )
 
 
+def burning(s, ids):
+    """Which surfaces of a lamp light up. Bulbs, reflectors and coloured glass with a picture or a glow do; a black frame or bowl is plastic, and
+    a clear cover is glass: as a lamp of its own it would be a white plate in front of everything."""
+    slots = [int(m) for m in np.unique(s.M[ids])]
+    look, cls = looks(s), {m: s.cls[ids[s.M[ids] == m][0]] for m in slots}
+    clear = [m for m in slots if look[m].clear or cls[m] == "glass"]
+    solid = [m for m in slots if m not in clear]
+    lit = (
+        [m for m in solid if look[m].glow or cls[m] == "light"]
+        or [m for m in clear if look[m].glow]
+        or [m for m in solid if look[m].base or max(look[m].colour) >= 0.08]
+        or clear
+        or slots
+    )
+    for m in slots:
+        mine = ids[s.M[ids] == m]
+        if m in lit:
+            s.cls[mine] = "light"
+        elif m in clear:
+            s.cls[mine] = "cover"
+        elif cls[m] in ("paint", "paint2", "light"):
+            s.cls[mine] = "plain"
+
+
 def lamps(s, c, kd, lo, hi):
     length, height = hi[1] - lo[1], hi[2] - lo[2]
     for k in ("headlight", "taillight", "brakelight", "reversinglight", "indicator"):
@@ -121,7 +145,7 @@ def lamps(s, c, kd, lo, hi):
                     s.part[j] = (
                         "brakelight_m" if middle else f"indicator_{lamp}{'f' if c[j, 1].mean() > 0 else 'r'}" if k == "indicator" else f"{k}_{lamp}"
                     )
-                    s.cls[j] = np.where(np.isin(s.cls[j], ("paint", "paint2")), "plain", "light")
+                    burning(s, j)
     # lamps that only their material gives away
     for i in items(s, (s.cls == "light") & (s.part == "bodyshell")):
         _, y, z = c[i].mean(0)

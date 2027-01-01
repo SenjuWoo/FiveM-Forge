@@ -19,12 +19,13 @@ keywords: voice, voip, voice chat, pma-voice, pma, mumble, radio, walkie talkie,
 
 ```
 setr voice_useNativeAudio true
+setr voice_useSendingRangeOnly true
 setr voice_enableRadioAnim 1
 ensure pma-voice
 ```
 
 - One audio mode only: `voice_useNativeAudio`, `voice_use3dAudio` or `voice_use2dAudio`. Native audio is the one with radio effects; with none set, pma-voice switches it on by itself.
-- Leave `voice_useSendingRangeOnly` out. The README recommends it, while the current code warns at every start when it is `true`.
+- `setr voice_useSendingRangeOnly true`, although pma-voice prints at every start that `false` is recommended. `MumbleSetTalkerProximity` sets how far you are heard and how far you hear. With `false` or without the line the smaller of both counts: somebody who whispers hears nobody beyond a whisper, and a shout or a megaphone reaches only people who shout themselves. With `true` the range of the speaker counts alone. The price: a cheater's own game can claim a larger range. Read in the source of FiveM on 1 January 2027, not tried with two people.
 - No second voice system beside it: switch the voice chat of vMenu off. No other script may call `NetworkSetTalkerProximity`, `MumbleSetTalkerProximity`, `MumbleSetAudioInputDistance`, `MumbleSetAudioOutputDistance` or `NetworkSetVoiceActive`.
 - `voice_defaultRadio LMENU`, `voice_defaultCycle F11`, `voice_defaultVoiceMode 2`, `voice_defaultRadioVolume 30` and `voice_defaultCallVolume 60` are defaults for new players. Whoever has played before keeps its own keys and volumes.
 - Volumes go from 1 to 100, not from 0 to 1.
@@ -138,8 +139,9 @@ end)
 2. Legacy: is `pma-voice` started, without a second voice script? `fivemforge survey <server>` lists what runs.
 3. Enhanced: `sv_voiceChat true`, `voice_internal`, and a script that puts players into a channel.
 4. Only the radio is silent: `voice_enableRadios 1`; the item, the job and the duty; the state `disableRadio`: anything but 0 means that a script switched the radio off, for cuffs or death.
-5. Heard only close up or too far: look at `LocalPlayer.state.proximity`. With native audio pma-voice sends the voice to everybody within three times that distance.
-6. Some players only: they are in another routing bucket, or in a call channel nobody took them out of.
+5. Shouting or a megaphone changes nothing: `voice_useSendingRangeOnly` is not `true`.
+6. Heard only close up or too far: look at `LocalPlayer.state.proximity`. With native audio pma-voice sends the voice to everybody within three times that distance.
+7. Some players only: they are in another routing bucket, or in a call channel nobody took them out of.
 
 ## Test it
 

@@ -12,7 +12,7 @@ from ..assets import editions
 from ..pictures import claim
 from ..resources import Resource
 from ..util import ForgeError, clip
-from ..vehicles import build, convert, data, edit, metas, model, packs, parts, reshape, undo
+from ..vehicles import build, convert, data, edit, looks, metas, model, packs, parts, reshape, undo
 from ..vehicles.fleet import Fleet, surroundings
 from .vehicles_args import mesh_options, need, resource
 
@@ -334,6 +334,31 @@ def wish(a, replace: bool = False) -> build.Wish:
 
 
 # ---- model --------------------------------------------------------------------------------------------------------------------------------------
+
+
+def _view(a) -> dict:
+    """A vehicle of a resource, one file, or a car of the game to hold it against."""
+    what = need(a, 1, 1, "a resource, a .yft or a vehicle of the game")[0]
+    target, ytd = Path(what), None
+    colours = {k: v[0] for k, v in (("paint", a.paint), ("paint2", a.paint2)) if v}
+    if not target.exists() and what.lower() in data.models():
+        out = Path(a.out or f"{what.lower()}_look.png")
+        with tempfile.TemporaryDirectory(prefix="forge-car-") as td:
+            return {"ok": True, "vehicle": what.lower(), **looks.show(looks.of_the_game(what.lower(), Path(td)), out, **colours, force=a.force)}
+    if not target.exists():
+        raise ForgeError(f"no file and no vehicle of the game called {what}", "a resource, a .yft, or a name from: fivemforge data vehicles")
+    if target.is_dir():
+        fleet, car = edit.pick(resource(what), a.car)
+        target = edit.file_of(fleet, f"{car.name}.yft") or target
+        ytd = edit.file_of(fleet, f"{(car.text('txdName') or car.name).lower()}.ytd", False)
+    seen = looks.show(target, Path(a.out or f"{target.stem}_look.png"), **colours, ytd=ytd, force=a.force)
+    return {
+        "ok": not seen["findings"],
+        "vehicle": target.stem,
+        **seen,
+        "next": "look at the picture: smudges or bars on paint and glass, lamps without depth, parts that glow by day. To compare: fivemforge vehicle view sultan",
+        "not_in_it": "normal maps, reflections and the light of the game",
+    }
 
 
 def _model(a) -> dict:

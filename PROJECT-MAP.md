@@ -22,6 +22,7 @@ Where things are and what to touch for a change. Every module in one line, with 
 | `src/fivemforge/sim/`, `native/` | the offline FiveM: Lua side and its host program |
 | `src/fivemforge/lint/` | the rules of `check` |
 | `src/fivemforge/server/` | local and rented servers, uploads, logs |
+| `src/fivemforge/preflight/` | which test a change needs before the upload, and the local test server |
 | `src/fivemforge/ui/` | the page player |
 | `src/fivemforge/knowledge/` | guides, routes, error texts, recipes, data |
 | `src/fivemforge/templates/` | what `new` writes |
@@ -44,6 +45,7 @@ Where things are and what to touch for a change. Every module in one line, with 
 | `explain` | `src/fivemforge/knowledge/errors/*.json`; with `--good` `src/fivemforge/server/logcompare.py` |
 | every command in a project with a server | `src/fivemforge/cli.py` asks `src/fivemforge/server/looked.py`; `src/fivemforge/server/sync.py` writes the look down |
 | `test`, `boot`, `compare`, `check --run` | `src/fivemforge/staging.py` builds the server, `src/fivemforge/simrun.py` runs `src/fivemforge/sim/main.lua` |
+| `preflight`, `host plan` | `src/fivemforge/preflight/steps.py`; it keeps the results in a file of the project it tests, the part in the game is `src/fivemforge/live/forge-preflight/` |
 | `host push`, `rollback`, `push --live` | `src/fivemforge/server/transfer.py` or `src/fivemforge/server/mailbox.py`, both ask `src/fivemforge/server/others.py` about the work of other people |
 
 ## Commands

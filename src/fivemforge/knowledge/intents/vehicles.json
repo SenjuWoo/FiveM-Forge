@@ -55,6 +55,21 @@
     "done": ["the predicted numbers fit the wish; the feel is judged by a driver"]
   },
   {
+    "id": "vehicle-look",
+    "title": "A car that looks wrong in the game: dull, black bars in the windows, lamps that always burn",
+    "match": ["black bars in the windows of my car", "car windows have black stripes", "dark spots on the car paint", "smudges on the paint of my car", "interior of my car is too dark", "car looks dull in game", "car looks fine in blender but bad in game", "headlights of my car are white plates", "lights of my car are always on",
+              "tail light glows all the time", "lamp glass is solid white", "tyres of my car look flat", "my converted car looks ugly", "see my car as it looks in the game", "preview my car before uploading", "see how my finished car looks without starting the game", "stripes on the paint of my car", "compare my car with a game car"],
+    "steps": [
+      {"run": "fivemforge vehicle view <resource> --out look.png", "why": "draws the finished files with the pictures, shade and lamp numbers the game uses, and names what gives a converted car away"},
+      {"run": "fivemforge vehicle view sultan --out sultan.png", "why": "a car of the game drawn the same way, to hold yours against"},
+      {"run": "fivemforge vehicle new <name> <the model it was made from> --like <similar game car> --out <resources folder>", "why": "a car made by an older forge: made again it has the numbers of the game's cars"},
+      {"do": "look at both pictures side by side: paint, panes, lamps by day and at night, tyres"}
+    ],
+    "guides": ["vehicle-model#glass-lamps-and-shade"],
+    "watch": ["the picture of a 3D program shows none of these faults: they are in what the game adds"],
+    "done": ["vehicle view without findings, and the picture looked at"]
+  },
+  {
     "id": "vehicle-fix",
     "title": "Find out why a car does not work",
     "match": ["my helicopter has parts missing", "vehicle is missing body parts", "my boat is missing parts", "parts of my car are invisible", "car lands upside down", "hood stays open", "trunk does not close", "doors of the car stay open", "my addon car has no collision", "car has wrong wheels", "my modded car crashes the game", "car does not spawn", "invalid vehicle model", "model does not exist when spawning my car", "car is invisible", "addon car not working",

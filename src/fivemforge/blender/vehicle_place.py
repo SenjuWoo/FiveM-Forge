@@ -1,5 +1,7 @@
 """Turns a model the right way, gives it its size and finds its wheels."""
 
+import re
+
 import numpy as np
 from mathutils import Matrix, Vector
 from vehicle_base import KIND, args, decided, notes, words
@@ -14,7 +16,14 @@ SIZES = {
     "boat": (2.0, 30.0, 2.4, 25.0, 6.5),
 }
 UNITS = (0.01, 0.0254, 0.001, 0.3048, 100)
+ENDS = re.compile(r"(?:_[lr]|side_|bumper_|windscreen_)([fr])$")
 NEEDED = {"car": "four or more wheels", "bike": "two wheels, one behind the other", "trailer": "at least one pair of wheels"}
+
+
+def end_of(kind):
+    """Which end of the vehicle a part says it belongs to, f or r: headlight, headlight_r (r is the right one), indicator_lr, door_dside_f."""
+    base = re.sub(r"_[lrm]$", "", kind or "")
+    return "f" if base in FRONT_KINDS else "r" if base in REAR_KINDS else m[1] if (m := ENDS.search(kind or "")) else ""
 
 
 def turn(s, kind):
@@ -31,8 +40,8 @@ def turn(s, kind):
             w, mine = words(chain[0]), s.O == i
             if not mine.any():
                 continue
-            f = bool(FRONT_WORDS.search(w)) or k in FRONT_KINDS or k in ("window_lf", "door_dside_f")
-            r = bool(REAR_WORDS.search(w)) or k in REAR_KINDS
+            f = bool(FRONT_WORDS.search(w)) or end_of(k) == "f"
+            r = bool(REAR_WORDS.search(w)) or end_of(k) == "r"
             if f != r:
                 (front if f else rear).append(c[mine].mean(0))
         mid = (lo + hi) / 2

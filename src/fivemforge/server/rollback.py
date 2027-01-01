@@ -111,7 +111,8 @@ def judge(repo_dir, verdict: str, target: str = "", *, number: int | None = None
     past = deploys.history(at.repo, at.name or None)
     record = next((r for r in past if number in (None, r.n)), None)
     if not record:
-        raise ForgeError("no such upload" if number else "nothing was uploaded with the forge yet", "fivemforge host history lists them", next="fivemforge host history")
+        raise ForgeError("no such upload" if number else "nothing was uploaded with the forge yet", "fivemforge host history lists them. A test on this PC before the first upload is noted by `fivemforge preflight`",
+                         next="fivemforge host history" if number else "fivemforge preflight")
     record.state = verdict
     deploys.write(at.repo, record, again=True)
     return {"ok": True, "upload": record.shown(), "next": "fivemforge host rollback" if verdict == "bad" else "fivemforge host pack"}

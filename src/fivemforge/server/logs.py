@@ -135,7 +135,7 @@ class _Reading:
             self.not_started.setdefault(low, {"resource": low, "reason": short(text, 120)})
 
 
-def _whose(row: dict) -> str:
+def whose(row: dict) -> str:
     """The resource a problem belongs to: the one whose code failed, else the one that printed it."""
     m = re.search(r"@([\w.\-]+)/", row["text"]) or re.match(r"(?:c-)?scripts?:([\w.\-]+)", row.get("source", "")) or _NO_START_RX.match(row["text"])
     return m[1].strip(".'\"") if m else ""
@@ -154,12 +154,12 @@ def problems(lines: list[str], limit: int = 20) -> dict:
         "errors": sum(x["level"] == "error" for x in items),
         "warnings": sum(x["level"] == "warning" for x in items),
     }
-    whose: dict[str, int] = {}
+    counted: dict[str, int] = {}
     for x in items:
-        if x["level"] == "error" and not x.get("started_later") and (name := _whose(x)):
-            whose[name] = whose.get(name, 0) + x["count"]
-    if len(whose) > 1:      # with one there is nothing to choose
-        out["by_resource"] = dict(sorted(whose.items(), key=lambda kv: -kv[1])[:12])
+        if x["level"] == "error" and not x.get("started_later") and (name := whose(x)):
+            counted[name] = counted.get(name, 0) + x["count"]
+    if len(counted) > 1:      # with one there is nothing to choose
+        out["by_resource"] = dict(sorted(counted.items(), key=lambda kv: -kv[1])[:12])
     out["items"] = items[:limit]
     if len(items) > limit:
         out["not_shown"] = len(items) - limit

@@ -1,8 +1,8 @@
 ---
 title: A vehicle model from a mesh
-summary: What a glb, fbx, obj or blend needs to become a drivable car: names of the parts, materials, size, budget; how to read the pictures; bones and collision for Blender work
+summary: What a glb, fbx, obj or blend needs to become a drivable car: names of the parts, materials, size, budget; how to read the pictures; glass, lamps and shade as the game wants them; bones and collision for Blender work
 group: vehicles
-keywords: car model, yft, _hi.yft, blender, sollumz, zmodeler, glb to yft, convert car model, bones, skeleton, wheels, doors, glass, collision, lod, polygons, paint, wheel size, floating car
+keywords: car model, yft, _hi.yft, blender, sollumz, zmodeler, glb to yft, convert car model, bones, skeleton, wheels, doors, glass, collision, lod, polygons, paint, wheel size, floating car, black bars in windows, dull car, dark interior, lamps always on, vertex colour, vehicle view
 ---
 ```bash
 fivemforge vehicle model viper.glb                                   # what it recognises, writes nothing
@@ -37,7 +37,10 @@ A motorbike needs `handlebars` and `fork` as objects of their own to steer, a tr
 |---|---|
 | paint, body, carpaint | the colour set in the game. Others: `--paint "Material.001"`. The second colour: `--paint2 "Material.002"` |
 | glass, or alpha below 0.6 | window |
-| tyre, rubber, rim, light, plate, interior, leather | the matching shader |
+| tyre, rubber, rim, light, plate, interior, leather | the matching shader. Black rubber without a picture gets the tyre of the game |
+| shut, jamb, sill | door frames. What of it stands outside on the closed car becomes paint |
+
+In a lamp the surfaces with a glow or the word light burn, black frames stay dark, and a clear material in front is its cover: give a headlight a bulb or a reflector and a clear pane, and it has depth.
 
 A body whose colours are painted into one texture cannot change colour in the game; the answer says so.
 
@@ -50,6 +53,32 @@ A body whose colours are painted into one texture cannot change colour in the ga
 
 The picture shows the car, the car with open doors, the bones, the collision (green body, blue glass) and the lower detail levels. Check: doors open outwards on their hinge, wheels sit in the arches, glass is where windows are, the far model still has the shape of the car.
 
+## Glass, lamps and shade
+
+The pictures of a 3D program show the model. The game adds shade from the vertex colours, pictures that all vehicles share, and lamp numbers, and there converted cars go wrong. Draw the finished files before you call a car done, and a car of the game the same way beside it:
+
+```bash
+fivemforge vehicle view resources/viper --out viper_look.png
+fivemforge vehicle view sultan --out sultan_look.png
+```
+
+`findings` are limits that the cars of the game keep: of 75 measured ones a single one crosses one of them. What they have, for work by hand:
+
+| Part | Value |
+|---|---|
+| Panes | `vehicle_generic_glasswindows2` holds the shapes of panes with black between them, so a pane spread over the whole picture gets hard dark bars. Put it inside one shape, v counted from above: windscreen u 0.28 to 0.67, v 0.07 to 0.33; side panes u 0.28 to 0.47, v 0.86 to 0.97; half a rear window with its wires u 0.12 to 0.50, v 0.46 to 0.78, mirrored at the middle |
+| Colour of panes | red 250, green 12 (rear window 255), blue 255, alpha 255 (windscreen 0). Third UV map 1, 0. The same for `vehicle_vehglass_inner` |
+| Cover of a lamp | `vehicle_vehglass` on the bone of the lamp, colour 255, 255, 255, 0. As `vehicle_lightsemissive` it is a white plate that hides the lamp |
+| Lamps | alpha is the number of the lamp: `fivemforge data vehicle-lamps`. 0 burns day and night. A strip of tail light on the boot gets 3 on the left and 4 on the right |
+| Shade, red | paint 237 to 252 on average, lighter towards the roof; plastic 231, seats and dashboard 238, door frames 242. Light baked at the few corners of a large panel lies on it as a smudge |
+| Dents and burning, green and blue | paint 227 and 91, plastic 176 and 186, interior 12 and 255 |
+| Tyres | `vehicle_generic_tyrewallblack`: the side wall is a ring around the middle of the picture, outer radius 0.47; the tread is the strip u 0.27 to 0.40, v 0.35 to 0.65 |
+| Paint | `vehicle_paint1`, `vehicle_paint3` and `vehicle_paint4` are all in use; the newer cars have the last one, with an empty second picture called `blank` |
+| Maps of the paint | the dirt (`vehicle_genericmud_car`) lies once over the whole car, about 0.25 turns on a metre. `vehicle_paint1` reads it from the second map and has its fine tiling in the first. `vehicle_paint3` and `vehicle_paint4` read it from the **first**: a tiling left there draws the mud as stripes over the whole car. Change the shader only together with the maps |
+| Door frames | `vehicle_shuts` draws latches and seams from `vehicle_generic_doorshut`, about 0.7 turns on a metre. Without a layout of their own, all corners go to its plain place, u 0.61 to 0.68, v 0.33 to 0.46; parts that are seen with the doors closed are paint |
+| Lining of the roof | cloth, almost no shine: leather with a highlight looks wet |
+| Dark greys | a flat colour is rounded to 5, 6 and 5 bits when it is packed, and a grey can come out reddish. Compare the picture after packing |
+
 ## Budget
 
 | Level | Triangles | Seen |
@@ -60,7 +89,7 @@ The picture shows the car, the car with open doors, the bones, the collision (gr
 | low | half of medium | up to 60 m |
 | very low | under 1,000 | beyond |
 
-There is no official limit. The usual mistake of converted cars is the same mesh on every level: full cost for a car 200 m away. `--triangles 80000` limits the close-up model, `--texture 512` the textures. Seats, linings and the underbody give way first, paint last: a door that loses 15 % of its triangles has dents in every reflection. When the limit is too low for the paint alone, raise it. Look at the doors from the side in even light.
+There is no official limit. The usual mistake of converted cars is the same mesh on every level: full cost for a car 200 m away. `--triangles 80000` limits the close-up model, `--texture 512` the textures. Seats, linings and the underbody give way first (`thinned` in the answer says how much), paint last: a door that loses 15 % of its triangles has dents in every reflection. When the limit is too low for the paint alone, raise it. Look at the doors from the side in even light.
 
 On the far levels small parts become plain boxes and wheels become drums. A body that looks torn there usually holds seats and paint in one object: separate them (in Blender: Separate, By Material).
 

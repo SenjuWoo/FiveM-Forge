@@ -29,7 +29,7 @@ Options that matter: `--spawn` adds an admin command `car <model>` for testing, 
 
 The name is the spawn name, the model name and the file name at the same time. Lower case, and not a name of the game: a car in the place of a game car is `fivemforge vehicle replace`.
 
-Tell the person what the picture shows. Nobody can prove here that a car loads and drives; that takes a game client.
+How it looks in the game: `fivemforge vehicle view <resource>` draws the finished files with the shade, glass and lamps of the game and names what is wrong. Tell the person what the pictures show. Nobody can prove here that a car loads and drives; that takes a game client.
 
 ## Packs
 

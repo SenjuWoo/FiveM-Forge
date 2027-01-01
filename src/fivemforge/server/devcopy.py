@@ -225,8 +225,16 @@ def _sources(src: Path, out: Path) -> tuple[Path, Path | None]:
     return root, server
 
 
-def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = False, port: int = 30120, force: bool = False) -> dict:
-    """Create a loopback development clone of a server/resources folder with forge-live installed."""
+def _put(renew: _Renewal, folders: tuple[Path, ...]) -> None:
+    for folder in folders:
+        for f in _files(folder):
+            renew.copy(folder / f, f"resources/{folder.name}/{f}")
+
+
+def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = False, port: int = 30120, force: bool = False,
+            only: set[str] | None = None, add: tuple[Path, ...] = ()) -> dict:
+    """Create a loopback development clone of a server/resources folder with forge-live installed. `only`: these resources and no others;
+    `add`: folders of further resources that belong into the clone alone."""
     src_p, out_p = Path(src).resolve(), Path(out).resolve()
     res_root, server = _sources(src_p, out_p)
     if out_p.exists() and any(out_p.iterdir()):
@@ -235,7 +243,8 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         if not (out_p / MADE).is_file():
             raise ForgeError(f"{out_p} was not made by server devcopy", "--force only renews such a copy; pick a new folder")
     ignored = {str(x).strip("/").lower() for x in changes.profile(server or src_p).get("ignore_dirs") or ()}
-    found = [r for r in find_resources(res_root) if r.name != live.NAME and not ignored & {x.lower() for x in r.path.relative_to(res_root).parts}]
+    found = [r for r in find_resources(res_root) if r.name != live.NAME and (only is None or r.name in only)
+             and not ignored & {x.lower() for x in r.path.relative_to(res_root).parts}]
     if not found:
         raise ForgeError(f"no resources found under {res_root}", "pass a folder containing FiveM resources")
     if server:  # its order, and only what it starts
@@ -270,6 +279,7 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
                 webhooks.append(res.name)
         sql_files += [f"{res.name}/{f}" for f in res.files if f.lower().endswith(".sql")]
 
+    _put(renew, add)
     there, by = {*copied, *linked}, {r.name: r for r in found}
     broken: dict[str, str] = {}
     for name in started:  # in start order, so what a missing resource takes with it is known by then
@@ -289,7 +299,7 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         f'sv_hostname "{title} (local dev)"',
         "",
         *(["# settings of the original, without its secrets", *lines, ""] if lines else []),
-        *(f"ensure {_quoted(n)}" for n in order),
+        *(f"ensure {_quoted(n)}" for n in (*order, *(a.name for a in add))),
     ]
     renew.text("server.cfg", "\n".join(text) + "\n")
     if not (out_p / "secrets.cfg").exists():

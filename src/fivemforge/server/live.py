@@ -170,11 +170,11 @@ def call(server: Path, op: str, args: dict | None = None, timeout: float = 45) -
 # ---- errors ------------------------------------------------------------------------------------------------------------------------
 
 
-def client_log() -> Path | None:
-    """The newest log of a FiveM client on this PC, if it was written in the last quarter of an hour."""
+def client_log(within: float = 900) -> Path | None:
+    """The newest log of a FiveM client on this PC, if it was written in the last quarter of an hour, or so many seconds."""
     base = os.environ.get("LOCALAPPDATA")
     found = sorted(Path(base).glob("FiveM/FiveM.app/logs/CitizenFX_log_*.log"), key=lambda p: p.stat().st_mtime) if base else []
-    return found[-1] if found and time.time() - found[-1].stat().st_mtime < 900 else None
+    return found[-1] if found and time.time() - found[-1].stat().st_mtime < within else None
 
 
 def _client_tail(mark: tuple[Path, int] | None) -> list[str]:

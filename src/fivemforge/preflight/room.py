@@ -1,0 +1,168 @@
+"""The test server on this PC: as small as the change allows, apart from everything live, and the same one every time.
+
+It is a `server devcopy` that holds only what the changed resources need, with forge-live and the helper resource forge-preflight in it. The
+helper lies in the test server alone, so no upload can take it along.
+"""
+from __future__ import annotations
+
+import re
+import secrets
+import socket
+import time
+from pathlib import Path
+
+from .. import content
+from ..resources import Resource, find_resources
+from ..server import cfg, database, devcopy, live, logs, process, quote, startup
+from ..util import PKG, ForgeError, read_text, write_text
+from . import notes
+
+HELPER = PKG / "live" / "forge-preflight"
+NAME = HELPER.name
+SLOTS = 10
+USES = re.compile(r"exports(?:\.([A-Za-z_]\w*)\s*[:.]|\[\s*['\"]([\w-]+)['\"]\s*\])|['\"]@([\w-]+)/")
+LOCAL_ONLY = (
+    "many players at once",
+    "clashes with resources that are not on the test server",
+    "encrypted resources: they were left out",
+    "the real data in the live database",
+    "a server on Linux, where big and small letters in file names count",
+)
+
+
+def folder(project: Path, into: str | None) -> Path:
+    """The test server of this project: the one that was named, the one of last time, or one beside the project."""
+    kept = notes.read(project).get("server")
+    return Path(into or kept or project.with_name(f"{project.name}-test")).resolve()
+
+
+def closure(wanted: list[Resource], known: dict[str, Resource]) -> list[str]:
+    """The resources a test needs: those themselves, what they declare, and what their code calls by name."""
+    provides = {p: r.name for r in known.values() if r.manifest_path for p in r.manifest.values("provide")}
+    out, todo = [], [r.name for r in wanted]
+    while todo:
+        name = todo.pop(0)
+        res = known.get(name) or known.get(provides.get(name, ""))
+        if res is None or res.name in out:
+            continue
+        out.append(res.name)
+        if res.manifest_path:
+            todo += startup.declared(res)
+            todo += [n for pair in USES.findall(read_text(res.manifest_path) + cfg.script_text(res)) for n in pair if n]
+    return out
+
+
+def apart(server: Path) -> list[str]:
+    """What ties this server to the world outside, by the name of the setting and never with its value."""
+    parsed, out = cfg.parse(server), []
+    if cfg.is_public(parsed):
+        out.append("endpoint_add_tcp, endpoint_add_udp: it listens on more than 127.0.0.1")
+    if cfg.slots(parsed) > SLOTS:
+        out.append(f"sv_maxClients: {cfg.slots(parsed)} slots, a test server has at most {SLOTS}")
+    listed = parsed.get("sv_master1")
+    if not (listed and listed.convar) or listed.convar[1].strip():
+        out.append('sv_master1: it puts itself into the public list; "" keeps it out')
+    who = database.login(server)
+    if who and who["host"].lower() not in database.LOOPBACK:
+        out.append("mysql_connection_string: the database is not on this PC")
+    return out
+
+
+def need_apart(server: Path) -> None:
+    if why := apart(server):
+        raise ForgeError(f"this is no server for a test, and it was not started: {'; '.join(why)}",
+                         f"change that in the .cfg files of {server}, or let the forge make a server of its own with --into <new folder>",
+                         next=f"fivemforge server scan {quote(server)}")
+
+
+def free_port(first: int = 30120) -> int:
+    for port in range(first, first + 60):
+        try:
+            for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+                with socket.socket(socket.AF_INET, kind) as s:
+                    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                    s.bind(("127.0.0.1", port))
+            return port
+        except OSError:
+            continue
+    raise ForgeError(f"no free port between {first} and {first + 59}", "end a server that runs on this PC, or name a port with --port")
+
+
+def make(project: Path, server: Path, names: list[str], port: int, ask: dict) -> dict:
+    """Make the server or renew it, with these resources as they are in the project now."""
+    fresh = not server.exists() or not any(server.iterdir())
+    if not fresh:
+        if not (server / devcopy.MADE).is_file():
+            raise ForgeError(f"{server} was not made by the forge, so nothing is written there", "--into <new folder> takes another place",
+                             next="fivemforge preflight start --into <new folder>")
+        need_apart(server)
+    made = devcopy.devcopy(project, server, port=port, force=not fresh, only=set(names), add=(HELPER,))
+    token = secrets.token_hex(4)
+    write_text(server / "resources" / NAME / "list.lua", "-- Written by `fivemforge preflight start`.\nPreflight = " + content.lua({"run": token, **ask}) + "\n")
+    if fresh:       # `db start` writes the login of the database it makes, and only into an empty setting
+        login = server / "secrets.cfg"
+        write_text(login, re.sub(r'(?m)^(set mysql_connection_string) ".*"$', r'\1 ""', read_text(login)), private=True)
+    need_apart(server)
+    notes.remember(project, server=str(server), run=token)
+    return made
+
+
+def same(wanted: list[Resource], server: Path) -> list[str]:
+    """Resources whose copy is not byte for byte what the project holds."""
+    there = {r.name: r for r in find_resources(server / "resources")}
+    return [r.name for r in wanted if r.name not in there or notes.mark(there[r.name]) != notes.mark(r)]
+
+
+def port_of(server: Path) -> int:
+    return cfg.endpoints(cfg.parse(server))["tcp"][0][1]
+
+
+def join_line(server: Path) -> str:
+    return f"in FiveM press F8 and type: connect 127.0.0.1:{port_of(server)}"
+
+
+def need_database(server: Path, names: list[str]) -> dict:
+    """Start the database on this PC when something in the server asks for one."""
+    if "oxmysql" not in names:
+        return {}
+    got = database.start(server)
+    return {"database": f"on this PC, port {got['port']}", **({"tables": f"fivemforge db import {quote(server)} <file.sql>, for the tables it needs"} if not got.get("already") else {})}
+
+
+def up(server: Path, changed: list[str], wait: float) -> dict:
+    """Start it, or load the changed resources again when it runs. {"ready", "started": [names], "problems", "lines"}"""
+    running = process.state(server)["running"]
+    if running:
+        lines = []
+        for line in ("refresh", *(f"ensure {n}" for n in (*changed, NAME))):
+            lines += process.run(server, line, 1.5)["output"]
+        got = process.status(server)
+    else:
+        got = process.start(server, wait)
+        lines = process.read_log(server)
+    started = [n for n in changed if any(re.search(rf"Started resource {re.escape(n)}\b(?!-)", logs.strip(x)) for x in lines)]
+    return {"ready": got.get("phase") == "ready", "started": started, "phase": got.get("phase"), "reason": got.get("reason"), "fix": got.get("fix"),
+            "problems": logs.problems(lines, 12)}
+
+
+def about(problems: dict, names: list[str]) -> list[dict]:
+    """The errors that belong to these resources, or to none in particular."""
+    return [p for p in problems.get("items", []) if p["level"] == "error" and logs.whose(p) in ("", *names)]
+
+
+def stop(project: Path) -> dict:
+    """Only the server that `preflight start` made for this project."""
+    kept = notes.read(project).get("server")
+    if not kept or not (Path(kept) / devcopy.MADE).is_file():
+        return {"ok": True, "note": "no test server of this project is known"}
+    server = Path(kept)
+    out: dict = process.stop(server) if process.state(server)["running"] else {"note": "it was not running"}
+    if (server / "mariadb").is_dir():
+        out["database"] = database.stop(server)
+    return {"ok": True, "server": kept, **out}
+
+
+def client_log(since: float) -> Path | None:
+    """The newest log of a game on this PC that was written after the test began; the game may be closed by now."""
+    return live.client_log(max(900.0, time.time() - since))

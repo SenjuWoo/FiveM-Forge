@@ -15,7 +15,7 @@ from ..vehicles import build, convert, edit, handling, metas, packs, parts, resh
 from ..vehicles.fleet import Fleet, surroundings
 from .vehicles_args import USAGE, need, resource
 from .vehicles_drive import _handling
-from .vehicles_shape import _edit, _kit, _model, _part, _replace, wish
+from .vehicles_shape import _edit, _kit, _model, _part, _replace, _view, wish
 
 ACTIONS = {
     "new": "an add-on vehicle: new <name> [source] --like <game vehicle>; source: .glb/.fbx/.obj/.blend, .yft, dlc.rpf, .zip, "
@@ -33,6 +33,8 @@ ACTIONS = {
     "split": "one resource per vehicle out of a pack: split <pack> [vehicle ...] --out <folder>",
     "model": "look into a .yft or a mesh: bones, wheels, doors, collision, detail levels, problems; with --out it builds the model files from a mesh; "
     "mesh with --picture: every part with a number",
+    "view": "nine pictures as close to the game as it gets, by day and with the lamps on, and what is wrong with the look: "
+    "view <resource|file.yft|game vehicle> --out look.png [--paint 1f6f4a]",
     "livery": "add images as liveries: livery <resource> <image> ...; --template sheet.png draws the sheet to paint on",
     "siren": "emergency lights for the lamps of a car: siren <resource> --pattern double --colors red,blue",
 }
@@ -88,10 +90,10 @@ FAMILIES = ("VEHICLE-", "STREAM-", "MANIFEST-")
             action="append",
             default=[],
             metavar="MATERIAL",
-            help="mesh, part: material that takes the paint colour; "
+            help="view: the colour it is painted in, 1f6f4a; mesh, part: material that takes the paint colour; "
             f"edit: bonnet=secondary, a part, layer or texture and its new layer: {', '.join(k for k in reshape.LAYERS if '_' not in k)}",
         ),
-        arg("--paint2", action="append", default=[], metavar="MATERIAL", help="mesh: material that takes the second paint colour"),
+        arg("--paint2", action="append", default=[], metavar="MATERIAL", help="mesh: material that takes the second paint colour; view: that colour"),
         arg("--dials", metavar="STYLE", help="mesh: gauges that move, for example sultan: fivemforge data vehicle-dials"),
         arg("--triangles", type=int, metavar="N", help="mesh: limit for the close-up model (120000)"),
         arg("--texture", type=int, metavar="PX", help="mesh, livery: largest texture side (1024)"),
@@ -135,7 +137,7 @@ FAMILIES = ("VEHICLE-", "STREAM-", "MANIFEST-")
         arg("--off", metavar="BONES", help="part: parts of the car it hides, bumper_f; none hides nothing"),
         arg("--metas", action="store_true", help="replace: driving, sound and colours of its own as well"),
         arg("--template", metavar="PNG", help="livery: draw the sheet to paint on"),
-        arg("--car", metavar="MODEL", help="edit, part, kit, handling, livery, siren, model: which vehicle of a resource with several"),
+        arg("--car", metavar="MODEL", help="edit, part, kit, handling, livery, siren, model, view: which vehicle of a resource with several"),
         arg("--pattern", choices=list(siren.PATTERNS), default="double", help="siren: how the lamps flash"),
         arg(
             "--colors",
@@ -156,7 +158,7 @@ FAMILIES = ("VEHICLE-", "STREAM-", "MANIFEST-")
             "--out",
             metavar="DIR",
             help="new, replace, merge, split: folder the resource is created in; model, edit: folder for the model files; "
-            "handling: a new resource with the entry, or a .meta file",
+            "handling: a new resource with the entry, or a .meta file; view: the picture",
         ),
         arg("--name", metavar="NAME", help="merge: resource name; model: name of the built model"),
         arg("--full", action="store_true", help="everything: all fields with their meaning, all findings"),
@@ -165,6 +167,7 @@ FAMILIES = ("VEHICLE-", "STREAM-", "MANIFEST-")
     examples=[
         'fivemforge vehicle new viper viper.glb --like sultan --label "Viper GT" --picture viper.png',
         "fivemforge vehicle new srt dlc.rpf --edition both",
+        "fivemforge vehicle view resources/viper --out viper_look.png --paint 1f6f4a",
         "fivemforge vehicle edit resources/viper --lower 5cm --wheels rim.glb --picture viper.png",
         "fivemforge vehicle part resources/viper --generate wing,skirts --picture parts.png",
         'fivemforge vehicle handling resources/viper --want "more grip, less top speed"',
@@ -189,6 +192,7 @@ def vehicle(a) -> dict:
         "merge": _merge,
         "split": _split,
         "model": _model,
+        "view": _view,
         "livery": _livery,
         "siren": _siren,
     }[a.action](a)

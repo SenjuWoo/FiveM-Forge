@@ -6,8 +6,9 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
-from vehicle_base import LIGHTS, args, joined, link, tree
+from vehicle_base import args, joined, link, tree
 from vehicle_read import Soup
+from vehicle_tone import behind_covers, lamp, pane, tyre, values
 
 
 class Mesher:
@@ -17,6 +18,7 @@ class Mesher:
         self.s, self.mats = s, materials
         self.lo, self.hi = (like.lo, like.hi) if like else s.box()
         self.shade = np.ones((len(s.P), 3), np.float32)
+        self.far = behind_covers(s) if hasattr(s, "part") else (s.cls, s.M)
 
     def dirt(self, p, n):
         """Where the game's shared mud texture expects a car: front at u 0, the roof in the upper two thirds, the sides below."""
@@ -37,13 +39,8 @@ class Mesher:
             return flat * 13.0
         if way == "dials":
             return self.gauge_map(p)
-        if way == "pane":
-            a, b = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
-            size = np.maximum(b - a, 1e-3)
-            q = (p - a) / size
-            k = int((b - a).argmin())
-            u, v = q[..., 0 if k != 0 else 1], q[..., 2 if size[2] > 0.1 else 1]
-            return np.stack([0.05 + 0.85 * u, 0.15 + 0.8 * v], -1)
+        if way == "tyre":
+            return tyre(p, n)
         if way == "plate":
             out = np.empty((len(ids), 3, 2))
             for front in (True, False):
@@ -54,9 +51,10 @@ class Mesher:
                     u = (q[..., 0] - a[0]) / max(b[0] - a[0], 1e-3)
                     out[m] = np.stack([1 - u if front else u, (q[..., 2] - a[2]) / max(b[2] - a[2], 1e-3)], -1)
             return out
-        x, y = way % 8, way // 8  # a palette cell: a small patch of it, so tangents exist
-        span = np.maximum(self.hi - self.lo, 1e-3).max()
-        return (np.array([x + 0.5, y + 0.5]) + np.clip(flat / span, -0.5, 0.5) * 0.4) / 8
+        patch = np.clip(flat / np.maximum(self.hi - self.lo, 1e-3).max(), -0.5, 0.5)  # a small patch instead of one spot, so tangents exist
+        if way == "shut":  # the plain place of the shared picture: everywhere else are latches and seams that belong to one place of a door
+            return np.array([0.645, 0.605]) + patch * 0.06
+        return (np.array([way % 8 + 0.5, way // 8 + 0.5]) + patch * 0.4) / 8
 
     def gauge_map(self, p):
         """The panel seen by the driver, laid over the part of the gauge picture that has the dials, in its true proportions."""
@@ -78,7 +76,7 @@ class Mesher:
         """One part at one level: triangle numbers -> mesh with `share` of its triangles."""
         s = self.s
         ids = np.asarray(ids)
-        cls, slot = s.cls[ids], s.M[ids]
+        cls, slot = (x[ids] for x in (self.far if far else (s.cls, s.M)))
         flip = np.zeros(len(ids), bool)
         if not far and (cls == "glass").any():  # the inside of a pane is a second surface
             g = ids[cls == "glass"]
@@ -89,17 +87,23 @@ class Mesher:
                 np.concatenate([flip, np.ones(len(g), bool)]),
             )
         P, N, V, shade = s.P[ids] - origin, s.N[ids].astype(np.float64), s.V[ids], self.shade[ids]
-        uv0, uv1, mat, mats = np.empty((len(ids), 3, 2)), self.dirt(s.P[ids], s.N[ids]), np.empty(len(ids), np.int64), []
+        uv0, uv1, uv2 = np.empty((len(ids), 3, 2)), self.dirt(s.P[ids], s.N[ids]), np.empty((len(ids), 3, 2))
+        mat, mats = np.empty(len(ids), np.int64), []
         for c, m in {(a, int(b)) for a, b in zip(cls, slot)}:
             k = (cls == c) & (slot == m)
             material, way = self.mats.get(c, m, far)
             if material not in mats:
                 mats.append(material)
             mat[k] = mats.index(material)
-            uv0[k] = self.first_map(way, ids[k])
+            if way == "pane":
+                uv0[k], uv1[k] = pane(s.P[ids[k]], part)
+                uv2[k] = (1, 1)  # 1, 0 in the file, as on every pane of the game
+            else:
+                uv0[k] = uv2[k] = self.first_map(way, ids[k])
         if flip.any():
             P[flip] -= N[flip] * 0.004
             P[flip], N[flip], uv0[flip], uv1[flip] = P[flip][:, ::-1], -N[flip][:, ::-1], uv0[flip][:, ::-1], uv1[flip][:, ::-1]
+            shade = np.where(flip[:, None], shade[:, ::-1], shade)
             V = np.where(flip[:, None], V[:, ::-1] + s.V.max() + 1, V)
         _, first, inv = np.unique(V.ravel(), return_index=True, return_inverse=True)
         faces = inv.reshape(-1, 3)
@@ -108,7 +112,7 @@ class Mesher:
         single = np.zeros(len(faces), bool)
         single[once] = True
         good &= single
-        faces, uv0, uv1, N, mat, shade = faces[good], uv0[good], uv1[good], N[good], mat[good], shade[good]
+        faces, uv0, uv1, uv2, N, mat, shade = (x[good] for x in (faces, uv0, uv1, uv2, N, mat, shade))
         me = bpy.data.meshes.new(name)
         me.vertices.add(len(first))
         me.vertices.foreach_set("co", P.reshape(-1, 3)[first].astype(np.float32).ravel())
@@ -119,7 +123,7 @@ class Mesher:
         me.polygons.foreach_set("material_index", mat.astype(np.int32))
         for m in mats:
             me.materials.append(m)
-        for i, uv in enumerate((uv0, uv1, uv0)):
+        for i, uv in enumerate((uv0, uv1, uv2)):
             me.uv_layers.new(name=f"UVMap {i}").uv.foreach_set("vector", uv.astype(np.float32).ravel())
         me.attributes.new("shade", "FLOAT", "CORNER").data.foreach_set("value", shade.astype(np.float32).ravel())
         me.update(calc_edges=True)
@@ -148,24 +152,24 @@ class Mesher:
         return out
 
     def colour(self, me, part):
-        """Occlusion, how far it dents, burn level, and in alpha the lamp number."""
+        """Shade, how far it dents, how it burns, and in alpha the lamp number, as on the game's cars (vehicle_tone.py)."""
         n = len(me.loops)
         slot = np.empty(len(me.polygons), np.int32)
         me.polygons.foreach_get("material_index", slot)
         slot = np.repeat(slot, 3)
-        c = np.tile(np.array([1, 1, 0.36, 1], np.float32), (n, 1))
-        shade = np.empty(n, np.float32)
+        c, shade = np.ones((n, 4), np.float32), np.empty(n, np.float32)
         me.attributes["shade"].data.foreach_get("value", shade)
         me.attributes.remove(me.attributes["shade"])
         c[:, 0] = np.clip(shade, 0, 1)
         for i, m in enumerate(me.materials):
-            f = m.shader_properties.filename
-            if "vehglass" in f:
-                c[slot == i] = (1, 0.3, 1, 0)
-            elif "lightsemissive" in f:
-                c[slot == i] = (1, 1, 0, LIGHTS.get(part, 0) / 255)
-            elif "dash_emissive" in f:
-                c[slot == i] = 1
+            shader, mine = m.shader_properties.filename.lower().split(".")[0], slot == i
+            c[mine, 1:] = values(shader, part)
+            if "lightsemissive" in shader:
+                at, which = np.empty(len(me.vertices) * 3, np.float32), np.empty(n, np.int32)
+                me.vertices.foreach_get("co", at)
+                me.loops.foreach_get("vertex_index", which)
+                side = at.reshape(-1, 3)[which, 0].reshape(-1, 3).mean(1).repeat(3)  # a triangle belongs to one lamp
+                c[mine, 3] = lamp(part, side[mine]) / 255
         layer = me.color_attributes.new("Color 1", "BYTE_COLOR", "CORNER")
         layer.data.foreach_set("color_srgb", c.ravel())
 
@@ -195,14 +199,14 @@ def far_shape(s, seen, count, large):
     p = s.P[seen]
     me.from_pydata(p.reshape(-1, 3).tolist(), [], np.arange(len(p) * 3).reshape(-1, 3).tolist())
     o = link("far", me)
-    for kind, values in (
+    for kind, settings in (
         ("WELD", {"merge_threshold": 0.001}),
         ("SOLIDIFY", {"thickness": 0.11, "offset": -1}),
         ("REMESH", {"mode": "VOXEL", "voxel_size": 0.05}),
         ("TRIANGULATE", {}),
     ):
         m = o.modifiers.new(kind, kind)
-        for k, v in values.items():
+        for k, v in settings.items():
             setattr(m, k, v)
     f = Soup.__new__(Soup)
 
@@ -236,7 +240,7 @@ def far_shape(s, seen, count, large):
     ids = ids if len(ids) else np.flatnonzero(seen)
     src = ids[majority(tree(s.P[ids]), f, list(zip(s.cls[ids], s.M[ids].tolist())))]
     f.M, f.cls, f.T = s.M[src], s.cls[src].copy(), np.repeat(s.T[src].mean(1, keepdims=True), 3, 1)
-    f.cls[np.isin(f.cls, ("light", "plate", "interior", "tire", "rim"))] = "plain"
+    f.cls[np.isin(f.cls, ("light", "cover", "plate", "interior", "tire", "rim"))] = "plain"
     bpy.data.objects.remove(o)
     return f
 
@@ -337,8 +341,8 @@ def drum(s, ids, w, n=14, plain=False):
 
 
 def light(s, rays=10):
-    """How much sky every corner sees, windows left open: 1 outside, dark under seats and in the engine bay. The game multiplies it in."""
-    solid = np.flatnonzero(s.cls != "glass")
+    """How much sky every corner sees, windows left open: 1 outside, 0 under seats and in the engine bay. vehicle_tone.py makes the shade of it."""
+    solid = np.flatnonzero(~np.isin(s.cls, ("glass", "cover")))
     bvh = tree(s.P[solid])
     golden = math.pi * (3 - math.sqrt(5))
     k = np.arange(rays)
@@ -364,7 +368,7 @@ def light(s, rays=10):
             kd.insert(p, i)
         kd.balance()
         seen = np.array([seen[kd.find(p)[1]] for p in points], np.float32)
-    return (0.3 + 0.7 * np.sqrt(seen))[inv].reshape(-1, 3)
+    return np.clip(seen, 0, 1)[inv].reshape(-1, 3)
 
 
 def outline(a, b, cell=0.04):

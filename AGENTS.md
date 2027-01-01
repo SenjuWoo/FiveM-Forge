@@ -26,6 +26,7 @@ A word you do not know, or an idea of which you want to know how it is made, how
 | Look at it | the pictures `ui`, `asset view` and `map info` write |
 | Understand an error | `explain "<text from the console or F8>"`; it worked before: `explain <bad log> --good <good log>` |
 | Try it on a server | `server`, `live` |
+| Is it tested enough to go live | `preflight`, then `preflight run`, `start`, `read` |
 | Ship it | `package <path>` |
 
 A task is done when `check` and `test` pass and you have looked at every picture. What only a game client can prove (feel, collisions in motion, loading in the game) you report as not tested.

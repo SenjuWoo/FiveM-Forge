@@ -1,5 +1,22 @@
 [
   {
+    "id": "before-live",
+    "title": "Test a change on this PC before it goes to the live server",
+    "match": ["test before live", "try it first", "does this need testing", "does this change need testing before i upload it", "test on my own pc before the upload", "test server for this change", "try my change on a test server before it goes live", "test a changed script on my own pc before the upload", "test a ped on my own pc before uploading it to the live server", "set up a test server to try a resource before it goes to the live server", "test a new car on a local server first then upload it to the live server", "test locally first then upload", "make sure it works before it goes live", "was this version ever tested", "what still has to be tested before the upload", "check my change in the game before players get it", "teste meine änderung lokal bevor sie live geht", "erst auf meinem pc testen dann hochladen", "muss ich das vor dem upload testen", "probar mi cambio en mi pc antes de subirlo", "probar en un servidor local antes de subir"],
+    "steps": [
+      {"run": "fivemforge preflight", "why": "which test each changed resource needs, the file that asks for it, and what is already proven for exactly these files"},
+      {"run": "fivemforge preflight run", "why": "the tests that need no game: check, test, boot, pictures of pages, tables"},
+      {"run": "fivemforge preflight start --ask \"<one yes or no question>\"", "why": "only for what a server or a person has to see: a small server on this PC with the changed resources in it, apart from the live one"},
+      {"do": "the person types a licence key into secrets.cfg of the test server once, joins with the line in `do`, tries it and answers with Y or N"},
+      {"run": "fivemforge preflight read", "why": "answers, script errors and crashes out of the logs; the result counts until a file changes"},
+      {"run": "fivemforge preflight stop"},
+      {"run": "fivemforge host plan", "why": "then the upload; it names what was not tested"}
+    ],
+    "guides": ["preflight", "hosted-server"],
+    "watch": ["a local test shows nothing about many players, other resources of the live server or its data", "never copy the licence key or the database login of the live server into the test server"],
+    "done": ["`preflight` says proven for every changed resource, or names what nobody has seen"]
+  },
+  {
     "id": "server-upload",
     "title": "Upload changed files to a live or rented server",
     "match": ["server push", "deploy plan", "sftp upload", "ftp upload", "upload my changes to the live server", "how do i upload my change without breaking the server", "upload my change safely", "subir mi script al servidor", "upload files to my rented server", "push my script to the server", "push changes to the server", "deploy my changes", "update the live server from git", "send the new files to the host", "which files changed since the last upload", "what do i have to upload", "release a new version to my server", "get my local changes onto the server", "rented server with only sftp and a panel", "upload my script to my hoster", "how do i get my changes on the real server", "my server is at a hoster and i changed a script", "put my new script online", "the server is rented, how do i change a file", "change a file on a hosted server", "deleted files on the server after an upload", "rehearse the upload", "test the upload before i do it", "what did i upload last week", "history of uploads", "änderungen auf den server hochladen", "script auf den gemieteten server laden", "dateien per sftp hochladen", "subir mis cambios al servidor", "subir un script al hosting"],
@@ -10,6 +27,7 @@
       {"do": "commit what shall go up: git add <files> && git commit -m \"<what is different for a player>\""},
       {"run": "fivemforge host plan", "why": "what goes up, and whether the server has to stop"},
       {"run": "fivemforge host test", "why": "the upload and its way back on a copy on this PC"},
+      {"run": "fivemforge preflight", "why": "what of it was never tried, and the local test for it; nothing has to be tested on the live server first"},
       {"do": "a person stops the server in the panel"},
       {"run": "fivemforge host push", "why": "looks for changes of others first, uploads, reads everything back, writes down what it did; the person types the SFTP password when it asks"},
       {"run": "fivemforge host test ok", "why": "after the start and a try in the game; when it is wrong: fivemforge host rollback"}

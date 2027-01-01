@@ -2,6 +2,19 @@
 
 Newest first. One entry per choice that a later agent might want to undo.
 
+## 2027-01-01, before the upload
+
+- **`preflight` informs, it does not block.** `host push` works without it. A gate would be switched off the first time it is wrong; a line in `host plan` that says what nobody has seen is read.
+- **A result belongs to bytes, not to a version or a date.** The mark is made of everything the game can load and of the resources it depends on. Notes and tests are left out, or nobody would write them.
+- **The test server is a small `server devcopy`, not a new server.** So it has the settings of the project, and only the resources the change needs. Nothing but the bytes of the project lies in the tested resource: the questions come from a resource of their own, which exists in the test server alone.
+- **The file decides the level, a line of it where the name does not.** Too high costs a person two minutes, too low a fault on the live server; a person can say otherwise for these files.
+
+## 2027-01-01, how cars look
+
+- **Numbers from many cars, not from two.** `vehicle_look.json` holds medians of 75 cars (build 3889); `python -m fivemforge.vehicles.measure_look` makes it again for a later build. Values taken from two cars were wrong for the sill and too strict for the limits.
+- **Paint stays `vehicle_paint1`.** 29 of 75 cars have it, 32 `vehicle_paint4`, 14 `vehicle_paint3`. The later ones read the dirt from the first UV map, where `vehicle_paint1` has its tiling: whoever changes only the shader gets stripes of mud over the whole car.
+- **Limits of `vehicle view` are those the cars of the game keep.** The first ones flagged 36 of 75. Now a single one crosses them (`faction2`, with a real tiling in the dirt).
+
 ## 2026-12-26, sounds and animations
 
 - **Local models make the sounds, the synthesizer is the fallback.** AssetForge owns models, graphics card and the ranking of takes; it is found by a probe and never required. Without it the ready sounds still come, from layers written by hand.

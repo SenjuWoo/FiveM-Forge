@@ -135,7 +135,7 @@ codex plugin add fivem-forge@senjuwoo
 | `search` everything at once | `ui` play and photograph pages | `asset`, `texture` any game file | `live` drive a running server |
 | `vanilla` your installed game | `port` to another framework | `ped`, `tattoo`, `particle` | `economy` prices and pay |
 | `sync` newer data | `audit` foreign code | `population`, `minimap` | `crash`, `profile`, `optimize` |
-| `capabilities` every option | `real` in the genuine server, `compare` with an old version | `probe` prove it in the game | `package` ship it |
+| `capabilities` every option | `real` in the genuine server, `compare` with an old version | `probe` prove it in the game, `preflight` test a change before it goes live | `package` ship it |
 
 Is there a server already? Begin with `fivemforge survey <server folder>`. It finds the core of a framework it has never seen, its player object, tables, settings, start order and clashes.
 
@@ -150,7 +150,7 @@ As of December 2026, from their own pages; we did not test each of them. Several
 | fitting and sorting clothing packs in a window | grzyClothTool | builds, checks and merges from the command line |
 | an interior inside a chosen building, with a mesh for walking peds | Polymorph (closed source) | `map open` cuts the wall and clears the occluders, without that mesh, and has not been seen in the game yet |
 | everything that stands in the world of the game, as tables | muto-atlas | `vanilla` indexes your own game, with fewer layers |
-| the health of a car pack at a glance | GarageKit | `vehicle check` and `vehicle ids`, as lists |
+| the health of a car pack at a glance | GarageKit | `vehicle check` and `vehicle ids`, as lists; `vehicle view` for the look |
 
 What we have not found together in any other free tool: the wish, the files, simulated players with a database, a hostile player among them, the rules of the platform, both editions of FiveM, the way to the server, and an answer that names what it did not prove.
 

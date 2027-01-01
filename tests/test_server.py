@@ -412,6 +412,25 @@ class Processes(Temp):
         )
         self.write("secrets.cfg", f'sv_licenseKey "{key}"\n')
 
+    def test_a_process_is_known_by_its_start(self):
+        """Without this nothing can be stopped for certain. macOS has no /proc and answered nothing at all."""
+        mine = process.born(os.getpid())
+        self.assertTrue(mine)
+        self.assertEqual(mine, process.born(os.getpid()))
+        child = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+        try:
+            since = process.born(child.pid)
+            self.assertTrue(since and since >= mine)
+            self.assertFalse(process.kill_tree(child.pid, since - 1), "another program with the same number is left alone")
+            self.assertTrue(process.kill_tree(child.pid, since))
+            until = time.time() + 10
+            while process.born(child.pid) and time.time() < until:
+                time.sleep(0.05)
+            self.assertIsNone(process.born(child.pid), "ended, and nobody has collected it yet")
+        finally:
+            child.kill()
+            child.communicate()
+
     def test_start_run_restart_stop(self):
         self.server()
         d = run("server", "start", self.dir, code=0)

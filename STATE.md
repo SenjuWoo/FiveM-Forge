@@ -1,6 +1,6 @@
 # State
 
-Version: **2.4.0**. Updated 2027-01-01. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
+Version: **2.5.0**. Updated 2027-01-01. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
 
 What it is for: give a person who does not program, and the AI that helps them, every tool and fact to make or change anything for FiveM, easy to use, without filling the context. Say what a check is: the simulator, the headless browser
 and reading files back are not the game.
@@ -12,6 +12,7 @@ and reading files back are not the game.
 | Foundation: command line, parser, simulator, converter, Blender runner, `check`, `new`, `plan`, `next`, `guide`, `atlas`, `find` | done; genuine ESX, QBCore and Qbox boot in the simulator |
 | Scripts out of parts, frameworks of one's own, pages, phone apps and games | done; run in the simulator and in the browser of the game |
 | Maps and interiors, walk-in and instanced, doors into buildings of the game, from a model or from one line | done; read back, checked and drawn, not walked through in the game |
+| `preflight`: which test a change needs, the local test server, the result kept for these files | done; the whole way ran with a stand-in for the server, the questions in the simulator, not yet with a person in the game |
 | Vehicles, clothing, characters, weapons, props, animations, sounds, radio stations | done; read back, measured and drawn, not judged in the game |
 | Servers: create, start, dev loop, upload and way back, sync with others, crash reader, policy, economy | done; uploads run on a rented host |
 | MCP server, plugin, installer for an empty PC | done; PyPI and the MCP registry are prepared and not published |
@@ -24,6 +25,5 @@ and reading files back are not the game.
 
 - `tests/quality.json` lists what is still larger than the limits of the code; the list only gets shorter.
 - `map view --world` needs about 6 GB of free memory for Blender.
-- macOS: the same eight tests of `dev`, `loopback` and `server` fail since before 2.3.1 (`the watcher did not start: it said nothing`).
-- Not seen in the game yet, of 2.4.0: a ped with the repaired head, the new shine of clothes, a car thinned by the forge.
+- Not seen in the game yet: a car with the look of 2.5.0, the questions of `preflight`; of 2.4.0 a ped with the repaired head, the new shine of clothes, a car thinned by the forge.
 - Everything that needs a game client: `fivemforge probe golden` is ready for a person.

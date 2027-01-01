@@ -23,6 +23,7 @@ Step 3 sets the git tag `live`. It always names what lies on the server. The for
 ```text
 fivemforge check <resource>          the scripts first
 git add <files> && git commit -m "Shop: bread costs 5"
+fivemforge preflight                 what of it was never tried, and the test for it on this PC
 fivemforge host plan                 what goes up, and whether the server has to stop
 fivemforge host test                 the upload and its way back, on a copy on this PC
 fivemforge host push                 stop the server in the panel before

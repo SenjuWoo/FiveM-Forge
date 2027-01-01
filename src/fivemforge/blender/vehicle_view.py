@@ -5,7 +5,6 @@ parts [[file name, bone]] (tuning parts to hang on the car), hide [bones that ar
 Top row: front, rear with everything open, side with the bones. Bottom row: collision, then the levels medium, low and very low.
 """
 
-import math
 import re
 from pathlib import Path
 
@@ -13,7 +12,8 @@ import bmesh
 import bpy
 import numpy as np
 from forge_bl import args, done
-from mathutils import Matrix, Vector
+from mathutils import Vector
+from vehicle_scene import level, load, wheels
 
 WIDTH, HEIGHT = 760, 440
 DOTS = (
@@ -32,23 +32,6 @@ PAINT = {
     "INTERIOR_TRIM": (0.35, 0.25, 0.15),
     "INTERIOR_DASH": (0.15, 0.15, 0.17),
 }
-
-
-def load():
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o)
-    folder = Path(args["folder"])
-    bpy.ops.sollumz.import_assets(
-        directory=str(folder) + "/",
-        files=[{"name": f"{args['name']}.yft.xml"}],
-        use_custom_settings=True,
-        split_by_group=True,
-        frag_import_vehicle_windows=False,
-    )
-    root = next((o for o in bpy.data.objects if o.sollum_type == "sollumz_fragment"), None)
-    if root is None:
-        raise ValueError("Sollumz could not import the fragment")
-    return root
 
 
 def kit(root):
@@ -136,44 +119,6 @@ def livery(m, node, under):
         me.uv_layers[1].uv.foreach_get("vector", second)
         pick = np.repeat(np.isin(mine, slots), 6)
         me.uv_layers[0].uv.foreach_set("vector", np.where(pick, second, first))
-
-
-def wheels(root):
-    """The game shows the front left wheel at every corner, mirrored on the right."""
-    models = {
-        o: o.matrix_world.copy() for o in root.children_recursive if o.sollum_type == "sollumz_drawable_model" and o.sollumz_is_physics_child_mesh
-    }
-    at = {b.name.lower(): root.matrix_world @ b.head_local for b in root.data.bones if re.fullmatch(r"wheel_[lr][fmr]\d?", b.name.lower())}
-    have = {}
-    for o, m in models.items():
-        bone = min(at, key=lambda n: (at[n] - m.translation).length, default=None)
-        if bone:
-            have[bone] = o
-    main = have.get("wheel_lf")
-    out = []
-    for n, p in at.items():
-        src = have.get(n) or have.get("wheel_lr" if n[-1] != "f" else "") or main
-        if n in have or not src:
-            continue
-        c = src.copy()
-        c.constraints.clear()
-        bpy.context.scene.collection.objects.link(c)
-        c.parent = None
-        c.matrix_world = Matrix.Translation(p) @ (Matrix.Rotation(math.pi, 4, "Z") if n[6] == "r" else Matrix())
-        out.append(c)
-    return out
-
-
-def level(objects, lod):
-    """Show this level everywhere; a part without it is not drawn that far away."""
-    shown = []
-    for o in objects:
-        me = getattr(o.sz_lods, lod).mesh
-        o.hide_render = me is None
-        if me is not None:
-            o.data = me
-            shown.append(o)
-    return shown
 
 
 def pose(root, opened):

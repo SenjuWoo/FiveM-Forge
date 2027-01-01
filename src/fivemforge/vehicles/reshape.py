@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .. import blend, rage
 from ..util import ForgeError
-from . import convert, model
+from . import convert, data, model
 
 LAYERS = {
     "custom": "CUSTOM",
@@ -131,7 +131,7 @@ def unpack(files: Files, room: Path) -> None:
 def ask(script: str, job: dict) -> dict:
     """Run one of the scripts that open a finished vehicle. What it says about the wish becomes the answer; anything else is a bug and keeps its trace."""
     try:
-        return blend.run(script, job, timeout=1800)
+        return blend.run(script, {**job, "look": data.table("look")}, timeout=1800)
     except ForgeError as e:
         m = re.fullmatch(re.escape(script) + r": ValueError: (.*)", str(e), re.S)
         if not m:

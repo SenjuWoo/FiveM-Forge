@@ -84,6 +84,12 @@ RegisterNetEvent('my_guard:client:become', become)
 
 Clothing menus show components of any ped; their add-on clothing is for the two freemode peds only.
 
+## Another face or colour for a finished ped
+
+Change the shape, not the picture. To make a face another person, move the vertices of nose, jaw, chin and ears, correct the normals with them, and tint the hair as a whole. A moustache, a scar or a cut in the brow painted into the picture of the head looks drawn on at first sight. `asset xml` and `asset bin` take the files apart and put them together again; do it in every level of detail and look at `ped view --closeup` of before and after.
+
+A pin or a badge on a suit: delete its triangles in all levels and fill its place in the colour and the normal map from the cloth around it. First make sure that there is cloth behind it, else a hole is left.
+
 ## Something is wrong
 
 | Symptom | Cause |

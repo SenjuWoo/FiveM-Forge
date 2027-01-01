@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from ..util import ForgeError, clip, read_text, shell_word, write_text
-from . import changes, deploys, hosted, push
+from . import changes, deploys, hosted, push, quote
 from .mailbox import DEFAULT_NAME, live_rules
 
 
@@ -50,9 +50,24 @@ def plan(repo_dir, target: str = "", *, since: str = "", base: str = "", bridge:
             steps.insert(0, "wait until nobody is online: the resource list has to be read again")
     else:
         steps = ["stop the server in the panel of the host", at.command("push" + again), "start the server"]
-    steps.append("try it in the game, then: " + at.command("test ok") + ", or " + at.command("rollback"))
-    return {**doc, "way": way, **({"why": why} if why else {}), **({"restarts": rules["targets"] + rules["deps"]} if way == "live" else {}), "steps": steps,
-            "next": at.command("test")}
+    tested = _tested(repo, ref)
+    if any(r["level"] != "none" for r in tested.values()) or not tested:
+        steps.append("try it in the game, then: " + at.command("test ok") + ", or " + at.command("rollback"))
+    if first := [n for n, r in tested.items() if not r["proven"]]:
+        steps.insert(0, f"not proven yet: {', '.join(first[:5])}{' ..' if len(first) > 5 else ''}. `fivemforge preflight` says which test they need, on this PC")
+        tested = {n: tested[n] for n in names(first)}
+    return {**doc, "way": way, **({"why": why} if why else {}), **({"restarts": rules["targets"] + rules["deps"]} if way == "live" else {}), **({"tested": tested} if first else {}),
+            "steps": steps, "next": "fivemforge preflight" + ("" if repo == Path.cwd() else f" --server {quote(repo)}") if first else at.command("test")}
+
+
+def _tested(repo: Path, since: str) -> dict:
+    """What `preflight` knows about the resources of this upload. It informs; a project it cannot read goes up all the same."""
+    from ..preflight import steps
+
+    try:
+        return steps.states(repo, since)
+    except ForgeError:
+        return {}
 
 
 def rehearse(repo_dir, target: str = "") -> dict:

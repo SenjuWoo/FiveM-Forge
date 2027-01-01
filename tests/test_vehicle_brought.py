@@ -74,7 +74,7 @@ class Triangles(OneCar):
 
     def test_pictures_named_like_those_of_the_game(self):
         """A car out of the game has vehicle_generic_doorshut in it: that picture was taken for the shared one, and the car came back without."""
-        boxes = [((-0.9, -2.2, 0.3), (0.9, 2.2, 0.9), 0), ((-0.8, -0.5, 0.9), (0.8, 0.5, 1.3), 1),
+        boxes = [((-0.9, -2.2, 0.3), (0.9, 2.2, 0.9), 0), ((-0.8, -0.5, 0.4), (0.8, 0.5, 0.8), 1),
                  *(((x - 0.1, y - 0.33, 0), (x + 0.1, y + 0.33, 0.66), 2) for x in (-0.85, 0.85) for y in (-1.4, 1.4))]
         materials = [{"name": "carpaint"}, {"name": "door shuts", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}, {"name": "tire"}]
         png = pixels.blank(8, 8, (90, 90, 90, 255)).save(self.dir / "a.png").read_bytes()
@@ -114,8 +114,15 @@ class Triangles(OneCar):
             lines, n = lines + more, n + count
         (self.dir / "car.obj").write_text("\n".join(lines) + "\n", "utf-8")
         (self.dir / "car.mtl").write_text("newmtl carpaint\nKd 0.7 0.1 0.1\nnewmtl interior\nKd 0.2 0.2 0.2\nnewmtl tire\nKd 0 0 0\n", "utf-8")
-        run("vehicle", "new", "abc_ball", self.dir / "car.obj", "--like", "sultan", "--triangles", 21000, "--out", self.dir / "resources", code=0)
+        d = run("vehicle", "new", "abc_ball", self.dir / "car.obj", "--like", "sultan", "--triangles", 21000, "--out", self.dir / "resources", code=0)
+        thin = d["model"]["thinned"]
+        self.assertEqual(next(iter(thin["fewer_triangles"])), "Interior", "the answer says who paid for the limit")
+        self.assertGreater(thin["kept_outside"], 0.95)
+        self.assertLess(thin["kept_inside_and_below"], 0.5)
+        enough = thin["nothing_lost_with"].split()
         run("vehicle", "new", "abc_few", self.dir / "car.obj", "--like", "sultan", "--triangles", 6000, "--out", self.dir / "resources", code=0)
+        whole = run("vehicle", "new", "abc_whole", self.dir / "car.obj", "--like", "sultan", *enough, "--out", self.dir / "resources", code=0)
+        self.assertNotIn("thinned", whole["model"])
         few = model.read(self.dir / "resources/abc_few/stream/abc_few_hi.yft")
         self.assertGreater(sum(s["triangles"] for s in few.shaders if "paint" in s["name"]), 4000, "also with little to spend")
         hi = model.read(self.dir / "resources/abc_ball/stream/abc_ball_hi.yft")

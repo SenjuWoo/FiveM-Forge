@@ -22,6 +22,7 @@ from vehicle_look import Materials
 from vehicle_place import scale, turn, wheels
 from vehicle_read import Soup, load, number
 from vehicle_solid import collisions, hull, riders
+from vehicle_tone import shuts, tones
 from vehicle_what import classes, kinds
 
 
@@ -64,6 +65,19 @@ def understand():
     for w in wheel.values():
         w["centre"] = w["centre"] + move
     return s, wheel, assign(s, kind, cls, wheel), cls
+
+
+def thinned(s, body, levels):
+    """What the close-up model gave up for the limit, and the limit that would have kept it. None: nothing."""
+    kept = {True: levels.share["very_high"][True], False: levels.share["very_high"][False]}
+    gone = Counter()
+    for side, share in kept.items():
+        for o, n in Counter(s.O[body & (levels.skin == side)].tolist()).items():
+            gone[s.objects[o][0]] += n * (1 - share)
+    lost = [(name, round(n)) for name, n in gone.most_common(8) if n >= 1]
+    if not lost:
+        return None
+    return {"kept_outside": round(kept[True], 3), "kept_inside_and_below": round(kept[False], 3), "fewer_triangles": dict(lost), "whole_with": int(body.sum())}
 
 
 def loose(s):
@@ -129,12 +143,13 @@ def main():
     parts = [p for p in sorted(counts) if p not in wheel and not p.startswith("mod_col")]
     frag = Fragment(bones, solid_bones([p for p in counts if p not in wheel], bones, riders(args["skeletons"][KIND]["solid"])) | set(wheel))
     mats = Materials(s)
+    seen = outside(s, np.arange(len(s.P)))
+    shuts(s, seen)
     mesher = Mesher(s, mats)
-    mesher.shade = light(s)
+    mesher.shade = tones(s, light(s), seen)
     body = np.isin(s.part, parts)
     wanted = budgets(int(body.sum()))
     piece, reach = loose(s)
-    seen = outside(s, np.arange(len(s.P)))
     levels = Levels(s, mesher, wanted, body, piece, reach, seen, hull)
     made, near = Counter(), defaultdict(list)
     deck = None
@@ -167,6 +182,7 @@ def main():
         {
             **report,
             "bones": len(bones),
+            "thinned": thinned(s, body, levels),
             "lods": {("hi" if k == "very_high" else k): v for k, v in made.items()},
             "outline": {k: outline(shapes["high"], v) for k, v in shapes.items() if k != "high"},
             "textures": files,

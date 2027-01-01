@@ -103,7 +103,7 @@ def plan(res: Resource | None, files: dict[str, str], edition: str = "legacy") -
         return Plan("stop", refresh=True, why="its fxmanifest.lua is gone")
     manifest = next((m for m in MANIFESTS if m in files), None)
     out = Plan(refresh=bool(manifest) or any(how != "changed" for how in files.values()))
-    typed = _data_files(res)
+    typed = data_files(res)
     writes = None
     for file in files:
         if is_paper(file):
@@ -167,10 +167,10 @@ def _loaded(res: Resource) -> set[str]:
 
 
 def _named(res: Resource) -> set[str]:
-    return _loaded(res) | set(_data_files(res))
+    return _loaded(res) | set(data_files(res))
 
 
-def _data_files(res: Resource) -> dict[str, str]:
+def data_files(res: Resource) -> dict[str, str]:
     """file -> type of the data_file line that names it"""
     out = {}
     for e in res.manifest.meta.get("data_file", []):

@@ -15,6 +15,7 @@ PLATE = {
     "FontSampler": "vehicle_generic_plate_font",
     "FontNormalSampler": "vehicle_generic_plate_font_n",
 }
+TYRE = {"DiffuseSampler": "vehicle_generic_tyrewallblack", "BumpSampler": "vehicle_generic_tyrewall_normal", "SpecSampler": "vehicle_generic_tyrewall_spec"}
 
 
 def shine(rough, metal):
@@ -89,17 +90,17 @@ class Materials:
         return self.images[img.name, use]
 
     def get(self, cls, slot, far=False):
-        """(material, how its first UV map is made: 'own', a palette cell number, 'metres', 'pane', 'dials' or 'plate')."""
+        """(material, how its first UV map is made: 'own', a palette cell number, 'metres', 'shut', 'pane', 'tyre', 'dials' or 'plate')."""
         if far and cls == "glass":
             return self.shader("plain", 0, "VEHICLE_MESH", "DEFAULT", {"DiffuseSampler": self.palette(), "BumpSampler": self.flat()}), 0
-        key = (cls, slot)
+        key = (cls, slot, far and cls == "tire")
         if key not in self.made:
-            self.made[key] = self.make(cls, slot)
+            self.made[key] = self.make(cls, slot, far)
         return self.made[key]
 
-    def make(self, cls, slot):
+    def make(self, cls, slot, far=False):
         look = looks(self.s)[slot]
-        if cls in ("glass", "inner"):
+        if cls in ("glass", "inner", "cover"):
             shader = "VEHICLE_VEHGLASS" + "_INNER" * (cls == "inner")
             return self.shader(cls, slot, shader, None, {"DiffuseSampler": "vehicle_generic_glasswindows2"}), "pane"
         if cls == "plate":
@@ -108,7 +109,7 @@ class Materials:
             return self.dials(slot), "dials"
         if cls == "shut":  # the frame around a door, in the colour of the car
             textures = {"DiffuseSampler": "vehicle_generic_doorshut", "BumpSampler": "vehicle_generic_doorshut_normal"}
-            return self.shader(cls, slot, "VEHICLE_SHUTS", "PRIMARY", textures), "metres"
+            return self.shader(cls, slot, "VEHICLE_SHUTS", "PRIMARY", textures), "shut"
         if cls in ("paint", "paint2"):
             grey = look.base is not None and self.greyish(look.base)
             tex = self.own(look.base) if grey else None
@@ -117,6 +118,8 @@ class Materials:
             layer = "PRIMARY" if cls == "paint" else "SECONDARY"
             textures = {"DiffuseSampler": tex or SPECMAP, "SpecSampler": "vehicle_generic_alloy_silver_spec"}
             return self.shader(cls, slot, "VEHICLE_PAINT1", layer, textures), "own" if tex else "metres"
+        if cls == "tire" and not far and not look.base and max(look.colour) < 0.2:  # black rubber without a picture: that of the game
+            return self.shader(cls, slot, "VEHICLE_TIRE", "DEFAULT", TYRE), "tyre"
         tex = self.own(look.base) if look.base else None
         way = "own" if tex else self.cell(look.colour, look.rough, look.metal)
         if cls == "light":

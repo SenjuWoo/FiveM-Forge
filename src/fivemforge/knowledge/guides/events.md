@@ -90,7 +90,7 @@ end)
 - An export exists only on the side that made it. Clients can call client exports with cheat menus, never server ones.
 - Failure is `return false, 'reason'`. `return nil, 'reason'` arrives as nothing.
 - Each call copies arguments and results. In a loop keep the value in a local and listen for the event that announces a change.
-- The resource may be missing: `if GetResourceState('kiosk') == 'started' then`. Look up the real names with `fivemforge api <resource>`.
+- The resource may be missing: `if GetResourceState('kiosk') == 'started' then`. To catch a missing export, put the call into a function: `pcall(function() return exports.kiosk:GetPrice() end)`. `pcall(exports.kiosk.GetPrice)` ends with an error, because it is looked up before `pcall` begins. Look up the real names with `fivemforge api <resource>`.
 
 ## Commands and keys
 

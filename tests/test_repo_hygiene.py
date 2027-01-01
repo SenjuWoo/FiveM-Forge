@@ -29,6 +29,17 @@ def tracked() -> list[Path]:
     return [p for n in out.stdout.decode("utf-8").split("\0") if n and (p := ROOT / n).is_file()] if out.returncode == 0 else []
 
 
+def local_words() -> list[str]:
+    """.forge/private-words.txt, which git ignores: names of projects and people this PC also works for, one on a line."""
+    file = ROOT / ".forge" / "private-words.txt"
+    return [w for x in file.read_text(encoding="utf-8").splitlines() if (w := x.strip()) and not w.startswith("#")] if file.is_file() else []
+
+
+def names(words: list[str], text: str) -> bool:
+    """Is one of these names in the text, as a word of its own or as a part of nova_core."""
+    return any(re.search(rf"(?<![^\W_]){re.escape(w)}(?![^\W_])", text, re.I) for w in words)
+
+
 class PublicText(unittest.TestCase):
     def test_no_private_words(self):
         files = [p for p in tracked() if p.suffix.lower() not in BINARY and p.name != GUARD]
@@ -37,6 +48,7 @@ class PublicText(unittest.TestCase):
         home = Path.home()
         private = home / ".uabs" / "profile" / "PRIVATE-WORDS.txt"
         words = [w for w in (x.strip() for x in private.read_text(encoding="utf-8").splitlines()) if w and not w.startswith("#")] if private.is_file() else []
+        words += local_words()
         user = re.compile(rf"\b{re.escape(home.name)}\b", re.I) if len(home.name) >= 4 and home.name.lower() not in GENERIC_USERS else None
         for path in files:
             text = path.read_text(encoding="utf-8", errors="replace")
@@ -45,7 +57,22 @@ class PublicText(unittest.TestCase):
                 hit = MACHINE_PATH.search(text)
                 self.assertIsNone(hit, hit and hit.group(0))
                 self.assertFalse(user and user.search(text), "the Windows user name")
-                self.assertFalse(any(w.lower() in low for w in words), "a word from the private list")
+                self.assertFalse(names(words, low), "a word from the private list")
+                self.assertFalse(names(words, path.relative_to(ROOT).as_posix()), "a file name from the private list")
+
+    def test_no_private_words_in_what_was_committed_since_the_last_release(self):
+        """A message and a removed line stay readable in the history for good."""
+        words = local_words()
+        if not words:
+            self.skipTest("no .forge/private-words.txt on this PC")
+        tag = subprocess.run(["git", "-C", str(ROOT), "describe", "--tags", "--abbrev=0"], capture_output=True, text=True).stdout.strip()
+        said = subprocess.run(["git", "-C", str(ROOT), "log", "-p", "--format=%an %ae %B", f"{tag}..HEAD" if tag else "HEAD"], capture_output=True).stdout
+        self.assertFalse(names(words, said.decode("utf-8", "replace")), "a word from the private list")
+
+    def test_the_guard_finds_a_name_and_not_a_word_that_begins_like_it(self):
+        self.assertTrue(names(["nova"], "exports.nova_core:Get()"))
+        self.assertTrue(names(["Nova City"], "made for NOVA CITY."))
+        self.assertFalse(names(["nova"], "innovation, novation"))
 
     def test_panel_addresses_are_invented(self):
         """A panel's short id names somebody's real server. Examples use the one below."""

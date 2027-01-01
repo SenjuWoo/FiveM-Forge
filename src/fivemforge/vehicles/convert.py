@@ -50,6 +50,7 @@ def _job(file, name: str, out: Path, options: dict, **more) -> dict:
                 "name": name,
                 "out": str(out),
                 "skeletons": data.table("skeleton")["kinds"],
+                "look": data.table("look"),
                 "dials": data.dials(options.get("dials")),
                 "plan": data.plan(options.get("plan")) if file is None else None,
                 "texture": texture,
@@ -131,6 +132,9 @@ def build(file, name: str, stream: Path, options: dict | None = None) -> dict:
         "read_back": {"bones": len(main.bones), "physics_parts": len(main.children), "triangles": made["lods"], "textures": len(ytd), "same": True},
         "outline": made["outline"],
     }
+    if thin := made.get("thinned"):
+        more = thin.pop("whole_with")
+        out["read_back"]["thinned"] = {**thin, "nothing_lost_with": f"--triangles {more}"} if more <= 400000 else thin
     log = [w for w in made.get("blender_warnings", []) if "PyMateria" not in w]
     if made["notes"] or log:
         out["notes"] = made["notes"] + log[:5]

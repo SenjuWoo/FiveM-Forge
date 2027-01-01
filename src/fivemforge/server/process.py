@@ -12,6 +12,7 @@ import re
 import secrets
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -55,12 +56,29 @@ def born(pid: int) -> int | None:
             return (t[0].dwHighDateTime << 32 | t[0].dwLowDateTime) if code.value == 259 else None  # STILL_ACTIVE
         finally:
             k.CloseHandle(wintypes.HANDLE(h))
+    if sys.platform == "darwin":
+        return _born_on_a_mac(pid)
     try:
         stat = Path(f"/proc/{pid}/stat").read_text()
         fields = stat[stat.rindex(")") + 2 :].split()
         return None if fields[0] == "Z" else int(fields[19])
     except (OSError, ValueError, IndexError):
         return None
+
+
+def _born_on_a_mac(pid: int) -> int | None:
+    """macOS has no /proc; its libproc fills a struct proc_bsdinfo of 136 bytes: the state at 4, the start in seconds and microseconds at 120."""
+    import ctypes
+    try:
+        ask = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True).proc_pidinfo
+    except (OSError, AttributeError):
+        return None
+    ask.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int]
+    row = ctypes.create_string_buffer(136)
+    if ask(pid, 3, 0, row, len(row)) != len(row) or struct.unpack_from("=I", row, 4)[0] == 5:  # PROC_PIDTBSDINFO; SZOMB: ended, not collected yet
+        return None
+    seconds, micro = struct.unpack_from("=QQ", row, 120)
+    return seconds * 1_000_000 + micro
 
 
 def kill_tree(pid: int, since: int | None) -> bool:

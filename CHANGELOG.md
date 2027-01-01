@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.5.0 - 2027-01-01
+
+Before players see it: which test a change needs, a small server on your PC for it, and cars that look like those of the game.
+
+- **New command `preflight`**: between "changed" and "uploaded". It names for each changed resource which test it needs (none, without the game, a real server, a person, two players) and the file and line that ask for it. `preflight run` does everything that needs no game. `preflight start` makes a small server beside the project, with the changed resources and only what they need, or renews the last one, and says how to join. `preflight read` takes answers, script errors and crashes out of the logs. The result is kept for exactly these files: one changed byte makes it old, a changed README does not. It informs and never holds an upload back.
+- Short questions stand in the game and are answered with Y or N. They come from `--ask` or from `tests/preflight.json` of the resource, which can also name the place and the items the test needs.
+- The test server is kept apart from the live one: this PC only, at most 10 slots, not in the list, a database on this PC, no key and no login of the live server. When one of its settings says otherwise it is not started, and the answer names the setting without its value.
+- `host plan` says what was never proven and puts that test in front of the upload. For a changed README it no longer asks for a try in the game. New guide `preflight`; "test before live" and the like lead there, in three languages.
+- **Cars made from a model look like cars of the game.** Measured on 75 of them: windows had black bars and smudges, clear covers turned lamps into white plates, black lamp frames glowed, a light strip on the boot burned day and night, seats and plastic were far too dark, large panels had blotches, tyres without a picture were flat black, door frames repeated their latches twelve times a metre. Make such a car again from its model: `vehicle new`.
+- **`vehicle view <resource, .yft or game car> --out look.png`**: nine pictures of the finished files with the shared pictures, the shade, the dirt and the lamp numbers of the game, by day and with the lamps on, and what gives a converted car away. Hold a car of the game beside it: `vehicle view sultan`. Any paint with `--paint 1f6f4a`.
+- `vehicle new --parts "...=headlight_l"`: named lamps, doors and windows tell which end is the front. Only the plain words did that before, and a car could come out the wrong way round.
+- `vehicle new` says in `model.thinned` what the limit of triangles cost: how much of the outside and the inside is left, which objects lost the most, and the `--triangles` that loses nothing. A little over the limit flattened the dashboard, and the answer named only the totals.
+- Guide `voice`: with pma-voice `setr voice_useSendingRangeOnly true` belongs into the configuration. Without it a shout is heard no farther than the listener's own range. The guide and the explanation of the log line said the opposite.
+- Guide `peds`: another face or colour for a finished ped. Guide `vehicle-model`: glass, lamps and shade in numbers, and why another paint shader needs other maps.
+- A missing export is not caught by `pcall(exports.shop.GetPrice)`: the guide and `explain` show the form that works.
+- **macOS**: starting and stopping servers and the watcher of `dev` never worked there, because the start time of a program was read from a folder macOS does not have.
+
 ## 2.4.0 - 2027-01-01
 
 A ped without a head, although every viewer shows one.

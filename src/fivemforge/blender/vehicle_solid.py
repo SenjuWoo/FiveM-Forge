@@ -62,7 +62,7 @@ def pane(points):
 def body_points(s, wheel):
     """Corners of everything solid that hangs on the body, cut off just above the road; the height of the roof; the triangles themselves."""
     solid = ~np.isin(s.part, (*wheel, "steeringwheel", "handlebars", "static_prop", "static_prop2", "rudder", "rudder2")) & (s.cls != "interior")
-    tris = s.P[solid & (s.cls != "glass") & ~np.char.startswith(s.part.astype(str), "mod_col")]
+    tris = s.P[solid & ~np.isin(s.cls, ("glass", "cover")) & ~np.char.startswith(s.part.astype(str), "mod_col")]
     pts = tris.reshape(-1, 3).copy()
     if wheel:
         first = wheel.get("wheel_lf") or wheel["wheel_lr"]
@@ -124,7 +124,7 @@ def cargo(tris, pts, back, belt):
 
 def blocks(s, wheel, most=16):
     """One convex shape per solid piece of a trailer: its floor, its sides, its drawbar. None for a model that is a single piece."""
-    solid = np.flatnonzero(~np.isin(s.part, list(wheel)) & (s.cls != "glass"))
+    solid = np.flatnonzero(~np.isin(s.part, list(wheel)) & ~np.isin(s.cls, ("glass", "cover")))
     piece = connected(s.V[solid])
     found = []
     for k in np.unique(piece):

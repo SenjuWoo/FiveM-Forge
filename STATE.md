@@ -1,6 +1,6 @@
 # State
 
-Version: **2.4.0**. Updated 2026-12-31. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
+Version: **2.4.0**. Updated 2027-01-01. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
 
 What it is for: give a person who does not program, and the AI that helps them, every tool and fact to make or change anything for FiveM, easy to use, without filling the context. Say what a check is: the simulator, the headless browser
 and reading files back are not the game.
@@ -18,10 +18,12 @@ and reading files back are not the game.
 
 ## Release
 
-2.3.1, 2026-12-31: commit `3805ccd`, CI, CodeQL and the release run green (macOS was not waited for), no open alerts, `fivem-forge-v2.3.1.zip` SHA-256 `cbed1612c77338c08f66aa75a7ae33f1f95aef6a8f7bd55563b7122857b26688`, downloaded and compared. Installed as a stranger with Python there (`docs/RELEASE.md` step 5; not with an empty PATH). `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
+2.4.0, 2027-01-01: commit `3b1bc9b`, CI, CodeQL and the release run green (macOS was not waited for), no open alerts, `fivem-forge-v2.4.0.zip` SHA-256 `a73842a7de47f656f057579655c9f0685d26e8eea338c7a9cc2dcca5c2f112b3`, downloaded and compared. Installed as a stranger with Python there (`docs/RELEASE.md` step 5; not with an empty PATH). `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
 
 ## Known and left alone
 
 - `tests/quality.json` lists what is still larger than the limits of the code; the list only gets shorter.
 - `map view --world` needs about 6 GB of free memory for Blender.
+- macOS: the same eight tests of `dev`, `loopback` and `server` fail since before 2.3.1 (`the watcher did not start: it said nothing`).
+- Not seen in the game yet, of 2.4.0: a ped with the repaired head, the new shine of clothes, a car thinned by the forge.
 - Everything that needs a game client: `fivemforge probe golden` is ready for a person.

@@ -151,7 +151,7 @@ def _remove(p: Path) -> None:
         p.unlink()
 
 
-def _by_need(resources: list) -> list:
+def by_need(resources: list) -> list:
     """Dependencies first, else by name."""
     by = {r.name.lower(): r for r in resources}
     seen: set[str] = set()
@@ -176,16 +176,16 @@ def _quoted(x: str) -> str:
 
 
 LOCAL = r"(?:localhost|127\.0\.0\.1|\[?::1\]?)(?![\w.-])"
-AWAY = re.compile(rf"(?i)\b[a-z][\w+.-]*://(?!(?:[^\s/@]*@)?{LOCAL})|(?<![\w.])(?!127\.|0\.0\.0\.0)(?:\d{{1,3}}\.){{3}}\d{{1,3}}(?![\w.])")
-LOGIN = re.compile(r"(?i)://[^\s/@]*:[^\s/@]*@|(?:^|[;\s])(?:password|pwd)\s*=")
-CALLED_SECRET = re.compile(r"(?i)(?:^|[_:.-])(?:pass|pwd|salt|dsn)(?:$|[_:.-])")
+AWAY = re.compile(rf"(?i)\b(?!nui:)[a-z][\w+.-]*://(?!(?:[^\s/@]*@)?{LOCAL}|cfx-nui-)|(?<![\w.])(?!127\.|0\.0\.0\.0)(?:\d{{1,3}}\.){{3}}\d{{1,3}}(?![\w.])")
+LOGIN = re.compile(r"(?i)//[^\s/@]+@|(?:^|[\s;,])[^\s/@:;,]*:[^\s/@]+@[\w.-]|(?:^|[;\s])(?:password|pwd)\s*=")
+CALLED_SECRET = re.compile(r"(?:^|[_:.-])(?i:pass|pwd?|salt|dsn)(?:$|[_:.-])|[a-z\d](?:Pass|PASS|Pwd?|PWD?|Salt|Dsn|DSN)(?:$|[_:.A-Z-])")
 MACHINE = re.compile(r"(?i)host|address|database|(?:^|[_:.-])(?:db|server)(?:$|[_:.-])")
 RANDOM = re.compile(r"(?=\S*\d)(?=\S*[A-Za-z])[\w+/=.:~-]{24,}")
 
 
 def login_away(value: str) -> bool:
     """A login for something that is not on this PC."""
-    remote = AWAY.search(value) or re.search(rf"(?i)(?:^|[;\s])(?:host|server)\s*=\s*(?!{LOCAL})", value)
+    remote = AWAY.search(value) or re.search(rf"(?i)@(?!{LOCAL})[\w.-]|(?:^|[;\s])(?:host|server)\s*=\s*(?!{LOCAL})", value)
     return bool(LOGIN.search(value) and remote)
 
 
@@ -198,7 +198,7 @@ def leads_out(key: str, value: str, shown: bool = False) -> bool:
         return True
     if shown:
         return False
-    machine = MACHINE.search(key) and re.fullmatch(r"[\w-]+(?:\.[\w-]+)+(?::\d+)?", value) and not re.match(rf"(?i){LOCAL}", value)
+    machine = MACHINE.search(key) and re.fullmatch(r"(?:[\w-]+\.)+[A-Za-z]{2,}(?::\d+)?", value) and not re.match(rf"(?i){LOCAL}", value)
     return bool(AWAY.search(value) or RANDOM.fullmatch(value) or machine)
 
 
@@ -212,7 +212,7 @@ def _settings_of(server: Path, found: list) -> tuple[list[str], list[str]]:
             if key.lower() in OWN_LINES:
                 continue
             line = f"set {key} {value}"
-            if leads_out(key, value, name == "sets") or leaks.mask(line) != line:
+            if leads_out(key, value, name == "sets") or leaks.mask(line) != line and not key.lower().endswith("hotkey"):
                 out.append(key)
                 continue
             keep.append(" ".join([x.name if x.name in cfg.SETTERS else "set", key, _quoted(value)]))
@@ -278,7 +278,7 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         started = [r.name for r in startup.read(server, found).order]
         lines, left_out = _settings_of(server, found)
     else:
-        started, lines, left_out = [r.name for r in _by_need(found)], [], []
+        started, lines, left_out = [r.name for r in by_need(found)], [], []
 
     started += [r.name for r in found if r.name in start and r.name not in started]
     write_text(out_p / MADE, "Made by fivemforge server devcopy; --force makes it again.\n")

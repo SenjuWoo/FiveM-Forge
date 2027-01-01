@@ -16,6 +16,7 @@ from ..luatokens import LuaSyntaxError, tokenize
 from ..resources import MANIFESTS, Resource, find_resources, is_resource
 from ..server import changes, deploys
 from ..util import ForgeError, read_text
+from . import statebags
 
 LEVELS = ("none", "offline", "server", "game", "players")
 MEANS = {
@@ -120,20 +121,8 @@ def _called(file: Path) -> list[tuple[str, int]]:
         tokens, _ = tokenize(read_text(file))
     except (OSError, LuaSyntaxError):
         return []
-    return [(STATE if _writes_state(tokens, i) else t.v, t.line) for i, t in enumerate(tokens) if t.t == "name"]
-
-
-def _writes_state(tokens: list, i: int) -> bool:
-    """`x.state:set(..)`, `x.state.key = ..` or `x.state[..] = ..`; reading a state bag needs nobody else."""
-    if tokens[i].v != "state" or not i or tokens[i - 1].t != ".":
-        return False
-    after = tokens[i + 1:i + 40]
-    kinds = [t.t for t in after]
-    if kinds[:2] == [":", "name"]:
-        return after[1].v == "set"
-    if kinds[:1] == ["["] and "]" in kinds:
-        return kinds[kinds.index("]") + 1:][:1] == ["="]
-    return kinds[:3] == [".", "name", "="]
+    bags = statebags.written(tokens)
+    return [(STATE if i in bags else t.v, t.line) for i, t in enumerate(tokens) if t.t == "name"]
 
 
 def _seen_in(file: Path, name: str, table, level: str, part: str) -> Need | None:

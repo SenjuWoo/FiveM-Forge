@@ -18,12 +18,14 @@ keywords: preflight, test before upload, before it goes live, local test server,
 fivemforge preflight
 fivemforge preflight run
 fivemforge preflight start --ask "Does the door open when you press E?" --at 441,-982,30
-fivemforge preflight read
+fivemforge preflight read --wait 600
 fivemforge preflight stop
 ```
 
 - `start` makes a small server beside the project, with the changed resources and only what they need, or renews the one of last time. It listens on this PC alone, takes over no setting that is a key, a login, a webhook or an address outside this PC (the answer names what is missing; a webhook inside a script stays and is named as a warning), and is not started when one of its .cfg files says otherwise. A person types a licence key into its `secrets.cfg` once.
-- The questions stand in the game, one at a time, Y or N. They come from `--ask`, or from `tests/preflight.json` of the resource: `{"ask": ["Does the door open?"], "commands": ["giveitem {id} water 1"], "at": [441, -982, 30]}`. `{id}` is the number of the player. The person can play alone and close the game; `read` finds the answers in the log.
+- **The person says what to change from inside the game.** After a no there is a line to type what is wrong; `/preflight the sign is too low` sends a remark at any time. `read` gives both under `said`, with the place where they stood. With `--wait` it returns as soon as everything is answered or a script fails.
+- **The round for an AI, also over MCP:** `start`, hand the person the line to join, `read --wait 600`, change what they said, the command in `after_a_change` (it asks the same and loads into the running server; a changed asset needs them to join again), `read`. In between it looks for itself: `live shot`, `live errors`, `live where`, each with `--server <test server>`.
+- The questions stand in the game, one at a time, Y or N. They come from `--ask`, or from `tests/preflight.json` of the resource: `{"ask": ["Does the door open?"], "commands": ["giveitem {id} water 1"], "at": [441, -982, 30]}`. `{id}` is the number of the player. The person can play alone and close the game; `read` finds the answers in the logs of both sides.
 - A result counts for these bytes. One changed byte in a file the game loads, there or in a resource it depends on, makes it old; a changed README does not. Another opinion on the level: `preflight shop --level game`, kept as yours until the files change.
 - `host plan` names what was not proven. After the upload `host test ok` stays the look on the live server.
 - A page counts as proven when `ui` has played a scenario of it or a person has seen it. Without one, `next` is the command that writes the scenario.

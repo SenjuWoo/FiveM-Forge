@@ -99,6 +99,7 @@ def make(project: Path, server: Path, names: list[str], wanted: list[str], port:
             raise ForgeError(f"{server} was not made by the forge, so nothing is written there", "--into <new folder> takes another place",
                              next="fivemforge preflight start --into <new folder>")
         need_apart(server)
+    (server / "resources" / NAME / "list.lua").unlink(missing_ok=True)     # written anew each time, so no change of somebody to put aside
     made = devcopy.devcopy(project, server, port=port, force=not fresh, only=set(names), add=(HELPER,), start=tuple(wanted))
     token = secrets.token_hex(4)
     write_text(server / "resources" / NAME / "list.lua", "-- Written by `fivemforge preflight start`.\nPreflight = " + content.lua({"run": token, **ask}) + "\n")
@@ -149,6 +150,14 @@ def up(server: Path, changed: list[str], wait: float) -> dict:
 
 def started(names: list[str], lines: list[str]) -> list[str]:
     return [n for n in names if any(re.search(rf"Started resource {re.escape(n)}(?![\w-])", logs.strip(x)) for x in lines)]
+
+
+def needs_new_start(wanted: list[str], names: list[str], known: dict[str, Resource], before: dict) -> bool:
+    """Is loading the wanted resources again not enough? Not when the server holds others than last time, when one they only need has changed,
+    or when one that stays depends on them and would end with them."""
+    marks = before.get("loaded_as") or {}
+    stay = [known[n] for n in names if n not in wanted]
+    return set(marks) != set(names) or any(marks[r.name] != notes.mark(r) or set(startup.declared(r)) & set(wanted) for r in stay)
 
 
 def log_so_far(server: Path) -> dict:

@@ -26,6 +26,11 @@ RegisterNetEvent('forge-preflight:ready', function()
     TriggerClientEvent('forge-preflight:go', player)
 end)
 
+RegisterNetEvent('forge-preflight:said', function(resource, id, word)
+    if type(resource) ~= 'string' or type(id) ~= 'string' or type(word) ~= 'string' or #resource + #id + #word > 1000 then return end
+    print(('PREFLIGHT|%s|%s|%s'):format(resource:gsub('[|%c]', ' '), id:gsub('[|%c]', ' '), (word:gsub('[|%c]', ' '))))
+end)
+
 AddEventHandler('playerDropped', function()
     here[source] = nil
 end)

@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -96,7 +97,10 @@ class What(Project):
     def test_who_writes_a_state_bag_needs_two_players_and_who_reads_it_does_not(self):
         res = Resource(self.root / "resources/shop")
         for code, level in (("Entity(v).state:set('locked', true, true)", "players"), ("Player(1).state.job = 'x'", "players"), ("Entity(v).state['a'] = 1", "players"),
-                            ("print(Entity(v).state.locked, Entity(v).state['a'] == 1)", "offline"), ("local state = {} state.x = 1", "offline")):
+                            ("print(Entity(v).state.locked, Entity(v).state['a'] == 1)", "offline"), ("local state = {} state.x = 1", "offline"),
+                            ("self.state.open = true Config.state[1] = 2 fsm.state:set('idle')", "offline"), ("local s = Entity(v).state\ns:set('a', 1, true)", "players"),
+                            ("Entity(v).state[keys[1]] = true", "players"), ("local car = Entity(v) car.state.x = 1", "players"), ("LocalPlayer.state:set('a', 1, true)", "players"),
+                            ("local s = Entity(v).state print(s.a)", "offline"), ("Entity(", "offline")):
             self.save("shop/server.lua", code + "\n")
             self.assertEqual(level, what.top(what.needs(res, ["server.lua"])), code)
 
@@ -261,7 +265,7 @@ class Local(Project):
         self.assertEqual("ran on a server", self.look()["shop"]["state"])
         again = self.start("--ask", "Does the door open when you press E?")
         self.assertEqual(("ready", pid), (again["phase"], process.state(self.test)["child"]), "twice started is one server")
-        self.assertEqual("no game joined this test yet", run("preflight", "read", "--server", self.root, code=0)["client_log"])
+        self.assertEqual("no game of this PC joined this test yet", run("preflight", "read", "--server", self.root, code=0)["client_log"])
         asked = next(iter(notes.read(self.root)["asked"]))
         self.log(f"PREFLIGHT|shop|{asked}|no")
         d = run("preflight", "read", "--server", self.root, code=1)
@@ -310,9 +314,10 @@ class Local(Project):
             "mongo_url": "mongodb://admin:PWPW@db.example.invalid:27017/live", "pg_url": "postgres://admin:PWPW@10.1.2.3/live", "redis_url": "redis://:PWPW@cache.example.invalid",
             "logs:webhookUrl": "https://hooks.example.invalid/PWPW", "webhook_join": "https://api.example.invalid/hook/PWPW", "my_apikey_main": "PWPW1", "logger:apiKeyValue": "PWPW2",
             "db_dsn": "server=db.example.invalid;user=a;password=PWPW", "db_host": "PWPW.example.invalid", "stats_id": "PWPWa8f3c1d27be94056a8f3c1d2", "relay": "tcp://PWPW.example.invalid:99",
-            "db:pass:main": "PWPW3",
+            "db:pass:main": "PWPW3", "cache": "admin:PWPW@db.example.invalid:6379", "db_pw": "PWPW4", "smtpPass": "PWPW5", "sentry": "//PWPW@o1.example.invalid/2",
         }
-        stay = {"shop:open": "true", "locale": "en", "inventory:weight": "30000", "page_url": "http://127.0.0.1:3000/x"}
+        stay = {"shop:open": "true", "locale": "en", "inventory:weight": "30000", "page_url": "http://127.0.0.1:3000/x", "inventory:imagepath": "nui://my_items/web", "other:imagepath": "https://cfx-nui-my_items/web",
+                "server_version": "1.2.0", "esx:server_salary_rate": "0.5", "ox_target:defaultHotkey": "LMENU", "ox_target:toggleHotkey": "0"}
         text = "".join(f'{"SETR" if i % 2 else "set"} {k} "{v}"\n' for i, (k, v) in enumerate({**out, **stay}.items()))
         (self.root / "server.cfg").write_text('SET SV_LICENSEKEY "PWPW4"\nsets discord "https://discord.gg/abc"\n' + text + "ensure shop\n")
         d = self.start()
@@ -351,6 +356,52 @@ class Local(Project):
         self.start()
         d = run("preflight", "read", "--server", self.root, code=0)
         self.assertEqual(("ran on a server", 0), (d["resources"][0]["state"], d["players"]), d)
+
+    def test_a_changed_dependency_is_loaded_too(self):
+        self.save("lib/fxmanifest.lua", MANIFEST + "server_script 'server.lua'\n")
+        self.save("lib/server.lua", "print(1)\n")
+        self.save("shop/fxmanifest.lua", MANIFEST + "client_script 'client.lua'\nserver_script 'server.lua'\ndependency 'lib'\n")
+        self.save("shop/client.lua", "RegisterKeyMapping('shop', 'Shop', 'keyboard', 'E')\n")
+        self.start("shop")
+        self.key()
+        self.start("shop")
+        pid = process.state(self.test)["child"]
+        self.save("shop/client.lua", "RegisterKeyMapping('shop', 'Shop', 'keyboard', 'F')\n")
+        self.start("shop")
+        self.assertEqual(pid, process.state(self.test)["child"], "the player stays in the game while only the tested one changes")
+        self.save("lib/server.lua", "-- fake: SCRIPT ERROR: @lib/server.lua:$LINE: attempt to call a nil value (global 'x')\n")
+        self.start("shop")
+        self.assertNotEqual(pid, process.state(self.test)["child"])
+        self.assertIn("SCRIPT ERROR: @lib/server.lua", "\n".join(process.read_log(self.test)))
+
+    def test_questions_alone_are_a_reason_to_start(self):
+        self.save("shop/tests/preflight.json", '{"ask": ["Is it fun?"]}')
+        self.start("shop")
+        self.assertIn("Is it fun?", (self.test / "resources/forge-preflight/list.lua").read_text())
+
+    def test_read_waits_for_the_person_and_hands_on_their_words(self):
+        self.save("shop/client.lua", "RegisterKeyMapping('shop', 'Shop', 'keyboard', 'E')\n")
+        self.start("--ask", "Is the sign right?")
+        self.key()
+        d = self.start("--ask", "Is the sign right?")
+        self.assertIn("--wait 600", d["next"])
+        self.assertRegex(d["after_a_change"], r'^fivemforge preflight start --ask "Is the sign right\?" --server ')
+        self.assertNotIn("had to make room", str(self.start("--ask", "Is the sign right?").get("warnings")))
+        asked = next(iter(notes.read(self.root)["asked"]))
+
+        def person():
+            with open(self.test / ".fivemforge/server.log", "a", encoding="utf-8") as log:
+                log.write(f"PREFLIGHT|shop|said|1.0,2.0,72.0 too low\nPREFLIGHT|-|said|5.0,6.0,72.0 and paint it red\nPREFLIGHT|shop|{asked}|no\n")
+
+        later = threading.Timer(2, person)
+        later.start()
+        began = time.time()
+        d = run("preflight", "read", "--wait", 60, "--server", self.root, code=1)
+        later.join()
+        self.assertTrue(1 < time.time() - began < 40, "as soon as it is answered")
+        self.assertEqual([{"resource": "shop", "text": "too low", "at": "1.0,2.0,72.0"}, {"text": "and paint it red", "at": "5.0,6.0,72.0"}], d["said"])
+        self.assertEqual(["Is the sign right?"], d["resources"][0]["no"])
+        self.assertEqual(2, len(self.look()["shop"]["said"]), "whoever goes on tomorrow finds it, too")
 
     def test_a_new_resource_starts_before_the_server_cfg_names_it(self):
         self.save("fresh/fxmanifest.lua", MANIFEST + "server_script 's.lua'\n")
@@ -400,6 +451,9 @@ class InTheGame(Temp):
                 local sim = Sim.new({ convars = { sv_maxClients = '8' }, setup = function(sim)
                     sim:mock('HasCollisionLoadedAroundEntity', 1)
                     sim:mock('NetworkIsSessionStarted', 1)
+                    sim:mock('DisplayOnscreenKeyboard', function() end)
+                    sim:mock('UpdateOnscreenKeyboard', 1)
+                    sim:mock('GetOnscreenKeyboardResult', 'too | low')
                 end })
                 local p = sim:join({ name = 'Ann', coords = vector3(5.0, 6.0, 7.0) })
                 sim:advance(8000)
@@ -407,8 +461,11 @@ class InTheGame(Temp):
                 sim:advance(1000)
                 p:press(249)
                 sim:advance(1000)
-                for _, line in ipairs({ 'PREFLIGHT|-|players|1', 'PREFLIGHT|-|run|abcd ', 'PREFLIGHT|shop|11|yes', 'PREFLIGHT|shop|22|no' }) do
-                    expect(sim:log(line), line):count(1)
+                p:command('preflight make it red')
+                sim:advance(1000)
+                expect(sim:log('PREFLIGHT|-|players|1')):count(1)
+                for _, line in ipairs({ 'PREFLIGHT|-|run|abcd ', 'PREFLIGHT|shop|11|yes', 'PREFLIGHT|shop|22|no', '|said|1.0,2.0,73.0 too   low', 'PREFLIGHT|-|said|1.0,2.0,73.0 make it red' }) do
+                    expect(sim:log(line), line):count(2) -- in the game and on the server
                 end
                 expect(#(p:coords() - vector3(1.0, 2.0, 73.0))):below(2.0)
             end)

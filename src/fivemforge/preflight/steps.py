@@ -3,7 +3,7 @@
     look(project, names)    which test each changed resource needs and what is proven for these files. Changes nothing but a level a person chose
     run(job)                the tests that need no game
     start(job, ..)          the test server with the changed resources in it, and the questions for the person
-    read(project)           what the logs say about it: answers, errors, crashes
+    read(project, wait)     what the logs say about it: answers, remarks, errors, crashes; waits for the person when asked to
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..resources import Resource, is_resource
-from ..server import artifacts, cfg, logs, looked, process, quote, startup
+from ..server import artifacts, cfg, devcopy, logs, looked, process, quote, startup
 from ..util import ForgeError, clip, load_json, read_text, short
 from . import notes, room, what
 
@@ -55,13 +55,13 @@ def job(folder: str | None, names: list[str], since: str = "", level: str = "") 
     names = [Path(n).resolve().name if "/" in n or "\\" in n or Path(n).resolve() in paths else n for n in names] or ([one.name] if one else [])
     known = what.resources_of(project)
     if missing := [n for n in names if n not in known]:
-        raise ForgeError(f"no resource {', '.join(missing)} in {project}", f"there are {', '.join(sorted(known)[:12]) or 'none'}", next="fivemforge preflight")
+        raise ForgeError(f"no resource {', '.join(missing)} in {project}", f"there are {', '.join(sorted(known)[:12]) or 'none'}", next=again(project))
     change = _change(project, known, names, since)
     needs = {n: what.needs(known[n], files) for n, files in change.files.items()}
     levels = {n: what.top(rows) for n, rows in needs.items()}
     chosen = _chosen(project, known, levels, level if names else "", names)
     if level and not names:
-        raise ForgeError("--level is for the resources you name", f"fivemforge preflight <resource> --level {level}", next="fivemforge preflight")
+        raise ForgeError("--level is for the resources you name", f"fivemforge preflight <resource> --level {level}", next=again(project))
     named = "".join(f" {quote(n)}" for n in names) + (f" --since {quote(since)}" if since else "")
     return Job(project, known, change, needs, {**levels, **chosen}, named)
 
@@ -133,7 +133,7 @@ def _row(j: Job, res: Resource) -> dict:
     by_files = what.top(needs)
     row = {"resource": res.name, "level": level, "means": what.MEANS[level], "because": [n.shown() for n in needs if n.level != "none"][:6],
            **({"level_by": f"a person; the files say {by_files}"} if level != by_files else {}),
-           "state": state["state"], **{k: state[k] for k in ("stale", "was", "failed", "when") if state.get(k)}, "proven": level == "none" or notes.good(state, level)}
+           "state": state["state"], **{k: state[k] for k in ("stale", "was", "failed", "when", "said") if state.get(k)}, "proven": level == "none" or notes.good(state, level)}
     if not row["proven"]:
         row["next"] = _next_for(j, res, state, needs, level)
     return row
@@ -149,7 +149,7 @@ def _next_for(j: Job, res: Resource, state: dict, needs: list, level: str) -> st
 
 def _next(open_: list[dict], j: Job) -> str:
     if not open_:
-        return "fivemforge host plan" if looked.project(j.project) else "fivemforge package <resource>"
+        return again(j.project).replace("preflight", "host plan", 1) if looked.project(j.project) else "fivemforge package <resource>"
     steps = [r["next"].split()[2] for r in open_ if r["next"].startswith("fivemforge preflight ")]
     return again(j.project, "run" if "run" in steps else "start", j.named) if steps else open_[0]["next"]
 
@@ -233,28 +233,31 @@ def _calls(res: Resource, parts: set[str], pictures: str | None, force: bool) ->
 
 
 def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str], commands: list[str], at: str | None) -> dict:
-    wanted = j.wanted("server", "game", "players") or j.wanted("offline")
+    wanted = devcopy.by_need(j.wanted("server", "game", "players") or j.wanted("offline") or (j.resources() if j.named else []))
     if not wanted:
         return {"ok": True, "note": "nothing to test"}
     server, names = room.folder(j.project, into), room.closure(wanted, j.known)
     before, running = notes.read(j.project), server.is_dir() and process.state(server)["running"]
-    if running and set(names) != set(before.get("loaded") or ()):
-        process.stop(server)                # other resources than last time: loaded from the beginning, in their order
+    if running and room.needs_new_start([r.name for r in wanted], names, j.known, before):
+        process.stop(server)                # everything from the beginning, in its order
         running = False
+    same = j.named + "".join(f" {flag} \"{x.replace(chr(34), chr(39))}\"" for flag, rows in (("--ask", ask), ("--run", commands), ("--at", [at] if at else [])) for x in rows)
+    redo = again(j.project, "start", same)
     port = room.port_of(server) if running else port or room.free_port()
     questions = _questions(j, wanted, ask)
     log = room.log_so_far(server)
     made = room.make(j.project, server, names, [r.name for r in wanted], port, {"ask": questions, **_scene(wanted, commands, at)})
     if other := room.same(wanted, server):
         raise ForgeError(f"the copy of {', '.join(other)} is not what the project holds", "an encrypted resource or a file another program holds open; "
-                         "close that program and start again", next=again(j.project, "start", j.named))
-    notes.remember(j.project, loaded=names, began=time.time(), log=log, started_as=j.named, testing={r.name: notes.mark(r) for r in wanted}, asked={q["id"]: q["text"] for q in questions})
+                         "close that program and start again", next=redo)
+    notes.remember(j.project, loaded_as={n: notes.mark(j.known[n]) for n in names}, began=time.time(), log=log, started_as=same, testing={r.name: notes.mark(r) for r in wanted}, asked={q["id"]: q["text"] for q in questions})
+    still_on = running and any(n.part == "asset" for r in wanted for n in j.needs[r.name])
     out = {"ok": True, "server": str(server), "testing": [r.name for r in wanted], "with": [n for n in names if n not in {r.name for r in wanted}],
            **({"warnings": made["warnings"]} if made.get("warnings") else {})}
     if cfg.licence(cfg.parse(server))["state"] != "set":
         return {**out, "phase": "waits for the licence key", "do": [f"a person creates a free key at {process.KEY_PAGE}",
                 f"and writes it into {server / 'secrets.cfg'}: sv_licenseKey \"cfxk_...\". Never into a chat, and not the one of the live server"],
-                "next": again(j.project, "start", j.named)}
+                "next": redo}
     out.update(room.need_database(server, names))
     seen = room.up(server, [r.name for r in wanted], wait)
     errors = room.about(seen["problems"], [r.name for r in wanted])
@@ -269,25 +272,30 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
             notes.write(j.project, r, j.known, "ran on a server", proofs={"server": "failed" if mine else "ok"})
     idle = [r.name for r in wanted if r.name not in seen["started"]]
     return {**out, "ok": not errors and not idle, "phase": "ready", **({"errors": [_error(e) for e in errors][:8]} if errors else {}),
-            **({"did_not_start": idle} if idle else {}), **_for_the_person(j, wanted, server, questions)}
+            **({"did_not_start": idle} if idle else {}), **_for_the_person(j, wanted, server, questions, still_on)}
 
 
 def _error(e: dict) -> dict:
     return {k: e[k] for k in ("text", "source", "means", "fix") if e.get(k)}
 
 
-def _for_the_person(j: Job, wanted: list[Resource], server: Path, questions: list[dict]) -> dict:
+def _for_the_person(j: Job, wanted: list[Resource], server: Path, questions: list[dict], still_on: bool) -> dict:
     levels = {j.levels[r.name] for r in wanted}
-    if not levels & {"game", "players"}:
+    if not levels & {"game", "players"} and not questions:
         return {"next": again(j.project, "read")}
     assets = [r for r in wanted if any(n.part == "asset" for n in j.needs[r.name])]
-    do = [room.join_line(server)]
+    do = [room.join_line(server) + ("; a game that is still connected leaves and joins again, or it keeps the old files" if still_on else "")]
     if "players" in levels:
         do.append("two players are needed. On this PC alone: a second game with FiveM.exe -cl2 (Legacy); both have the same identifiers")
     do += [f"then, here: fivemforge probe run {quote(_copy(server, r.name))} --server {quote(server)}  (loads every asset and asks with Y and N)" for r in assets[:5]]
     if questions:
-        do.append(f"the game shows {len(questions)} question{'s' * (len(questions) > 1)}: Y is yes, N is no; /preflight asks again")
-    return {"do": do, "questions": [q["text"] for q in questions], "a_local_test_cannot_show": list(room.LOCAL_ONLY), "next": again(j.project, "read")}
+        do.append(f"the game shows {len(questions)} question{'s' * (len(questions) > 1)}: Y is yes, N is no, and after a no there is room to type what is wrong")
+    do.append("anything else they want changed: /preflight and the words, there where it is; /preflight alone asks again")
+    at = f" --server {quote(server)}"
+    return {"do": do, "questions": [q["text"] for q in questions],
+            "while_they_play": [f"fivemforge live shot{at} --out shot.jpg", f"fivemforge live errors{at}", f"fivemforge live where{at}"],
+            "after_a_change": again(j.project, "start", notes.read(j.project)["started_as"]),
+            "a_local_test_cannot_show": list(room.LOCAL_ONLY), "next": again(j.project, "read", " --wait 600" if questions else "")}
 
 
 def _copy(server: Path, name: str) -> Path:
@@ -336,10 +344,22 @@ def _scene(wanted: list[Resource], commands: list[str], at: str | None) -> dict:
 # ---- read -----------------------------------------------------------------------------------------------------------------------------
 
 
-def read(project: Path, log: str | None = None) -> dict:
+def _wait(project: Path, seconds: float) -> None:
+    """Until the person has answered everything, a script fails, or the server ends."""
+    kept, until = notes.read(project), time.time() + seconds
+    server, asked = Path(kept.get("server") or "."), kept.get("asked") or {}
+    while asked and time.time() < until and process.state(server)["running"]:
+        lines = room.log_of(server, kept)
+        if set(asked) <= set(_heard(lines, asked)["answers"]) or room.about(logs.problems(lines, 40), list(kept.get("testing") or ())):
+            return
+        time.sleep(1)
+
+
+def read(project: Path, log: str | None = None, wait: float = 0) -> dict:
+    _wait(project, wait)
     kept = notes.read(project)
     if not kept.get("testing"):
-        raise ForgeError("no test was started for this project", "fivemforge preflight says what needs one", next="fivemforge preflight")
+        raise ForgeError("no test was started for this project", "fivemforge preflight says what needs one", next=again(project))
     server, known, redo = Path(kept["server"]), what.resources_of(project), again(project, "start", kept.get("started_as") or "")
     wanted = [known[n] for n in kept["testing"] if n in known]
     stale = [r.name for r in wanted if notes.mark(r) != kept["testing"][r.name]]
@@ -354,15 +374,15 @@ def read(project: Path, log: str | None = None) -> dict:
     if log and not Path(log).is_file():
         raise ForgeError(f"no file {log}", "the log of the game: %LOCALAPPDATA%/FiveM/FiveM.app/logs/CitizenFX_log_*.log")
     theirs = _this_run(read_text(game).splitlines(), kept.get("run", "")) if game else None
-    heard = _heard(theirs or [], kept.get("asked") or {})
+    heard = _heard([*(theirs or []), *ours], kept.get("asked") or {})      # the server has the answers, too: of a game on another PC, or with its log held back
     errors = [*room.about(logs.problems(ours, 40), names), *room.about(logs.problems(theirs or [], 40), names)]
     signs = [{"sign": what_, "line": short(logs.strip(x), 200)} for what_, rx in SIGNS for x in (theirs or []) if rx.search(x)][:6]
     players = max([int(m[3]) for x in ours if (m := ANSWER.search(x)) and m[2] == "players" and m[3].isdigit()], default=0)
     rows = [_result(project, known, r, heard, errors, signs, server, kept, players) if r.name in ran else
             {"resource": r.name, "ok": False, "state": notes.current(project, r, known)["state"], "did_not_start": True,
              **({"errors": [_error(e) for e in mine][:6]} if (mine := [e for e in errors if logs.whose(e) in ("", r.name)]) else {})} for r in wanted]
-    out = {"ok": all(r["ok"] for r in rows), "resources": rows, **({"signs": signs} if signs else {}), "players": players,
-           "client_log": str(game) if theirs is not None else "no game joined this test yet"}
+    out = {"ok": all(r["ok"] for r in rows), **({"said": heard["said"]} if heard["said"] else {}), "resources": rows, **({"signs": signs} if signs else {}), "players": players,
+           "client_log": str(game) if theirs is not None else "no game of this PC joined this test yet"}
     left = [kept["asked"][i] for i in kept.get("asked") or {} if i not in heard["answers"]]
     if left:
         out["not_answered"] = left
@@ -377,15 +397,19 @@ def _this_run(lines: list[str], token: str) -> list[str] | None:
 
 
 def _heard(lines: list[str], asked: dict) -> dict:
-    answers, build = {}, ""
+    answers, build, said = {}, "", []
     for x in lines:
         if not (m := ANSWER.search(x)):
             continue
         if m[2] == "run":
             build = m[3].partition(" ")[2].strip()
+        elif m[2] == "said":
+            at, _, words = m[3].partition(" ")
+            row = {**({"resource": m[1]} if m[1] != "-" else {}), "text": words.strip(), "at": at}
+            said += [row] * (row not in said)
         elif m[2] in asked and m[3].strip() in ("yes", "no"):
             answers[m[2]] = {"resource": m[1], "asked": asked[m[2]], "answer": m[3].strip()}      # the last answer counts
-    return {"answers": answers, "build": build}
+    return {"answers": answers, "build": build, "said": said}
 
 
 def _result(project: Path, known: dict, res: Resource, heard: dict, errors: list, signs: list, server: Path, kept: dict, players: int) -> dict:
@@ -398,7 +422,7 @@ def _result(project: Path, known: dict, res: Resource, heard: dict, errors: list
     seen = bool(answers or probe.get("person")) and not open_
     proofs = {"server": "failed" if mine else "ok", "game log": "failed" if signs else "ok", **({"person": "failed" if no else "ok"} if answers or probe.get("person") else {}), **({MEASURED: "failed" if probe["failed"] else "ok"} if probe else {})}
     row = notes.write(project, res, known, "seen by a person" if seen and not failed else "ran on a server", proofs=proofs,
-                      answers=answers, two_players=players > 1, game_build=heard["build"], server_build=process.state(server).get("build"))
+                      answers=answers, said=[s for s in heard["said"] if s.get("resource", res.name) == res.name], two_players=players > 1, game_build=heard["build"], server_build=process.state(server).get("build"))
     return {"resource": res.name, "ok": not failed, "state": row["state"], **({"no": no} if no else {}), **({"yes": len([a for a in answers if a["answer"] == "yes"])} if answers else {}),
             **({"errors": [_error(e) for e in mine][:6]} if mine else {})}
 

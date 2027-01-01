@@ -7,7 +7,7 @@ from ..util import ForgeError
 STEPS = {
     "run": "the tests that need no game",
     "start": "a small test server on this PC with the changed resources in it, and the line to join",
-    "read": "what the logs of server and game say: answers, script errors, crashes",
+    "read": "what the person answered and wrote in the game, script errors, crashes",
     "stop": "end the server that start made, and only that one",
 }
 
@@ -28,7 +28,7 @@ STEPS = {
         arg("--at", metavar="X,Y,Z", help="start: where the player stands"),
         arg("--into", metavar="DIR", help="start: folder of the test server (default: the one of last time, else <project>-test beside the project)"),
         arg("--port", type=int, metavar="N", help="start: game port (default: the first free one from 30120)"),
-        arg("--wait", type=float, default=120, metavar="S", help="start: seconds until the server is ready (120)"),
+        arg("--wait", type=float, metavar="S", help="start: seconds until the server is ready (120); read: wait so long for the answers of the person (0)"),
         arg("--log", metavar="FILE", help="read: this log of the game instead of the newest on this PC"),
         arg("--out", metavar="DIR", help="run: folder for the pictures of pages (preflight_pictures)"),
         arg("--force", action="store_true", help="run: write over pictures in --out"),
@@ -38,7 +38,7 @@ STEPS = {
         "fivemforge preflight",
         "fivemforge preflight run",
         'fivemforge preflight start shop --ask "Does the door open when you press E?" --run "giveitem {id} water 1"',
-        "fivemforge preflight read",
+        "fivemforge preflight read --wait 600",
         "fivemforge preflight stop",
         "fivemforge preflight shop --level game",
     ],
@@ -55,10 +55,10 @@ def preflight(a) -> dict:
         if words:
             raise ForgeError(f"{step} takes no resource: it is about the last test", f"fivemforge preflight {step}", next=f"fivemforge preflight {step}")
         project = steps.project_of(a.server)
-        return steps.read(project, a.log) if step == "read" else room.stop(project)
+        return steps.read(project, a.log, a.wait or 0) if step == "read" else room.stop(project)
     job = steps.job(a.server, words, a.since or "", a.level or "")
     if step == "run":
         return steps.run(job, a.out, a.force)
     if step == "start":
-        return steps.start(job, a.into, a.port, a.wait, a.ask, a.run, a.at)
+        return steps.start(job, a.into, a.port, 120 if a.wait is None else a.wait, a.ask, a.run, a.at)
     return steps.look(job, a.full)

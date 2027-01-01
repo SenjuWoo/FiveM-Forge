@@ -28,7 +28,7 @@
  "server-copy": {"if": "A second copy of a server to work on in peace",
   "also": ["test copy of my server", "clone my server", "dev server", "copy the live server to my pc", "staging server", "try changes without players", "test server", "second server to try things", "staging"]},
  "before-live": {"if": "Something is changed here and shall be tried on this PC before players get it",
-  "also": ["test before live", "does it need a test", "try it on my pc first", "test server for this change", "first test then upload", "local test before the upload", "before it goes live", "make sure the change works before i upload it", "what was never tested"]},
+  "also": ["test before live", "does it need a test", "try it on my pc first", "test server for this change", "first test then upload", "local test before the upload", "before it goes live", "make sure the change works before i upload it", "what was never tested", "let me try it in the game and say what to change", "review the change in the game", "live test with me on a local server"]},
  "server-upload": {"if": "Files changed here and shall go to a rented server",
   "also": ["upload to my server", "sftp", "filezilla", "how do i get files on my hosted server", "deploy changes", "sync my folder with the server", "ftp", "put the new script on the rented server", "upload my files", "put it on my host", "send the changes to zap", "push to the live server"]},
  "host-rollback": {"if": "The last upload broke something and shall be taken back",

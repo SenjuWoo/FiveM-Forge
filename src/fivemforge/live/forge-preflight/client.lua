@@ -1,9 +1,36 @@
 -- Test servers only. Puts the player at the place of the test, at noon and in clear weather, and asks one short question after the other.
--- Each answer is a line in the log of the client: PREFLIGHT|shop|1a2b3c4d|yes. /preflight asks everything again.
+-- Each answer is a line in the log of the client and of the server: PREFLIGHT|shop|1a2b3c4d|yes. After a no the player may type what is
+-- wrong. /preflight asks everything again, /preflight <words> sends a remark with the place where the player stands.
 local YES <const>, NO <const> = 246, 249 -- the keys Y and N
 
 local text ---@type string?
 local busy = false
+
+---@param resource string
+---@param id string the id of a question, or said
+---@param word string
+local function tell(resource, id, word)
+    word = word:gsub('[|%c]', ' ')
+    print(('PREFLIGHT|%s|%s|%s'):format(resource, id, word))
+    TriggerServerEvent('forge-preflight:said', resource, id, word)
+end
+
+---@param resource string
+---@param words string?
+local function remark(resource, words)
+    if not words or not words:find('%S') then return end
+    local at = GetEntityCoords(PlayerPedId())
+    tell(resource, 'said', ('%.1f,%.1f,%.1f %s'):format(at.x, at.y, at.z, words))
+end
+
+---@param title string
+---@return string? words nil when the player leaves it with Escape
+local function typed(title)
+    AddTextEntry('FORGE_PREFLIGHT', title)
+    DisplayOnscreenKeyboard(1, 'FORGE_PREFLIGHT', '', '', '', '', '', 200)
+    while UpdateOnscreenKeyboard() == 0 do Wait(0) end
+    return UpdateOnscreenKeyboard() == 1 and GetOnscreenKeyboardResult() or nil
+end
 
 ---@param at number[] x, y, z and maybe a heading
 local function go(at)
@@ -35,10 +62,11 @@ local function ask()
     for i, q in ipairs(list) do
         text = ('%d of %d, %s: %s~n~Try it, then  ~g~Y~s~ yes   ~r~N~s~ no'):format(i, #list, q.resource, q.text)
         local yes = answer()
-        print(('PREFLIGHT|%s|%s|%s'):format(q.resource, q.id, yes and 'yes' or 'no'))
+        if not yes then remark(q.resource, typed('What is wrong? Enter sends it, Escape leaves it out')) end
+        tell(q.resource, q.id, yes and 'yes' or 'no')
         Wait(300)
     end
-    text = #list > 0 and 'Thank you. On the PC: fivemforge preflight read' or nil
+    text = #list > 0 and 'Thank you. Anything else to change?  /preflight and your words' or nil
     busy = false
     SetTimeout(15000, function()
         if not busy then text = nil end
@@ -64,11 +92,15 @@ end)
 
 RegisterNetEvent('forge-preflight:go', function()
     if source ~= 65535 then return end -- 65535 is the server
-    print(('PREFLIGHT|-|run|%s %s %d'):format(Preflight.run, GetConvar('gamename', 'gta5'), GetGameBuildNumber()))
+    tell('-', 'run', ('%s %s %d'):format(Preflight.run, GetConvar('gamename', 'gta5'), GetGameBuildNumber()))
     if Preflight.at then go(Preflight.at) end
     NetworkOverrideClockTime(12, 0, 0)
     SetWeatherTypeNowPersist('EXTRASUNNY')
-    RegisterCommand('preflight', ask, false)
+    RegisterCommand('preflight', function(_, _, raw)
+        local words = raw:match('^%S+%s+(.+)$')
+        if words then return remark('-', words) end
+        ask()
+    end, false)
     ask()
 end)
 

@@ -10,10 +10,10 @@ from fivemforge import guides  # noqa: E402
 ROUTES = {
     "ped-trouble": ["my ped has no head in the game", "my npc has no legs"],
     "vehicle-parts-missing": ["my car has parts missing", "my addon car is missing parts"],
-    "vehicle-fix": ["parts of my car are invisible", "my boat is missing parts"],
+    "vehicle-fix": ["parts of my car are invisible", "my boat is missing parts", "vehicle is missing body parts"],
     "mlo-fix": ["parts of my mlo are missing"],
     "clothing-trouble": ["clothing parts are missing on my ped"],
-    "ped-create": ["make a headless horseman ped"],
+    "ped-create": ["make a headless horseman ped", "make a headless ped"],
     "own-framework": ["new roleplay server from nothing, own small framework (not qb or esx): characters, jobs, garages",
                       "i want a new server with my own framework, no esx", "make my own core", "new server with my own framework"],
     "script-for-own-core": ["make a shop for my own framework core", "a job for our own core"],

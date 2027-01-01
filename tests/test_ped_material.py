@@ -1,6 +1,7 @@
 """What makes a ped or a garment look wrong in the game although the file is whole: strands in the head, and maps that do not shine."""
 from __future__ import annotations
 
+import struct
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -60,6 +61,20 @@ class Written(Temp):
             img = images.load(next((self.dir / name).glob("*spec*.dds")))
             for i, (got, want) in enumerate(zip((img.channel(k)[0] for k in range(4)), (22, 30, 58, grain))):
                 self.assertLess(abs(got - want), 5, f"{name} channel {i}")
+
+    def test_a_map_keeps_its_values_far_away(self):
+        """With alpha 0 the encoder weighed the colour away in every smaller level, and when it made the picture smaller."""
+        given = images.gloss(images.blank(300, 300, (0, 128, 0, 255))).save(self.dir / "shine.png")
+        g, f = shapes.geometry("jbib"), self.dir / "jbib_000_u.ydd"
+        ydd.write(f.stem, {k: [g] for k in ("high", "medium", "low")}, {"specular": given}, f)
+        rage.to_xml(f, self.dir / "x.ydd.xml")
+        data = next(self.dir.rglob("jbib_spec*.dds")).read_bytes()
+        self.assertEqual(rage.dds_size(next(self.dir.rglob("jbib_spec*.dds"))), (256, 256, 7))
+        at, side = 128, 256
+        while side >= 4:      # BC3: a block is 16 bytes, its first colour stands at 8
+            red = struct.unpack_from("<H", data, at + 8)[0] >> 11
+            self.assertLess(abs(red * 255 / 31 - 140), 12, f"{side} pixels")
+            at, side = at + side * side, side // 2
 
     def test_strands_in_the_head_are_named_and_hair_is_not(self):
         for slot, kind, want in (("head", "hair", True), ("hair", "hair", False), ("head", "cloth", False)):

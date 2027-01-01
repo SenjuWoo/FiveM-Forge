@@ -364,6 +364,7 @@ def check(res, enhanced: bool = False, deep: bool = False) -> tuple[list[dict], 
 
 
 def _deep(p: Ped, top: str, report) -> None:
+    damaged = False
     for f in [*p.files.values(), *p.pieces.values()]:
         h = rage.header(f)
         if "version" not in h and f.suffix.lower() != ".ymt":
@@ -382,9 +383,12 @@ def _deep(p: Ped, top: str, report) -> None:
                 report("PED-FILE", top + f.name, order.says(f, wrong), f"fivemforge asset repack {quoted(f)} --force")
         except ForgeError as e:
             report("PED-FILE", top + f.name, str(e), e.fix)
-            return
+            damaged = True
+            continue
         if f.suffix.lower() == ".ydd" and strands.in_ped(f, next((k for k, v in p.pieces.items() if v == f), "")):
             report("CLOTH-HAIR", top + f.name, f"{p.name}: {strands.SAYS}", strands.FIX)
+    if damaged:
+        return
     try:
         missing = variation(p)[2]
     except (ForgeError, ValueError, KeyError, IndexError) as e:

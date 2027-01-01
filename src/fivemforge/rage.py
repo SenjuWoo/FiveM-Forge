@@ -469,8 +469,8 @@ def dds_size(path) -> tuple[int, int, int]:
     return w, h, max(1, struct.unpack("<I", d[28:32])[0])
 
 
-def dds(image, out_dir, fmt: str = "BC7", size: tuple[int, int] | None = None, name: str | None = None, mips: bool = True, dither: bool = False) -> Path:
-    """Encode an image (png, tga, jpg, dds) as <out_dir>/<name>.dds: power-of-two size, linear format, retail mip count. dither: grey of a BC3 gets no tint of green."""
+def dds(image, out_dir, fmt: str = "BC7", size: tuple[int, int] | None = None, name: str | None = None, mips: bool = True, dither: bool = False, data: bool = False) -> Path:
+    """Encode an image (png, tga, jpg, dds) as <out_dir>/<name>.dds: power-of-two size, linear format, retail mip count. dither: grey of a BC3 gets no tint of green. data: alpha is a value (a shine map) and takes no colour away."""
     exe = which("texconv")
     if not exe:
         raise ForgeError("the texture encoder is missing", "fivemforge setup texconv", next="fivemforge setup texconv")
@@ -492,7 +492,7 @@ def dds(image, out_dir, fmt: str = "BC7", size: tuple[int, int] | None = None, n
         def encode(levels: int) -> Path:
             for kernel in ("FANT", "CUBIC"):  # FANT is best for shrinking but refuses 16-bit input
                 # --ignore-srgb: a PNG tagged sRGB would otherwise be converted to linear light and come out dark
-                r = run_proc([exe, "-nologo", "-y", "--ignore-srgb", *dims, "-if", kernel, "-f", dxgi, *(["-bc", "d"] if dither and fmt.upper() == "BC3" else []), "-m", levels, "-o", out, src], timeout=300)
+                r = run_proc([exe, "-nologo", "-y", "--ignore-srgb", *dims, "-if", kernel, "-f", dxgi, *(["-bc", "d"] if dither and fmt.upper() == "BC3" else []), *(["-sepalpha"] if data else []), "-m", levels, "-o", out, src], timeout=300)
                 made = next(out.glob("*.dds"), None)
                 if r["code"] == 0 and made:
                     break

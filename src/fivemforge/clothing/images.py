@@ -273,7 +273,7 @@ def dds_format(dds: Path) -> str:
     }.get(code, "")
 
 
-def encode(source, folder: Path, name: str, fmt: str = "auto", max_size: int = 2048) -> Path:
+def encode(source, folder: Path, name: str, fmt: str = "auto", max_size: int = 2048, data: bool = False) -> Path:
     """An image as .dds: power of two, mips down to a short side of 4; `auto` = BC1 without transparency, BC3 with it, like the game's own clothing."""
     source = Path(source)
     with tempfile.TemporaryDirectory(prefix="forge-enc-") as td:
@@ -287,7 +287,7 @@ def encode(source, folder: Path, name: str, fmt: str = "auto", max_size: int = 2
             fmt = "BC1" if img.opaque else "BC3"
         if source.suffix.lower() == ".ytd":
             source = img.save(Path(td) / "image.png")
-        return rage.dds(source, folder, fmt=fmt, size=size, name=name, dither=True)
+        return rage.dds(source, folder, fmt=fmt, size=size, name=name, dither=True, data=data)
 
 
 def _power(v: int, most: int) -> int:

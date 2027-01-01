@@ -2,7 +2,7 @@
   {
     "id": "ped-create",
     "title": "Make a ped from an idea, a picture or a body mesh",
-    "match": ["make a headless horseman ped", "make a ped without a head", "make a ped from an image", "ped from a photo", "character from an image", "ped from an idea", "ped from a prompt", "character from a prompt", "ped from text", "ped from concept art", "turn my drawing into a ped", "ped from a sketch", "make a ped from scratch", "ped from a picture", "convert glb to ped", "body.glb to ped", "ped from a 3d mesh", "rig a ped", "ped from a turnaround sheet", "generate a ped"],
+    "match": ["make a headless ped", "make a headless horseman ped", "make a ped without a head", "make a ped from an image", "ped from a photo", "character from an image", "ped from an idea", "ped from a prompt", "character from a prompt", "ped from text", "ped from concept art", "turn my drawing into a ped", "ped from a sketch", "make a ped from scratch", "ped from a picture", "convert glb to ped", "body.glb to ped", "ped from a 3d mesh", "rig a ped", "ped from a turnaround sheet", "generate a ped"],
     "steps": [
       {"run": "fivemforge guide peds#from-an-idea-or-an-image", "why": "for a realistic person keep the game face and dress the freemode body with ped compose"},
       {"run": "fivemforge guide ped-create", "why": "for a distinct silhouette, model the full body or turn separate reference views into a textured A or T pose GLB"},

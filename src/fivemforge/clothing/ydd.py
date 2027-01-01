@@ -304,7 +304,8 @@ def write(name: str, lods: dict, maps: dict, out: Path, max_size: int = 1024) ->
         embedded = ""
         for kind in FLAT:
             own = maps.get(kind)
-            dds = images.encode(own, folder, tex[kind], "BC3" if kind == "specular" else "BC1", max_size) if own else flat(kind, name, folder)
+            shine = kind == "specular"
+            dds = images.encode(own, folder, tex[kind], "BC3" if shine else "BC1", max_size, shine) if own else flat(kind, name, folder)
             embedded += images.texture_xml(tex[kind], dds, kind)
         src = Path(td) / f"{name}.ydd.xml"
         src.write_text(xml(name, lods, tex, embedded), encoding="utf-8")

@@ -65,6 +65,8 @@ def apart(server: Path) -> list[str]:
     who = database.login(server)
     if who and who["host"].lower() not in database.LOOPBACK:
         out.append("mysql_connection_string: the database is not on this PC")
+    out += [f"{name}: a login for something that is not on this PC" for name in dict.fromkeys(x.convar[0] for x in parsed.lines if x.convar and devcopy.login_away(x.convar[1]))
+            if name.lower() != "mysql_connection_string"]
     return out
 
 
@@ -89,15 +91,15 @@ def free_port(first: int = 30120) -> int:
     raise ForgeError(f"no free port between {first} and {first + 59}", "end a server that runs on this PC, or name a port with --port")
 
 
-def make(project: Path, server: Path, names: list[str], port: int, ask: dict) -> dict:
-    """Make the server or renew it, with these resources as they are in the project now."""
+def make(project: Path, server: Path, names: list[str], wanted: list[str], port: int, ask: dict) -> dict:
+    """Make the server or renew it, with these resources as they are in the project now. `wanted` start also when the server.cfg does not name them yet."""
     fresh = not server.exists() or not any(server.iterdir())
     if not fresh:
         if not (server / devcopy.MADE).is_file():
             raise ForgeError(f"{server} was not made by the forge, so nothing is written there", "--into <new folder> takes another place",
                              next="fivemforge preflight start --into <new folder>")
         need_apart(server)
-    made = devcopy.devcopy(project, server, port=port, force=not fresh, only=set(names), add=(HELPER,))
+    made = devcopy.devcopy(project, server, port=port, force=not fresh, only=set(names), add=(HELPER,), start=tuple(wanted))
     token = secrets.token_hex(4)
     write_text(server / "resources" / NAME / "list.lua", "-- Written by `fivemforge preflight start`.\nPreflight = " + content.lua({"run": token, **ask}) + "\n")
     if fresh:       # `db start` writes the login of the database it makes, and only into an empty setting
@@ -141,9 +143,27 @@ def up(server: Path, changed: list[str], wait: float) -> dict:
     else:
         got = process.start(server, wait)
         lines = process.read_log(server)
-    started = [n for n in changed if any(re.search(rf"Started resource {re.escape(n)}\b(?!-)", logs.strip(x)) for x in lines)]
-    return {"ready": got.get("phase") == "ready", "started": started, "phase": got.get("phase"), "reason": got.get("reason"), "fix": got.get("fix"),
+    return {"ready": got.get("phase") == "ready", "started": started(changed, lines), "phase": got.get("phase"), "reason": got.get("reason"), "fix": got.get("fix"),
             "problems": logs.problems(lines, 12)}
+
+
+def started(names: list[str], lines: list[str]) -> list[str]:
+    return [n for n in names if any(re.search(rf"Started resource {re.escape(n)}(?![\w-])", logs.strip(x)) for x in lines)]
+
+
+def log_so_far(server: Path) -> dict:
+    """Where the log of a running server stands, so that `log_of` leaves out what an earlier test wrote. {} when it does not run: a start begins a new log."""
+    now = process.state(server)
+    return {"since": now.get("since"), "lines": len(process.read_log(server))} if now["running"] else {}
+
+
+def log_of(server: Path, kept: dict) -> list[str]:
+    """What the server wrote since this test began; nothing when it never ran for it."""
+    since, before = process.state(server).get("since") or 0, kept.get("log") or {}
+    if before and since == before.get("since"):
+        lines = process.read_log(server)
+        return lines[before["lines"]:] if len(lines) >= before["lines"] else lines
+    return process.read_log(server) if since >= kept.get("began", 0) else []
 
 
 def about(problems: dict, names: list[str]) -> list[dict]:

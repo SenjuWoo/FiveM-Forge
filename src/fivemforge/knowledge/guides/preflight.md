@@ -22,8 +22,9 @@ fivemforge preflight read
 fivemforge preflight stop
 ```
 
-- `start` makes a small server beside the project, with the changed resources and only what they need, or renews the one of last time. It listens on this PC alone, holds no key, webhook setting or database login of the live server, and is not started when one of its .cfg files says otherwise. A person types a licence key into its `secrets.cfg` once.
+- `start` makes a small server beside the project, with the changed resources and only what they need, or renews the one of last time. It listens on this PC alone, takes over no setting that is a key, a login, a webhook or an address outside this PC (the answer names what is missing; a webhook inside a script stays and is named as a warning), and is not started when one of its .cfg files says otherwise. A person types a licence key into its `secrets.cfg` once.
 - The questions stand in the game, one at a time, Y or N. They come from `--ask`, or from `tests/preflight.json` of the resource: `{"ask": ["Does the door open?"], "commands": ["giveitem {id} water 1"], "at": [441, -982, 30]}`. `{id}` is the number of the player. The person can play alone and close the game; `read` finds the answers in the log.
 - A result counts for these bytes. One changed byte in a file the game loads, there or in a resource it depends on, makes it old; a changed README does not. Another opinion on the level: `preflight shop --level game`, kept as yours until the files change.
 - `host plan` names what was not proven. After the upload `host test ok` stays the look on the live server.
+- A page counts as proven when `ui` has played a scenario of it or a person has seen it. Without one, `next` is the command that writes the scenario.
 - What no local test shows: many players at once, clashes with resources that are not on the test server, encrypted resources, the data of the live database, big and small letters in file names on Linux.

@@ -37,8 +37,10 @@ FEEL = (
     ("something drawn in the world", re.compile(r"^(Draw(?!Notification)\w+|AddBlipFor\w+|CreateObject\w*|CreatePed\w*|CreateVehicle\w*)$")),
     ("a sound", re.compile(r"^(PlaySound\w*|RequestScriptAudioBank)$")),
 )
+STATE = "a state bag is written"
+SOUND = re.compile(r"\.(awc|rel|nametable)$", re.I)       # named by data_file only without their ending, or by their folder
 SHARED = (
-    ("state that several players see", re.compile(r"^(AddStateBagChangeHandler|GlobalState)$")),
+    ("state that several players see", re.compile(r"^(AddStateBagChangeHandler|GlobalState|a state bag is written)$")),
     ("another player", re.compile(r"^(GetClosestPlayer|GetActivePlayers|getClosestPlayer|getNearbyPlayers|GetPlayersInArea)$")),
     ("an entity that changes its owner", re.compile(r"^(NetworkRequestControlOf\w+|NetworkSetNetworkId\w+|SetNetworkId\w+|NetworkFadeOut\w+)$")),
     ("voice", re.compile(r"^(Mumble\w+|NetworkSetTalkerProximity|setPlayerRadio|setPlayerCall|addPlayerToRadio|addPlayerToCall)$")),
@@ -118,7 +120,20 @@ def _called(file: Path) -> list[tuple[str, int]]:
         tokens, _ = tokenize(read_text(file))
     except (OSError, LuaSyntaxError):
         return []
-    return [(t.v, t.line) for t in tokens if t.t == "name"]
+    return [(STATE if _writes_state(tokens, i) else t.v, t.line) for i, t in enumerate(tokens) if t.t == "name"]
+
+
+def _writes_state(tokens: list, i: int) -> bool:
+    """`x.state:set(..)`, `x.state.key = ..` or `x.state[..] = ..`; reading a state bag needs nobody else."""
+    if tokens[i].v != "state" or not i or tokens[i - 1].t != ".":
+        return False
+    after = tokens[i + 1:i + 40]
+    kinds = [t.t for t in after]
+    if kinds[:2] == [":", "name"]:
+        return after[1].v == "set"
+    if kinds[:1] == ["["] and "]" in kinds:
+        return kinds[kinds.index("]") + 1:][:1] == ["="]
+    return kinds[:3] == [".", "name", "="]
 
 
 def _seen_in(file: Path, name: str, table, level: str, part: str) -> Need | None:
@@ -165,6 +180,8 @@ def _of_file(res: Resource, file: str, loaded: dict, typed: dict) -> list[Need]:
     kind = reload.kind(file, typed.get(file, "")) if file in typed or low.startswith(("stream/", "stream_enhanced/")) else None
     if kind and kind not in ("script", "manifest"):
         return [Need("game", "asset", reload.rows()[kind]["title"] if kind in reload.rows() else "the game draws it", file)]
+    if SOUND.search(low):
+        return [Need("game", "asset", "a sound of the game", file)]
     if not there:
         return [Need("server", "server", "the file is gone: something may still load it", file)]
     client, server = file in loaded["client"], file in loaded["server"]

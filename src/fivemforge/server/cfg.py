@@ -147,7 +147,7 @@ def parse(server: Path, start: str = "server.cfg", resources: dict[str, Resource
             args = tokenize(text)
             if not args:
                 continue
-            x = Line(name, no, args[0], args[1:])
+            x = Line(name, no, w if (w := args[0].lower()) in SETTERS else args[0], args[1:])  # the console ignores case
             cfg.lines.append(x)
             if hidden:
                 cfg.leaks.append(x)

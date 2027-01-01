@@ -51,7 +51,7 @@ def plan(repo_dir, target: str = "", *, since: str = "", base: str = "", bridge:
     else:
         steps = ["stop the server in the panel of the host", at.command("push" + again), "start the server"]
     tested = _tested(repo, ref)
-    if any(r["level"] != "none" for r in tested.values()) or not tested:
+    if any(r["level"] != "none" for r in tested.values()) or not tested or ch.deleted or any(f.endswith(".cfg") for f in ch.others):
         steps.append("try it in the game, then: " + at.command("test ok") + ", or " + at.command("rollback"))
     if first := [n for n, r in tested.items() if not r["proven"]]:
         steps.insert(0, f"not proven yet: {', '.join(first[:5])}{' ..' if len(first) > 5 else ''}. `fivemforge preflight` says which test they need, on this PC")
@@ -66,7 +66,7 @@ def _tested(repo: Path, since: str) -> dict:
 
     try:
         return steps.states(repo, since)
-    except ForgeError:
+    except (ForgeError, OSError):
         return {}
 
 

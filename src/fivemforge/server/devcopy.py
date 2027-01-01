@@ -175,6 +175,33 @@ def _quoted(x: str) -> str:
     return x if re.fullmatch(r"[\w.:@/+-]+", x) else '"' + x.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+LOCAL = r"(?:localhost|127\.0\.0\.1|\[?::1\]?)(?![\w.-])"
+AWAY = re.compile(rf"(?i)\b[a-z][\w+.-]*://(?!(?:[^\s/@]*@)?{LOCAL})|(?<![\w.])(?!127\.|0\.0\.0\.0)(?:\d{{1,3}}\.){{3}}\d{{1,3}}(?![\w.])")
+LOGIN = re.compile(r"(?i)://[^\s/@]*:[^\s/@]*@|(?:^|[;\s])(?:password|pwd)\s*=")
+CALLED_SECRET = re.compile(r"(?i)(?:^|[_:.-])(?:pass|pwd|salt|dsn)(?:$|[_:.-])")
+MACHINE = re.compile(r"(?i)host|address|database|(?:^|[_:.-])(?:db|server)(?:$|[_:.-])")
+RANDOM = re.compile(r"(?=\S*\d)(?=\S*[A-Za-z])[\w+/=.:~-]{24,}")
+
+
+def login_away(value: str) -> bool:
+    """A login for something that is not on this PC."""
+    remote = AWAY.search(value) or re.search(rf"(?i)(?:^|[;\s])(?:host|server)\s*=\s*(?!{LOCAL})", value)
+    return bool(LOGIN.search(value) and remote)
+
+
+def leads_out(key: str, value: str, shown: bool = False) -> bool:
+    """May a copy for tests not have this setting: a secret by its name or its look, a login, or an address outside this PC. Rather one too many:
+    the answer names what is missing. `shown`: a setting for the server list, which may hold an address because everybody reads it."""
+    if not value:
+        return False
+    if cfg.is_secret(key, value) or leaks.KEY_NAME.search(key) or CALLED_SECRET.search(key) or LOGIN.search(value) or leaks.PERSON.search(value):
+        return True
+    if shown:
+        return False
+    machine = MACHINE.search(key) and re.fullmatch(r"[\w-]+(?:\.[\w-]+)+(?::\d+)?", value) and not re.match(rf"(?i){LOCAL}", value)
+    return bool(AWAY.search(value) or RANDOM.fullmatch(value) or machine)
+
+
 def _settings_of(server: Path, found: list) -> tuple[list[str], list[str]]:
     """(lines a clone may have, names of those left out): rights, convars and the game build; no secrets, no rights of real people."""
     keep, out = [], []
@@ -185,7 +212,7 @@ def _settings_of(server: Path, found: list) -> tuple[list[str], list[str]]:
             if key.lower() in OWN_LINES:
                 continue
             line = f"set {key} {value}"
-            if cfg.is_secret(key, value) or leaks.mask(line) != line or leaks.PERSON.search(value):
+            if leads_out(key, value, name == "sets") or leaks.mask(line) != line:
                 out.append(key)
                 continue
             keep.append(" ".join([x.name if x.name in cfg.SETTERS else "set", key, _quoted(value)]))
@@ -232,9 +259,9 @@ def _put(renew: _Renewal, folders: tuple[Path, ...]) -> None:
 
 
 def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = False, port: int = 30120, force: bool = False,
-            only: set[str] | None = None, add: tuple[Path, ...] = ()) -> dict:
+            only: set[str] | None = None, add: tuple[Path, ...] = (), start: tuple[str, ...] = ()) -> dict:
     """Create a loopback development clone of a server/resources folder with forge-live installed. `only`: these resources and no others;
-    `add`: folders of further resources that belong into the clone alone."""
+    `add`: folders of further resources that belong into the clone alone; `start`: resources that start even when the server.cfg does not name them yet."""
     src_p, out_p = Path(src).resolve(), Path(out).resolve()
     res_root, server = _sources(src_p, out_p)
     if out_p.exists() and any(out_p.iterdir()):
@@ -253,11 +280,12 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
     else:
         started, lines, left_out = [r.name for r in _by_need(found)], [], []
 
+    started += [r.name for r in found if r.name in start and r.name not in started]
     write_text(out_p / MADE, "Made by fivemforge server devcopy; --force makes it again.\n")
     renew = _Renewal(out_p)
     copied, linked, skipped, sql_files, webhooks, no_modules = [], [], [], [], [], []
     for res in found:
-        dst = out_p / "resources" / res.path.relative_to(res_root)
+        dst = out_p / "resources" / (res.path.relative_to(res_root) if res.path != res_root else res.name)
         name = dst.relative_to(out_p).as_posix()
         if (res.path / ".fxap").is_file() and not keep_encrypted:
             skipped.append(res.name)

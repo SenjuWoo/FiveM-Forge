@@ -88,4 +88,5 @@ def current(project: Path, res: Resource, known: dict[str, Resource]) -> dict:
 def good(row: dict, level: str) -> bool:
     """Is that state enough for what the change needs?"""
     want = {"none": 0, "offline": 1, "server": 2, "game": 3, "players": 3}[level]
-    return not row.get("failed") and STATES.index(row["state"]) >= want and (level != "players" or bool(row.get("two_players")))
+    unseen = row.get("not_looked_at") and STATES.index(row["state"]) < 3      # a page nobody and nothing has looked at
+    return not row.get("failed") and not (unseen and want) and STATES.index(row["state"]) >= want and (level != "players" or bool(row.get("two_players")))

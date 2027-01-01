@@ -66,8 +66,8 @@ class What(Project):
         self.assertEqual({"car": "game", "shop": "game", "notes": "none"}, {k: r["level"] for k, r in rows.items()})
         self.assertEqual("stream/mycar.yft", rows["car"]["because"][0]["file"])
         self.assertIn("client.lua:3", [b.get("file") for b in rows["shop"]["because"]])
-        self.assertEqual("fivemforge preflight start car", rows["car"]["next"])
-        self.assertEqual("fivemforge preflight run shop", rows["shop"]["next"], "what needs no game comes first")
+        self.assertTrue(rows["car"]["next"].startswith("fivemforge preflight start car --server "), rows["car"]["next"])
+        self.assertTrue(rows["shop"]["next"].startswith("fivemforge preflight run shop "), "what needs no game comes first")
         self.assertTrue(rows["notes"]["proven"])
 
     def test_only_a_readme_needs_nothing(self):
@@ -86,12 +86,19 @@ class What(Project):
         self.save("shop/sql/shop.sql", "CREATE TABLE a (id INT);\n")
         self.save("shop/server.lua", "GlobalState.open = true\n")
         for files, level, part in ((["fxmanifest.lua"], "server", "server"), (["sql/shop.sql"], "offline", "database"), (["server.lua"], "players", "players"),
-                                   (["gone.lua"], "server", "server"), (["left/over.txt"], "none", None)):
+                                   (["gone.lua"], "server", "server"), (["audio/x_sounds.dat54.rel"], "game", "asset"), (["audio/sfx/dlc_x/x.awc"], "game", "asset"), (["left/over.txt"], "none", None)):
             if files == ["left/over.txt"]:
                 self.save("shop/left/over.txt", "x")
             rows = what.needs(res, files)
             self.assertEqual(level, what.top(rows), files)
             self.assertEqual(part, rows[-1].part if rows else None)
+
+    def test_who_writes_a_state_bag_needs_two_players_and_who_reads_it_does_not(self):
+        res = Resource(self.root / "resources/shop")
+        for code, level in (("Entity(v).state:set('locked', true, true)", "players"), ("Player(1).state.job = 'x'", "players"), ("Entity(v).state['a'] = 1", "players"),
+                            ("print(Entity(v).state.locked, Entity(v).state['a'] == 1)", "offline"), ("local state = {} state.x = 1", "offline")):
+            self.save("shop/server.lua", code + "\n")
+            self.assertEqual(level, what.top(what.needs(res, ["server.lua"])), code)
 
     def test_a_person_may_say_another_level_until_the_files_change(self):
         self.save("shop/client.lua", "print('x')\n")
@@ -164,6 +171,31 @@ class Kept(Project):
         self.assertEqual("failed", d["resources"][0]["proofs"]["boot"])
         self.assertTrue(d["next"].startswith("fivemforge "))
         self.assertFalse(self.look()["shop"]["proven"])
+
+    def test_a_page_without_a_scenario_is_not_proven(self):
+        self.save("shop/fxmanifest.lua", MANIFEST + "client_script 'client.lua'\nui_page 'web/index.html'\nfile 'web/index.html'\nversion '1.0.0'\n")
+        self.save("shop/web/index.html", "<p>one</p>")
+        self.commit()
+        self.git("tag", "-f", "live")
+        self.save("shop/web/index.html", "<p>two</p>")
+        d = run("preflight", "run", "--server", self.root)
+        self.assertIn("ui", d["resources"][0]["left_out"], d)
+        row = self.look()["shop"]
+        self.assertFalse(row["proven"])
+        self.assertRegex(row["next"], r"^fivemforge ui .*shop.* --new$")
+
+    def test_the_next_command_works_from_where_it_is_read(self):
+        d = run("preflight", "shop", "--server", self.root, code=0)
+        self.assertRegex(d["next"], r"^fivemforge preflight \w+ shop --server .*city")
+
+    def test_a_damaged_note_stops_nothing(self):
+        self.save("car/stream/mycar.yft", "two")
+        self.commit()
+        run("preflight", "car", "--level", "game", "--server", self.root, code=0)
+        kept = notes.read(self.root)["chosen"]
+        del kept["car"]["level"]
+        notes.remember(self.root, chosen=kept)
+        self.assertEqual("untested", run("host", "plan", "--server", self.root, code=0)["tested"]["car"]["state"])
 
     def test_host_plan_names_the_test_before_the_push(self):
         self.save("car/stream/mycar.yft", "two")
@@ -271,6 +303,61 @@ class Local(Project):
         self.assertIn("endpoint_add_tcp", self.start(code=2)["error"])
         self.assertFalse(process.state(self.test)["running"])
 
+    def test_no_login_and_no_key_of_the_live_server_comes_along(self):
+        """Names nobody foresaw: what counts is that none of these values lies in the copy, and that the answer names the settings."""
+        self.save("shop/server.lua", "print('z')\n")
+        out = {
+            "mongo_url": "mongodb://admin:PWPW@db.example.invalid:27017/live", "pg_url": "postgres://admin:PWPW@10.1.2.3/live", "redis_url": "redis://:PWPW@cache.example.invalid",
+            "logs:webhookUrl": "https://hooks.example.invalid/PWPW", "webhook_join": "https://api.example.invalid/hook/PWPW", "my_apikey_main": "PWPW1", "logger:apiKeyValue": "PWPW2",
+            "db_dsn": "server=db.example.invalid;user=a;password=PWPW", "db_host": "PWPW.example.invalid", "stats_id": "PWPWa8f3c1d27be94056a8f3c1d2", "relay": "tcp://PWPW.example.invalid:99",
+            "db:pass:main": "PWPW3",
+        }
+        stay = {"shop:open": "true", "locale": "en", "inventory:weight": "30000", "page_url": "http://127.0.0.1:3000/x"}
+        text = "".join(f'{"SETR" if i % 2 else "set"} {k} "{v}"\n' for i, (k, v) in enumerate({**out, **stay}.items()))
+        (self.root / "server.cfg").write_text('SET SV_LICENSEKEY "PWPW4"\nsets discord "https://discord.gg/abc"\n' + text + "ensure shop\n")
+        d = self.start()
+        made = "".join(p.read_text("utf-8", "replace") for p in self.test.glob("*.cfg"))
+        self.assertNotIn("PWPW", made)
+        self.assertNotIn("PWPW", str(d))
+        for name in stay:
+            self.assertIn(name, made)
+        self.assertIn("discord.gg/abc", made)
+        self.assertIn("mongo_url", str(d["warnings"]))
+
+    def test_a_login_in_capitals_is_a_login(self):
+        self.save("shop/server.lua", "print('z')\n")
+        self.start()
+        cfg = self.test / "secrets.cfg"
+        cfg.write_text('sv_licenseKey "not-a-real-key"\nSET mysql_connection_string "mysql://u:pw@db.example.invalid/x"\n')
+        self.assertIn("mysql_connection_string", self.start(code=2)["error"])
+        cfg.write_text('sv_licenseKey "not-a-real-key"\nset mongo "mongodb://u:pw@db.example.invalid/x"\n')
+        self.assertIn("mongo: a login", self.start(code=2)["error"])
+
+    def test_nothing_is_proven_by_a_server_that_never_ran(self):
+        self.save("shop/server.lua", "print('z')\n")
+        self.start()
+        d = run("preflight", "read", "--server", self.root, code=1)
+        self.assertIn("nothing is proven", d["note"])
+        self.assertEqual("untested", self.look()["shop"]["state"])
+
+    def test_an_earlier_test_on_the_same_server_says_nothing_about_this_one(self):
+        self.save("shop/server.lua", "-- fake: SCRIPT ERROR: @shop/server.lua:$LINE: attempt to call a nil value (global 'x')\n")
+        self.start()
+        self.key()
+        self.start(code=1)
+        with open(self.test / ".fivemforge/server.log", "a", encoding="utf-8") as log:
+            log.write("PREFLIGHT|-|players|2\n")
+        self.save("shop/server.lua", "print('repaired')\n")
+        self.start()
+        d = run("preflight", "read", "--server", self.root, code=0)
+        self.assertEqual(("ran on a server", 0), (d["resources"][0]["state"], d["players"]), d)
+
+    def test_a_new_resource_starts_before_the_server_cfg_names_it(self):
+        self.save("fresh/fxmanifest.lua", MANIFEST + "server_script 's.lua'\n")
+        self.save("fresh/s.lua", "print(1)\n")
+        self.start("fresh")
+        self.assertIn("ensure fresh", (self.test / "server.cfg").read_text())
+
     def test_a_folder_of_somebody_else_is_left_alone(self):
         self.save("shop/server.lua", "print('z')\n")
         theirs = self.dir / "theirs"
@@ -296,6 +383,8 @@ class Local(Project):
             self.assertIn(part, text)
         self.assertFalse((self.root / "resources/forge-preflight").exists(), "the helper is in the test server alone")
         self.assertIn("is no place", self.start("--at", "here", code=2)["error"])
+        self.save("shop/tests/preflight.json", '{"ask": "Open?"}')
+        self.assertIn("lists of texts", self.start(code=2)["error"])
         self.save("shop/tests/preflight.json", '{"ask": "x"')
         self.assertIn("cannot be read", self.start(code=2)["error"])
 
@@ -334,6 +423,28 @@ class InTheGame(Temp):
         """)
         d = run("test", self.dir / room.NAME)
         self.assertTrue(d["ok"], d)
+
+
+class Alone(Temp):
+    """A repository that is one resource."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.dir / "solo"
+        self.write("solo/fxmanifest.lua", MANIFEST + "server_script 's.lua'\n")
+        self.write("solo/s.lua", "print(1)\n")
+        for words in (("init", "-q"), ("add", "-A"), ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "one")):
+            subprocess.run(["git", "-C", str(self.root), *words], check=True, capture_output=True)
+
+    def test_a_wrong_name_is_a_wrong_name(self):
+        d = run("preflight", "totally_wrong", "--level", "none", "--server", self.root, code=2)
+        self.assertIn("no resource totally_wrong", d["error"])
+
+    def test_it_gets_a_server(self):
+        self.write("solo/s.lua", "print(2)\n")
+        d = run("preflight", "start", "--server", self.root, code=0)
+        self.assertEqual("waits for the licence key", d["phase"], d)
+        self.assertTrue((self.dir / "solo-test/resources/solo/s.lua").is_file())
 
 
 class Words(unittest.TestCase):

@@ -110,14 +110,15 @@ class Sorting(Repo):
         self.commit()
         p1 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
         self.assertEqual((p1["way"], p1["restarts"]), ("live", ["shop", "my_shops"]))
-        self.assertIn("--live", p1["steps"][0])
+        self.assertIn("preflight", p1["steps"][0], "nobody has tried it yet")
+        self.assertIn("--live", p1["steps"][1])
 
         # 2) A streamed asset
         _text(self.shop / "stream/prop.ydr", "RSC7")
         self.commit()
         p2 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
         self.assertEqual(p2["way"], "live")
-        self.assertIn("nobody is online", p2["steps"][0])
+        self.assertIn("nobody is online", p2["steps"][1])
 
         # 3) A resource that takes the whole server down
         _text(self.repo / "resources/big_core/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\n")
@@ -125,7 +126,7 @@ class Sorting(Repo):
         p3 = run("server", "deploy-plan", self.repo, "--since", "live", code=0)
         self.assertEqual(p3["way"], "stopped")
         self.assertIn("big_core", " ".join(p3["why"]))
-        self.assertIn("host push", p3["steps"][1])
+        self.assertIn("host push", p3["steps"][2])
 
     def test_the_stage_holds_head_and_nothing_of_an_earlier_plan(self):
         self.start()

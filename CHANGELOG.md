@@ -21,6 +21,7 @@ What the first tests with a person in the game brought up:
 - `probe make` names the test server first. It says that `localGame` needs developer mode (`+set moo 31337`) and cannot find the files of `data_file`, so add-on peds and cars stay unknown there.
 - A `ui` or a test run that is stopped from outside takes its hidden browser along. It stayed in the background and slowed the PC down (Windows).
 - Two copies of the forge that share one tool folder no longer rewrite each other's table of natives, which made a test fail now and then.
+- Guide `graphics`: why one player has no sun shadows, and the two values that give a picture more depth by day, measured.
 - A new server starts without a complaint: an empty `[local]` folder is no error, and `set onesync on`, which current server programs refuse with a warning, is no longer written. OneSync is on by default.
 
 ## 2.5.0 - 2027-01-01

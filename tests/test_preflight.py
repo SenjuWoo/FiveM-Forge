@@ -264,6 +264,58 @@ class Local(Project):
         self.assertEqual((1, 1), (secrets.count(key), secrets.count("sv_licenseKey")), "once, and the empty line is gone")
         self.assertIn("mysql_connection_string", secrets)
 
+    def tried(self, *names) -> dict:
+        """One round: started with a question, and the person says yes."""
+        (self.dir / "key.cfg").write_text('sv_licenseKey "' + "a1B2" * 6 + '"\n')
+        d = self.start(*names, "--ask", *[f"{n}: Is it right?" for n in names[:1]])
+        self.assertEqual("ready", d["phase"], d)
+        self.log(*[f"PREFLIGHT|{names[0]}|{i}|yes" for i in notes.read(self.root)["asked"]])
+        return d
+
+    def on_it(self) -> set:
+        return {r.name for r in what.find_resources(self.test / "resources")} - {room.NAME, "forge-live"}
+
+    def test_what_is_accepted_leaves_and_what_the_picture_needs_stays(self):
+        self.save("sky/fxmanifest.lua", MANIFEST + "files { 'timecycle_mods_1.xml' }\ndata_file 'TIMECYCLEMOD_FILE' 'timecycle_mods_1.xml'\n")
+        self.save("sky/timecycle_mods_1.xml", "<x/>")
+        self.save("night/fxmanifest.lua", MANIFEST + "files { 'visualsettings.dat' }\n")
+        self.save("night/visualsettings.dat", "car.headlights.angle 1\n")
+        (self.root / "server.cfg").write_text("ensure sky\nensure shop\n")
+        d = self.tried("car")
+        self.assertEqual((["sky"], {"car", "sky"}), (d["for_the_look"], self.on_it()), "night is not started by the server.cfg, so the live server does not look like it")
+        first = run("preflight", "done", "--server", self.root, code=0)
+        self.assertEqual(([], ["car"]), (first["taken_off"], [x["resource"] for x in first["not_accepted_yet"]]), first)
+        run("preflight", "done", "car", "--server", self.root, code=1)      # named and not accepted
+        self.assertEqual({"car", "sky"}, self.on_it())
+        run("preflight", "read", "--server", self.root, code=0)
+        cache = self.test / "cache/files/car"
+        cache.mkdir(parents=True)
+        live = (self.root / "resources/car/stream/mycar.yft").read_bytes()
+        d = run("preflight", "done", "--server", self.root, code=0)
+        self.assertEqual((["car"], ["sky"], {"sky"}), (d["taken_off"], d["stays"], self.on_it()), d)
+        cfg_text = (self.test / "server.cfg").read_text()
+        self.assertNotIn("ensure car", cfg_text)
+        self.assertIn("ensure sky", cfg_text)
+        self.assertFalse(cache.exists())
+        self.assertEqual(live, (self.root / "resources/car/stream/mycar.yft").read_bytes(), "the project keeps its files")
+        self.assertTrue(process.state(self.test)["running"], "the next test goes on at once")
+        self.assertIn("nothing", run("preflight", "done", "--server", self.root, code=0)["note"])
+        self.assertTrue(run("preflight", "car", "--server", self.root, code=0)["resources"][0]["proven"], "it stays proven")
+        self.assertEqual("ready", self.tried("car")["phase"])
+        self.assertEqual({"car", "sky"}, self.on_it())
+
+    def test_what_another_resource_needs_and_what_somebody_changed_there_is_not_lost(self):
+        self.save("shop/fxmanifest.lua", MANIFEST + "dependency 'notes'\nserver_script 'server.lua'\n")
+        self.start("shop", "notes")
+        (self.dir / "key.cfg").write_text('sv_licenseKey "' + "a1B2" * 6 + '"\n')
+        self.start("shop", "notes")
+        d = run("preflight", "done", "notes", "--server", self.root, "--force", code=0)
+        self.assertEqual(({"notes": "shop"}, {"shop", "notes"}), (d["needed_by"], self.on_it()), d)
+        (self.test / "resources/shop/server.lua").write_text("print('tried something there')\n")
+        d = run("preflight", "done", "--server", self.root, "--force", code=0)
+        self.assertEqual(set(), self.on_it(), d)
+        self.assertEqual("print('tried something there')\n", Path(d["changed_there_and_kept"][0]).read_text())
+
     def test_a_project_that_is_the_resources_folder(self):
         flat = self.dir / "flat"
         (self.root / "resources").rename(flat)

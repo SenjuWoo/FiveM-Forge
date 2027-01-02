@@ -115,4 +115,8 @@ def judge(repo_dir, verdict: str, target: str = "", *, number: int | None = None
                          next="fivemforge host history" if number else "fivemforge preflight")
     record.state = verdict
     deploys.write(at.repo, record, again=True)
-    return {"ok": True, "upload": record.shown(), "next": "fivemforge host rollback" if verdict == "bad" else "fivemforge host pack"}
+    from ..preflight import tidy
+
+    left = tidy.holds(at.repo) if verdict != "bad" else []
+    return {"ok": True, "upload": record.shown(), **({"still_on_the_test_server": left} if left else {}),
+            "next": "fivemforge host rollback" if verdict == "bad" else "fivemforge preflight done" if left else "fivemforge host pack"}

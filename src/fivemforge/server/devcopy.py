@@ -127,6 +127,29 @@ class _Renewal:
         write_text(self.out / WROTE, json.dumps(self.new, separators=(",", ":")))
 
 
+def drop(out: Path, names: set[str]) -> list[str]:
+    """Take resources out of a clone again, with their lines in its server.cfg and what the server kept of them in its cache. A file somebody
+    changed there moves to ASIDE; returns those files."""
+    renew = _Renewal(out)
+    renew.new = dict(renew.old)
+    for res in find_resources(out / "resources"):
+        if res.name not in names or out / "resources" not in res.path.parents:
+            continue
+        name = res.path.relative_to(out).as_posix()
+        renew.clear(name)
+        renew.new = {k: v for k, v in renew.new.items() if not k.startswith(name + "/")}
+        for up in res.path.parents:
+            if up == out / "resources" or any(up.iterdir()):
+                break
+            up.rmdir()
+        shutil.rmtree(out / "cache" / "files" / res.name, ignore_errors=True)
+    lines = read_text(out / "server.cfg").splitlines(keepends=True)
+    write_text(out / "server.cfg", "".join(x for x in lines if x.strip() not in {f"ensure {_quoted(n)}" for n in names}))
+    renew.new["server.cfg"] = _state(out / "server.cfg")
+    renew.finish()
+    return [f"{renew.home}/{x}" for x in renew.aside]
+
+
 def _is_link(p: Path) -> bool:
     """A symlink or a junction; `is_symlink` does not know the second one."""
     try:

@@ -123,6 +123,11 @@ def look(j: Job, full: bool = False) -> dict:
     return {**out, "next": _next(open_, j)}
 
 
+def standing(j: Job) -> dict:
+    """The row of the one resource this job is about."""
+    return _row(j, j.resources()[0])
+
+
 def _row(j: Job, res: Resource) -> dict:
     level, needs, state = j.levels[res.name], j.needs[res.name], notes.current(j.project, res, j.known)
     by_files = what.top(needs)
@@ -235,7 +240,8 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
         if not back:
             return {"ok": True, "note": "nothing to test", **({"said": said} if said else {})}
         return {**start(job(str(j.project), back), into, port, wait, ask, commands, at), "note": f"{', '.join(back)} is back as it was; the test server has it that way now"}
-    server, names = room.folder(j.project, into), room.closure(wanted, j.known)
+    look_too = _for_the_look(j, wanted)
+    server, names = room.folder(j.project, into), room.closure([*wanted, *(j.known[n] for n in look_too)], j.known)
     running = server.is_dir() and process.state(server)["running"]
     if running and room.needs_new_start([r.name for r in wanted], names, j.known, before):
         process.stop(server)                # everything from the beginning, in its order
@@ -252,7 +258,7 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
     notes.remember(j.project, loaded_as={n: notes.mark(j.known[n]) for n in names}, began=time.time(), log=log, started_as=same, counts=counts, unread=said, given=[], testing={r.name: notes.mark(r) for r in wanted}, asked={q["id"]: q["text"] for q in questions})
     still_on = running and any(n.part == "asset" for r in wanted for n in j.needs[r.name])
     out = {"ok": True, **({"said": said} if said else {}), "server": str(server), "testing": [r.name for r in wanted], "with": [n for n in names if n not in {r.name for r in wanted}],
-           **({"warnings": made["warnings"]} if made.get("warnings") else {})}
+           **({"for_the_look": look_too} if look_too else {}), **({"warnings": made["warnings"]} if made.get("warnings") else {})}
     if not room.has_key(server):
         return {**out, "phase": "waits for the licence key", "why": "Cfx.re lets no FiveM server start without a key, also not one that only this PC can reach",
                 "open_for_them": [process.KEY_PAGE, str(room.key_file())],
@@ -308,6 +314,13 @@ def _for_the_person(j: Job, wanted: list[Resource], server: Path, questions: lis
             "while_they_play": [*worn, f"fivemforge live shot{at} --out shot.jpg", f"fivemforge live errors{at}", f"fivemforge live where{at}"],
             "after_a_change": again(j.project, "start", notes.read(j.project)["started_as"]),
             "a_local_test_cannot_show": list(room.LOCAL_ONLY), "next": again(j.project, "read", " --wait 600" if questions else "")}
+
+
+def _for_the_look(j: Job, wanted: list[Resource]) -> list[str]:
+    from . import tidy
+
+    seen = any(n.part == "asset" for r in wanted for n in j.needs[r.name])
+    return [n for n in tidy.for_the_look(j.project, j.known) if n not in {r.name for r in wanted}] if seen else []
 
 
 def _peds(res: Resource) -> list[str]:

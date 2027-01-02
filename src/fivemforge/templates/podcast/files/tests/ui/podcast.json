@@ -18,6 +18,7 @@
     {"called": "ready"},
     {"send": {"action": "open", "data": {}}},
     {"see": ".podcast"},
+    {"js": "document.querySelector('audio').loop = true", "note": "The example lasts 16 seconds: on a slow PC it would be over before the next step."},
     {"text": {".now-title": "Episode 1: The long way round", ".episode .episode-at": "0:04 / 0:16", ".times": "0:04"}},
     {"see": ".show-btn.on"},
     {"focused": ".episode"},

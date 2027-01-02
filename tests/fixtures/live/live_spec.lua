@@ -264,6 +264,21 @@ describe('a player\'s game', function()
     expect(post(sim, 'pins').json.result.pins[1].note):is('later')
   end)
 
+  it('puts the player into a ped and gives the old one back', function()
+    local sim = world(nil, 1)
+    local function model() return post(sim, 'lua', { code = 'GetEntityModel(GetPlayerPed(GetPlayers()[1]))' }).json.result.values[1] end
+    local before = model()
+    for _, name in ipairs({ 's_m_y_cop_01', 'a_m_y_hipster_01' }) do
+      local d = post(sim, 'ped', { model = name, wear = true }).json
+      expect(d.ok, d.error):is(true)
+      expect(d.result.worn):is(true)
+      expect(model()):is(joaat(name))
+    end
+    expect(post(sim, 'ped', { clear = true }).json.result.player_model_back):is(true)
+    expect(model()):is(before)
+    expect(post(sim, 'ped', { clear = true }).json.result.player_model_back):is(false)
+  end)
+
   it('attaches a prop and places a ped, and says what did not work', function()
     local sim = world(nil, 1)
     sim:mock('IsModelInCdimage', true, 'client')

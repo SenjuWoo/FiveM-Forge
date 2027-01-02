@@ -27,7 +27,7 @@
   "sv_replaceExeToSwitchBuilds": {"default": "false", "note": "read only and without use since 2026-08-20", "stale": "remove it; it has done nothing since 2026-08-20"},
   "sv_poolSizesIncrease": {"default": "", "note": "read only, filled by increase_pool_size"},
   "onesync": {"default": "on", "note": "on, legacy or off; on is the default and what current resources need", "values": ["on", "legacy", "off"]},
-  "onesync_enabled": {"default": "false", "note": "old switch", "stale": "use `set onesync on`, which is also the default"},
+  "onesync_enabled": {"default": "false", "note": "old switch", "stale": "remove it: OneSync is on by default"},
   "onesync_enableInfinity": {"default": "true", "note": "leave alone"},
   "onesync_enableBeyond": {"default": "true", "note": "leave alone", "only": "legacy"},
   "onesync_population": {"default": "true", "note": "false removes ambient peds and traffic; read at boot only", "bool": true},

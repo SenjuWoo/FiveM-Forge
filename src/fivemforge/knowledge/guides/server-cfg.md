@@ -24,7 +24,7 @@ Start order: settings, then libraries and database (`oxmysql`, `ox_lib`), then t
 | `endpoint_add_tcp`, `endpoint_add_udp` | same port in both; `127.0.0.1` means this PC only |
 | `sv_maxClients` | up to 48 free; 10 or fewer also stream custom clothing, 8 or fewer allow local evaluation |
 | `sv_master1 ""` | keeps the server out of the list |
-| `set onesync on` | the default and the only sensible value |
+| `set onesync on` | the default. Current server programs refuse the line with a warning; leave it out |
 | `sv_enforceGameBuild` | which game content loads, up to the newest DLC. Leave it out for the newest. `check` knows the valid builds; Enhanced always runs the newest |
 | `increase_pool_size "TxdStore" 5000` | more room for streamed files. The number is what is added. Clients refuse more than the official limit: `fivemforge data pools` |
 | `resources_useSystemChat` | the chat ships with the server. A folder named `chat` is skipped unless this is `false` |
@@ -67,6 +67,6 @@ Per player the server allows 50 events a second with a burst of 200, more are dr
 |---|---|
 | `steam_webApiKey` | does nothing since November 2026. `sv_enforceSteamAuth true` when players must have Steam |
 | `sv_endpointPrivacy` | player addresses are always hidden; the line only prints a warning |
-| `onesync_enabled` | `set onesync on` |
+| `onesync_enabled` | nothing: OneSync is on by default |
 | `sv_lan 1` to run without a key | does not work |
 | `ensure sessionmanager`, `ensure hardcap` | gone from the default resources; the server prints `Couldn't find resource` |

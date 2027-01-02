@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5.1 - 2027-01-02
+
+What the first tests with a person in the game brought up.
+
+- `preflight start` ended with an internal error in a project whose folder is the `resources` folder itself and whose server.cfg starts a whole `[folder]`.
+- **The licence key is asked for once.** The first test server says why Cfx.re wants one and names the page and the file to open for the person (`open_for_them`); every later test server on this PC takes the key from there. The key never stands in an answer.
+- After the start the answer holds a link that joins the test server, so nobody has to type into F8 (Legacy).
+- **`live ped <model> --wear`** puts the player into a ped, `--clear` gives the old one back. `preflight start` names it for add-on peds.
+- `probe`: a ped it shows no longer fights who walks into it, and the end no longer drops the player through the map.
+- `probe make` names the test server first. It says that `localGame` needs developer mode (`+set moo 31337`) and cannot find the files of `data_file`, so add-on peds and cars stay unknown there.
+- A new server starts without a complaint: an empty `[local]` folder is no error, and `set onesync on`, which current server programs refuse with a warning, is no longer written. OneSync is on by default.
+
 ## 2.5.0 - 2027-01-01
 
 Before players see it: which test a change needs, a small server on your PC for it, and cars that look like those of the game.

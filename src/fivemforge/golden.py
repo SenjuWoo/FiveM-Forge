@@ -250,9 +250,9 @@ def checklist(out: Path, entries: list[dict], left: dict, edition: str) -> str:
     asked = [e for e in entries if e.get("look")]
     if edition == "legacy":
         ways = [
-            f"1. Copy this folder to `FiveM.app/usermaps/resources/{name}`. Start FiveM, press F8, type `localGame {name}`. "
-            "No server and no key are needed.",
-            f"   Or on a test server with up to 10 slots: copy it to `resources/`, add `ensure {name}`, join.",
+            f"1. On a test server with up to 10 slots: copy this folder to `resources/`, add `ensure {name}`, join.",
+            f"   Or without a server and a key, for what lies in `stream/`: copy it to `FiveM.app/usermaps/resources/{name}`, start "
+            f"`FiveM.exe +set moo 31337`, wait for the menu, press F8, type `localGame {name}`.",
         ]
     else:
         ways = [f"1. On a test server for GTAV Enhanced with up to 10 slots: copy this folder to `resources/`, add `ensure {name}`, join."]

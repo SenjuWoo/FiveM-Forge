@@ -323,7 +323,6 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         f'endpoint_add_udp "127.0.0.1:{int(port)}"',
         "sv_maxClients 8",
         'sv_master1 ""',
-        "onesync on",
         f'sv_hostname "{title} (local dev)"',
         "",
         *(["# settings of the original, without its secrets", *lines, ""] if lines else []),

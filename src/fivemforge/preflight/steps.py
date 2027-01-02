@@ -14,8 +14,9 @@ import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
+from .. import probe
 from ..resources import Resource, is_resource
-from ..server import artifacts, cfg, devcopy, logs, looked, process, quote, startup
+from ..server import artifacts, devcopy, logs, looked, process, quote, settings, startup
 from ..util import ForgeError, clip, load_json, read_text, short
 from . import hearing, notes, room, what
 
@@ -252,9 +253,11 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
     still_on = running and any(n.part == "asset" for r in wanted for n in j.needs[r.name])
     out = {"ok": True, **({"said": said} if said else {}), "server": str(server), "testing": [r.name for r in wanted], "with": [n for n in names if n not in {r.name for r in wanted}],
            **({"warnings": made["warnings"]} if made.get("warnings") else {})}
-    if cfg.licence(cfg.parse(server))["state"] != "set":
-        return {**out, "phase": "waits for the licence key", "do": [f"a person creates a free key at {process.KEY_PAGE}",
-                f"and writes it into {server / 'secrets.cfg'}: sv_licenseKey \"cfxk_...\". Never into a chat, and not the one of the live server"],
+    if not room.has_key(server):
+        return {**out, "phase": "waits for the licence key", "why": "Cfx.re lets no FiveM server start without a key, also not one that only this PC can reach",
+                "open_for_them": [process.KEY_PAGE, str(room.key_file())],
+                "do": ["open both for the person: they make a free key on the page, paste it between the quotes in the file and save. Never into a chat, and not the "
+                       "key of the live server", "this is asked once: every later test server on this PC takes the key from there"],
                 "next": redo}
     out.update(room.need_database(server, names))
     seen = room.up(server, [r.name for r in wanted], wait)
@@ -291,18 +294,28 @@ def _for_the_person(j: Job, wanted: list[Resource], server: Path, questions: lis
     if not levels & {"game", "players"} and not questions:
         return {"next": again(j.project, "read")}
     assets = [r for r in wanted if any(n.part == "asset" for n in j.needs[r.name])]
+    at = f" --server {quote(server)}"
     do = [room.join_line(server) + ("; a game that is still connected leaves and joins again, or it keeps the old files" if still_on else "")]
     if "players" in levels:
         do.append("two players are needed. On this PC alone: a second game with FiveM.exe -cl2 (Legacy); both have the same identifiers")
+    worn = [f"fivemforge live ped {name} --wear{at}  (puts the player into the ped; --clear gives the old one back)" for r in assets for name in _peds(r)][:3]
     do += [f"then, here: fivemforge probe run {quote(_copy(server, r.name))} --server {quote(server)}  (loads every asset in that game and measures it)" for r in assets[:5]]
     if questions:
         do.append(f"the game shows {len(questions)} question{'s' * (len(questions) > 1)}: Y is yes, N is no, and after a no there is room to type what is wrong")
     do.append("at the end it asks for anything else to change; later: /preflight and the words, there where it is; /preflight alone asks again")
-    at = f" --server {quote(server)}"
-    return {"do": do, "questions": [q["text"] for q in questions],
-            "while_they_play": [f"fivemforge live shot{at} --out shot.jpg", f"fivemforge live errors{at}", f"fivemforge live where{at}"],
+    link = {"open_for_them": [room.join_link(server)]} if settings(server)["edition"] == "legacy" else {}
+    return {"do": do, **link, "questions": [q["text"] for q in questions],
+            "while_they_play": [*worn, f"fivemforge live shot{at} --out shot.jpg", f"fivemforge live errors{at}", f"fivemforge live where{at}"],
             "after_a_change": again(j.project, "start", notes.read(j.project)["started_as"]),
             "a_local_test_cannot_show": list(room.LOCAL_ONLY), "next": again(j.project, "read", " --wait 600" if questions else "")}
+
+
+def _peds(res: Resource) -> list[str]:
+    """The add-on peds of a resource; a list that cannot be read is for `check` to name."""
+    try:
+        return [e["name"] for e in probe.peds_in(res, set())[0]]
+    except ValueError:
+        return []
 
 
 def _copy(server: Path, name: str) -> Path:

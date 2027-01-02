@@ -2,8 +2,8 @@
 
 How good the current version is, scored from things that were run or looked at. Only what holds now stands here; earlier rounds are in git.
 
-Version: 2.5.0
-Commit: the one tag `v2.5.0` points to
+Version: 2.5.1
+Commit: the one tag `v2.5.1` points to
 Date: 2027-01-01
 Assessor: the whole suite; 75 cars of the game measured and converted cars held against them; `preflight` from the change to the answer with a stand-in for the server
 Verdict: usable-with-gaps

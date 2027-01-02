@@ -99,6 +99,12 @@ function ForgeProbe.leave()
     ForgeProbe.clean()
     if not home then return end
     go(home.xyz)
+    local ground, z = GetGroundZFor_3dCoord(home.x, home.y, home.z + 1.0, false)
+    if not ground then
+        go(SPOT + vector3(6.0, 0.0, 1.0)) -- nothing to stand on there: early in localGame, or the map never came
+    elseif home.z - z > 3.0 then
+        go(vector3(home.x, home.y, z + 1.0))
+    end
     SetEntityHeading(PlayerPedId(), home.w)
     FreezeEntityPosition(PlayerPedId(), false)
     NetworkClearClockTimeOverride()
@@ -467,7 +473,13 @@ function shows.tattoo(want)
     AddPedDecorationFromHashes(ped, joaat(want.collection), joaat(name))
 end
 
-function shows.ped() made = CreatePed(4, model, SPOT.x, SPOT.y, SPOT.z, 0.0, false, false) end
+function shows.ped()
+    made = CreatePed(4, model, SPOT.x, SPOT.y, SPOT.z, 0.0, false, false)
+    SetPedDefaultComponentVariation(made)
+    SetBlockingOfNonTemporaryEvents(made, true) -- it is there to be looked at: no fight when somebody walks into it
+    SetEntityInvincible(made, true)
+    FreezeEntityPosition(made, true)
+end
 
 function shows.weapon() GiveWeaponToPed(PlayerPedId(), joaat(name), 60, false, true) end
 

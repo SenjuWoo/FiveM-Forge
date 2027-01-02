@@ -146,7 +146,7 @@ def _clothes(res: Resource, used: set) -> tuple[list, list]:
     return rows, [f"{len(found.replacements)} clothing files replace pieces of the game; put them on and look"] if found.replacements else []
 
 
-def _peds(res: Resource, used: set) -> tuple[list, list]:
+def peds_in(res: Resource, used: set) -> tuple[list, list]:
     from .clothing import peds
 
     rows, names = [], {f.lower() for f in res.files}
@@ -258,7 +258,7 @@ def _textures(res: Resource, used: set) -> tuple[list, list]:
 def assets(res: Resource) -> tuple[list[dict], list[str]]:
     """(every asset the game can be asked for, in the order it is tried; what the probe leaves out)"""
     entries, notes, used = [], [], set()  # used: texture and clip dictionaries that belong to something else
-    for find in (_maps, _cars, _peds, _clothes, _tattoos, _weapons, _sounds, _radio, _anims, _effects, _textures):
+    for find in (_maps, _cars, peds_in, _clothes, _tattoos, _weapons, _sounds, _radio, _anims, _effects, _textures):
         try:
             rows, said = find(res, used)
         except (ForgeError, ValueError) as e:
@@ -338,14 +338,17 @@ def make(source, out, force: bool = False) -> dict:
     deep = sorted({f.rsplit("/", 1)[0] for f in res.files if f.startswith("stream/") and f.count("/") > 1})
     if deep:
         notes.append(f"localGame reads only stream/ itself, not {', '.join(deep[:3])}; use a test server, or move those files up")
+    if res.manifest.values("data_file"):
+        notes.append("localGame does not find the files of data_file (it reads <name>peds.meta for <name>/peds.meta), so add-on peds and cars stay unknown there; use a test server")
     return {"resource": str(out), "assets": count(entries), **({"left_out": notes[:12]} if notes else {}), "do": steps(out)}
 
 
 def steps(folder: Path) -> list[str]:
     """How a person starts it."""
     n = folder.resolve().name
-    return [f"without a server (Legacy): copy {quote(folder)} to FiveM.app/usermaps/resources/{n}, start FiveM, F8, localGame {n}",
-            f"on a test server with up to 10 slots: copy it to resources/, ensure {n}, join",
+    return [f"on a test server with up to 10 slots: copy it to resources/, ensure {n}, join. The sure way; fivemforge preflight start makes such a server",
+            f"without a server and without a key (Legacy, only what lies in stream/): copy {quote(folder)} to FiveM.app/usermaps/resources/{n}, start "
+            f"FiveM.exe +set moo 31337 (localGame needs developer mode), wait for the menu, F8, localGame {n}. A model that is known and does not load: start the game again",
             "it runs by itself; then answer the questions on the screen with Y or N",
             f"fivemforge probe read (the log of this PC), or fivemforge probe read <server>/resources/{n}/result.json"]
 

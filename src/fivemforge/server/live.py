@@ -388,13 +388,16 @@ def attach(server: Path, model: str = "", *, bone: str | int = "PH_R_Hand",
 
 
 def preview_ped(server: Path, model: str = "", *, scenario: str = "", anim: str = "",
-                at: list[float] | None = None, clear: bool = False,
+                at: list[float] | None = None, clear: bool = False, wear: bool = False,
                 player: int | None = None, out: Path | None = None, width: int = 1600) -> dict:
-    """Spawn a frozen preview ped in front of the player (with optional scenario/anim) and optionally photograph it."""
+    """Put the player into a ped (`wear`), or spawn a frozen preview ped in front of the player (with optional scenario/anim) and optionally photograph it."""
     if clear:
         return call(server, "ped", {"clear": True, "player": player})
     if not model:
         raise ForgeError("live ped needs a ped model name", "fivemforge live ped s_m_y_cop_01 --scenario WORLD_HUMAN_COP_IDLES")
+    if wear:
+        res = call(server, "ped", {"model": model, "wear": True, "player": player}, timeout=30)
+        return {**res, "shot": shot(server, player, out, width)} if out else res
     anim_dict, anim_clip = "", ""
     if anim:
         parts = anim.strip().split(None, 1)

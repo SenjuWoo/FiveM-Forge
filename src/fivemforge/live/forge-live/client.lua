@@ -324,7 +324,7 @@ RegisterCommand('pin', function(_, rawArgs)
     print(('^2[forge-live] pinned: %s^7'):format(note ~= '' and note or '(no note)'))
 end, false)
 
-local previewProp, previewPed
+local previewProp, previewPed, modelBefore
 
 local function clearPreviewProp()
     if previewProp and DoesEntityExist(previewProp) then DeleteEntity(previewProp) end
@@ -372,17 +372,35 @@ function ops.attach(args)
     return { ok = true, model = modelName, bone = boneId, pos = pos, rot = rot, handle = previewProp }
 end
 
+-- The player becomes this ped. SetPlayerModel makes a new ped, so PlayerPedId() is asked again behind it.
+local function wear(hash)
+    SetPlayerModel(PlayerId(), hash)
+    SetPedDefaultComponentVariation(PlayerPedId())
+    SetModelAsNoLongerNeeded(hash)
+end
+
 function ops.ped(args)
     if args.clear then
         clearPreviewPed()
-        return { ok = true, cleared = true }
+        local before = modelBefore
+        if before then
+            waitForModel(before, 5000)
+            wear(before)
+            modelBefore = nil
+        end
+        return { ok = true, cleared = true, player_model_back = before ~= nil }
     end
     local modelName = tostring(args.model or '')
     if modelName == '' then error('no ped model given', 0) end
     local hash = joaat(modelName)
     if not IsModelAPed(hash) then error('model is not a ped: ' .. modelName, 0) end
-    waitForModel(hash, 5000)
+    waitForModel(hash, args.wear and 15000 or 5000)
     clearPreviewPed()
+    if args.wear then
+        modelBefore = modelBefore or GetEntityModel(PlayerPedId())
+        wear(hash)
+        return { ok = GetEntityModel(PlayerPedId()) == hash, model = modelName, worn = true }
+    end
     local playerPed = PlayerPedId()
     local pc = GetEntityCoords(playerPed)
     local pHead = GetEntityHeading(playerPed)

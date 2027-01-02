@@ -143,8 +143,8 @@ exec secrets.cfg
 
 # ---- Game ----------------------------------------------------------------------------------------
 {game}
-# OneSync is on by default. It is written here because every current framework needs it.
-set onesync on
+# OneSync, which every current framework needs, is on by default. `set onesync on` is only for old server programs. A current one
+# answers it with a warning.
 
 # ---- Protection -------------------------------------------------------------------------------------
 sv_scriptHookAllowed false

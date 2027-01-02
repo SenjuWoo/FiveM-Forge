@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..resources import Resource
+from ..resources import Resource, find_resources
 from . import cfg, settings
 
 RIGHTS = ("add_ace", "remove_ace", "add_principal", "remove_principal")
@@ -50,8 +50,16 @@ def _harmless(name: str, value: str) -> str:
 def members(server: Path, found: list[Resource], name: str) -> list[Resource]:
     """The resources a line such as `ensure name` or `ensure [folder]` means."""
     if re.fullmatch(r"\[.*\]", name):
-        return [r for r in found if name in r.path.relative_to((server / "resources").resolve()).parts]
+        root = (server / "resources" if (server / "resources").is_dir() else server).resolve()      # some keep only the resources in git
+        return [r for r in found if root in r.path.parents and name in r.path.relative_to(root).parts]
     return ([r for r in found if r.name == name] or [r for r in found if r.manifest_path and name in r.manifest.values("provide")])[:1]
+
+
+def only_empty(server: Path, text: str) -> bool:
+    """`ensure [local]` while nothing lies in that folder yet: the server calls it missing, and nothing is wrong."""
+    name = re.search(r"Couldn't find resource category (\[[^\]]+\])", text)
+    at = [d for d in (server / "resources").rglob("[[]*") if name and d.name == name[1]] if name else []
+    return bool(at) and not any(find_resources(d) for d in at)
 
 
 def declared(r: Resource) -> list[str]:

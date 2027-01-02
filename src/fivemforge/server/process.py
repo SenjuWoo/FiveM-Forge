@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 
 from ..util import NO_WINDOW, PKG, ForgeError, run_proc, set_config
-from . import artifacts, cfg, hidden, load_state, logs, quote, settings, state_dir
+from . import artifacts, cfg, hidden, load_state, logs, quote, settings, startup, state_dir
 
 WINDOWS = os.name == "nt"
 KEY_PAGE = "https://portal.cfx.re/servers/registration-keys"
@@ -405,7 +405,7 @@ def start(server: Path, wait: float = 120, build: int | None = None, public: boo
 
 
 def _summary(server: Path, s: dict) -> dict:
-    found = logs.problems(read_log(server))
+    found = logs.problems([x for x in read_log(server) if "resource category" not in x or not startup.only_empty(server, x)])
     out = {"phase": s.get("phase"), "server": str(server), "edition": s.get("edition"), "build": s.get("build")}
     if s.get("reason"):
         out["reason"] = s["reason"]

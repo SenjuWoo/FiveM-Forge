@@ -91,9 +91,9 @@ A person starts the game, the rest runs by itself. Three ways to the same result
 | `fivemforge probe make <resource> --out my_probe` | your own cars, clothes, maps: a copy that tests itself |
 | `fivemforge probe run <resource>` | a resource on your test server while somebody plays there; needs `fivemforge live install` |
 
-Without a server, Legacy only: copy the folder to `FiveM.app/usermaps/resources/`, start FiveM, press F8, type `localGame forge_golden`. With a server: copy it to `resources/`, `ensure` it, join. The server must have at most 10 slots, because the probe moves the player around.
+The sure way: copy it to `resources/` of a test server, `ensure` it, join. Without one (Legacy): copy it to `FiveM.app/usermaps/resources/`, start `FiveM.exe +set moo 31337`, in the menu F8, `localGame forge_golden`: reads no `data_file`: add-on peds and cars need a server. The server must have at most 10 slots, because the probe moves the player around.
 
-It then spawns, wears, plays and enters every asset and compares with what the files promise: model, size, collision, handling, seats, tuning parts, rooms and portals, clothing pieces, weapon damage and components, sound, animation clips, textures. That takes seconds per asset. Then it shows them one by one and asks what only eyes can judge: **Y** yes, **N** no, **Delete** ends. `/probe look` asks again, `/probe` does everything again.
+It then spawns, wears, plays and enters every asset and compares with what the files promise: model, size, collision, handling, seats, tuning parts, rooms and portals, clothing pieces, weapon damage and components, sound, animation clips, textures. Then it shows them one by one and asks what only eyes can judge: **Y** yes, **N** no, **Delete** ends. `/probe look` asks again, `/probe` does everything again.
 
 It pushes props, walks through doors, drives and turns on the radio. On a test server it also takes a picture of every asset into `pictures/`; without a server nothing can be saved.
 

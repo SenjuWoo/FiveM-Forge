@@ -167,7 +167,7 @@
   "term": "OneSync",
   "words": ["infinity", "sync", "scope", "culling", "player limit", "200 players", "one sync", "sync probleme", "how many players", "more slots", "max players", "spieleranzahl", "cuantos jugadores", "slots"],
   "plain": "The part of FiveM that tells each game only about what is near. It makes big servers possible, and it is why a script cannot see a far player.",
-  "how": "Server-side state of all entities. Clients know what is within about 424 m. Far players: ask the server. `set onesync on` is the normal setting.",
+  "how": "Server-side state of all entities. Clients know what is within about 424 m. Far players: ask the server. It is on by default.",
   "files": ["server.cfg"],
   "run": ["server setting onesync", "guide state-bags"],
   "easy": "it is on by default in a new server",

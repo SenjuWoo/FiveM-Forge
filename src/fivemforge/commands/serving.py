@@ -366,6 +366,7 @@ def _folder(a, example: str) -> str:
         arg("--args", metavar="JSON", help="event: the values as a list, '[\"bread\", 1]'"),
         arg("--hostile", action="store_true", help="event: also with values nobody expects: nothing, NaN, -1, far too much, twice at once"),
         arg("--scenario", default="", metavar="NAME", help="ped: WORLD_* scenario to play"),
+        arg("--wear", action="store_true", help="ped: the player becomes this ped; --clear gives the old one back"),
         arg("--anim", default="", metavar="DICT CLIP", help="ped: 'dict clip' animation to play"),
         arg("--page", default="", metavar="TEXT", help="ui: NUI page URL/title filter"),
         arg("--port", type=int, default=13172, metavar="N", help="ui: CEF DevTools port (13172)"),
@@ -648,8 +649,7 @@ def _live_ped(link, folder, a, words) -> dict:
     model = _one(words, "one ped model name", "fivemforge live ped s_m_y_cop_01 --scenario WORLD_HUMAN_COP_IDLES")
     out = Path(a.out) if a.out else None
     return link.preview_ped(
-        folder, model, scenario=a.scenario, anim=a.anim, at=a.at,
-        player=a.player, out=out, width=min(max(320, a.width), 3840),
+        folder, model, scenario=a.scenario, anim=a.anim, at=a.at, wear=a.wear, player=a.player, out=out, width=min(max(320, a.width), 3840),
     )
 
 

@@ -14,7 +14,7 @@ from pathlib import Path
 from .. import content
 from ..resources import Resource, find_resources
 from ..server import cfg, database, devcopy, live, logs, process, quote, startup
-from ..util import PKG, ForgeError, read_text, write_text
+from ..util import PKG, ForgeError, home, read_text, write_text
 from . import notes
 
 HELPER = PKG / "live" / "forge-preflight"
@@ -122,7 +122,33 @@ def port_of(server: Path) -> int:
 
 
 def join_line(server: Path) -> str:
-    return f"in FiveM press F8 and type: connect 127.0.0.1:{port_of(server)}"
+    return f"join: open the link under open_for_them, or in FiveM press F8 and type: connect 127.0.0.1:{port_of(server)}"
+
+
+def join_link(server: Path) -> str:
+    return f"fivem://connect/127.0.0.1:{port_of(server)}"
+
+
+def key_file() -> Path:
+    """Where a person writes the key once for every test server of this PC."""
+    return home() / "test-server-key.cfg"
+
+
+def has_key(server: Path) -> bool:
+    """Has this test server a licence key, its own or the one for all? The key goes from file to file and nowhere else."""
+    if cfg.licence(cfg.parse(server))["state"] == "set":
+        return True
+    kept, login = key_file(), server / "secrets.cfg"
+    if not kept.is_file():
+        write_text(kept, f"# The licence key for the test servers on this PC. Make a free one at {process.KEY_PAGE}\n"
+                         "# and paste it between the quotes, then save. Not the key of a live server. Never send this file to anyone.\n"
+                         'sv_licenseKey ""\n', private=True)
+    key = re.search(r'(?m)^\s*(?:set\s+)?sv_licenseKey\s+"?\s*(\w{20,})\s*"?\s*$', read_text(kept))
+    if not key:
+        return False
+    text = re.sub(r"(?m)^\s*(?:set\s+)?sv_licenseKey\b.*\n?", "", read_text(login) if login.is_file() else "")
+    write_text(login, f'{text.rstrip()}\nset sv_licenseKey "{key[1]}"\n', private=True)
+    return True
 
 
 def need_database(server: Path, names: list[str]) -> dict:

@@ -390,6 +390,23 @@ class Logs(Temp):
         run("server", "logs", self.dir, "--since", "yesterday", code=2)
 
 
+class EmptyFolder(Temp):
+    def test_a_folder_without_a_resource_is_no_error_and_a_missing_one_is(self):
+        """What a new server says about its own empty [local]."""
+        for name in ("resources/[local]/.gitkeep", "resources/[own]/shop/fxmanifest.lua"):
+            p = self.dir / name
+            p.parent.mkdir(parents=True)
+            p.write_text("fx_version 'cerulean'\ngame 'gta5'\n" if p.suffix else "")
+        lines = [f"[ citizen-server-impl] Couldn't find resource category [{n}]." for n in ("local", "own", "gone")]
+        with mock.patch.object(process, "read_log", return_value=lines):
+            found = process._summary(self.dir, {"phase": "ready"})["problems"]
+        self.assertEqual((2, False), (found["errors"], "[local]" in str(found)), found)
+
+    def test_a_new_server_writes_no_line_the_server_refuses(self):
+        run("server", "create", self.dir / "new", code=0)
+        self.assertNotRegex((self.dir / "new/server.cfg").read_text(encoding="utf-8"), r"(?m)^\s*(set )?onesync")
+
+
 class Processes(Temp):
     """The whole life of a server, with a stand-in that prints and answers like the real one."""
 

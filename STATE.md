@@ -1,6 +1,6 @@
 # State
 
-Version: **2.5.0**. Updated 2027-01-01. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
+Version: **2.5.1**. Updated 2027-01-02. Results of the last full test run: `QUALITY.md`. What changed: `CHANGELOG.md`. Open work: `PLAN.md`.
 
 What it is for: give a person who does not program, and the AI that helps them, every tool and fact to make or change anything for FiveM, easy to use, without filling the context. Say what a check is: the simulator, the headless browser
 and reading files back are not the game.

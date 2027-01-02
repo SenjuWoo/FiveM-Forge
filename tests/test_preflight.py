@@ -233,6 +233,7 @@ class Local(Project):
             mock.patch.object(process, "set_config"),
             mock.patch.object(process, "argv_for", return_value=[sys.executable, str(FAKE), "+exec", "server.cfg"]),
             mock.patch.dict(os.environ, LOCALAPPDATA=str(self.dir / "local")),
+            mock.patch.object(room, "key_file", return_value=self.dir / "key.cfg"),      # never the one of this PC
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -251,16 +252,45 @@ class Local(Project):
         token = notes.read(self.root)["run"]
         (at / "CitizenFX_log_1.log").write_text("\n".join(["PREFLIGHT|shop|old|no", f"[1] PREFLIGHT|-|run|{token} gta5 3889", *lines]) + "\n")
 
+    def test_the_key_is_asked_for_once(self):
+        self.save("shop/client.lua", "RegisterKeyMapping('shop', 'Shop', 'keyboard', 'E')\n")
+        self.start()
+        kept, key = self.dir / "key.cfg", "cfxk_" + "a1B2" * 6
+        kept.write_text(kept.read_text().replace('""', f'"{key}"'))
+        d = self.start()
+        self.assertEqual("ready", d["phase"], d)
+        self.assertNotIn(key, str(d))
+        secrets = (self.test / "secrets.cfg").read_text()
+        self.assertEqual((1, 1), (secrets.count(key), secrets.count("sv_licenseKey")), "once, and the empty line is gone")
+        self.assertIn("mysql_connection_string", secrets)
+
+    def test_a_project_that_is_the_resources_folder(self):
+        flat = self.dir / "flat"
+        (self.root / "resources").rename(flat)
+        ped = flat / "[clothing]/my_ped"
+        (ped / "stream").mkdir(parents=True)
+        (ped / "fxmanifest.lua").write_text(MANIFEST + "files { 'peds.meta' }\ndata_file 'PED_METADATA_FILE' 'peds.meta'\n")
+        (ped / "peds.meta").write_text("<CPedModelInfo__InitDataList><InitDatas><Item><Name>my_ped</Name></Item></InitDatas></CPedModelInfo__InitDataList>")
+        (ped / "stream/my_ped.yft").write_text("x")
+        (flat / "server.cfg").write_text("ensure [clothing]\nensure shop\n")
+        self.test = self.dir / "flat-test"
+        (self.dir / "key.cfg").write_text('sv_licenseKey "' + "a1B2" * 6 + '"\n')
+        d = run("preflight", "start", "my_ped", "--server", flat, "--port", self.port, code=0)
+        self.assertEqual(("ready", ["my_ped"]), (d["phase"], d["testing"]), d)
+        self.assertIn("live ped my_ped --wear", str(d["while_they_play"]))
+
     def test_the_whole_way(self):
         self.save("shop/client.lua", "RegisterKeyMapping('shop', 'Shop', 'keyboard', 'E')\n")
         d = self.start("--ask", "Does the door open when you press E?")
         self.assertEqual("waits for the licence key", d["phase"], "a missing key is a thing to do, not an error")
-        self.assertIn("secrets.cfg", str(d["do"]))
+        self.assertIn("key.cfg", str(d["open_for_them"]))
+        self.assertIn("Cfx.re", d["why"])
         self.assertEqual(["shop"], [r.name for r in what.find_resources(self.test / "resources") if r.name in ("shop", "car", "notes")], "as small as it can be")
         self.key()
         d = self.start("--ask", "Does the door open when you press E?")
         self.assertEqual(("ready", ["shop"]), (d["phase"], d["testing"]), d)
         self.assertIn(f"connect 127.0.0.1:{self.port}", str(d["do"]))
+        self.assertEqual([f"fivem://connect/127.0.0.1:{self.port}"], d["open_for_them"])
         pid = process.state(self.test)["child"]
         self.assertEqual("ran on a server", self.look()["shop"]["state"])
         again = self.start("--ask", "Does the door open when you press E?")

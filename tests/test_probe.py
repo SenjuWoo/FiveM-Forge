@@ -196,7 +196,9 @@ class Make(Temp):
         d = run("probe", "make", res, "--out", out, code=0)
         self.assertEqual(d["assets"], {"prop": 1})
         self.assertTrue(any("stream/deep" in n for n in d["left_out"]), d)
-        self.assertIn("localGame props_probe", d["do"][0])
+        self.assertIn("test server", d["do"][0])
+        self.assertIn("+set moo 31337", d["do"][1])
+        self.assertIn("localGame props_probe", d["do"][1])
         self.assertIn("not_tested", d)
         m = Resource(out).manifest.meta
         self.assertEqual([e.value for e in m["server_script"]], ["server.lua", "probe/server.lua"])

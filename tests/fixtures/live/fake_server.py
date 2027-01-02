@@ -8,6 +8,7 @@ What it does is steered by `set fake_mode "<mode>"` in server.cfg: ready (defaul
 import json
 import re
 import socket
+import socketserver
 import sys
 import threading
 import time
@@ -99,6 +100,13 @@ def command(line: str) -> None:
         (HERE / rest[9:]).write_text(json.dumps({"traceEvents": rows}), encoding="utf-8")
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        """Without the search for the name of this PC: on a Mac without one it takes half a minute."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 class Http(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -159,7 +167,7 @@ def main() -> None:
     if MODE == "hang":
         time.sleep(600)
     try:
-        web = ThreadingHTTPServer(("127.0.0.1", PORT), Http)
+        web = Server(("127.0.0.1", PORT), Http)
     except OSError:
         say("net", f"Could not bind on 127.0.0.1:{PORT} - is this address valid and not already in use?")
         sys.stderr.write("Fatal Error: could not bind")

@@ -36,7 +36,7 @@ START = "import faulthandler, sys, unittest; faulthandler.dump_traceback_later(f
 
 
 def one(module: str, pattern: str | None, timeout: float) -> tuple[str, int, str, float]:
-    argv = [sys.executable, "-c", START, str(max(1.0, timeout - 15)), "-v", "--durations", "15", *(["-k", pattern] if pattern else []), module]
+    argv = [sys.executable, "-c", START, str(timeout - min(15, timeout / 10)), "-v", "--durations", "15", *(["-k", pattern] if pattern else []), module]
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(HERE.parent / "src"), str(HERE)]), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", **GIT)
     t = time.time()
     try:

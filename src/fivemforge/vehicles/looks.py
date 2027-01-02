@@ -14,7 +14,7 @@ import re
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from .. import blend, pictures, place, rage, vanilla
@@ -49,7 +49,7 @@ ONCE = {
 }
 OFTEN = 5
 GLOWING = {"headlight_l": 1, "headlight_r": 2, "taillight_l": 3, "taillight_r": 4}  # bone -> number of its lamp
-SMEARED = 0.6  # all 57 tyres of the measured cars have 0.9 and more
+SMEARED = 0.6  # all 57 tyres of the measured cars have 0.9 and more, of 936 models of the game one motorbike and one helicopter have less
 FAR = 0.12  # metres from the bone to what shines: 97 of 100 cars of the game stay below 0.09
 
 
@@ -145,8 +145,9 @@ def _around(corners: list[tuple]) -> tuple[float, float]:
 
 
 def tyre_dirt(geometry: ET.Element) -> float | None:
-    """How closely the dirt follows the side wall of a tyre, 0 to 1. None: no tyre on the shared picture."""
-    found = [(v["Position"], v["Normal"], v["TexCoord0"], v["TexCoord1"]) for v, _ in rows(geometry, []) if "TexCoord1" in v and "Normal" in v]
+    """How closely the dirt follows the side wall of a tyre, 0 to 1. None: no tyre on the shared picture. What stays inside the ring of the side
+    wall, or lies on a single spot, is even dirt in any order. A picture repeats: a map one turn further is the same place."""
+    found = [(v["Position"], v["Normal"], *([x % 1 for x in v[k]] for k in ("TexCoord0", "TexCoord1"))) for v, _ in rows(geometry, []) if "TexCoord1" in v and "Normal" in v]
     if not found:
         return None
     y, z = ((min(c[0][k] for c in found) + max(c[0][k] for c in found)) / 2 for k in (1, 2))
@@ -157,7 +158,12 @@ def tyre_dirt(geometry: ET.Element) -> float | None:
         if abs(n[0]) > 0.5 and 0.33 < math.hypot(a[0] - 0.5, a[1] - 0.5) < 0.5 and math.hypot(p[1] - y, p[2] - z) > far
     ]
     first, second = _around(wall) if len(wall) > 30 else (0, 0)
-    return second if first > 0.9 else None
+    if first <= 0.9:
+        return None
+    places = Counter((round(b[0], 2), round(b[1], 2)) for _, _, b in wall)
+    spread = [b for _, _, b in wall if places[round(b[0], 2), round(b[1], 2)] < 0.1 * len(wall)]
+    beside = sum(not 0.31 < math.hypot(b[0] - 0.5, b[1] - 0.5) < 0.51 for b in spread)
+    return second if beside > 0.1 * len(wall) else 1.0
 
 
 def glowing(drawable: ET.Element, lit: dict[int, list]) -> dict[str, float]:

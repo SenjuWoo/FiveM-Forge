@@ -1,5 +1,22 @@
 [
   {
+    "id": "everywhere",
+    "title": "Put a new car, item, weapon or job everywhere this server needs it: menus, pictures, phone",
+    "match": ["my new car is not in the admin menu", "put my car into the admin menu", "add the car to the spawn menu", "the new car has no picture", "preview picture of my car is missing",
+              "no image for the new car in the garage app", "car does not show up in the garage app", "show my new car in the phone", "add it everywhere it belongs", "put the new item everywhere",
+              "the item is not in the admin menu", "what did i forget for my new car", "what is still missing for the new item", "finish adding my car", "the new job is missing in the menu",
+              "weapon has no picture in the shop", "register the car in all menus", "is my new car complete", "new car is missing in the list"],
+    "steps": [
+      {"run": "fivemforge missing <name> <server>", "why": "compares it with the others of its kind on this server and names each list and picture folder without it; `like` shows how another one stands there"},
+      {"do": "put it in at each place under `missing`, the picture too, in the same style; decide about those under `decide`. Use the menus and the phone this server has, build no new ones"},
+      {"run": "fivemforge context <server> <one that works>", "why": "when it is still not shown: how the page gets its list, and every place that uses it"},
+      {"run": "fivemforge missing <name> <server> --full", "why": "again, until the answer is ok"}
+    ],
+    "guides": ["from-idea"],
+    "watch": ["lists that only the database holds are not seen: compare with --like <three that work>"],
+    "done": ["missing answers ok; that it is shown in the menu is looked at once in the game"]
+  },
+  {
     "id": "add-job",
     "title": "Add a job or gang with grades to a server",
     "match": ["add a job", "new job for my server", "add a gang", "job with grades and salary", "add a police job rank", "boss grade", "whitelisted job", "create group on ox_core", "group already exists"],

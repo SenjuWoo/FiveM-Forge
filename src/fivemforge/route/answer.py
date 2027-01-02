@@ -9,9 +9,11 @@ the truth with the nearest thing that works when the forge has no tool for a wis
 from __future__ import annotations
 
 import difflib
-import re
 import json
+import re
+from pathlib import Path
 
+from ..server import is_server
 from ..util import ForgeError, config, shell_word
 from . import cards, names
 from .decide import decide
@@ -160,12 +162,22 @@ def _question(u: dict) -> dict:
     return out if u["words"] or not u["unknown"] else {"ok": False, **out, "note": f"none of these words is known here; {out['note']}"}
 
 
+def _here() -> str:
+    """The server one works in: this folder or one above it, which may be a resources folder alone. Else the one started last, unless it is a test server."""
+    here = Path.cwd().resolve()
+    for d in (here, *here.parents[:-1]):
+        if is_server(d) or next(d.glob("[[]*[]]/*/fxmanifest.lua"), None):
+            return str(d)
+    last = config().get("server") or ""
+    return "" if last and (Path(last) / ".forge-devcopy").is_file() else last
+
+
 def _fill(value, u: dict):
     """What the request names, in place of `<framework>`, `<model>` and `<WEAPON_X>`, and the server that is set in the config."""
     fw = [f for f in u["framework"] if f != "standalone"]
     text = json.dumps(value, ensure_ascii=False)
     if len(fw) == 1:
         text = text.replace("<framework>", fw[0])
-    if server := config().get("server"):
+    if server := _here():
         text = text.replace("<server>", json.dumps(shell_word(server), ensure_ascii=False)[1:-1])
     return json.loads(names.fill(text, u["names"]))

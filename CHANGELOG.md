@@ -4,8 +4,9 @@
 
 The person gives the idea, the AI does all of it, the way this server does it.
 
-- **New `missing <name> <server>`**: was a new car, item, weapon, job, gang or emote forgotten somewhere? It compares it with the others of its kind on this server and names the lists and picture folders where most of them stand and the new one does not, with a line that shows how another one is written there. It knows no server by heart, so it also fits a framework of your own; `--like a,b,c` names the others where they stand in the database only. `add` and the routes for cars, items and jobs lead there.
+- **New `missing <name> <server>`**: was a new car, item, weapon, job, gang or emote forgotten somewhere? It compares it with the others of its kind on this server and names the lists and picture folders where most of them stand and the new one does not, with a line that shows how another one is written there. It knows no server by heart, so it also fits a framework of your own; `--like a,b,c` names the others where they stand in the database only. `add`, the routes for cars, items, weapons and jobs, and wishes such as "my new car is not in the admin menu" lead there.
 - `plan` no longer proposes a new staff panel or phone app when a wish says "in the admin menu" or "in the garage app": these are places the server has.
+- `plan` puts the server you work in into its commands, not the one that was started last, which is often the test server.
 - The instructions for AI agents say what was assumed too often: work out what is meant, look how this server does it before building, forget no place, and make it quick to try in the game.
 
 What the first tests with a person in the game brought up:

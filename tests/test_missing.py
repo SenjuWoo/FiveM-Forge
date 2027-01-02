@@ -1,5 +1,6 @@
 """A new thing is compared with the others of its kind: where they all stand and it does not, it was forgotten."""
 import unittest
+from unittest import mock
 
 from support import Temp, run
 
@@ -91,6 +92,19 @@ class Missing(Temp):
         d = self.ask("mycar")
         self.assertEqual({"resources/staff/robbery.lua", "resources/staff/web/cars.js"}, {r["place"] for r in d["decide"]}, d)
 
+    def test_plan_never_names_a_test_server(self):
+        from fivemforge.route import answer
+        from fivemforge.server import devcopy
+
+        server, u = self.res.parent, {"framework": [], "names": {}}
+        with mock.patch.object(answer, "config", return_value={"server": str(server)}), mock.patch.object(answer.names, "fill", lambda text, _: text):
+            self.assertNotIn("<server>", answer._fill("missing x <server>", u))
+            (server / devcopy.MADE).write_text("x")
+            self.assertIn("<server>", answer._fill("missing x <server>", u))
+            self.write("[mine]/a/fxmanifest.lua", "")
+            with mock.patch.object(answer.Path, "cwd", return_value=self.res / "[mine]/a"):
+                self.assertEqual(str(self.res.resolve()), answer._here(), "the resources folder one stands in goes first")
+
     def test_plan_leads_there_and_builds_no_second_menu(self):
         d = run("plan", "add my new car to the server so it is in the car dealer, the admin menu and the garage app with a picture", code=0)
         self.assertEqual("add-shop-vehicle", d["route"])
@@ -102,7 +116,9 @@ class Missing(Temp):
             self.assertIn(route, str(d), "has to be made")
             self.assertNotIn("also_there", d)
         self.assertNotIn("also_there", run("plan", "add a new car and my new admin menu", code=0))
-        self.assertIn("also_there", run("plan", "add a new car and our own admin menu", code=0))
+        for wish in ("add my new car so it is in the admin menu", "the car i added is missing from the garage app", "add a new car and our own admin menu"):
+            self.assertEqual("everywhere", run("plan", wish, code=0)["route"], wish)
+        self.assertEqual("module-admin-panel", run("plan", "make an admin menu", code=0)["route"])
         d = run("plan", "add a police job and an admin menu", code=0)
         self.assertIn("module-admin-panel", str(d), "a wish for a new one stays one")
 

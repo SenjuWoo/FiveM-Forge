@@ -26,7 +26,7 @@ What you did not look up, you do not know: a name, a path, a price, a way of doi
 
 - `missing`: most of them stand there and the new one does not. Put it in the way `like` shows, also the picture, and ask again until the answer is `ok`.
 - `decide`: only some stand there, such as the cars a robbery uses. Put it in where it fits the idea.
-- It does not see what only the database holds. For other things, such as clothes or a house, do the same by hand: `context` with the name of one that works.
+- What only the database knows (items of ESX) and what has no list (clothes, a house) is compared with others that work: `--like bread,water,cola`. It does not look into the database itself.
 
 ## 4. Quick to try
 

@@ -32,7 +32,9 @@ BROKEN = [("a line is red in the console or in F8", 'fivemforge explain "<the li
           ("a car, a map or a piece of clothing is missing or looks wrong", "fivemforge plan --route asset-fix"),
           ("nobody can join, or loading never ends", "fivemforge plan --route stuck-joining")]
 PUTS = {"add-shop-vehicle", "add-item", "add-job", "vehicle-new"}
-PLACE = re.compile(r"(?i)^(?:(?:and|also|in|into|to|on|for)\s+)*(?:the|our|my|its|his|her|their)\b")
+# "the admin menu", "the garage app with a picture"; not "the crafting recipe for it" or "the shop that sells it", which have to be made
+PLACE = re.compile(r"(?i)^(?:(?:and|also|in|into|to|on|for)\s+)*(?:the|our|my)\s+(?:[\w-]+\s+){0,3}"
+                   r"(?:menu|panel|app|list|dealer|dealership|phone|tablet|catalogue?)(?:\s+with\s+(?:an?|its|the)\s+(?:[\w-]+\s+)?(?:picture|image|photo|preview|icon))?\W*$")
 WANTED = [("something people do: a job, a shop, a robbery, a mission", "fivemforge plan --menu scripts"),
           ("a building or a room", "fivemforge plan --menu interiors"),
           ("a car", "fivemforge plan --menu vehicles"),

@@ -48,7 +48,30 @@ class Missing(Temp):
     def test_one_no_list_knows_yet(self):
         self.assertIn("--kind", self.ask("newcar", code=2)["fix"])
         self.assertIn("resources/core/shared/vehicles.lua", [r["place"] for r in self.ask("newcar", "--kind", "vehicles", code=1)["missing"]])
-        self.assertIn("too few", self.ask("police", "--kind", "jobs", code=2)["error"])
+        self.assertIn("--like", self.ask("police", "--kind", "jobs", code=2)["fix"])
+        d = self.ask("tea", "--like", "bread,water,pick", code=1)
+        self.assertEqual({"resources/core/shared/items.lua", "resources/phone/web/items/tea.png"}, {r["place"] for r in d["missing"]}, d)
+        self.assertIn("three", self.ask("tea", "--like", "bread", code=2)["error"])
+
+    def test_a_resource_with_cars_and_lists(self):
+        meta = "<CVehicleModelInfo__InitDataList><InitDatas>%s</InitDatas></CVehicleModelInfo__InitDataList>"
+        cars = "".join(f"<Item><modelName>{c}</modelName></Item>" for c in ("m5", "m5police"))
+        self.write("m5/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nfiles { 'vehicles.meta' }\ndata_file 'VEHICLE_METADATA_FILE' 'vehicles.meta'\n")
+        self.write("m5/vehicles.meta", meta % cars)
+        self.write("m5/list.lua", str(CARS).replace("[", "return {").replace("]", "}"))
+        self.assertIn("resources/m5/list.lua", [r["place"] for r in self.ask("mycar", code=1)["missing"]], "a list beside a car counts, too")
+        self.assertEqual("m5", self.ask("m5", code=1)["name"], "the car that is called like its resource")
+
+    def test_weapons(self):
+        guns = ["WEAPON_PISTOL", "WEAPON_KNIFE", "WEAPON_BAT", "WEAPON_NEW"]
+        row = "  ['%s'] = { label = 'x', weight = 1 },\n"
+        self.write("core/shared/weapons.lua", "return {\n" + "".join(row % g for g in guns) + "}\n")
+        for g in guns[:3]:
+            self.write(f"phone/web/guns/{g}.png", "x")
+        d = self.ask("weapon_new", code=1)
+        self.assertEqual(("weapons", ["resources/phone/web/guns/WEAPON_NEW.png"]), (d["kind"], [r["place"] for r in d["missing"]]), d)
+        self.write("phone/web/guns/weapon_new.png", "x")
+        self.assertIn("WEAPON_NEW.png", str(self.ask("weapon_new", code=1)["missing"]), "written as the others")
 
     def test_some_of_them_are_a_choice(self):
         self.write("core/shared/vehicles.lua", "return {\n" + "".join(f"  {{ model = '{c}', price = 1 }},\n" for c in [*CARS, *(f"other{i}" for i in range(20)), "mycar"]) + "}\n")
@@ -63,6 +86,10 @@ class Missing(Temp):
         self.assertIn("fivemforge missing", str(d["steps"]))
         self.assertNotIn("also_needs", d)
         self.assertEqual(2, len(d["also_there"]["for"]), d)
+        for wish, route in (("the crafting recipe for it", "module-crafting"), ("the farm where players grow it", "module-farming")):
+            d = run("plan", f"add a new item and {wish}", code=0)
+            self.assertIn(route, str(d), "has to be made")
+            self.assertNotIn("also_there", d)
         d = run("plan", "add a police job and an admin menu", code=0)
         self.assertIn("module-admin-panel", str(d), "a wish for a new one stays one")
 

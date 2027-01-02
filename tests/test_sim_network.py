@@ -5,7 +5,7 @@ import unittest
 
 from support import FIXTURES, ROOT, Temp, needs, run
 
-from fivemforge import natives
+from fivemforge import natives, simnatives
 
 RPC = ROOT / ".forge/tools/fxserver/38435/citizen/scripting/rpc_natives.json"
 
@@ -37,7 +37,7 @@ end)
 
 class Table(unittest.TestCase):
     def test_natives_that_run_on_the_owner(self):
-        table = natives.sim_table()["natives"]
+        table = simnatives.sim_table()["natives"]
         self.assertEqual(("E", "EE-", "P-"), (table["ClearPedTasks"]["q"], table["SetPedIntoVehicle"]["q"], table["SetPlayerModel"]["q"]))
         for own in ("CreatePed", "CreateObjectNoOffset", "CreateVehicleServerSetter", "DeleteEntity", "SetEntityRoutingBucket", "GetEntityCoords", "SetBlipSprite"):
             self.assertNotIn("q", table[own], own)
@@ -45,7 +45,7 @@ class Table(unittest.TestCase):
     @unittest.skipUnless(RPC.is_file(), "fivemforge setup fxserver")
     def test_the_list_is_the_one_of_the_server(self):
         server = {natives.lua_name(x["name"]) for x in json.loads(RPC.read_text(encoding="utf-8")) if (x.get("ctx") or {}).get("type") in ("Entity", "Player")}
-        ours = {name for name, n in natives.sim_table()["natives"].items() if "q" in n}
+        ours = {name for name, n in simnatives.sim_table()["natives"].items() if "q" in n}
         self.assertEqual(set(), server - ours)
         self.assertLessEqual(ours - server, {"SetVehicleFixed", "SetVehicleDeformationFixed"})  # newer than build 38435
 

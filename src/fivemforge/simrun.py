@@ -6,7 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from . import natives, simbuild
+from . import simbuild, simnatives
 from .resources import Resource, find_resources, load_order
 from .util import PKG, ForgeError, dumps, run_proc, tail
 
@@ -116,7 +116,7 @@ def sql_files(resources: list[Resource], framework: str | None, others: bool = T
 
 
 def write_plan(plan: dict, folder: str) -> Path:
-    full = {"dir": SIM.as_posix(), "system": (simbuild.sim_dir() / "lua").as_posix(), "nativesFile": natives.sim_file().as_posix(),
+    full = {"dir": SIM.as_posix(), "system": (simbuild.sim_dir() / "lua").as_posix(), "nativesFile": simnatives.sim_file().as_posix(),
             "temp": Path(folder).as_posix(), **plan}
     pf = Path(folder) / "plan.json"
     pf.write_text(dumps(full), encoding="utf-8")

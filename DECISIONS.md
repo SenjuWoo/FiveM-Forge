@@ -2,6 +2,12 @@
 
 Newest first. One entry per choice that a later agent might want to undo.
 
+## 2027-01-02, nothing forgotten
+
+- **`missing` knows no framework and no script.** A list of known places would be right for three servers and wrong for all others. Where the others of its kind stand is right everywhere, also for a framework of its own.
+- **Most of them (70 %) is "missing", some of them is "decide".** A list for one robbery is no mistake, and a check that cries there is switched off.
+- **No test menu of the forge for the game.** How staff test is up to each server; the instructions say to use what is there, and to write one plain command where nothing is.
+
 ## 2027-01-01, before the upload
 
 - **`preflight` informs, it does not block.** `host push` works without it. A gate would be switched off the first time it is wrong; a line in `host plan` that says what nobody has seen is read.

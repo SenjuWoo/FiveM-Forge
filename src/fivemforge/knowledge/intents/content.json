@@ -7,6 +7,7 @@
       {"run": "fivemforge add job <name> --server <server> --label \"...\" --grades \"Trainee:50,Boss:150:boss\" --dry-run", "why": "shows the entry for this server's framework"},
       {"run": "fivemforge add gang <name> --server <server> --label \"...\" --grades \"Member:0,Leader:0:boss\" --dry-run", "why": "a gang instead of a job; ESX has none"},
       {"run": "fivemforge add job <name> --server <server> --label \"...\" --grades \"Trainee:50,Boss:150:boss\""},
+      {"run": "fivemforge missing <name> <server>", "why": "this server's other places for it: the staff menu, the pictures, the phone. Put it in until the answer is ok; no new menu or app for that"},
       {"do": "ESX and ox_core: import the SQL file it wrote, then restart"},
       {"run": "fivemforge check <server>"}
     ],
@@ -21,6 +22,7 @@
     "steps": [
       {"run": "fivemforge add item <name> --server <server> --label \"...\" --weight 200 --image <png>"},
       {"do": "usable items need code: the command's notes name the exact function for this framework"},
+      {"run": "fivemforge missing <name> <server> --kind items", "why": "this server's other places for it: the staff menu, the pictures, the phone. Put it in until the answer is ok; no new menu or app for that"},
       {"run": "fivemforge check <server>"}
     ],
     "watch": ["the use handler runs on the server and removes the item before it gives the effect"],
@@ -32,7 +34,8 @@
     "match": ["add a car to the dealership", "sell my car in the vehicle shop", "add vehicle to pdm", "car shop price", "vehicle shop list", "add cars to vehicleshop with prices", "add vehicle to vehicleshop"],
     "steps": [
       {"run": "fivemforge check <the car's resource>", "why": "a broken car in the shop breaks the preview for everyone"},
-      {"run": "fivemforge add vehicle <model> --server <server> --label \"...\" --brand \"...\" --price 50000 --category sports"}
+      {"run": "fivemforge add vehicle <model> --server <server> --label \"...\" --brand \"...\" --price 50000 --category sports"},
+      {"run": "fivemforge missing <model> <server> --kind vehicles", "why": "this server's other places for it: the staff menu, the pictures, the phone. Put it in until the answer is ok; no new menu or app for that"}
     ],
     "guides": ["ownership#what-goes-wrong"],
     "ask": ["price and category"],

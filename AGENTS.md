@@ -14,6 +14,10 @@ One command, `fivemforge`, that makes, checks, tests and ships anything for Five
 
 A word you do not know, or an idea of which you want to know how it is made, how hard it is and what it costs: `fivemforge atlas "<word or idea>"`.
 
+## Understand first, then build all of it
+
+The person brings an idea, you do the work (`guide from-idea`): mean what they mean; look how *this* server does it and use its own menus, phone and pictures; after a new car, item, weapon, job, gang or emote `missing <name> <server>` until `ok`; make it quick to try. Say in one line what you decided yourself.
+
 ## The loop
 
 | Step | Command |

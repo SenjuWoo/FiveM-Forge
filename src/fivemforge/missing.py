@@ -1,0 +1,136 @@
+"""Is a new thing everywhere this server needs it?
+
+Each server has its own places for a car, an item or a job: the shop, the staff menu, the picture list, the app on the phone. Nobody has to know
+them: they are where the others of its kind stand. A file or a folder of pictures that holds most of them and not the new one is where it was
+forgotten. One that holds only some of them is a choice, and is named as one.
+"""
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from pathlib import Path
+
+from . import catalog
+from .util import ForgeError, read_text, shell_word
+
+KINDS = ("vehicles", "items", "weapons", "jobs", "gangs", "emotes")
+TEXT = {".lua", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".vue", ".svelte", ".json", ".html", ".sql", ".cfg", ".yml", ".yaml", ".toml", ".csv"}
+MEDIA = {".png", ".webp", ".jpg", ".jpeg", ".svg", ".gif", ".avif", ".ogg", ".mp3", ".wav"}
+# Written by a program, or about the server instead of a part of it.
+ASIDE = re.compile(r"(?i)(?:^|/)(?:node_modules|\.\w+|tests?|spec|docs?|cache|stream|generated)/|_spec\.lua$|example|\.min\.|\.d\.ts$")
+BUILT = re.compile(r"(?i)(?:^|/)(?:dist|build|assets|yarn)/|[-.][\w-]{8}\.js$|_cli\.js$")
+MOST = 0.7          # of its kind: then the new one belongs there, too
+SOME = 5            # as many, as names and not as words in a text: worth a look
+BIGGEST = 8_000_000
+
+
+def _name(row: dict) -> str:
+    return str(row.get("model") or row.get("name") or "").lower()
+
+
+def _rows(ix: catalog.Index, kind: str) -> list[dict]:
+    return ix.roles(kind) if kind in ("jobs", "gangs") else getattr(ix, kind)
+
+
+def _meant(ix: catalog.Index, name: str, kind: str | None) -> tuple[str, str, list[dict]]:
+    """(name, kind, rows of its kind). A resource that brings one car means that car."""
+    low = name.lower()
+    cars = [m for m, res in ix.addon_cars.items() if res.lower() == low] if kind in (None, "vehicles") and any(r.name.lower() == low for r in ix.resources) else []
+    if len(cars) > 1:
+        raise ForgeError(f"{name} brings {len(cars)} cars", "take one: " + ", ".join(cars[:12]), next=f"fivemforge missing {cars[0]} {shell_word(ix.server)}")
+    if cars:
+        return cars[0], "vehicles", ix.vehicles
+    for k in (kind,) if kind else KINDS:
+        rows = _rows(ix, k)
+        if kind or low in map(_name, rows):
+            return low, k, rows
+    raise ForgeError(f"{name} stands in no list of this server yet", "say what it is, then every place for it is named: --kind " + ", ".join(KINDS))
+
+
+def _groups(rows: list[dict], name: str) -> list[set[str]]:
+    """Whom to compare it with: all of its kind, and for an added car the other added ones, because often only those need a picture of their own."""
+    groups = [{_name(r) for r in rows}]
+    if any(_name(r) == name and r.get("source") == "addon" for r in rows):
+        groups.append({_name(r) for r in rows if r.get("source") == "addon"})
+    return [g for g in ({n for n in g if n and n != name} for g in groups) if len(g) >= 3]
+
+
+def _as_names(text: str) -> set[str]:
+    """Words that stand there as a name: in quotes, or as the key of a table."""
+    return {a or b for a, b in re.findall(r"""["'`]([\w-]{2,})["'`]|\b(\w{2,})["'\]]*\s*[=:]\s*[{\[]""", text.lower())}
+
+
+def _line(path: Path, names: set[str]) -> str:
+    """How one of the others stands there, to write the new one the same way."""
+    lines = read_text(path).splitlines()
+    for word in (r"(?<=[\"'`])[\w-]{2,}(?=[\"'`])", r"[\w-]{2,}"):       # as a name first, then as a word
+        for n, line in enumerate(lines, 1):
+            if hit := next((m for m in re.finditer(word, line.lower()) if m[0] in names), None):
+                start = max(0, hit.start() - 50) if len(line) > 160 else 0
+                return f"line {n}: {line[start:start + 160].strip()}"
+    return ""
+
+
+def _files(ix: catalog.Index, kind: str):
+    """(path, relative name) of what may hold a list. The pack of a car holds its own cars, not those of the server."""
+    packs = set(ix.addon_cars.values()) if kind == "vehicles" else set()
+    for res in ix.resources:
+        if res.name in packs:
+            continue
+        for f in sorted(res.files):
+            path = res.path / f
+            rel = path.relative_to(ix.server).as_posix() if path.is_relative_to(ix.server) else f"{res.name}/{f}"
+            if not ASIDE.search(f"{res.name}/{f}"):
+                yield path, rel
+
+
+def places(ix: catalog.Index, name: str, kind: str, rows: list[dict]) -> dict:
+    """{"missing", "there", "look"}: where most of its kind stand without it, where it stands, and where only some stand."""
+    groups = _groups(rows, name)
+    if not groups:
+        raise ForgeError(f"this server has too few {kind} to compare with", "then nothing can be said about the places for them; `fivemforge context` finds where one is used")
+    everybody = set().union(*groups)
+    out: dict[str, list] = {"missing": [], "there": [], "look": []}
+    folders: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
+
+    def most(hits: set[str]) -> tuple[int, int] | None:
+        return next(((len(hits & g), len(g)) for g in groups if len(hits & g) >= max(3, MOST * len(g))), None)
+
+    for path, rel in _files(ix, kind):
+        suffix = path.suffix.lower()
+        if suffix in MEDIA:
+            folders[rel.rpartition("/")[0], suffix][path.stem.lower()] = path.name
+        elif suffix in TEXT and path.stat().st_size < BIGGEST and not catalog.locked(path):
+            text = read_text(path)
+            words = set(re.findall(r"[\w-]{2,}", text.lower()))
+            hits = words & everybody
+            if len(hits) < 3:
+                continue
+            if name in words:
+                out["there"].append((len(hits), {"place": rel}))
+            elif share := most(hits):
+                out["missing"].append((share[0], {"place": rel, "has": f"{share[0]} of {share[1]} {kind}", "like": _line(path, hits)}))
+            elif not BUILT.search(rel) and len(named := _as_names(text) & everybody) >= SOME:
+                out["look"].append((len(named), {"place": rel, "has": len(named), "like": _line(path, named)}))
+    for (folder, suffix), stems in folders.items():
+        hits = set(stems) & everybody
+        if name in stems:
+            out["there"].append((len(hits), {"place": f"{folder}/{stems[name]}"}))
+        elif share := most(hits):
+            one = stems[min(hits)]
+            out["missing"].append((share[0], {"place": f"{folder}/{name}{suffix}", "has": f"{share[0]} of {share[1]} {kind}", "like": f"{one}: the same size and style"}))
+    return {k: [row for _, row in sorted(v, key=lambda x: -x[0])] for k, v in out.items()}
+
+
+def run(server, name: str, kind: str | None = None, full: bool = False) -> dict:
+    ix = catalog.Index(server)
+    name, kind, rows = _meant(ix, name, kind)
+    found = places(ix, name, kind, rows)
+    gone, look, there = found["missing"], found["look"], [r["place"] for r in found["there"]]
+    return {
+        "ok": not gone, "name": name, "kind": kind, **({"missing": gone} if gone else {}), "there": there if full else there[:12],
+        **({"decide": look if full else look[:8], "about_decide": "lists of some of them, for example what a robbery or a job uses: put it in where it fits the idea",
+            **({"not_shown": f"{len(look) - 8} more: --full"} if len(look) > 8 and not full else {})} if look else {}),
+        "not_seen": "what only the database holds, and protected files",
+        **({"next": f"fivemforge missing {name} {shell_word(ix.server)} --kind {kind}"} if gone else {}),
+    }

@@ -12,7 +12,7 @@ from .. import content as ct
 from .. import merge, modules
 from ..registry import arg, command
 from ..resources import locate
-from ..util import ForgeError, read_text, write_text
+from ..util import ForgeError, read_text, write_text, shell_word
 from ..vehicles import owned
 from . import recipes
 
@@ -81,6 +81,8 @@ def add(a) -> dict:
     fw, by = ct.server_of(found, a.framework)
     out = {"kind": a.kind, "name": a.name, "framework": fw, **globals()["_" + a.kind.replace("-", "_")](a, fw, by, root, label)}
     out["not_checked"] = "nothing was run on a server"
+    if kind := {"item": "items", "vehicle": "vehicles", "job": "jobs", "gang": "gangs"}.get(a.kind):
+        out.setdefault("next", f"fivemforge missing {a.name} {shell_word(a.server)} --kind {kind}")      # the staff menu, the pictures, the phone
     return out
 
 

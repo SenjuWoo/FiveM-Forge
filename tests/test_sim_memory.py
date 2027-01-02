@@ -5,14 +5,14 @@ import unittest
 
 from support import ROOT, Temp, needs, run
 
-from fivemforge import natives
+from fivemforge import simnatives
 
 SIM = ROOT / "src/fivemforge/sim"
 
 
 class Names(unittest.TestCase):
     def test_every_native_with_behaviour_exists(self):
-        table = json.loads(natives.sim_file().read_text(encoding="utf-8"))["natives"]
+        table = json.loads(simnatives.sim_file().read_text(encoding="utf-8"))["natives"]
         for name in ("memory", "view"):
             text = (SIM / f"{name}.lua").read_text(encoding="utf-8")
             used = {*re.findall(r"\b[CSN]\.([A-Z]\w+)", text), *re.findall(r"\b((?:Get|Set|Is)[A-Z]\w+) = '", text), *re.findall(r"'(Is[A-Z]\w+)'", text)}
@@ -20,7 +20,7 @@ class Names(unittest.TestCase):
             self.assertEqual([n for n in sorted(used) if n not in table], [])
 
     def test_a_client_alias_that_is_a_server_native_too(self):
-        table = natives.sim_table()
+        table = simnatives.sim_table()
         self.assertNotIn("c", table["natives"]["GetVehicleDashboardColour"])
         self.assertEqual(table["alias"]["GetVehicleDashboardColour"], "GetVehicleDashboardColor")
 

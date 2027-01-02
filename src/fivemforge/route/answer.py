@@ -9,6 +9,7 @@ the truth with the nearest thing that works when the forge has no tool for a wis
 from __future__ import annotations
 
 import difflib
+import re
 import json
 
 from ..util import ForgeError, config, shell_word
@@ -30,6 +31,8 @@ BROKEN = [("a line is red in the console or in F8", 'fivemforge explain "<the li
           ("the game or the server closes", "fivemforge plan --route game-crash"),
           ("a car, a map or a piece of clothing is missing or looks wrong", "fivemforge plan --route asset-fix"),
           ("nobody can join, or loading never ends", "fivemforge plan --route stuck-joining")]
+PUTS = {"add-shop-vehicle", "add-item", "add-job", "vehicle-new"}
+PLACE = re.compile(r"(?i)^(?:(?:and|also|in|into|to|on|for)\s+)*(?:the|our|my|its|his|her|their)\b")
 WANTED = [("something people do: a job, a shop, a robbery, a mission", "fivemforge plan --menu scripts"),
           ("a building or a room", "fivemforge plan --menu interiors"),
           ("a car", "fivemforge plan --menu vehicles"),
@@ -69,7 +72,14 @@ def _choice(d: dict) -> dict:
 
 def _several(text: str, top: dict, u: dict, out: dict, others: list[dict]) -> list[dict]:
     """The other jobs of a request that asks for more than one thing."""
-    if more := several(text, top):
+    more = several(text, top)
+    if top["id"] in PUTS:       # "into the admin menu and the garage app": places this server has, no wish for new ones
+        ours = [part for part, _ in more if PLACE.match(part)]
+        more = [m for m in more if m[0] not in ours]
+        if ours:
+            out["also_there"] = {"for": ours, "how": "use what the server has: `fivemforge missing` among the steps names the files"}
+            others = []
+    if more:
         ids = [top["id"], *(it["id"] for _, it in more)]
         out["also_needs"] = [{"for": part, "route": it["id"], "title": it["title"], "next": command(it, u)} for part, it in more]
         out["order_of_work"] = sorted(ids, key=lambda i: stage(i, ids))

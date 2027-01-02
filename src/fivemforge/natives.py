@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import nativewishes
 from .prepared import prepared
-from .util import KNOWLEDGE, ForgeError, data_dir, fetch_bytes, joaat, load_json, save_json, short, write_bytes
+from .util import KNOWLEDGE, ForgeError, data_dir, fetch_bytes, joaat, load_json, short, write_bytes
 
 # The copies on runtime.fivem.net are stale; the docs site and FiveM's own build read these.
 GTA_URL = "https://static.cfx.re/natives/natives.json"
@@ -243,8 +243,6 @@ def signature(row: dict) -> str:
 
 # ---- the table of the test engine ----------------------------------------------------------------------
 
-_CODE = {"char*": "s", "Hash": "h", "object": "o", "func": "f", "float": "n",
-         **dict.fromkeys(("int", "long", "Entity", "Ped", "Vehicle", "Object", "Player"), "i")}
 _THING = {"Entity": "E", "Ped": "E", "Vehicle": "E", "Object": "E", "Player": "P"}
 _BY_CLIENT = {
     "CreateVehicle": "CreateVehicleServerSetter needs no client",
@@ -257,43 +255,6 @@ def asks_owner(row: dict) -> str:
     """'' or one letter per argument (E entity, P player, - other) of a server native that runs on the client owning its first argument."""
     kinds = "".join(_THING.get(p[1], "-") for p in row["p"])
     return kinds if "RPC native equivalent" in row.get("d", "") and kinds[:1] in ("E", "P") and not row["l"].startswith(("Create", "AddBlip")) else ""
-
-
-def sim_table() -> dict:
-    """The compact table sim/host.lua reads: name -> sides with parameter codes, hashes, return types; plus aliases."""
-    out: dict = {}
-    for r in load():
-        args, outs = split(r)
-        codes = "".join(_CODE.get(p[1], "x") for p in args)
-        if r["r"] == "void":
-            ret = "-" if outs else "v"
-        else:
-            ret = {"BOOL": "b", "bool": "b", "object": "o"}.get(r["r"], "x")
-        e = out.setdefault(r["l"], {"h": [], "r": [r["r"]] + [p[1][:-1] for p in outs], "e": "sc"})
-        if not r.get("e"):
-            e["e"] = "".join(side for side in e["e"] if side not in r["s"])  # the sides on which only Enhanced has it
-        for side in r["s"]:
-            # The game's own client native wins over a shared CFX one of the same name.
-            if side not in e or r["ns"] != "CFX":
-                e[side] = [codes, ret]
-        if asks_owner(r):
-            e["q"] = asks_owner(r)
-        e["h"] += [h[2:].upper() for h in r["h"]]
-    # Also those that are the name of another native on the other side: GetVehicleDashboardColour is the server's own and the client's alias.
-    alias = {a: r["l"] for r in load() for a in r.get("a", ())} | index()["alias"]
-    return {"natives": out, "alias": alias}
-
-
-def sim_file() -> Path:
-    """The table as a JSON file for the engine, rebuilt when the native data changes."""
-    src = source_file()
-    out = data_dir() / "sim-natives.json"
-    stamp = f"{src.stat().st_size}-{int(src.stat().st_mtime)}-{int(EXTRA.stat().st_mtime)}-8"
-    mark = data_dir() / "sim-natives.stamp"
-    if not out.is_file() or not mark.is_file() or mark.read_text(encoding="utf-8") != stamp:
-        save_json(out, sim_table())
-        mark.write_text(stamp, encoding="utf-8")
-    return out
 
 
 # ---- finding one ---------------------------------------------------------------------------------------

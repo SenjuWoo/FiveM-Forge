@@ -11,7 +11,8 @@
       {"run": "fivemforge vehicle new <name> <source> --like <similar game car> --label \"<name players see>\" --out <resources folder> --picture <name>.png", "why": "source: mesh, .yft, folder, zip, dlc.rpf or the name of a game car; --body motorbike, trailer or boat for such a mesh; without a source it draws a car, --body suv, van, truck ..., with --class emergency one with a light bar. Look at the picture"},
       {"run": "fivemforge vehicle check <resource>", "why": "names, ids, sound, detail levels and textures"},
       {"run": "fivemforge vehicle handling <resource> --style <style> --top-speed <km/h>", "why": "only when it shall drive differently from the car it starts from"},
-      {"run": "fivemforge add vehicle <name> --server <server> --label \"...\" --price <price> --category <category>", "why": "when it shall be sold in the car shop"}
+      {"run": "fivemforge add vehicle <name> --server <server> --label \"...\" --price <price> --category <category>", "why": "when it shall be sold in the car shop"},
+      {"run": "fivemforge missing <name> <server> --kind vehicles", "why": "this server's other places for it: the staff menu, the pictures, the phone. Put it in until the answer is ok; no new menu or app for that"}
     ],
     "guides": ["vehicles", "vehicle-model", "vehicle-metas"],
     "ask": ["the model file, and which game car it should feel and sound like"],

@@ -1,8 +1,14 @@
 # Changelog
 
-## 2.5.1 - 2027-01-02
+## 2.6.0 - 2027-01-02
 
-What the first tests with a person in the game brought up.
+The person gives the idea, the AI does all of it, the way this server does it.
+
+- **New `missing <name> <server>`**: was a new car, item, weapon, job, gang or emote forgotten somewhere? It compares it with the others of its kind on this server and names the lists and picture folders where most of them stand and the new one does not, with a line that shows how another one is written there. It knows no server by heart, so it fits every one. `add` and the routes for cars, items and jobs lead there.
+- `plan` no longer proposes a new staff panel or phone app when a wish says "in the admin menu" or "in the garage app": these are places the server has.
+- The instructions for AI agents say what was assumed too often: work out what is meant, look how this server does it before building, forget no place, and make it quick to try in the game.
+
+What the first tests with a person in the game brought up:
 
 - `preflight start` ended with an internal error in a project whose folder is the `resources` folder itself and whose server.cfg starts a whole `[folder]`.
 - **The licence key is asked for once.** The first test server says why Cfx.re wants one and names the page and the file to open for the person (`open_for_them`); every later test server on this PC takes the key from there. The key never stands in an answer.
@@ -14,6 +20,7 @@ What the first tests with a person in the game brought up.
 - `probe`: a ped it shows no longer fights who walks into it, and the end no longer drops the player through the map.
 - `probe make` names the test server first. It says that `localGame` needs developer mode (`+set moo 31337`) and cannot find the files of `data_file`, so add-on peds and cars stay unknown there.
 - A `ui` or a test run that is stopped from outside takes its hidden browser along. It stayed in the background and slowed the PC down (Windows).
+- Two copies of the forge that share one tool folder no longer rewrite each other's table of natives, which made a test fail now and then.
 - A new server starts without a complaint: an empty `[local]` folder is no error, and `set onesync on`, which current server programs refuse with a warning, is no longer written. OneSync is on by default.
 
 ## 2.5.0 - 2027-01-01

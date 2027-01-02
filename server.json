@@ -4,12 +4,12 @@
   "title": "FiveM-Forge",
   "description": "Make, check, test and ship anything for FiveM: scripts, pages, maps, cars, clothes, servers.",
   "repository": {"url": "https://github.com/SenjuWoo/FiveM-Forge", "source": "github"},
-  "version": "2.5.1",
+  "version": "2.6.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "fivem-forge",
-      "version": "2.5.1",
+      "version": "2.6.0",
       "runtimeHint": "uvx",
       "transport": {"type": "stdio"},
       "packageArguments": [{"type": "positional", "value": "mcp"}]

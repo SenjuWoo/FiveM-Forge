@@ -442,7 +442,7 @@ def _result(project: Path, known: dict, res: Resource, heard: hearing.Heard, err
     seen = bool(answers or probe.get("person")) and not open_
     proofs = {"server": "failed" if mine else "ok", "game log": "failed" if signs else "ok", **({"person": "failed" if no else "ok"} if answers or probe.get("person") else {}), **({MEASURED: "failed" if probe["failed"] else "ok"} if probe else {})}
     row = notes.write(project, res, known, "seen by a person" if seen and not failed else "ran on a server", proofs=proofs,
-                      answers=answers, said=[s for s in heard.said if s.get("resource", res.name) == res.name], two_players=heard.players > 1, game_build=heard.build, server_build=process.state(server).get("build"))
+                      answers=answers, run=kept.get("run"), said=[s for s in heard.said if s.get("resource", res.name) == res.name], two_players=heard.players > 1, game_build=heard.build, server_build=process.state(server).get("build"))
     return {"resource": res.name, "ok": not failed, "state": row["state"], **({"no": no} if no else {}), **({"yes": len([a for a in answers if a["answer"] == "yes"])} if answers else {}),
             **({"errors": [_error(e) for e in mine][:6]} if mine else {})}
 

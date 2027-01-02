@@ -346,6 +346,12 @@ class Local(Project):
         d = run("preflight", "done", "--server", self.root, code=0)
         self.assertEqual(([], ["And the doors?"]), (d["taken_off"], d["not_accepted_yet"][0]["no_yes_for"]), d)
         asked = next(iter(notes.read(self.root)["asked"]))
+        for answer in (True, False):       # the second time the same question again: an old yes is none
+            self.start("car", "--ask", "And the doors?")
+            self.assertEqual([], run("preflight", "done", "--server", self.root, code=0)["taken_off"])
+            if answer:
+                self.log(f"PREFLIGHT|car|{asked}|yes")
+                run("preflight", "read", "--server", self.root, code=0)
         self.log(f"PREFLIGHT|car|{asked}|no")
         self.assertEqual([], run("preflight", "done", "--server", self.root, code=0)["taken_off"])
         self.log(f"PREFLIGHT|car|{asked}|yes")
@@ -402,7 +408,13 @@ class Local(Project):
             kept.write_text(text)
             self.assertTrue(room.has_key(self.test))
             self.assertEqual(one, room._pasted(kept), text)
-        for text in (f'sv_licenseKey ""\nrcon_password "{"secret1" * 4}"\n', 'set sv_licenseKey ""\nset mysql_connection_string "mysql://root@127.0.0.1/x"\n'):
+        other = "9F" * 16
+        for text in (f"{one}\n{other}\n", f'sv_licenseKey ""\n{one}\n{other}\n'):
+            kept.write_text(text)
+            self.assertEqual(one, room._pasted(kept), text)
+        kept.write_text(f"{other}\n")
+        self.assertEqual(other, room._pasted(kept), "an old key looks like any other word, but it is alone")
+        for text in (f'sv_licenseKey ""\n{other}\n', f'sv_licenseKey ""\nrcon_password "{"secret1" * 4}"\n', 'set sv_licenseKey ""\nset mysql_connection_string "mysql://root@127.0.0.1/x"\n'):
             kept.write_text(text)
             self.assertEqual("", room._pasted(kept), "another secret is never taken for the key")
         secrets.write_text('sv_licenseKey "one-of-its-own"\n')

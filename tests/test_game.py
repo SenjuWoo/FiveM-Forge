@@ -11,51 +11,72 @@ from support import ROOT, Temp, run
 from fivemforge.server import game, live, process
 from fivemforge.util import ForgeError
 
-PROGRAMS = [("FiveM.exe", 10), ("FiveM_b3889_GTAProcess.exe", 11), ("FiveM_ChromeBrowser", 12)]
+GAME = [("explorer.exe", 5, 1), ("FiveM.exe", 10, 5), ("FiveM_b3889_GTAProcess.exe", 11, 10), ("FiveM_ChromeBrowser", 12, 11), ("FiveM_Mod_Manager.exe", 77, 5)]
+SECOND = [("FiveM.exe", 20, 5), ("FiveM_b3889_GTAProcess.exe", 21, 20)]
+HERE = {"players": [{"id": 3}]}
 
 
 class Closing(Temp):
-    def close(self, seen, answer=None, **more):
-        """`seen`: what runs at each look; the last stays."""
-        looks = iter(seen)
-        last = [PROGRAMS]
+    def close(self, rows=GAME, there=HERE, quits=True, after=(), **more):
+        """`there`: who is on the server, or why it does not say. `quits`: does the game react? `after`: what the quit starts besides."""
+        alive, killed = {pid: pid for _, pid, _ in rows}, []
 
-        def programs():
-            last[0] = next(looks, last[0])
-            return last[0]
+        def call(server, op, args=None, timeout=45):
+            if op == "players":
+                if isinstance(there, Exception):
+                    raise there
+                return there
+            rows_now.extend(after)
+            alive.update({pid: pid for _, pid, _ in after})
+            if quits is None:
+                raise ForgeError("the game of player 3 did not answer within 15 s")
+            if quits:
+                alive.pop(11)
+            return {}
 
-        killed = []
-        with mock.patch.object(game, "_programs", programs), mock.patch.object(live, "call", side_effect=answer, return_value={}), \
-                mock.patch.object(process, "born", return_value=1), mock.patch.object(process, "kill_tree", lambda pid, since: killed.append(pid)):
+        def kill(pid, since):
+            killed.append(pid)
+            for p in (pid, *(c for _, c, parent in rows if parent == pid)):
+                alive.pop(p, None)
+
+        rows_now = list(rows)
+        with mock.patch.object(process, "WINDOWS", True), mock.patch.object(game, "_everything", lambda: rows_now), mock.patch.object(live, "call", call), \
+                mock.patch.object(process, "born", alive.get), mock.patch.object(process, "kill_tree", kill):
             return game.close(self.dir, wait=0, **more), killed
 
     def test_by_its_own_quit(self):
-        self.assertEqual(({"ok": True, "closed": "by its own quit"}, []), self.close([PROGRAMS, []]))
+        self.assertEqual(({"ok": True, "closed": "by its own quit"}, []), self.close())
 
-    def test_one_that_hangs_is_ended_from_outside(self):
-        self.assertEqual(({"ok": True, "closed": "from outside"}, [10, 11, 12]), self.close([PROGRAMS, PROGRAMS, PROGRAMS, []]))
+    def test_one_that_hangs_is_ended_from_outside_and_nothing_else(self):
+        for quits in (None, False):
+            self.assertEqual(({"ok": True, "closed": "from outside"}, [10, 11]), self.close(quits=quits), "the starter and the game, not a tool with a similar name")
+        self.assertEqual([10, 11], self.close(quits=None, after=SECOND)[1], "a game that was started meanwhile goes on")
 
     def test_one_that_is_not_on_this_server_is_left_alone(self):
-        for answer in (ForgeError("nobody is on the server"), ForgeError("no server answers")):
+        for there, more in (({"players": []}, {}), (ForgeError("no server answers"), {}), (HERE, {"player": 4})):
             with self.assertRaises(ForgeError) as e:
-                self.close([PROGRAMS], answer)
+                self.close(there=there, **more)
             self.assertIn("--force", e.exception.fix)
-        self.assertEqual([10, 11, 12], self.close([PROGRAMS, PROGRAMS, []], ForgeError("no server answers"), force=True)[1])
+        self.assertEqual([10, 11], self.close(there=ForgeError("no server answers"), force=True)[1])
 
     def test_two_games_are_never_guessed(self):
-        with self.assertRaises(ForgeError):
-            self.close([[*PROGRAMS, ("FiveM_b3889_GTAProcess.exe", 21)]], ForgeError("no server answers"), force=True)
+        for more in ({"there": {"players": []}, "force": True}, {"quits": None}):
+            with self.assertRaises(ForgeError) as e:
+                self.close([*GAME, *SECOND], **more)
+            self.assertIn("2 games", str(e.exception))
+        self.assertEqual("by its own quit", self.close([*GAME, *SECOND], player=3)[0]["closed"])
+
+    def test_a_starter_that_is_gone(self):
+        """Its number may belong to another program by now."""
+        self.assertEqual([11], self.close([("notepad.exe", 10, 5), *GAME[2:]], quits=None)[1])
+        self.assertEqual([11], self.close([("FiveM.exe", 15, 5), ("FiveM_GTAProcess.exe", 11, 15)], quits=None)[1], "born after the game: not its starter")
 
     def test_without_a_game(self):
-        self.assertIn("no game", self.close([[]])[0]["note"])
-
-    def test_the_server_is_no_game(self):
-        for name, mine, is_game in (("FXServer.exe", False, False), ("FiveM.exe", True, False), ("FiveMSomething.exe", False, False), ("FiveM_b3889_GTAProcess.exe", True, True)):
-            self.assertEqual((mine, is_game), (bool(game.ITS_OWN.match(name)), bool(game.GAME.match(name))), name)
+        self.assertIn("no game", self.close([("FXServer.exe", 4, 1), *GAME[4:]])[0]["note"])
 
     @unittest.skipUnless(process.WINDOWS, "a snapshot of Windows")
     def test_what_runs_is_seen(self):
-        self.assertIn(os.getpid(), [pid for _, pid in game._everything()])
+        self.assertIn(os.getpid(), [pid for _, pid, _ in game._everything()])
 
     @unittest.skipUnless(process.WINDOWS, "a job object of Windows")
     def test_a_program_ends_with_its_starter(self):

@@ -136,12 +136,12 @@ def key_file() -> Path:
 
 
 def _pasted(file: Path) -> str:
-    """The key in this file, however somebody pasted it: in its line, or alone on a line. Nothing of any other setting, that may be another secret."""
+    """The key in this file, however somebody pasted it: in its line, or alone when it looks like one or nothing else stands there. Anything else may be another secret."""
     raw = file.read_bytes()
     text = raw.decode("utf-16", "replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else read_text(file)
     lines = [re.sub(r"(?:#|//).*", "", x).strip() for x in text.splitlines()]
     named = [k for x in lines if (m := re.match(r"(?i)(?:set\s+)?sv_licenseKey\b(.*)", x)) for k in re.findall(r"\w{20,}", m[1])]
-    alone = [m[1] for x in lines if (m := re.fullmatch(r"""["']?(\w{20,})["']?""", x)) and re.search(r"\d", m[1])]
+    alone = [m[1] for x in lines if (m := re.fullmatch(r"""["']?(\w{20,})["']?""", x)) and (m[1].startswith("cfxk_") or len([*filter(None, lines)]) == 1)]
     return next(iter([*reversed(named), *reversed(alone)]), "")
 
 

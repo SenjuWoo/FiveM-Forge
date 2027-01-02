@@ -366,7 +366,7 @@ def _folder(a, example: str) -> str:
         arg("--port", type=int, default=13172, metavar="N", help="ui: CEF DevTools port (13172)"),
         arg("--enter", action="store_true", help="spawn: seat player in vehicle"),
         arg("--seconds", type=float, metavar="S", help="restart, perf, lua, ui, event: how long at most (8, 10, 15, 2, 1)"),
-        arg("--force", action="store_true", help="write over a picture the forge did not make; quit: end the one game on this PC from outside"),
+        arg("--force", action="store_true", help="write over a picture the forge did not make; quit: end the one game on this PC, whatever server it is on"),
         arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit/attach/ped: width (1600)"),
         arg("--out", metavar="PATH", help="shot/attach/ped/ui: file; orbit/pins: folder; perf: recording; place list: new JSON file"),
         arg("--limit", type=int, metavar="N", help="max rows for entities (30) or place (8)"),

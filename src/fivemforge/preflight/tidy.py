@@ -60,7 +60,8 @@ def _waiting(project: Path, names: list[str], known: dict[str, Resource], kept: 
             out[n] = {"resource": n, "why": "it is not in the project any more, and this may be the last copy; --force puts it aside"}
             continue
         row = steps.standing(steps.job(str(project), [n]))
-        written = {a.get("asked"): a.get("answer") for a in notes.current(project, known[n], known).get("answers") or []}       # by `read`, before the log was gone
+        note = notes.current(project, known[n], known)      # by `read`, when the log is gone by now; of this test, not of an earlier one
+        written = {a.get("asked"): a.get("answer") for a in note.get("answers") or []} if note.get("run") == kept.get("run") else {}
         open_ = [q for i, q in steps.asked_of(kept, known[n]).items() if (heard.answers.get(i, {}).get("answer") or written.get(q)) != "yes"]
         if not row["proven"] or open_:
             out[n] = {"resource": n, "state": row["state"], **({"no_yes_for": open_} if open_ else {}), "next": row.get("next") or steps.again(project, "read")}

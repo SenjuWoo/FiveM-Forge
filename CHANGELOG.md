@@ -9,7 +9,7 @@ What the first tests with a person in the game brought up.
 - **New `preflight done`**: what the person has accepted leaves the test server again, with its line in server.cfg and its cache. What another resource there needs stays (frameworks, libraries), and so does what changes the picture; what nobody accepted stays and is named. `host test ok` leads there. What goes live always comes out of the project, never out of the test server.
 - A car, a map, clothes or a ped are tested in the light of the live server: `preflight start` brings the resources along that change colours, light or weather (timecycle files, `visualsettings.dat`).
 - After the start the answer holds a link that joins the test server, so nobody has to type into F8 (Legacy).
-- **`live quit` and `preflight stop --game`** close the game on the test server without its question "Are you sure you want to quit?". A game that does not react is ended from outside, and never one that is on another server.
+- **`live quit` and `preflight stop --game`** close the game on the test server without its question "Are you sure you want to quit?". When it hangs it is ended from outside, the game and its own starter and nothing else. A game that is not on that server is left alone unless you say `live quit --force`.
 - **`live ped <model> --wear`** puts the player into a ped, `--clear` gives the old model back. `preflight start` names it for add-on peds.
 - `probe`: a ped it shows no longer fights who walks into it, and the end no longer drops the player through the map.
 - `probe make` names the test server first. It says that `localGame` needs developer mode (`+set moo 31337`) and cannot find the files of `data_file`, so add-on peds and cars stay unknown there.

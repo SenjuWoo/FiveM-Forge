@@ -6,7 +6,7 @@ from unittest import mock
 
 from support import Temp, run
 
-from fivemforge.server import devcopy, samegame
+from fivemforge.server import cfg, devcopy, samegame
 
 LIVE = ('endpoint_add_tcp "0.0.0.0:30120"\nendpoint_add_udp "0.0.0.0:30120"\nsv_pureLevel 1\nsv_enforceGameBuild 3717\n'
         'increase_pool_size "MapDataLoadedNode" 1000\nsv_maxClients 64\nsv_licenseKey "abc123private"\n')
@@ -92,11 +92,25 @@ class SameGame(Temp):
         self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "the line ends stay")
         self.assertTrue(raw.endswith(b"# caf\xe9\r\n"), "and every letter")
 
+    def test_the_mark_in_front_of_a_file_stays_in_front(self):
+        own = self.live / "private/test"
+        self.create(own)
+        file, mark = own / "server.cfg", b"\xef\xbb\xbf"
+        file.write_bytes(mark + file.read_bytes())
+        (self.live / "server.cfg").write_text(LIVE.replace("3717", "3889"))
+        samegame.match(own)
+        self.assertEqual((0, 1), (file.read_bytes().index(mark), file.read_bytes().count(mark)))
+        self.assertEqual((1, 0), (self.rows(own).count("set sv_enforceGameBuild 3889"), self.rows(own).count(SAME[1])), "its own block is found")
+        file.write_bytes(mark + b'endpoint_add_tcp "127.0.0.1:30120"\nendpoint_add_udp "127.0.0.1:30120"\n')
+        samegame.match(own)
+        self.assertEqual((0, 1), (file.read_bytes().index(mark), file.read_bytes().count(mark)))
+        self.assertFalse(cfg.is_public(cfg.parse(own)), "the first line is still read")
+
     def test_a_file_that_cannot_be_written_stops_no_start(self):
         own = self.live / "private/test"
         self.create(own)
         (self.live / "server.cfg").write_text(LIVE.replace("3717", "3889"))
-        with mock.patch.object(samegame.Path, "write_bytes", side_effect=PermissionError(13, "locked")):
+        with mock.patch.object(samegame, "write_bytes", side_effect=PermissionError(13, "locked")):
             self.assertIn("could not be written", samegame.match(own)["same_game_failed"])
 
     def test_who_is_left_alone(self):

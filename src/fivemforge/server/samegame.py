@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ..util import ForgeError, save_json
+from ..util import ForgeError, save_json, write_bytes
 from . import cfg, devcopy, load_state, settings, state_dir
 
 CONVARS = ("sv_enforceGameBuild", "sv_pureLevel", "sv_replaceExeToSwitchBuilds")
@@ -64,7 +64,7 @@ OURS = re.compile(rf"(?i)^(?:set (?:{'|'.join(CONVARS)}) |{POOL} )")
 def _write(file: Path, text: str, end: str) -> str:
     """Empty, or why it could not be written: a server starts without this, too."""
     try:
-        file.write_bytes(text.replace("\n", end).encode("utf-8", "surrogateescape"))
+        write_bytes(file, text.replace("\n", end).encode("utf-8", "surrogateescape"))
     except OSError as e:
         return f"{file.name} could not be written ({e.strerror}): FiveM may restart between this server and the live one"
     return ""
@@ -95,13 +95,14 @@ def match(server: Path) -> dict:
         return {}
     raw = file.read_bytes().decode("utf-8", "surrogateescape")
     end = "\r\n" if raw.count("\r\n") * 2 > raw.count("\n") else "\n"
+    mark, raw = ("\ufeff", raw[1:]) if raw.startswith("\ufeff") else ("", raw)       # Windows PowerShell 5 writes one; it has to stay in front
     rows = raw.replace("\r\n", "\n").split("\n")
     mine = _block(rows)
     want, own = _asked(cfg.parse(live)), _asked(cfg.parse(server), {n + 1 for n in mine})
     lines = [_line(k, v) for k, v in want.items() if k not in own]
     rest = [x for n, x in enumerate(rows) if n not in mine]
     new = [BEGIN, *lines, END, *rest] if lines else rest
-    failed = _write(file, "\n".join(new), end) if new != rows else ""
+    failed = _write(file, mark + "\n".join(new), end) if new != rows else ""
     other = [f"{k} is {own[k]} here and {want.get(k) or 'not set'} on the live server" for k in own if not _equal(k, own[k], want.get(k))]
     out = {"same_game_failed": failed} if failed else {"same_game": {"from": str(live / "server.cfg"), "set": lines}} if lines else {}
     if other:

@@ -57,6 +57,11 @@ def _groups(rows: list[dict], name: str) -> list[set[str]]:
     return [g for g in ({n for n in g if n and n != name} for g in groups) if len(g) >= 3]
 
 
+def _said(low: str, names: set[str]) -> set[str]:
+    """Which of these names stand in a text in small letters. One of several words is looked for as it is."""
+    return set(re.findall(r"[\w-]{2,}", low)) & names | {n for n in names if not re.fullmatch(r"[\w-]{2,}", n) and n in low}
+
+
 def _as_names(text: str) -> set[str]:
     """Words that stand there as a name: in quotes, or as the key of a table."""
     return {a or b for a, b in re.findall(r"""["'`]([\w-]{2,})["'`]|\b(\w{2,})["'\]]*\s*[=:]\s*[{\[]""", text.lower())}
@@ -70,7 +75,7 @@ def _line(path: Path, names: set[str]) -> str:
             if hit := next((m for m in re.finditer(word, line.lower()) if m[0] in names), None):
                 start = max(0, hit.start() - 50) if len(line) > 160 else 0
                 return f"line {n}: {line[start:start + 160].strip()}"
-    return ""
+    return next((f"line {n}: {line.strip()[:160]}" for n, line in enumerate(lines, 1) if any(x in line.lower() for x in names)), "")
 
 
 def _files(ix: catalog.Index, name: str, kind: str):
@@ -88,6 +93,16 @@ def _files(ix: catalog.Index, name: str, kind: str):
                 yield path, rel, own
 
 
+def _picture(folder: str, suffix: str, stems: dict[str, str], hits: set[str], name: str, share: tuple[int, int] | None, kind: str) -> tuple[str, dict]:
+    """Is there a picture of the new one in a folder with those of the others? ("there" or "missing" or nothing, the row)."""
+    capitals = bool(hits) and all(Path(stems[h]).stem.isupper() for h in hits)
+    if name in stems and not (share and capitals and not Path(stems[name]).stem.isupper()):       # a page may ask for it in capitals, like the others
+        return "there", {"place": f"{folder}/{stems[name]}"}
+    if not share:
+        return "", {}
+    return "missing", {"place": f"{folder}/{name.upper() if capitals else name}{suffix}", "has": f"{share[0]} of {share[1]} {kind}", "like": f"{stems[min(hits)]}: the same size and style"}
+
+
 def places(ix: catalog.Index, name: str, kind: str, rows: list[dict]) -> dict:
     """{"missing", "there", "look"}: where most of its kind stand without it, where it stands, and where only some stand."""
     groups = _groups(rows, name)
@@ -97,6 +112,7 @@ def places(ix: catalog.Index, name: str, kind: str, rows: list[dict]) -> dict:
     out: dict[str, list] = {"missing": [], "there": [], "look": []}
     folders: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
     not_here: dict[tuple[str, str], set[str]] = {}
+    seen: set[str] = set()
     some = SOME if len(everybody) > 8 else 3
 
     def most(hits: set[str], own: set[str]) -> tuple[int, int] | None:
@@ -113,25 +129,25 @@ def places(ix: catalog.Index, name: str, kind: str, rows: list[dict]) -> dict:
             folders[key][path.stem.lower()], not_here[key] = path.name, own
         elif suffix in TEXT and path.stat().st_size < BIGGEST and not catalog.locked(path):
             text = read_text(path)
-            words = set(re.findall(r"[\w-]{2,}", text.lower()))
+            words = _said(text.lower(), everybody | {name})
             hits = words & everybody - own
+            seen |= hits
             if len(hits) < 3:
                 continue
             if name in words:
                 out["there"].append((len(hits), {"place": rel}))
             elif share := most(hits, own):
                 out["missing"].append((share[0], {"place": rel, "has": f"{share[0]} of {share[1]} {kind}", "like": _line(path, hits)}))
-            elif not BUILT.search(rel) and len(named := _as_names(text) & hits) >= some:
+            elif not BUILT.search(rel) and len(named := (_as_names(text) | {h for h in hits if " " in h}) & hits) >= some:
                 out["look"].append((len(named), {"place": rel, "has": len(named), "like": _line(path, named)}))
     for (folder, suffix), stems in folders.items():
         hits = set(stems) & everybody - not_here[folder, suffix]
-        one = stems[min(hits)] if hits else ""
-        written = f"{name.upper() if one and Path(one).stem.isupper() else name}{suffix}"
-        share = most(hits, not_here[folder, suffix])
-        if name in stems and not (share and stems[name].islower() != one.islower()):       # a page may ask for it in capitals, like the others
-            out["there"].append((len(hits), {"place": f"{folder}/{stems[name]}"}))
-        elif share:
-            out["missing"].append((share[0], {"place": f"{folder}/{written}", "has": f"{share[0]} of {share[1]} {kind}", "like": f"{one}: the same size and style"}))
+        seen |= hits
+        where, row = _picture(folder, suffix, stems, hits, name, most(hits, not_here[folder, suffix]), kind)
+        if where:
+            out[where].append((len(hits), row))
+    if len(seen) < 3:
+        raise ForgeError(f"{', '.join(sorted(everybody - seen)[:6])}: in no file of this server", "nothing to compare with; check the names, or they stand in the database only")
     return {k: [row for _, row in sorted(v, key=lambda x: -x[0])] for k, v in out.items()}
 
 
@@ -150,5 +166,5 @@ def run(server, name: str, kind: str | None = None, full: bool = False, like: st
         **({"decide": look if full else look[:8], "about_decide": "lists of some of them, for example what a robbery or a job uses: put it in where it fits the idea",
             **({"not_shown": f"{len(look) - 8} more: --full"} if len(look) > 8 and not full else {})} if look else {}),
         "not_seen": "what only the database holds, and protected files",
-        **({"next": f"fivemforge missing {name} {shell_word(ix.server)} {f'--like {",".join(others)}' if others else f'--kind {kind}'}"} if gone else {}),
+        **({"next": f"fivemforge missing {shell_word(name)} {shell_word(ix.server)} {f'--like {shell_word(",".join(others))}' if others else f'--kind {kind}'}"} if gone else {}),
     }

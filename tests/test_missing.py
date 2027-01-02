@@ -43,7 +43,9 @@ class Missing(Temp):
         self.write("phone/web/cars/mycar.webp", "x")
         self.write("staff/web/cars.js", str([*CARS, "mycar"]))
         self.assertNotIn("missing", self.ask("mycar"))
-        self.assertEqual("items", self.ask("pick")["kind"])
+        (self.res / "phone/web/items/bread.png").unlink()
+        self.write("phone/web/items/Bread.png", "x")
+        self.assertEqual("items", self.ask("pick")["kind"], "one picture in capitals says nothing")
 
     def test_one_no_list_knows_yet(self):
         self.assertIn("--kind", self.ask("newcar", code=2)["fix"])
@@ -52,6 +54,13 @@ class Missing(Temp):
         d = self.ask("tea", "--like", "bread,water,pick", code=1)
         self.assertEqual({"resources/core/shared/items.lua", "resources/phone/web/items/tea.png"}, {r["place"] for r in d["missing"]}, d)
         self.assertIn("three", self.ask("tea", "--like", "bread", code=2)["error"])
+        self.assertIn("in no file", self.ask("tea", "--like", "braed,watr,pcik", code=2)["error"], "nothing compared is no ok")
+        self.write("staff/homes.lua", "Homes = { 'Grove Street 1', 'Grove Street 2', 'Grove Street 3' }\n")
+        d = self.ask("Grove Street 4", "--like", "Grove Street 1,Grove Street 2,Grove Street 3", code=1)
+        self.assertEqual(["resources/staff/homes.lua"], [r["place"] for r in d["missing"]])
+        self.assertIn('missing "grove street 4"', d["next"])
+        self.write("staff/homes.lua", "Homes = { 'Grove Street 1', 'Grove Street 2', 'Grove Street 3', 'Grove Street 4' }\n")
+        self.ask("Grove Street 4", "--like", "Grove Street 1,Grove Street 2,Grove Street 3", code=0)
 
     def test_a_resource_with_cars_and_lists(self):
         meta = "<CVehicleModelInfo__InitDataList><InitDatas>%s</InitDatas></CVehicleModelInfo__InitDataList>"
@@ -90,6 +99,7 @@ class Missing(Temp):
             d = run("plan", f"add a new item and {wish}", code=0)
             self.assertIn(route, str(d), "has to be made")
             self.assertNotIn("also_there", d)
+        self.assertNotIn("also_there", run("plan", "add a new car and my new admin menu", code=0))
         d = run("plan", "add a police job and an admin menu", code=0)
         self.assertIn("module-admin-panel", str(d), "a wish for a new one stays one")
 

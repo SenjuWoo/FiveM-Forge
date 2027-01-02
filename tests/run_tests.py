@@ -21,10 +21,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # These start first: a long one that begins last keeps everybody waiting. The order comes from `--slow`; a wrong one only costs time.
-LONG = ("test_ui", "test_panel_activity", "test_server", "test_vehicles", "test_ui_templates", "test_people", "test_weapons", "test_ship_to_server",
-        "test_assets", "test_clothing", "test_templates", "test_lint", "test_probe", "test_optimize", "test_agent_contract", "test_operations", "test_audio",
-        "test_frameworks", "test_live_update", "test_operations_recipe", "test_recipes", "test_maps", "test_ped_build", "test_real", "test_server_lists",
-        "test_anims", "test_plan")
+LONG = ("test_ui_templates", "test_looked", "test_map_open", "test_templates", "test_server", "test_probe", "test_ui", "test_mapedit", "test_looks",
+        "test_recipes", "test_optimize", "test_agent_contract", "test_maps", "test_frameworks", "test_host", "test_operations",
+        "test_operations_recipe", "test_real", "test_lint", "test_panel_activity", "test_people", "test_audio", "test_mlo_make", "test_assets",
+        "test_host_sync", "test_mailbox", "test_live_update", "test_motions", "test_clothing", "test_ship_to_server")
 
 # Hundreds of small repositories that nobody keeps: no waiting for the disk, no tidying up, no asking for a signature.
 GIT_CONFIG = {"core.fsync": "none", "gc.auto": "0", "maintenance.auto": "false", "commit.gpgsign": "false", "tag.gpgsign": "false"}

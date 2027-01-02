@@ -229,7 +229,7 @@ def leads_out(key: str, value: str, shown: bool = False) -> bool:
 
 
 def _settings_of(server: Path, found: list) -> tuple[list[str], list[str]]:
-    """(lines a clone may have, names of those left out): rights, convars and the game build; no secrets, no rights of real people."""
+    """(lines a clone may have, names of those left out): rights, convars, pool sizes and the game build; no secrets, no rights of real people."""
     keep, out = [], []
     for x in cfg.parse(server, resources={r.name: r for r in found}).lines:
         name = x.name.lower()
@@ -242,6 +242,8 @@ def _settings_of(server: Path, found: list) -> tuple[list[str], list[str]]:
                 out.append(key)
                 continue
             keep.append(" ".join([x.name if x.name in cfg.SETTERS else "set", key, quoted(value)]))
+        elif name == "increase_pool_size":      # with other sizes FiveM restarts the game of who comes from the original
+            keep.append(" ".join([name, *map(quoted, x.args)]))
         elif name in startup.RIGHTS:
             if any(live.NAME in a for a in x.args):
                 continue

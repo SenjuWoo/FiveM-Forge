@@ -2,7 +2,7 @@
   {
     "id": "graphics-visuals",
     "title": "Server-side graphics, shading, colour grading, post-processing and HDR",
-    "match": ["nights too dark", "brighter nights", 
+    "match": ["soft sun shadows", "shadows look hard", "no shadows from the sun", "clouds in the sky on a sunny day", "my own sky for every hour", "softer shadows and clouds", "nights too dark", "brighter nights", 
       "server side graphics",
       "nopixel graphics",
       "nopixel style visuals",
@@ -30,7 +30,7 @@
       {"run": "fivemforge graphics check my_visuals", "why": "catches fake data_file types, XML in stream/, unknown vars/keys and extreme values"},
       {"run": "fivemforge check my_visuals --edition both"}
     ],
-    "guides": ["graphics"],
+    "guides": ["graphics", "light-and-sky"],
     "watch": [
       "VISUALSETTINGS_FILE, WEATHER_FILE and FIVEM_LOVES_YOU_34359BR34 do not exist: load visualsettings.dat once via LoadResourceFile + SetVisualSettingFloat",
       "A server can tune tonemapping, exposure, bloom and colour, but cannot switch on HDR output: neither PC version of the game has it. Windows Auto HDR or RTX HDR is a setting of the player"

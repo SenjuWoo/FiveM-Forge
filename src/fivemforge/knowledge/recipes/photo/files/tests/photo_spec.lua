@@ -52,6 +52,19 @@ describe('the photo mode', function()
         expect(#(camera - before) < 0.01):is(true)
     end)
 
+    it('empties a look that is left from before a restart', function()
+        local old = { 'sky_hdr', 'fog_density' }
+        sim:mock('GetTimecycleModifierIndexByName', 7, 'client')
+        sim:mock('CreateTimecycleModifier', -1, 'client')
+        sim:mock('GetTimecycleModifierVarCount', function() return #old end, 'client')
+        sim:mock('GetTimecycleModifierVarNameByIndex', function(_, i) return old[i + 1] end, 'client')
+        sim:mock('RemoveTimecycleModifierVar', function(_, key) for i = #old, 1, -1 do if old[i] == key then table.remove(old, i) end end end, 'client')
+        pressed[47] = true
+        sim:advance(300)
+        expect(#old):is(0)
+        expect(looks.postfx_desaturation):is(0.0)
+    end)
+
     it('changes the look', function()
         pressed[47] = true
         sim:advance(300)

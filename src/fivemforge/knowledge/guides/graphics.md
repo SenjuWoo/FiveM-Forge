@@ -49,27 +49,7 @@ end)
 
 FiveM automatically removes a resource's `SetVisualSettingFloat` overrides when that resource stops (`VisualSettingsNatives.cpp`).
 
-## Runtime modifiers (no XML restart)
-
-For dynamic zones, events, or live colour tuning without reconnecting, build or clone a modifier at runtime:
-
-```lua
--- client
-local modName = 'custom_zone_grade'
-if CreateTimecycleModifier(modName) ~= -1 then
-    SetTimecycleModifierVar(modName, 'postfx_exposure', -0.3, 0.0)     -- 0 = normal
-    SetTimecycleModifierVar(modName, 'postfx_desaturation', 0.7, 0.0)  -- 1 = normal, 0 = black and white
-    SetExtraTimecycleModifier(modName)
-end
-
-AddEventHandler('onResourceStop', function(name)
-    if name == GetCurrentResourceName() then
-        ClearExtraTimecycleModifier()
-    end
-end)
-```
-
-Runtime modifiers exist only on the client session that created them; re-apply on resource start or zone enter.
+Change colours from a script without a reconnect, sun shadows, clouds, the tint of the shade, a sky for every hour: [light and sky](light-and-sky).
 
 ## Values: absolute, not factors
 
@@ -77,9 +57,7 @@ The first number of a modifier **replaces** what the weather has, at every hour.
 
 - `postfx_desaturation` is the amount of colour, whatever its name says: 1 is normal, 0 is black and white, 1.1 to 1.3 is richer.
 - `ssao_inten` is usually 4, `postfx_vignetting_radius` 10, `postfx_tonemap_filmic_w` 4. A "subtle 1.1" switches them nearly off.
-- `light_dir_mult` goes from 0 at night to 64 at noon, `sky_hdr` from 0.2 to 32; fog and bloom follow the hour too. Leave them out of a grade for the whole city: one fixed value gives a dark noon or a bright midnight. To change them, edit a copy of the weather files (`w_*.xml`), which have a value per hour.
-- More depth by day: `light_natural_amb_up_intensity_mult` and `light_directional_amb_intensity_mult`. 1 is the game, 0.3 makes the sun 5.2 times as bright as the shade instead of 3.7 (one street, 16:30). `light_natural_push` flattens.
-- No sun shadows on one PC only: soft shadows on "NVIDIA PCSS" beside an upscaler `.asi` in the plugins folder (Legacy). "Soft" and "Softest" had them.
+- `light_dir_mult` goes from 0 at night to 64 at noon, `sky_hdr` from 0.2 to 32; fog and bloom follow the hour too. Leave them out of a grade for the whole city: one fixed value gives a dark noon or a bright midnight. To change them, follow the clock from a script ([light and sky](light-and-sky)) or edit a copy of the weather files (`w_*.xml`), which have a value per hour.
 - A higher `postfx_tonemap_filmic_w` alone darkens the picture; raise `a` and `b` with it. The presets of `graphics new` keep mid-grey where it was.
 
 ## Colour grading and post-processing controls

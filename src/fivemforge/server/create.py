@@ -264,8 +264,10 @@ def _copy(sources: list[str], dest: Path) -> None:
                 shutil.copytree(p, dest / p.name, ignore=IGNORE)
 
 
-def create(folder: Path, framework: str = "none", edition: str = "legacy", name: str | None = None, port: int = 30120) -> dict:
+def create(folder: Path, framework: str = "none", edition: str = "legacy", name: str | None = None, port: int = 30120, live: str | None = None) -> dict:
     folder = Path(folder).resolve()
+    if live and not (Path(live) / "server.cfg").is_file():
+        raise ForgeError(f"no server.cfg in {live}", "--live takes the folder that holds the server.cfg of the live server")
     _may(folder, framework, edition, port)
     name = re.sub(r'["\r\n;]', "", name or folder.name).strip() or "FiveM server"
     # Built beside it and renamed at the end: what stands under the name is whole, also after a power cut.
@@ -278,7 +280,11 @@ def create(folder: Path, framework: str = "none", edition: str = "legacy", name:
         replace_retry(part, folder, 20)      # a virus scanner looks into thousands of new files, and holds the folder meanwhile
     finally:
         shutil.rmtree(part, ignore_errors=True)
-    return _made(folder, framework, edition, sql)
+    from . import samegame
+
+    if live:
+        save_settings(folder, live=str(Path(live).resolve()))
+    return {**_made(folder, framework, edition, sql), **samegame.match(folder, Path.cwd())}
 
 
 def _may(folder: Path, framework: str, edition: str, port: int) -> None:

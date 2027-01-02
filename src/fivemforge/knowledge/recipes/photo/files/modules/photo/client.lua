@@ -6,14 +6,21 @@ local LOOK_X <const>, LOOK_Y <const>, SIDE <const>, FORWARD <const>, BACK <const
 local FAST <const>, NEARER <const>, FURTHER <const>, LOOK <const>, HELP <const>, LEAVE <const> = 21, 15, 14, 47, 74, 177
 local TALK <const> = 249
 
----Makes the look the first time; the game keeps it until the player leaves the server.
+local made <const> = {}
+
+---Makes the look the first time. The game keeps it until the player leaves the server, so one from before a restart is emptied first.
 ---@param index integer
 local function setLook(index)
     local values = config.looks[index]
     if not next(values) then return ClearExtraTimecycleModifier() end
     local name = ('{{ident}}_photo_%d'):format(index)
-    if GetTimecycleModifierIndexByName(name) == -1 then
-        if CreateTimecycleModifier(name) == -1 then return end
+    if not made[index] then
+        if GetTimecycleModifierIndexByName(name) ~= -1 then
+            for i = GetTimecycleModifierVarCount(name) - 1, 0, -1 do RemoveTimecycleModifierVar(name, GetTimecycleModifierVarNameByIndex(name, i)) end
+        elseif CreateTimecycleModifier(name) == -1 then
+            return
+        end
+        made[index] = true
         for key, value in pairs(values) do SetTimecycleModifierVar(name, key, value + 0.0, 0.0) end
     end
     SetExtraTimecycleModifier(name) -- the second place: the look of the weather or a room stays in the first

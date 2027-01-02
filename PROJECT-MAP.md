@@ -46,6 +46,7 @@ Where things are and what to touch for a change. Every module in one line, with 
 | every command in a project with a server | `src/fivemforge/cli.py` asks `src/fivemforge/server/looked.py`; `src/fivemforge/server/sync.py` writes the look down |
 | `test`, `boot`, `compare`, `check --run` | `src/fivemforge/staging.py` builds the server, `src/fivemforge/simrun.py` runs `src/fivemforge/sim/main.lua` |
 | `missing` | `src/fivemforge/missing.py` compares a new thing with its kind, read through `catalog.Index` |
+| `server create`, `server start`: same game build as live | `src/fivemforge/server/samegame.py` writes its block into the server.cfg of a server on this PC |
 | `preflight`, `host plan` | `src/fivemforge/preflight/steps.py`; it keeps the results in a file of the project it tests, the part in the game is `src/fivemforge/live/forge-preflight/` |
 | `host push`, `rollback`, `push --live` | `src/fivemforge/server/transfer.py` or `src/fivemforge/server/mailbox.py`, both ask `src/fivemforge/server/others.py` about the work of other people |
 

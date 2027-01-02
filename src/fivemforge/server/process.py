@@ -323,6 +323,9 @@ def start(server: Path, wait: float = 120, build: int | None = None, public: boo
                              "another port in both endpoint_add lines of server.cfg. Hyper-V, WSL and Docker take blocks of ports, new ones after a "
                              f"restart of the PC: `netsh int ipv4 show excludedportrange {kind}` lists them", port=port)
         raise ForgeError(f"port {port} is in use by another program", "stop that program, or change both endpoint_add lines in server.cfg", port=port)
+    from . import samegame
+
+    same = samegame.match(server)
     folder = state_dir(server)
     (folder / "server.json").unlink(missing_ok=True)
     token = secrets.token_hex(16)
@@ -362,8 +365,8 @@ def start(server: Path, wait: float = 120, build: int | None = None, public: boo
     k.returncode = 0  # it goes on without us; keeps Popen from warning about a running child
     if s.get("phase") == "failed":
         stop(server, 0)
-        return {**_summary(server, s), "ok": False}
-    out = status(server)
+        return {**_summary(server, s), **same, "ok": False}
+    out = {**status(server), **same}
     if out.get("phase") == "stopped" and not early:  # it was up for a moment, or never
         s = state(server)
         out = {**_summary(server, s), "phase": "ended", "ok": False, "next": f"fivemforge server logs {quote(server)}"}

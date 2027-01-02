@@ -240,6 +240,8 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
         if not back:
             return {"ok": True, "note": "nothing to test", **({"said": said} if said else {})}
         return {**start(job(str(j.project), back), into, port, wait, ask, commands, at), "note": f"{', '.join(back)} is back as it was; the test server has it that way now"}
+    from . import tidy
+
     look_too = _for_the_look(j, wanted)
     server, names = room.folder(j.project, into), room.closure([*wanted, *(j.known[n] for n in look_too)], j.known)
     running = server.is_dir() and process.state(server)["running"]
@@ -251,6 +253,7 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
     port = room.port_of(server) if running else port or room.free_port()
     questions = _questions(j, wanted, ask)
     log, counts = room.log_so_far(server), _changed_with(j, wanted, names, before)
+    aside = tidy.put_aside(j.project, server, j.known)
     made = room.make(j.project, server, names, [r.name for r in wanted], port, {"ask": questions, **_scene(wanted, commands, at)})
     if other := room.same(wanted, server):
         raise ForgeError(f"the copy of {', '.join(other)} is not what the project holds", "an encrypted resource or a file another program holds open; "
@@ -258,7 +261,7 @@ def start(j: Job, into: str | None, port: int | None, wait: float, ask: list[str
     notes.remember(j.project, loaded_as={n: notes.mark(j.known[n]) for n in names}, began=time.time(), log=log, started_as=same, counts=counts, unread=said, given=[], testing={r.name: notes.mark(r) for r in wanted}, asked={q["id"]: q["text"] for q in questions})
     still_on = running and any(n.part == "asset" for r in wanted for n in j.needs[r.name])
     out = {"ok": True, **({"said": said} if said else {}), "server": str(server), "testing": [r.name for r in wanted], "with": [n for n in names if n not in {r.name for r in wanted}],
-           **({"for_the_look": look_too} if look_too else {}), **({"warnings": made["warnings"]} if made.get("warnings") else {})}
+           **({"for_the_look": look_too} if look_too else {}), **({"gone_from_the_project_and_kept": aside} if aside else {}), **({"warnings": made["warnings"]} if made.get("warnings") else {})}
     if not room.has_key(server):
         return {**out, "phase": "waits for the licence key", "why": "Cfx.re lets no FiveM server start without a key, also not one that only this PC can reach",
                 "open_for_them": [process.KEY_PAGE, str(room.key_file())],
@@ -380,7 +383,7 @@ def _scene(wanted: list[Resource], commands: list[str], at: str | None) -> dict:
 def read(project: Path, log: str | None = None, wait: float = 0) -> dict:
     hearing.wait(project, wait)
     kept = notes.read(project)
-    if not kept.get("testing"):
+    if not kept.get("testing") or not kept.get("server"):
         raise ForgeError("no test was started for this project", "fivemforge preflight says what needs one", next=again(project))
     server, known, redo = Path(kept["server"]), what.resources_of(project), again(project, "start", kept.get("started_as") or "")
     heard = hearing.listen(kept, log)

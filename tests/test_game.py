@@ -60,8 +60,8 @@ class Closing(Temp):
     @unittest.skipUnless(process.WINDOWS, "a job object of Windows")
     def test_a_program_ends_with_its_starter(self):
         """The hidden browser of a stopped `ui` stayed for hours."""
-        code = ("import subprocess, sys, time\nfrom fivemforge.server.process import tied\np = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
-                "keep = tied(p)\nprint(p.pid, flush=True)\ntime.sleep(60)\n")
+        code = ("import subprocess, sys, time\nfrom fivemforge.server.ties import with_us\np = with_us(subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']))\n"
+                "print(p.pid, flush=True)\ntime.sleep(60)\n")
         starter = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
         self.addCleanup(starter.stdout.close)
         child = int(starter.stdout.readline())

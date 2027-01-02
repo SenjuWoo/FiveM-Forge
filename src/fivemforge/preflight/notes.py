@@ -49,6 +49,8 @@ def read(project: Path) -> dict:
             kept[k] = {}
     if not isinstance(kept.get("server", ""), str):
         del kept["server"]
+    if not isinstance(kept.get("began", 0), (int, float)):
+        del kept["began"]
     rows = kept.get("resources")
     return {**kept, "resources": {k: v for k, v in rows.items() if isinstance(v, dict)} if isinstance(rows, dict) else {}}
 

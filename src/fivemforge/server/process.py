@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 
 from ..util import NO_WINDOW, PKG, ForgeError, run_proc, set_config
-from . import artifacts, cfg, hidden, load_state, logs, quote, settings, startup, state_dir
+from . import artifacts, cfg, hidden, load_state, logs, quote, settings, startup, state_dir, ties
 
 WINDOWS = os.name == "nt"
 KEY_PAGE = "https://portal.cfx.re/servers/registration-keys"
@@ -99,37 +99,6 @@ def kill_tree(pid: int, since: int | None) -> bool:
     return True
 
 
-def tied(proc: subprocess.Popen):
-    """Windows: a job object that ends the whole tree when it is closed, also when this process crashes."""
-    import ctypes
-    from ctypes import wintypes
-
-    k = ctypes.WinDLL("kernel32", use_last_error=True)
-
-    class Limits(ctypes.Structure):
-        _fields_ = [
-            ("a", ctypes.c_int64 * 2),
-            ("flags", wintypes.DWORD),
-            ("b", ctypes.c_size_t * 2),
-            ("c", wintypes.DWORD),
-            ("d", ctypes.c_size_t),
-            ("e", wintypes.DWORD * 2),
-            ("io", ctypes.c_uint64 * 6),
-            ("mem", ctypes.c_size_t * 4),
-        ]
-
-    k.CreateJobObjectW.restype = wintypes.HANDLE
-    job = wintypes.HANDLE(k.CreateJobObjectW(None, None))
-    lim = Limits()
-    lim.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    if not k.SetInformationJobObject(job, 9, ctypes.byref(lim), ctypes.sizeof(lim)) or not k.AssignProcessToJobObject(
-        job, wintypes.HANDLE(int(proc._handle))
-    ):
-        k.CloseHandle(job)
-        return None
-    return lambda: k.CloseHandle(job)
-
-
 class Child:
     """A program whose output is collected line by line from both streams, and whose tree can be ended for certain."""
 
@@ -154,7 +123,7 @@ class Child:
         except OSError as e:
             raise ForgeError(f"cannot run {argv[0]}: {e}", "install the server build again", next="fivemforge doctor") from e
         self.born = born(self.proc.pid)
-        self._close = tied(self.proc) if WINDOWS else None
+        self._close = ties.tied(self.proc) if WINDOWS else None
         self._open = [b"", b""]  # the unfinished last line of each stream
         self._readers = [threading.Thread(target=self._read, args=(i, s), daemon=True) for i, s in enumerate((self.proc.stdout, self.proc.stderr))]
         for t in self._readers:

@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from .server.ties import with_us
 from .util import NO_WINDOW, ForgeError, config, download, extract, home, on_path, tools_dir
 
 # The clients' own: vendor/cef/cef_build_name.txt in citizenfx/fivem says 144.0.7559.264, Enhanced ships products/libcef/v103 (103.0.5060.134).
@@ -346,17 +347,13 @@ class Browser:
         if os.name != "nt" and hasattr(os, "geteuid") and os.geteuid() == 0:
             argv.append("--no-sandbox")
         try:
-            self.proc = subprocess.Popen(
+            self.proc = with_us(subprocess.Popen(
                 [*argv, "about:blank"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW
-            )
+            ))
         except OSError as e:
             shutil.rmtree(self.profile, ignore_errors=True)
             raise ForgeError(f"cannot start {self.exe.name}: {e}", SETUP, next=SETUP) from e
-        self.wire = self._tie = None
-        if os.name == "nt":     # a run that is stopped from outside takes its browser along instead of leaving it in the background
-            from .server.process import tied
-
-            self._tie = tied(self.proc)
+        self.wire = None
         try:
             self.port, self.path = self._port()
             self.wire = Wire(self.port, self.path)
@@ -391,13 +388,10 @@ class Browser:
 
     def close(self) -> None:
         try:        # it has nothing to save, and asked politely it takes three times as long; its child processes end with it
-            self.proc.kill()
-            self.proc.wait(20)
-        except (OSError, subprocess.TimeoutExpired):
-            pass    # a busy PC: the pictures are done, do not fail for this
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):       # a busy PC: the pictures are done, do not fail for this
+                self.proc.kill()
+                self.proc.wait(20)
         finally:
-            if self._tie:
-                self._tie()
             if self.wire:
                 self.wire.sock.close()
             for _ in range(20):  # the last child may still hold a profile file for a moment

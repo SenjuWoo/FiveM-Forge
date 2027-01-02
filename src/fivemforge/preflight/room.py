@@ -135,6 +135,16 @@ def key_file() -> Path:
     return home() / "test-server-key.cfg"
 
 
+def _pasted(file: Path) -> str:
+    """The key in this file, however somebody pasted it: in its line, or alone on a line. Nothing of any other setting, that may be another secret."""
+    raw = file.read_bytes()
+    text = raw.decode("utf-16", "replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else read_text(file)
+    lines = [re.sub(r"(?:#|//).*", "", x).strip() for x in text.splitlines()]
+    named = [k for x in lines if (m := re.match(r"(?i)(?:set\s+)?sv_licenseKey\b(.*)", x)) for k in re.findall(r"\w{20,}", m[1])]
+    alone = [m[1] for x in lines if (m := re.fullmatch(r"""["']?(\w{20,})["']?""", x)) and re.search(r"\d", m[1])]
+    return next(iter([*reversed(named), *reversed(alone)]), "")
+
+
 def has_key(server: Path) -> bool:
     """Has this test server a licence key, its own or the one for all? The key goes from file to file and nowhere else."""
     kept, login = key_file(), server / "secrets.cfg"
@@ -145,13 +155,11 @@ def has_key(server: Path) -> bool:
         write_text(kept, f"# The licence key for the test servers on this PC. Make a free one at {process.KEY_PAGE}\n"
                          "# and paste it between the quotes, then save. Not the key of a live server. Never send this file to anyone.\n"
                          'sv_licenseKey ""\n', private=True)
-    raw = kept.read_bytes()
-    words = raw.decode("utf-16", "replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else read_text(kept)
-    keys = re.findall(r"\b\w{20,}\b", re.sub(r"(?m)(?:#|//).*$", "", words))       # however somebody pasted it: a key is the only long word
-    if not keys:
+    key = _pasted(kept)
+    if not key:
         return own
     text = re.sub(rf"(?im)^\s*(?:set\s+)?sv_licenseKey\b.*\n?|^{re.escape(FROM_ALL)}\n?", "", text)
-    write_text(login, f'{text.rstrip()}\n{FROM_ALL}\nset sv_licenseKey "{keys[-1]}"\n', private=True)
+    write_text(login, f'{text.rstrip()}\n{FROM_ALL}\nset sv_licenseKey "{key}"\n', private=True)
     return True
 
 

@@ -334,9 +334,39 @@ class Local(Project):
         run("preflight", "read", "--server", self.root, code=0)
         d = run("preflight", "done", "--server", self.root, code=0)
         self.assertEqual(([], [["Does it work?"]]), (d["taken_off"], [x["no_yes_for"] for x in d["not_accepted_yet"]]), d)
-        for broken in ({"loaded_as": ["x"]}, {"testing": "x"}, {"server": 7}, {"asked": 1}):
+        for broken in ({"loaded_as": ["x"]}, {"testing": "x"}, {"began": "x"}, {"server": 7}, {"asked": 1}):
             notes.remember(self.root, **broken)
             run("preflight", "done", "--server", self.root, code=0)
+        self.assertIn("no test was started", run("preflight", "read", "--server", self.root, code=2)["error"])
+
+    def test_an_earlier_yes_does_not_answer_a_new_question(self):
+        self.tried("car")
+        run("preflight", "read", "--server", self.root, code=0)
+        self.start("car", "--ask", "And the doors?")
+        d = run("preflight", "done", "--server", self.root, code=0)
+        self.assertEqual(([], ["And the doors?"]), (d["taken_off"], d["not_accepted_yet"][0]["no_yes_for"]), d)
+        asked = next(iter(notes.read(self.root)["asked"]))
+        self.log(f"PREFLIGHT|car|{asked}|no")
+        self.assertEqual([], run("preflight", "done", "--server", self.root, code=0)["taken_off"])
+        self.log(f"PREFLIGHT|car|{asked}|yes")
+        self.assertEqual(["car"], run("preflight", "done", "--server", self.root, code=0)["taken_off"])
+
+    def test_two_that_need_each_other_leave_together(self):
+        self.save("shop/server.lua", "exports.notes:hello()\n")
+        self.save("notes/server.lua", "exports.shop:hello()\n")
+        (self.dir / "key.cfg").write_text('sv_licenseKey "' + "a1B2" * 6 + '"\n')
+        self.start("shop", "notes")
+        d = run("preflight", "done", "shop", "--server", self.root, "--force", code=0)
+        self.assertEqual(([], {"shop": "notes"}), (d["taken_off"], d["needed_by"]), d)
+        self.start("shop", "notes")
+        self.assertEqual({"shop", "notes"}, set(run("preflight", "done", "--server", self.root, "--force", code=0)["taken_off"]))
+
+    def test_the_last_copy_outlives_the_next_start(self):
+        self.tried("car")
+        shutil.rmtree(self.root / "resources/car")
+        d = self.start("shop")
+        self.assertEqual(["one"], [Path(x).read_text() for x in d["gone_from_the_project_and_kept"] if x.endswith(".yft")], d)
+        self.assertEqual({"shop"}, self.on_it())
 
     def test_host_test_ok_leads_to_the_tidying_up(self):
         from fivemforge.server import rollback
@@ -367,6 +397,14 @@ class Local(Project):
             kept.write_bytes(text.encode("utf-16" if text == one else "utf-8"))
             self.assertTrue(room.has_key(self.test), text)
             self.assertEqual([one if one in text else two], re.findall(r"cfxk_\w+", secrets.read_text()), "a corrected key gets there, too")
+        for text in (f'sv_licenseKey "{one}"\nset steam_webApiKey "{"9F" * 16}"\n', f'rcon_password "{"secret1" * 4}"\n{one}\nset mysql_connection_string "mysql://a@b"\n',
+                     f'sv_licenseKey "{one}"\nchangeme_paste_your_key_here\n'):
+            kept.write_text(text)
+            self.assertTrue(room.has_key(self.test))
+            self.assertEqual(one, room._pasted(kept), text)
+        for text in (f'sv_licenseKey ""\nrcon_password "{"secret1" * 4}"\n', 'set sv_licenseKey ""\nset mysql_connection_string "mysql://root@127.0.0.1/x"\n'):
+            kept.write_text(text)
+            self.assertEqual("", room._pasted(kept), "another secret is never taken for the key")
         secrets.write_text('sv_licenseKey "one-of-its-own"\n')
         self.assertTrue(room.has_key(self.test))
         self.assertNotIn("cfxk_", secrets.read_text(), "a key of its own goes first")

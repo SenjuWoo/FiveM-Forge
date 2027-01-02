@@ -39,15 +39,15 @@ def done(project: Path, names: list[str], force: bool = False) -> dict:
     if wrong := [n for n in names if n not in on]:
         raise ForgeError(f"{', '.join(wrong)} is not in test", f"in test: {', '.join(on) or 'nothing'}", next=steps.again(project))
     if not on:
-        return {"ok": True, "note": "nothing of a test lies on the test server"}
+        return {"ok": True, "note": "nothing that was in test lies on the test server; what is still there is for the next test"}
     waiting = {} if force else _waiting(project, names or on, known, kept)
     accepted = [n for n in names or on if n not in waiting]
     loaded = list(kept.get("loaded_as") or {})
-    stays = _needed(loaded, known) | {n: "the picture of the live server" for n in for_the_look(project, known)}
+    stays = _staying(accepted, loaded, known, for_the_look(project, known))
     off = [n for n in accepted if n not in stays]
     aside = _take(project, Path(kept["server"]), off, accepted, kept)
     return {"ok": not (names and waiting), "server": kept["server"], "taken_off": off, "stays": [n for n in loaded if n not in off],
-            **({"needed_by": why} if (why := {n: stays[n] for n in accepted if n in stays}) else {}),
+            **({"needed_by": why} if (why := stays) else {}),
             **({"not_accepted_yet": list(waiting.values())} if waiting else {}), **({"changed_there_and_kept": aside} if aside else {}),
             "next": next((row["next"] for row in waiting.values() if "next" in row), steps.again(project))}
 
@@ -60,16 +60,28 @@ def _waiting(project: Path, names: list[str], known: dict[str, Resource], kept: 
             out[n] = {"resource": n, "why": "it is not in the project any more, and this may be the last copy; --force puts it aside"}
             continue
         row = steps.standing(steps.job(str(project), [n]))
-        open_ = [q for i, q in steps.asked_of(kept, known[n]).items() if heard.answers.get(i, {}).get("answer") != "yes"]
-        if not row["proven"] or open_ and row["state"] != notes.STATES[-1]:
+        written = {a.get("asked"): a.get("answer") for a in notes.current(project, known[n], known).get("answers") or []}       # by `read`, before the log was gone
+        open_ = [q for i, q in steps.asked_of(kept, known[n]).items() if (heard.answers.get(i, {}).get("answer") or written.get(q)) != "yes"]
+        if not row["proven"] or open_:
             out[n] = {"resource": n, "state": row["state"], **({"no_yes_for": open_} if open_ else {}), "next": row.get("next") or steps.again(project, "read")}
     return out
 
 
-def _needed(loaded: list[str], known: dict[str, Resource]) -> dict[str, str]:
-    """{resource: one that needs it}, by the same rule that brought it here. Two that need each other are one thing and keep nobody."""
+def _staying(accepted: list[str], loaded: list[str], known: dict[str, Resource], look: list[str]) -> dict[str, str]:
+    """{accepted resource that stays: for whom}. By the same rule that brought it here. Two that need each other leave together or not at all."""
     needs = {n: set(room.closure([known[n]], known)) - {n} for n in loaded if n in known}
-    return {d: n for n, them in needs.items() for d in them if n not in needs.get(d, ())}
+    stays, more = {n: "the picture of the live server" for n in accepted if n in look}, True
+    while more:
+        off = [n for n in accepted if n not in stays]
+        more = {d: n for d in off for n, them in needs.items() if d in them and (n not in off or n not in needs.get(d, ()))}
+        stays.update(more)
+    return stays
+
+
+def put_aside(project: Path, server: Path, known: dict[str, Resource]) -> list[str]:
+    """Before the test server is made again: what the project does not have any more may lie there for the last time."""
+    gone = {n for n in notes.read(project).get("loaded_as") or {} if n not in known}
+    return devcopy.drop(server, gone, last=gone) if gone and (server / devcopy.MADE).is_file() else []
 
 
 def _take(project: Path, server: Path, off: list[str], accepted: list[str], kept: dict) -> list[str]:

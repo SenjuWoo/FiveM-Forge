@@ -20,6 +20,7 @@ from . import notes
 HELPER = PKG / "live" / "forge-preflight"
 NAME = HELPER.name
 SLOTS = 10
+FROM_ALL = "# the key of all test servers on this PC; a key of its own goes here without this line"
 USES = re.compile(r"exports(?:\.([A-Za-z_]\w*)\s*[:.]|\[\s*['\"]([\w-]+)['\"]\s*\])|['\"]@([\w-]+)/")
 LOCAL_ONLY = (
     "many players at once",
@@ -136,18 +137,21 @@ def key_file() -> Path:
 
 def has_key(server: Path) -> bool:
     """Has this test server a licence key, its own or the one for all? The key goes from file to file and nowhere else."""
-    if cfg.licence(cfg.parse(server))["state"] == "set":
-        return True
     kept, login = key_file(), server / "secrets.cfg"
+    own, text = cfg.licence(cfg.parse(server))["state"] == "set", read_text(login) if login.is_file() else ""
+    if own and FROM_ALL not in text:
+        return True
     if not kept.is_file():
         write_text(kept, f"# The licence key for the test servers on this PC. Make a free one at {process.KEY_PAGE}\n"
                          "# and paste it between the quotes, then save. Not the key of a live server. Never send this file to anyone.\n"
                          'sv_licenseKey ""\n', private=True)
-    key = re.search(r'(?m)^\s*(?:set\s+)?sv_licenseKey\s+"?\s*(\w{20,})\s*"?\s*$', read_text(kept))
-    if not key:
-        return False
-    text = re.sub(r"(?m)^\s*(?:set\s+)?sv_licenseKey\b.*\n?", "", read_text(login) if login.is_file() else "")
-    write_text(login, f'{text.rstrip()}\nset sv_licenseKey "{key[1]}"\n', private=True)
+    raw = kept.read_bytes()
+    words = raw.decode("utf-16", "replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else read_text(kept)
+    keys = re.findall(r"\b\w{20,}\b", re.sub(r"(?m)(?:#|//).*$", "", words))       # however somebody pasted it: a key is the only long word
+    if not keys:
+        return own
+    text = re.sub(rf"(?im)^\s*(?:set\s+)?sv_licenseKey\b.*\n?|^{re.escape(FROM_ALL)}\n?", "", text)
+    write_text(login, f'{text.rstrip()}\n{FROM_ALL}\nset sv_licenseKey "{keys[-1]}"\n', private=True)
     return True
 
 
@@ -164,7 +168,7 @@ def up(server: Path, changed: list[str], wait: float) -> dict:
     running = process.state(server)["running"]
     if running:
         lines = []
-        for line in ("refresh", *(f"ensure {n}" for n in (*changed, NAME))):
+        for line in ("refresh", *(f"ensure {devcopy.quoted(n)}" for n in (*changed, NAME))):
             lines += process.run(server, line, 1.5)["output"]
         got = process.status(server)
     else:

@@ -432,7 +432,7 @@ def _changed_with(j: Job, wanted: list[Resource], names: list[str], before: dict
 def _result(project: Path, known: dict, res: Resource, heard: hearing.Heard, errors: list, signs: list, kept: dict) -> dict:
     mine, server = _mine(errors, res, known), Path(kept["server"])
     answers = [a for a in heard.answers.values() if a["resource"] == res.name]
-    open_ = [i for i, a in _asked_of(kept, res, known).items() if i not in heard.answers]
+    open_ = [i for i, a in asked_of(kept, res).items() if i not in heard.answers]
     probe = _probed(server, res.name, kept.get("began", 0))
     no = [a["asked"] for a in answers if a["answer"] == "no"] + probe.get("failed", [])
     failed = bool(mine or no or signs)
@@ -444,7 +444,7 @@ def _result(project: Path, known: dict, res: Resource, heard: hearing.Heard, err
             **({"errors": [_error(e) for e in mine][:6]} if mine else {})}
 
 
-def _asked_of(kept: dict, res: Resource, known: dict) -> dict:
+def asked_of(kept: dict, res: Resource) -> dict:
     """The questions that belong to this resource; their id is made of its name and the text."""
     return {i: q for i, q in (kept.get("asked") or {}).items() if i == f"{zlib.crc32(f'{res.name} {q}'.encode()):08x}"}
 

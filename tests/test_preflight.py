@@ -1,6 +1,7 @@
 """preflight: which test a change needs, the server on this PC for it, what the logs say, and how long a result counts."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -311,10 +312,64 @@ class Local(Project):
         self.start("shop", "notes")
         d = run("preflight", "done", "notes", "--server", self.root, "--force", code=0)
         self.assertEqual(({"notes": "shop"}, {"shop", "notes"}), (d["needed_by"], self.on_it()), d)
+        with open(self.test / "server.cfg", "a", encoding="utf-8") as f:
+            f.write("set my_own_line 1\n")
         (self.test / "resources/shop/server.lua").write_text("print('tried something there')\n")
-        d = run("preflight", "done", "--server", self.root, "--force", code=0)
-        self.assertEqual(set(), self.on_it(), d)
+        d = run("preflight", "done", "shop", "--server", self.root, "--force", code=0)
+        self.assertEqual({"notes"}, self.on_it(), "a library stays for the next test")
         self.assertEqual("print('tried something there')\n", Path(d["changed_there_and_kept"][0]).read_text())
+        self.start("shop", "notes")
+        self.assertTrue([p for p in (self.test / devcopy.ASIDE).rglob("server.cfg") if "my_own_line" in p.read_text()], "a line of somebody is put aside, not lost")
+
+    def test_what_has_no_yes_stays(self):
+        d = self.tried("car")
+        shutil.rmtree(self.root / "resources/car")
+        d = run("preflight", "done", "--server", self.root, code=0)
+        self.assertEqual(([], {"car"}), (d["taken_off"], self.on_it()), "this may be the last copy")
+        d = run("preflight", "done", "--server", self.root, "--force", code=0)
+        self.assertEqual(["car"], d["taken_off"])
+        self.assertTrue([x for x in d["changed_there_and_kept"] if x.endswith("mycar.yft") and Path(x).read_text() == "one"], d)
+        self.save("shop/server.lua", "print('new')\n")
+        self.start("shop", "--ask", "shop: Does it work?")
+        run("preflight", "read", "--server", self.root, code=0)
+        d = run("preflight", "done", "--server", self.root, code=0)
+        self.assertEqual(([], [["Does it work?"]]), (d["taken_off"], [x["no_yes_for"] for x in d["not_accepted_yet"]]), d)
+        for broken in ({"loaded_as": ["x"]}, {"testing": "x"}, {"server": 7}, {"asked": 1}):
+            notes.remember(self.root, **broken)
+            run("preflight", "done", "--server", self.root, code=0)
+
+    def test_host_test_ok_leads_to_the_tidying_up(self):
+        from fivemforge.server import rollback
+
+        record = mock.Mock(n=1, state="untested")
+        record.shown.return_value = {}
+        with mock.patch.object(rollback.hosted, "place", return_value=mock.Mock(repo=self.root)), \
+                mock.patch.object(rollback.deploys, "history", return_value=[record]), mock.patch.object(rollback.deploys, "write"):
+            self.assertEqual("fivemforge host pack", rollback.judge(self.root, "ok")["next"])
+            self.start("car")
+            d = rollback.judge(self.root, "ok")
+            self.assertEqual((["car"], "fivemforge preflight done"), (d["still_on_the_test_server"], d["next"]))
+            self.assertEqual("fivemforge host rollback", rollback.judge(self.root, "bad")["next"])
+
+    def test_a_tested_resource_that_makes_the_light_stays(self):
+        self.save("sky/fxmanifest.lua", MANIFEST + "files { 'timecycle_mods_1.xml' }\ndata_file 'TIMECYCLEMOD_FILE' 'timecycle_mods_1.xml'\n")
+        self.save("sky/timecycle_mods_1.xml", "<x/>")
+        (self.root / "server.cfg").write_text("ensure sky\n")
+        self.tried("sky")
+        d = run("preflight", "done", "--server", self.root, "--force", code=0)
+        self.assertEqual(([], {"sky"}), (d["taken_off"], self.on_it()), d)
+
+    def test_the_key_however_it_was_pasted(self):
+        self.start("car")
+        kept, one, two = self.dir / "key.cfg", "cfxk_" + "a1B2" * 6, "cfxk_" + "c3D4" * 6
+        secrets = self.test / "secrets.cfg"
+        for text in (f'sv_licenseKey "{one}"', f"SET sv_licensekey '{two}' # mine", one, f'sv_licenseKey ""{two}', f'\ufeffset sv_licenseKey {one} // x\r\n'):
+            kept.write_bytes(text.encode("utf-16" if text == one else "utf-8"))
+            self.assertTrue(room.has_key(self.test), text)
+            self.assertEqual([one if one in text else two], re.findall(r"cfxk_\w+", secrets.read_text()), "a corrected key gets there, too")
+        secrets.write_text('sv_licenseKey "one-of-its-own"\n')
+        self.assertTrue(room.has_key(self.test))
+        self.assertNotIn("cfxk_", secrets.read_text(), "a key of its own goes first")
 
     def test_a_project_that_is_the_resources_folder(self):
         flat = self.dir / "flat"

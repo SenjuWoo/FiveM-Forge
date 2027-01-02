@@ -4,7 +4,7 @@ How good the current version is, scored from things that were run or looked at. 
 
 Version: 2.5.1
 Commit: the one tag `v2.5.1` points to
-Date: 2027-01-01
+Date: 2027-01-02
 Assessor: the whole suite; 75 cars of the game measured and converted cars held against them; `preflight` from the change to the answer with a stand-in for the server
 Verdict: usable-with-gaps
 Bar: the best result known today for each row, whoever or whatever makes it. It is no limit: when something better exists, the row is measured against that and its score falls
@@ -24,7 +24,7 @@ Bar: the best result known today for each row, whoever or whatever makes it. It 
 | Agent contract | 4 | run: contract and schema tests over all commands |
 | Graphics and optimization | 3 | run: presets and grades checked against the files of the game; the look was computed, never seen |
 | Server uploads | 3 | run: uploads on a rented host; merges, deletions and ways back against a local SFTP server; the panel answers are simulated |
-| Tests | 4 | run: 2416 tests on Windows with every component, 0 failed, 0 skipped; once more with only what CI has |
+| Tests | 4 | run: 2427 tests on Windows with every component, 0 failed, 0 skipped; once more with only what CI has |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small gaps, 5 matches the bar.
 

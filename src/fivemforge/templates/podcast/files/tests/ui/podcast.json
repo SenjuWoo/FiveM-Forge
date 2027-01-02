@@ -30,7 +30,7 @@
     {"js": "(() => { const a = document.querySelector('audio'); return !!a && !a.paused && !a.error && a.readyState >= 2 })()"},
     {"press": "ArrowDown"},
     {"js": "(() => { const s = document.querySelector('.speed'); s.value = '1.5'; s.dispatchEvent(new Event('change', {bubbles: true})); return true })()"},
-    {"called": "save", "with": {"show": "mornings", "episode": "ep2", "speed": 1.5}},
+    {"called": "save", "with": {"show": "mornings", "episode": "ep2", "speed": 1.5}, "within": 20000, "note": "The page saves every 5 seconds while it plays."},
     {"js": "document.querySelector('audio').playbackRate === 1.5"},
     {"shot": "playing"},
     {"click": ".play"},

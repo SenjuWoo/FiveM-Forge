@@ -6,10 +6,10 @@ What the first tests with a person in the game brought up.
 
 - `preflight start` ended with an internal error in a project whose folder is the `resources` folder itself and whose server.cfg starts a whole `[folder]`.
 - **The licence key is asked for once.** The first test server says why Cfx.re wants one and names the page and the file to open for the person (`open_for_them`); every later test server on this PC takes the key from there. The key never stands in an answer.
-- **New `preflight done`**: what the person has accepted leaves the test server again, with its line in server.cfg and its cache. Frameworks, libraries and what another resource there needs stay; what nobody accepted stays and is named. `host test ok` leads there. What goes live always comes out of the project, never out of the test server.
+- **New `preflight done`**: what the person has accepted leaves the test server again, with its line in server.cfg and its cache. What another resource there needs stays (frameworks, libraries), and so does what changes the picture; what nobody accepted stays and is named. `host test ok` leads there. What goes live always comes out of the project, never out of the test server.
 - A car, a map, clothes or a ped are tested in the light of the live server: `preflight start` brings the resources along that change colours, light or weather (timecycle files, `visualsettings.dat`).
 - After the start the answer holds a link that joins the test server, so nobody has to type into F8 (Legacy).
-- **`live ped <model> --wear`** puts the player into a ped, `--clear` gives the old one back. `preflight start` names it for add-on peds.
+- **`live ped <model> --wear`** puts the player into a ped, `--clear` gives the old model back. `preflight start` names it for add-on peds.
 - `probe`: a ped it shows no longer fights who walks into it, and the end no longer drops the player through the map.
 - `probe make` names the test server first. It says that `localGame` needs developer mode (`+set moo 31337`) and cannot find the files of `data_file`, so add-on peds and cars stay unknown there.
 - A new server starts without a complaint: an empty `[local]` folder is no error, and `set onesync on`, which current server programs refuse with a warning, is no longer written. OneSync is on by default.

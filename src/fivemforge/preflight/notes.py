@@ -44,6 +44,11 @@ def needed(res: Resource, known: dict[str, Resource]) -> list[Resource]:
 def read(project: Path) -> dict:
     kept = load_state(project, FILE)
     kept = kept if isinstance(kept, dict) else {}
+    for k in ("loaded_as", "testing", "asked", "log"):
+        if k in kept and not isinstance(kept[k], dict):
+            kept[k] = {}
+    if not isinstance(kept.get("server", ""), str):
+        del kept["server"]
     rows = kept.get("resources")
     return {**kept, "resources": {k: v for k, v in rows.items() if isinstance(v, dict)} if isinstance(rows, dict) else {}}
 

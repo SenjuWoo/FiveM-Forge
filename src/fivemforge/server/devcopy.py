@@ -50,7 +50,7 @@ def _files(folder: Path):
     """Every file below a folder, as paths relative to it; what lies behind a link belongs to somebody else."""
     for here, dirs, names in os.walk(folder):
         at = Path(here)
-        dirs[:] = [d for d in dirs if not _is_link(at / d)]
+        dirs[:] = [d for d in dirs if not is_link(at / d)]
         yield from ((at / n).relative_to(folder).as_posix() for n in names)
 
 
@@ -79,12 +79,12 @@ class _Renewal:
         """Make room for a file, folder or link of this name."""
         for up in reversed(Path(name).parents[:-1]):  # a file or a link where a folder has to be
             at = self.out / up
-            if _is_link(at):
+            if is_link(at):
                 _remove(at)
             elif at.is_file():
                 self.clear(up.as_posix())
         p = self.out / name
-        if _is_link(p):
+        if is_link(p):
             _remove(p)
         elif p.is_dir():
             for f in list(_files(p)):
@@ -100,7 +100,7 @@ class _Renewal:
 
     def copy(self, src: Path, name: str) -> None:
         dst = self.out / name
-        if not dst.is_file() or _is_link(dst) or _state(dst) != _state(src):
+        if not dst.is_file() or is_link(dst) or _state(dst) != _state(src):
             self.clear(name)
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
@@ -117,7 +117,7 @@ class _Renewal:
         """Take away what an earlier run wrote and the original no longer has; changed files stay."""
         for name in self.old.keys() - self.new.keys():
             p, ups = self.out / name, [self.out / up for up in Path(name).parents[:-1]]
-            if any(map(_is_link, ups)) or not p.is_file() or _state(p) != self.old[name]:
+            if any(map(is_link, ups)) or not p.is_file() or _state(p) != self.old[name]:
                 continue
             _remove(p)
             for up in ups:
@@ -127,15 +127,17 @@ class _Renewal:
         write_text(self.out / WROTE, json.dumps(self.new, separators=(",", ":")))
 
 
-def drop(out: Path, names: set[str]) -> list[str]:
+def drop(out: Path, names: set[str], last: set[str] | None = None) -> list[str]:
     """Take resources out of a clone again, with their lines in its server.cfg and what the server kept of them in its cache. A file somebody
-    changed there moves to ASIDE; returns those files."""
+    changed there moves to ASIDE, and so does every file of the `last` ones, which the original no longer has; returns those files."""
     renew = _Renewal(out)
-    renew.new = dict(renew.old)
+    renew.new, was = dict(renew.old), _state(out / "server.cfg")
     for res in find_resources(out / "resources"):
         if res.name not in names or out / "resources" not in res.path.parents:
             continue
         name = res.path.relative_to(out).as_posix()
+        if last and res.name in last:
+            renew.old = {k: v for k, v in renew.old.items() if not k.startswith(name + "/")}
         renew.clear(name)
         renew.new = {k: v for k, v in renew.new.items() if not k.startswith(name + "/")}
         for up in res.path.parents:
@@ -144,13 +146,14 @@ def drop(out: Path, names: set[str]) -> list[str]:
             up.rmdir()
         shutil.rmtree(out / "cache" / "files" / res.name, ignore_errors=True)
     lines = read_text(out / "server.cfg").splitlines(keepends=True)
-    write_text(out / "server.cfg", "".join(x for x in lines if x.strip() not in {f"ensure {_quoted(n)}" for n in names}))
-    renew.new["server.cfg"] = _state(out / "server.cfg")
+    write_text(out / "server.cfg", "".join(x for x in lines if x.strip() not in {f"ensure {quoted(n)}" for n in names}))
+    if was == renew.old.get("server.cfg"):        # else somebody wrote into it, and the next renewal has to put that aside
+        renew.new["server.cfg"] = _state(out / "server.cfg")
     renew.finish()
     return [f"{renew.home}/{x}" for x in renew.aside]
 
 
-def _is_link(p: Path) -> bool:
+def is_link(p: Path) -> bool:
     """A symlink or a junction; `is_symlink` does not know the second one."""
     try:
         return p.is_symlink() or bool(getattr(p.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
@@ -160,7 +163,7 @@ def _is_link(p: Path) -> bool:
 
 def _remove(p: Path) -> None:
     """Take an earlier copy away. Of a link only the link goes, never what is behind it."""
-    if _is_link(p):
+    if is_link(p):
         if p.is_symlink():
             p.unlink()
         else:
@@ -194,7 +197,7 @@ def by_need(resources: list) -> list:
     return out
 
 
-def _quoted(x: str) -> str:
+def quoted(x: str) -> str:
     return x if re.fullmatch(r"[\w.:@/+-]+", x) else '"' + x.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
@@ -238,14 +241,14 @@ def _settings_of(server: Path, found: list) -> tuple[list[str], list[str]]:
             if leads_out(key, value, name == "sets") or leaks.mask(line) != line and not key.lower().endswith("hotkey"):
                 out.append(key)
                 continue
-            keep.append(" ".join([x.name if x.name in cfg.SETTERS else "set", key, _quoted(value)]))
+            keep.append(" ".join([x.name if x.name in cfg.SETTERS else "set", key, quoted(value)]))
         elif name in startup.RIGHTS:
             if any(live.NAME in a for a in x.args):
                 continue
             if any(a.lower().startswith("identifier.") for a in x.args):
                 out.append(f"{name} for a person")
                 continue
-            keep.append(" ".join([name, *map(_quoted, x.args)]))
+            keep.append(" ".join([name, *map(quoted, x.args)]))
     return keep, list(dict.fromkeys(out))
 
 
@@ -318,7 +321,7 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
             _link_dir(res.path, dst)
             linked.append(res.name)
         else:
-            if _is_link(dst):
+            if is_link(dst):
                 _remove(dst)
             for f in _files(res.path):
                 if not {".git", "node_modules"} & set(f.split("/")):
@@ -349,7 +352,7 @@ def devcopy(src, out, *, link_streams: bool = False, keep_encrypted: bool = Fals
         f'sv_hostname "{title} (local dev)"',
         "",
         *(["# settings of the original, without its secrets", *lines, ""] if lines else []),
-        *(f"ensure {_quoted(n)}" for n in (*order, *(a.name for a in add))),
+        *(f"ensure {quoted(n)}" for n in (*order, *(a.name for a in add))),
     ]
     renew.text("server.cfg", "\n".join(text) + "\n")
     if not (out_p / "secrets.cfg").exists():

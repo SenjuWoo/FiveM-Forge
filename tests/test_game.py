@@ -1,8 +1,12 @@
 """Closing the game: by its own quit, from outside when it hangs, and never one that somebody plays elsewhere."""
+import os
+import subprocess
+import sys
+import time
 import unittest
 from unittest import mock
 
-from support import Temp, run
+from support import ROOT, Temp, run
 
 from fivemforge.server import game, live, process
 from fivemforge.util import ForgeError
@@ -48,6 +52,26 @@ class Closing(Temp):
     def test_the_server_is_no_game(self):
         for name, mine, is_game in (("FXServer.exe", False, False), ("FiveM.exe", True, False), ("FiveMSomething.exe", False, False), ("FiveM_b3889_GTAProcess.exe", True, True)):
             self.assertEqual((mine, is_game), (bool(game.ITS_OWN.match(name)), bool(game.GAME.match(name))), name)
+
+    @unittest.skipUnless(process.WINDOWS, "a snapshot of Windows")
+    def test_what_runs_is_seen(self):
+        self.assertIn(os.getpid(), [pid for _, pid in game._everything()])
+
+    @unittest.skipUnless(process.WINDOWS, "a job object of Windows")
+    def test_a_program_ends_with_its_starter(self):
+        """The hidden browser of a stopped `ui` stayed for hours."""
+        code = ("import subprocess, sys, time\nfrom fivemforge.server.process import tied\np = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+                "keep = tied(p)\nprint(p.pid, flush=True)\ntime.sleep(60)\n")
+        starter = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+        self.addCleanup(starter.stdout.close)
+        child = int(starter.stdout.readline())
+        self.assertIsNotNone(process.born(child))
+        starter.kill()
+        starter.wait()
+        until = time.time() + 20
+        while process.born(child) and time.time() < until:
+            time.sleep(0.1)
+        self.assertIsNone(process.born(child))
 
     def test_the_options(self):
         self.assertIn("quit", str(run("capabilities", "live", code=0)))

@@ -13,6 +13,7 @@ What the first tests with a person in the game brought up.
 - **`live ped <model> --wear`** puts the player into a ped, `--clear` gives the old model back. `preflight start` names it for add-on peds.
 - `probe`: a ped it shows no longer fights who walks into it, and the end no longer drops the player through the map.
 - `probe make` names the test server first. It says that `localGame` needs developer mode (`+set moo 31337`) and cannot find the files of `data_file`, so add-on peds and cars stay unknown there.
+- A `ui` or a test run that is stopped from outside takes its hidden browser along. It stayed in the background and slowed the PC down (Windows).
 - A new server starts without a complaint: an empty `[local]` folder is no error, and `set onesync on`, which current server programs refuse with a warning, is no longer written. OneSync is on by default.
 
 ## 2.5.0 - 2027-01-01

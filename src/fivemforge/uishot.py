@@ -352,7 +352,11 @@ class Browser:
         except OSError as e:
             shutil.rmtree(self.profile, ignore_errors=True)
             raise ForgeError(f"cannot start {self.exe.name}: {e}", SETUP, next=SETUP) from e
-        self.wire = None
+        self.wire = self._tie = None
+        if os.name == "nt":     # a run that is stopped from outside takes its browser along instead of leaving it in the background
+            from .server.process import tied
+
+            self._tie = tied(self.proc)
         try:
             self.port, self.path = self._port()
             self.wire = Wire(self.port, self.path)
@@ -392,6 +396,8 @@ class Browser:
         except (OSError, subprocess.TimeoutExpired):
             pass    # a busy PC: the pictures are done, do not fail for this
         finally:
+            if self._tie:
+                self._tie()
             if self.wire:
                 self.wire.sock.close()
             for _ in range(20):  # the last child may still hold a profile file for a moment

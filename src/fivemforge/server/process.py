@@ -99,7 +99,7 @@ def kill_tree(pid: int, since: int | None) -> bool:
     return True
 
 
-def _job(proc: subprocess.Popen):
+def tied(proc: subprocess.Popen):
     """Windows: a job object that ends the whole tree when it is closed, also when this process crashes."""
     import ctypes
     from ctypes import wintypes
@@ -154,7 +154,7 @@ class Child:
         except OSError as e:
             raise ForgeError(f"cannot run {argv[0]}: {e}", "install the server build again", next="fivemforge doctor") from e
         self.born = born(self.proc.pid)
-        self._close = _job(self.proc) if WINDOWS else None
+        self._close = tied(self.proc) if WINDOWS else None
         self._open = [b"", b""]  # the unfinished last line of each stream
         self._readers = [threading.Thread(target=self._read, args=(i, s), daemon=True) for i, s in enumerate((self.proc.stdout, self.proc.stderr))]
         for t in self._readers:

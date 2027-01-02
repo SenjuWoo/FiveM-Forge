@@ -19,11 +19,11 @@ and reading files back are not the game.
 
 ## Release
 
-2.5.0, 2027-01-01: commit `c053491`, CI, CodeQL, macOS and the release run green, no open alerts, `fivem-forge-v2.5.0.zip` SHA-256 `b3fd1e4a35176b41df346914f221821afc90ec3646ee769ecf4fb6961fb0e803`, downloaded and compared. Installed as a stranger with Python there (`docs/RELEASE.md` step 5; not with an empty PATH). `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
+2.6.0, 2027-01-02: commit `41f8542`, CI, CodeQL and the release run green (macOS was not waited for), no open alerts, `fivem-forge-v2.6.0.zip` SHA-256 `b49b04cd5983a91d1156786c0c84803b815338b79cabd365b988fb1370dce433`, downloaded and compared. Installed as a stranger with Python there (`docs/RELEASE.md` step 5; not with an empty PATH). `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
 
 ## Known and left alone
 
 - `tests/quality.json` lists what is still larger than the limits of the code; the list only gets shorter.
 - `map view --world` needs about 6 GB of free memory for Blender.
-- Not seen in the game yet: a car with the look of 2.5.0, the questions of `preflight`; of 2.4.0 a ped with the repaired head, the new shine of clothes, a car thinned by the forge.
+- Not seen in the game yet: of 2.6.0 `live quit`, going from a live server to a test server without a restart of FiveM, the join link, the ped of `probe`; a car with the look of 2.5.0, the questions of `preflight`; of 2.4.0 a ped with the repaired head, the new shine of clothes, a car thinned by the forge.
 - Everything that needs a game client: `fivemforge probe golden` is ready for a person.

@@ -19,7 +19,7 @@ and reading files back are not the game.
 
 ## Release
 
-2.4.0, 2027-01-01: commit `3b1bc9b`, CI, CodeQL and the release run green (macOS was not waited for), no open alerts, `fivem-forge-v2.4.0.zip` SHA-256 `a73842a7de47f656f057579655c9f0685d26e8eea338c7a9cc2dcca5c2f112b3`, downloaded and compared. Installed as a stranger with Python there (`docs/RELEASE.md` step 5; not with an empty PATH). `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
+2.5.0, 2027-01-01: commit `c053491`, CI, CodeQL, macOS and the release run green, no open alerts, `fivem-forge-v2.5.0.zip` SHA-256 `b3fd1e4a35176b41df346914f221821afc90ec3646ee769ecf4fb6961fb0e803`, downloaded and compared. Installed as a stranger with Python there (`docs/RELEASE.md` step 5; not with an empty PATH). `main` is protected: nobody can force a push or delete it, and changes of others need a pull request with green `ci` and CodeQL; the owner of the repository may still push directly. A rewrite of the history needs the rule "main: no force push, no deletion" switched off for that moment. The history was written again on 2026-12-29: commits and digests of 0.14.1 to 0.18.0 in older notes no longer exist.
 
 ## Known and left alone
 

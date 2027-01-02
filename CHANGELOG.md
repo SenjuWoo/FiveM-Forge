@@ -24,6 +24,7 @@ What the first tests with a person in the game brought up:
 - Two copies of the forge that share one tool folder no longer rewrite each other's table of natives, which made a test fail now and then.
 - New guide `light-and-sky`, measured in the game: more depth by day, soft sun shadows that keep people and lamp posts, clouds on a sunny day, the tint of the shade, why one PC has no sun shadows, and a whole sky pack from a script instead of replaced weather files.
 - A look made by a script did nothing, or kept its old values, after its resource restarted: the example in the guide and the photo module empty it first.
+- `check` called `sv_enforceGameBuild 3717` a build nobody can run. It is the old number of 3751, and FiveM still takes it: a hint now, not an error.
 - **A test server runs the same game as the live one**, so FiveM no longer restarts when somebody goes from one to the other. `server create` and every `server start` take the game build, `sv_pureLevel` and the pool sizes from the server.cfg of the project, or of `--live <folder>`; what was set differently on purpose stays and is named. The copies of `preflight` and `server devcopy` lost the pool sizes.
 - A new server starts without a complaint: an empty `[local]` folder is no error, and `set onesync on`, which current server programs refuse with a warning, is no longer written. OneSync is on by default.
 

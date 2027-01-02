@@ -17,6 +17,7 @@ from .. import leaks
 from ..leaks import mask  # noqa: F401 (part of this module's interface)
 from ..resources import Resource, find_resources
 from ..util import KNOWLEDGE, load_json, read_text, run_proc, which
+from . import gamecfg
 
 SETTERS = {"set", "setr", "sets", "seta"}
 SYSTEM_RESOURCES = {"chat", "monitor", "txadmin", "webpack", "yarn"}  # inside the server itself
@@ -159,10 +160,10 @@ def parse(server: Path, start: str = "server.cfg", resources: dict[str, Resource
 
 
 def game_build(value: str) -> int | None:
-    """The number behind sv_enforceGameBuild, which also takes names such as mp2024_02."""
+    """The number behind sv_enforceGameBuild, which also takes names such as mp2024_02 and an old number that FiveM itself turns into the new one."""
     names = {a: int(b) for b, row in facts()["builds"]["legacy"].items() for n in row.split() for a in (n, n if n.startswith("mp") else "mp" + n)}
     value = value.strip().lower()
-    return int(value) if value.isdigit() else names.get(value)
+    return facts()["builds"]["old"].get(value) or (int(value) if value.isdigit() else names.get(value))
 
 
 def licence(cfg: Cfg) -> dict:
@@ -398,28 +399,7 @@ def check(server: Path, edition: str, resources: list[Resource] | None = None) -
             add("CFG-ORDER", x, f"{name} is set after {late[0]} was started, which reads it", f"move this line above `ensure {late[0]}`")
 
     # game build and pools
-    x = cfg.get("sv_enforceGameBuild")
-    if x:
-        value, builds = x.convar[1].lower(), data["builds"]
-        build = game_build(value)
-        if edition == "enhanced" and build not in builds["enhanced"]:
-            add("CFG-BUILD", x, f"Enhanced runs build {builds['default']} only (or 1, the game without DLC), not {value}", "remove the line")
-        elif edition == "legacy" and str(build) not in builds["legacy"]:
-            add("CFG-BUILD", x, f"{value} is not a build clients can run", f"newest {builds['default']}; all: " + " ".join(builds["legacy"]))
-    for x in cfg.commands("increase_pool_size"):
-        pool, size = (x.args + ["", ""])[:2]
-        pools = data["pools"][edition]
-        limit = pools.get(pool)
-        if limit is None:
-            close = difflib.get_close_matches(pool, pools, 1, 0.6)
-            add(
-                "CFG-POOL",
-                x,
-                f"{pool or 'nothing'} is not a pool that can grow on {edition}",
-                f"did you mean {close[0]}?" if close else f"fivemforge server setting increase_pool_size --edition {edition}",
-            )
-        elif not size.isdigit() or not 0 < int(size) <= limit:
-            add("CFG-POOL", x, f"{pool} can grow by at most {limit}, not {size or 'nothing'}", f'increase_pool_size "{pool}" {limit}')
+    gamecfg.check(cfg, edition, data, game_build, add)
 
     # endpoints
     ends = endpoints(cfg)

@@ -33,7 +33,8 @@ def missing(framework: str, edition: str, templates: tuple[str, ...] = ()) -> li
     return need
 
 
-def make(folder: Path, framework: str, edition: str, name: str | None, port: int, resources: list[str], admin: str) -> dict:
+def make(folder: Path, framework: str, edition: str, name: str | None, port: int, resources: list[str], admin: str, like: str | None = None) -> dict:
+    """`like`: the folder of the live server, whose game build and pool sizes this one takes."""
     wanted = [_wanted(r) for r in resources or (FIRST if framework != "none" else FIRST[1:])]
     if admin:
         admin = admins.identifier(admin if ":" in admin else f"fivem:{admin}", folder)
@@ -42,7 +43,7 @@ def make(folder: Path, framework: str, edition: str, name: str | None, port: int
         raise ForgeError(f"not downloaded yet: {', '.join(absent)}", f"{cmd}, then the same line again; nothing was written", next=cmd)
     folder = Path(folder).resolve()
     steps: list[dict] = []
-    made = _step(steps, "the server folder", lambda: create.create(folder, framework, edition, name, port))
+    made = _step(steps, "the server folder", lambda: create.create(folder, framework, edition, name, port, like))
     where = quote(folder)
     rows = [("the database", lambda: _database(folder, made.get("sql", [])))] if framework != "none" else []
     rows += [(f"your resource {n}", lambda t=t, n=n: _resource(folder, t, n, framework)) for t, n in wanted]

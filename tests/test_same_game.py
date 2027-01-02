@@ -1,11 +1,12 @@
 """A test server runs the same game as the live one, or FiveM restarts each time somebody goes from one to the other."""
-import os
+import shutil
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from support import Temp, run
 
-from fivemforge.server import devcopy, samegame, settings
+from fivemforge.server import devcopy, samegame
 
 LIVE = ('endpoint_add_tcp "0.0.0.0:30120"\nendpoint_add_udp "0.0.0.0:30120"\nsv_pureLevel 1\nsv_enforceGameBuild 3717\n'
         'increase_pool_size "MapDataLoadedNode" 1000\nsv_maxClients 64\nsv_licenseKey "abc123private"\n')
@@ -53,17 +54,50 @@ class SameGame(Temp):
         self.assertEqual(["sv_enforceGameBuild is 3570 here and 3717 on the live server"], d["restarts_the_game"])
         self.assertNotIn(SAME[1], self.rows(own))
 
-    def test_named_and_by_the_folder_one_stands_in(self):
+    def test_the_old_number_of_a_build_is_that_build(self):
+        own = self.live / "private/test"
+        self.create(own)
+        file = own / "server.cfg"
+        file.write_text(file.read_text("utf-8") + "\nsv_enforceGameBuild 3751\n", "utf-8")
+        self.assertNotIn("restarts_the_game", samegame.match(own), "FiveM turns 3717 into 3751")
+        found = [x for x in run("check", self.live)["findings"] if x["rule"] == "CFG-BUILD"]
+        self.assertEqual([("info", "sv_enforceGameBuild 3751")], [(x["level"], x["fix"]) for x in found])
+
+    def test_named(self):
         self.create(self.dir / "a", "--live", self.live)
-        self.assertEqual(str(self.live.resolve()), settings(self.dir / "a")["live"])
         self.assertIn(SAME[1], self.rows(self.dir / "a"))
-        before = os.getcwd()
-        self.addCleanup(os.chdir, before)
-        os.chdir(self.live)
-        self.create(self.dir / "b")
-        os.chdir(before)
-        self.assertIn("same_game", samegame.match(self.dir / "b"), "it is remembered for the next start")
-        self.assertIn("server.cfg", run("server", "create", self.dir / "c", "--live", self.dir, code=2)["error"])
+        self.assertNotIn(self.live.name, (self.dir / "a/.fivemforge.json").read_text(), "others get this file")
+        self.assertIn("same_game", samegame.match(self.dir / "a"), "it is remembered for the next start")
+        self.assertIn("no live server", run("server", "create", self.dir / "c", "--live", self.dir, code=2)["error"])
+        self.assertFalse((self.dir / "c").exists())
+
+    def test_a_copied_project_follows_itself(self):
+        self.create(self.live / "private/test")
+        shutil.copytree(self.live, self.dir / "two")
+        (self.dir / "two/server.cfg").write_text(LIVE.replace("3717", "3889"))
+        samegame.match(self.dir / "two/private/test")
+        self.assertIn("set sv_enforceGameBuild 3889", self.rows(self.dir / "two/private/test"))
+
+    def test_what_a_person_wrote_into_the_file(self):
+        own = self.live / "private/test"
+        self.create(own)
+        file = own / "server.cfg"
+        text = file.read_text("utf-8").replace(samegame.END, "ensure my_own\n" + samegame.END)
+        file.write_bytes(text.replace("\n", "\r\n").encode() + b"# caf\xe9\r\n")
+        (self.live / "server.cfg").write_text(LIVE.replace("3717", "3889"))
+        samegame.match(own)
+        raw = file.read_bytes()
+        self.assertIn(b"set sv_enforceGameBuild 3889\r\n", raw)
+        self.assertEqual(1, raw.count(b"ensure my_own\r\n"))
+        self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "the line ends stay")
+        self.assertTrue(raw.endswith(b"# caf\xe9\r\n"), "and every letter")
+
+    def test_a_file_that_cannot_be_written_stops_no_start(self):
+        own = self.live / "private/test"
+        self.create(own)
+        (self.live / "server.cfg").write_text(LIVE.replace("3717", "3889"))
+        with mock.patch.object(samegame.Path, "write_bytes", side_effect=PermissionError(13, "locked")):
+            self.assertIn("could not be written", samegame.match(own)["same_game_failed"])
 
     def test_who_is_left_alone(self):
         alone = self.dir / "alone"

@@ -138,7 +138,7 @@
   "voice_internal": "enhanced", "voice_external_host": "enhanced", "voice_external_connect": "enhanced"
  },
  "builds": {
-  "default": 3889, "enhanced": [1, 3889],
+  "default": 3889, "enhanced": [1, 3889], "old": {"3717": 3751},
   "legacy": {"1": "", "1604": "xm18 christmas2018", "2060": "sum", "2189": "h4 heist4", "2372": "tuner", "2545": "security", "2612": "mpg9ec", "2699": "mpsum2", "2802": "mpchristmas3", "2944": "mp2023_01",
              "3095": "mp2023_02", "3258": "mp2024_01", "3407": "mp2024_02", "3570": "mp2025_01", "3751": "mp2025_02", "3788": "mp2026_patch_01", "3889": "mp2026_01"}
  },

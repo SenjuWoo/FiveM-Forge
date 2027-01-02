@@ -165,9 +165,9 @@ def _question(u: dict) -> dict:
 def _here() -> str:
     """The server one works in: this folder or one above it, which may be a resources folder alone. Else the one started last, unless it is a test server."""
     here = Path.cwd().resolve()
-    for d in (here, *here.parents[:-1]):
-        if is_server(d) or next(d.glob("[[]*[]]/*/fxmanifest.lua"), None):
-            return str(d)
+    up = (here, *here.parents[:-1])
+    if found := next((d for d in up if is_server(d)), None) or next((d for d in up if next(d.glob("[[]*[]]/*/fxmanifest.lua"), None)), None):
+        return str(found)
     last = config().get("server") or ""
     return "" if last and (Path(last) / ".forge-devcopy").is_file() else last
 

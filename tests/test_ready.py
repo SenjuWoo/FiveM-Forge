@@ -34,10 +34,10 @@ class Ready(Temp):
         self.assertEqual("empty", cfg.licence(cfg.parse(folder))["state"])
         self.assertIn("portal.cfx.re", d["a_person_must"])
 
-    def begins(self, framework: str) -> None:
+    def begins(self, framework: str, *more) -> None:
         """Nobody names a resource: the server has a job, whose name the framework knows, and a map."""
         folder = self.dir / framework
-        d = run("server", "create", folder, "--framework", framework, "--ready", code=0)
+        d = run("server", "create", folder, "--framework", framework, "--ready", *more, code=0)
         self.assertTrue(all(s["ok"] for s in d["steps"]), d["steps"])
         self.assertTrue((folder / "resources/[local]/my_map/stream/my_map.ymap").is_file())
         self.assertTrue((folder / "resources/[local]/my_job/config/shared.lua").is_file())
@@ -80,7 +80,11 @@ class Ready(Temp):
 
     @needs("fxserver", "sim", "libs", "mariadb")
     def test_begins_with_a_job_and_a_map_on_a_core_of_its_own(self):
-        self.begins("own")
+        live = self.dir / "live"
+        live.mkdir()
+        (live / "server.cfg").write_text("sv_enforceGameBuild 3717\n")
+        self.begins("own", "--live", live)
+        self.assertIn("set sv_enforceGameBuild 3717", (self.dir / "own/server.cfg").read_text("utf-8"))
 
     def test_asks_for_every_download_at_once_and_writes_nothing(self):
         with mock.patch.object(ready, "missing", return_value=["libs", "qbox", "mariadb"]):

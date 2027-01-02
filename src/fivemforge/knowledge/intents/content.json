@@ -3,7 +3,7 @@
     "id": "everywhere",
     "title": "Put a new car, item, weapon or job everywhere this server needs it: menus, pictures, phone",
     "match": ["my new car is not in the admin menu", "put my car into the admin menu", "add the car to the spawn menu", "the new car has no picture", "preview picture of my car is missing",
-              "no image for the new car in the garage app", "car does not show up in the garage app", "show my new car in the phone", "add it everywhere it belongs", "put the new item everywhere",
+              "no image for the new car in the garage app", "the car model I added is not in the garage app", "show my new car in the phone", "add it everywhere it belongs", "put the new item everywhere",
               "the item is not in the admin menu", "what did i forget for my new car", "what is still missing for the new item", "finish adding my car", "the new job is missing in the menu",
               "weapon has no picture in the shop", "register the car in all menus", "is my new car complete", "new car is missing in the list"],
     "steps": [

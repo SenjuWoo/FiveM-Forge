@@ -103,7 +103,9 @@ class Missing(Temp):
             self.assertIn("<server>", answer._fill("missing x <server>", u))
             self.write("[mine]/a/fxmanifest.lua", "")
             with mock.patch.object(answer.Path, "cwd", return_value=self.res / "[mine]/a"):
-                self.assertEqual(str(self.res.resolve()), answer._here(), "the resources folder one stands in goes first")
+                self.assertEqual(str(self.res.resolve()), answer._here(), "a resources folder alone")
+                (self.res.parent / "server.cfg").write_text("")
+                self.assertEqual(str(self.res.parent.resolve()), answer._here(), "the server above it goes first")
 
     def test_plan_leads_there_and_builds_no_second_menu(self):
         d = run("plan", "add my new car to the server so it is in the car dealer, the admin menu and the garage app with a picture", code=0)

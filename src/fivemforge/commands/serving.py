@@ -52,7 +52,7 @@ def _server(a, words: list[str]) -> Path:
         arg("--admin", metavar="ID", help="create: with --ready, who is an admin: fivem:1234567"),
         arg("--group", metavar="NAME", help="admin: the group (admin), for example mod"),
         arg("--port", type=int, metavar="N", help="create, devcopy: game port (30120)"),
-        arg("--live", metavar="DIR", help="create: the folder with the server.cfg of the live server, for the same game build (default: the project this stands in)"),
+        arg("--live", metavar="DIR", help="create: the folder with the server.cfg of the live server, for the same game build (default: the project the new folder lies in)"),
         arg("--public", action="store_true", help="start, restart: let other computers in, when server.cfg listens on more than 127.0.0.1"),
         arg("--build", type=int, metavar="N", help="start, restart, scan: another installed server build"),
         arg("--install", metavar="BUILD", help="artifacts: recommended, latest, pinned or a number"),
@@ -105,7 +105,7 @@ def _create(a) -> dict:
     folder, edition, port = Path(a.words[0]), a.edition or "legacy", a.port or 30120
     if a.ready:
         from ..server import ready
-        return ready.make(folder, a.framework, edition, a.name, port, a.resource, a.admin or "")
+        return ready.make(folder, a.framework, edition, a.name, port, a.resource, a.admin or "", a.live)
     if a.resource or a.admin:
         raise ForgeError("--resource and --admin belong to --ready", "add --ready; or create the server first, then `fivemforge new` and `fivemforge server admin add`")
     return create.create(folder, a.framework, edition, a.name, port, a.live)

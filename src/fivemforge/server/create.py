@@ -266,9 +266,7 @@ def _copy(sources: list[str], dest: Path) -> None:
 
 def create(folder: Path, framework: str = "none", edition: str = "legacy", name: str | None = None, port: int = 30120, live: str | None = None) -> dict:
     folder = Path(folder).resolve()
-    if live and not (Path(live) / "server.cfg").is_file():
-        raise ForgeError(f"no server.cfg in {live}", "--live takes the folder that holds the server.cfg of the live server")
-    _may(folder, framework, edition, port)
+    _may(folder, framework, edition, port, live)
     name = re.sub(r'["\r\n;]', "", name or folder.name).strip() or "FiveM server"
     # Built beside it and renamed at the end: what stands under the name is whole, also after a power cut.
     part = folder.with_name(folder.name + ".part")
@@ -283,11 +281,15 @@ def create(folder: Path, framework: str = "none", edition: str = "legacy", name:
     from . import samegame
 
     if live:
-        save_settings(folder, live=str(Path(live).resolve()))
-    return {**_made(folder, framework, edition, sql), **samegame.match(folder, Path.cwd())}
+        samegame.name_live(folder, live)
+    return {**_made(folder, framework, edition, sql), **samegame.match(folder)}
 
 
-def _may(folder: Path, framework: str, edition: str, port: int) -> None:
+def _may(folder: Path, framework: str, edition: str, port: int, live: str | None) -> None:
+    from . import samegame
+
+    if live:
+        samegame.need(live)
     if edition not in EDITIONS or framework not in LAYOUT:
         raise ForgeError(f"unknown edition or framework: {edition}, {framework}", "legacy or enhanced; none, own, ox, esx, qbcore or qbox")
     if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):

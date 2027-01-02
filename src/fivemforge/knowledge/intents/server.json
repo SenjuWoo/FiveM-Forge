@@ -117,6 +117,7 @@
       {"run": "fivemforge live errors", "why": "what came up since the last look"},
       {"run": "fivemforge live lua \"GetPlayerName(1)\"", "why": "ask the server; in the game with --player 1"},
       {"run": "fivemforge live handling fInitialDriveForce=0.32", "why": "for a car: change, drive, repeat"},
+      {"run": "fivemforge live quit", "why": "closes the game without its question whether the person is sure; ask before you do it while somebody plays"},
       {"run": "fivemforge live remove <server folder>", "why": "before the server is shared or opened"}
     ],
     "guides": ["live-testing"],

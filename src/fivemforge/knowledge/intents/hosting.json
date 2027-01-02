@@ -9,7 +9,7 @@
       {"run": "fivemforge preflight start --ask \"<one yes or no question>\"", "why": "only for what a server or a person has to see: a small server on this PC with the changed resources in it, apart from the live one"},
       {"do": "the person types a licence key into secrets.cfg of the test server once, joins with the line in `do`, tries it, answers with Y or N and writes what shall change, right in the game"},
       {"run": "fivemforge preflight read --wait 600", "why": "waits for the person: answers, their words with the place, script errors, crashes. Change what they said, then the command in `after_a_change` loads it into the running server"},
-      {"run": "fivemforge preflight stop"},
+      {"run": "fivemforge preflight stop --game", "why": "the game first, without its question whether the person is sure, then the server"},
       {"run": "fivemforge host plan", "why": "then the upload; it names what was not tested"}
     ],
     "guides": ["preflight", "hosted-server"],

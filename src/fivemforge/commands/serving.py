@@ -328,14 +328,8 @@ def _folder(a, example: str) -> str:
     "Drive a dev server and connected game: Lua, restarts, look raycast, place props, pins, orbit shots, handling, perf",
     "server",
     args=[
-        arg(
-            "action",
-            choices=[
-                "install", "remove", "status", "players", "lua", "restart", "errors",
-                "where", "look", "entities", "entity", "tp", "spawn", "clear",
-                "handling", "shot", "orbit", "pins", "ui", "attach", "ped", "place", "event", "perf",
-            ],
-        ),
+        arg("action", choices=["install", "remove", "status", "players", "lua", "restart", "errors", "where", "look", "entities", "entity", "tp", "spawn", "clear",
+                               "handling", "shot", "orbit", "pins", "ui", "attach", "ped", "place", "event", "perf", "quit"]),
         arg(
             "words",
             nargs="*",
@@ -372,7 +366,7 @@ def _folder(a, example: str) -> str:
         arg("--port", type=int, default=13172, metavar="N", help="ui: CEF DevTools port (13172)"),
         arg("--enter", action="store_true", help="spawn: seat player in vehicle"),
         arg("--seconds", type=float, metavar="S", help="restart, perf, lua, ui, event: how long at most (8, 10, 15, 2, 1)"),
-        arg("--force", action="store_true", help="write over a picture the forge did not make"),
+        arg("--force", action="store_true", help="write over a picture the forge did not make; quit: end the one game on this PC from outside"),
         arg("--width", type=int, default=1600, metavar="PX", help="shot/orbit/attach/ped: width (1600)"),
         arg("--out", metavar="PATH", help="shot/attach/ped/ui: file; orbit/pins: folder; perf: recording; place list: new JSON file"),
         arg("--limit", type=int, metavar="N", help="max rows for entities (30) or place (8)"),
@@ -641,6 +635,11 @@ def _live_attach(link, folder, a, words) -> dict:
     rot = tuple(a.rot) if a.rot else (0.0, 0.0, 0.0)
     out = Path(a.out) if a.out else None
     return link.attach(folder, model, bone=a.bone, pos=pos, rot=rot, player=a.player, out=out, width=min(max(320, a.width), 3840))
+
+
+def _live_quit(link, folder, a, words) -> dict:
+    from ..server import game
+    return game.close(folder, a.player, a.force)
 
 
 def _live_ped(link, folder, a, words) -> dict:

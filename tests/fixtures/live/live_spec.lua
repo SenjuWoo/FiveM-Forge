@@ -264,6 +264,15 @@ describe('a player\'s game', function()
     expect(post(sim, 'pins').json.result.pins[1].note):is('later')
   end)
 
+  it('closes the game after the answer has left', function()
+    local sim = world(nil, 1)
+    local quits = 0
+    sim:mock('QuitGame', function() quits = quits + 1 end, 'client')
+    expect(post(sim, 'quit').json.ok):is(true)
+    sim:advance(1000)
+    expect(quits):is(1)
+  end)
+
   it('puts the player into a ped and gives the old one back', function()
     local sim = world(nil, 1)
     local function model() return post(sim, 'lua', { code = 'GetEntityModel(GetPlayerPed(GetPlayers()[1]))' }).json.result.values[1] end

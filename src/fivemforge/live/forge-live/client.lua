@@ -372,6 +372,12 @@ function ops.attach(args)
     return { ok = true, model = modelName, bone = boneId, pos = pos, rot = rot, handle = previewProp }
 end
 
+-- Closing the window makes the game ask the person whether they are sure; this does not. The answer leaves first.
+function ops.quit()
+    SetTimeout(500, function() QuitGame() end)
+    return { ok = true }
+end
+
 -- The player becomes this ped. SetPlayerModel makes a new ped, so PlayerPedId() is asked again behind it.
 local function wear(hash)
     SetPlayerModel(PlayerId(), hash)

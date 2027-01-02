@@ -9,7 +9,7 @@ STEPS = {
     "start": "a small test server on this PC with the changed resources in it, and the line to join",
     "read": "what the person answered and wrote in the game, script errors, crashes",
     "done": "take what the person has accepted off the test server; frameworks, libraries and what the picture depends on stay",
-    "stop": "end the server that start made, and only that one",
+    "stop": "end the server that start made, and only that one; --game closes the game on it first",
 }
 
 
@@ -33,6 +33,7 @@ STEPS = {
         arg("--log", metavar="FILE", help="read: this log of the game instead of the newest on this PC"),
         arg("--out", metavar="DIR", help="run: folder for the pictures of pages (preflight_pictures)"),
         arg("--force", action="store_true", help="run: write over pictures in --out; done: also what nobody has accepted"),
+        arg("--game", action="store_true", help="stop: also close the game that is on the test server, without its question whether you are sure"),
         arg("--full", action="store_true", help="every resource"),
     ],
     examples=[
@@ -57,7 +58,7 @@ def preflight(a) -> dict:
         if words:
             raise ForgeError(f"{step} takes no resource: it is about the last test", f"fivemforge preflight {step}", next=f"fivemforge preflight {step}")
         project = steps.project_of(a.server)
-        return steps.read(project, a.log, a.wait or 0) if step == "read" else room.stop(project)
+        return steps.read(project, a.log, a.wait or 0) if step == "read" else room.stop(project, a.game)
     if step == "done":
         return tidy.done(steps.project_of(a.server), words, a.force)
     job = steps.job(a.server, words, a.since or "", a.level or "")

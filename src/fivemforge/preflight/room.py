@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .. import content
 from ..resources import Resource, find_resources
-from ..server import cfg, database, devcopy, live, logs, process, quote, startup
+from ..server import cfg, database, devcopy, game, live, logs, process, quote, startup
 from ..util import PKG, ForgeError, home, read_text, write_text
 from . import notes
 
@@ -210,16 +210,22 @@ def about(problems: dict, names: list[str]) -> list[dict]:
     return [p for p in problems.get("items", []) if p["level"] == "error" and logs.whose(p) in ("", *names)]
 
 
-def stop(project: Path) -> dict:
+def stop(project: Path, with_game: bool = False) -> dict:
     """Only the server that `preflight start` made for this project."""
     kept = notes.read(project).get("server")
     if not kept or not (Path(kept) / devcopy.MADE).is_file():
         return {"ok": True, "note": "no test server of this project is known"}
     server = Path(kept)
+    closed = {}
+    if with_game and process.state(server)["running"]:
+        try:
+            closed = {"game": game.close(server)}
+        except ForgeError as e:      # the server ends all the same
+            closed = {"game": {"ok": False, "error": str(e), "fix": e.fix}}
     out: dict = process.stop(server) if process.state(server)["running"] else {"note": "it was not running"}
     if (server / "mariadb").is_dir():
         out["database"] = database.stop(server)
-    return {"ok": True, "server": kept, **out}
+    return {"ok": True, "server": kept, **closed, **out}
 
 
 def client_log(since: float) -> Path | None:

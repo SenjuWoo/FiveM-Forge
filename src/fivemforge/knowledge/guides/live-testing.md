@@ -42,6 +42,7 @@ fivemforge live players
 | Go there | `fivemforge live tp 215.8 -810.1 30.7`, `live tp waypoint`, `live tp player 2` |
 | A vehicle, ped or object to try | `fivemforge live spawn sultan --enter`, `live clear` removes what was spawned |
 | Preview a prop attached to a bone | `fivemforge live attach prop_ld_flow_bottle --bone PH_R_Hand --pos 0 0 0 --rot 0 0 0 --out hand.jpg`, `--clear` removes it |
+| Close the game without its question, also when it hangs | `fivemforge live quit`, `--force` ends it from outside |
 | Put the player into a ped, to walk, sit and shoot as it | `fivemforge live ped my_ped --wear`, `--clear` gives the old one back |
 | Preview an NPC with scenario/anim | `fivemforge live ped s_m_y_cop_01 --scenario WORLD_HUMAN_COP_IDLES --out npc.jpg`, `--clear` removes it |
 | How does it look? | `fivemforge live shot` (or `--at x y z --look x y z`); `fivemforge live orbit x y z` captures 5 angles |

@@ -319,7 +319,7 @@ function ops.pins(args)
     return { pins = out, total = #out }
 end
 
-for _, op in ipairs({ 'handling', 'frames', 'where', 'look', 'probe', 'show', 'attach', 'ped' }) do
+for _, op in ipairs({ 'handling', 'frames', 'where', 'look', 'probe', 'show', 'attach', 'ped', 'quit' }) do
     ops[op] = function(args) return ask(playerFor(args), op, args, (tonumber(args.seconds) or 0) + 15) end
 end
 

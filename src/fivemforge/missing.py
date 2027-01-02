@@ -59,7 +59,7 @@ def _groups(rows: list[dict], name: str) -> list[set[str]]:
 
 def _said(low: str, names: set[str]) -> set[str]:
     """Which of these names stand in a text in small letters. One of several words is looked for as it is."""
-    return set(re.findall(r"[\w-]{2,}", low)) & names | {n for n in names if not re.fullmatch(r"[\w-]{2,}", n) and n in low}
+    return set(re.findall(r"[\w-]{2,}", low)) & names | {n for n in names if not re.fullmatch(r"[\w-]{2,}", n) and re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", low)}
 
 
 def _as_names(text: str) -> set[str]:

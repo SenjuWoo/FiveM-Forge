@@ -59,6 +59,8 @@ class Missing(Temp):
         d = self.ask("Grove Street 4", "--like", "Grove Street 1,Grove Street 2,Grove Street 3", code=1)
         self.assertEqual(["resources/staff/homes.lua"], [r["place"] for r in d["missing"]])
         self.assertIn('missing "grove street 4"', d["next"])
+        self.write("staff/homes.lua", "Homes = { 'Grove Street 1', 'Grove Street 2', 'Grove Street 3', 'Grove Street 40' }\n")
+        self.ask("Grove Street 4", "--like", "Grove Street 1,Grove Street 2,Grove Street 3", code=1)
         self.write("staff/homes.lua", "Homes = { 'Grove Street 1', 'Grove Street 2', 'Grove Street 3', 'Grove Street 4' }\n")
         self.ask("Grove Street 4", "--like", "Grove Street 1,Grove Street 2,Grove Street 3", code=0)
 
@@ -100,6 +102,7 @@ class Missing(Temp):
             self.assertIn(route, str(d), "has to be made")
             self.assertNotIn("also_there", d)
         self.assertNotIn("also_there", run("plan", "add a new car and my new admin menu", code=0))
+        self.assertIn("also_there", run("plan", "add a new car and our own admin menu", code=0))
         d = run("plan", "add a police job and an admin menu", code=0)
         self.assertIn("module-admin-panel", str(d), "a wish for a new one stays one")
 
